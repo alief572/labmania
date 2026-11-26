@@ -304,3 +304,13 @@ Backup `labmania:migrasi-operasi backup` berhasil dibuat dan terenkripsi, tetapi
 
 **Why:** gagal nyata pada rehearsal data asli 14-11-2026; sesudah perbaikan, restore ke target baru dan `CHECKSUM TABLE` 43 tabel identik dengan sumber, termasuk kolom generated yang dihitung ulang.
 **How to apply:** setiap perubahan skema yang menambah kolom generated harus lolos uji restore pada tabel berisi, bukan hanya tabel kosong. Saat restore gagal dengan pesan generik, reproduksi dump ke database scratch di container restore (bukan target) untuk melihat pesan SQL sebenarnya.
+
+## driver.js 1.3.1: onDestroyed bisa tidak terpanggil, dan nextBtnText per langkah menimpa "Selesai"
+
+- **type:** tooling
+- **date:** 2026-11-26
+
+Tutorial Dashboard mockup (`ui-mockup/produk-to-be/mod-dashboard.js`) perlu menutup lagi drawer sidebar saat tutorial ditutup. `onDestroyed` driver.js 1.3.1 hanya terpanggil bila `__activeElement` sudah tercatat, dan itu baru terjadi setelah animasi sorot selesai; uji Edge headless menunjukkan hook tidak jalan dan class `driver-active-element` menumpuk (juga di tutorial modul lama). Semua penutupan oleh pengguna (Selesai, X, Esc, klik overlay) memanggil `onDestroyStarted` tanpa syarat, sedangkan `destroy()` dari kode melewatinya, jadi aksi penutup dipasang di sana (`TOUR.<kunci>.onEnd` di `tourStart`, `core.js`). Selain itu, `popover.nextBtnText` per langkah juga dipakai di langkah terakhir dan menimpa `doneBtnText`.
+
+**Why:** dibuktikan di source driver.js 1.3.1 (fungsi destroy memeriksa elemen aktif sebelum memanggil onDestroyed) dan uji headless 26-11-2026: drawer baru tertutup setelah pindah ke onDestroyStarted; tombol akhir tertulis "Berikutnya" sampai nextBtnText langkah terakhir dihapus.
+**How to apply:** aksi yang wajib jalan saat tutorial ditutup pakai `onDestroyStarted` (lalu panggil `destroy()` sendiri); jangan beri `nextBtnText` di langkah terakhir. Hasil `.driver-active-element` dan `tourDrv` di uji headless waktu virtual tidak bisa dipercaya.

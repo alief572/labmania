@@ -64,8 +64,12 @@
       const l = s.lanjut, go2 = () => { tourDrv.destroy(); l.run(); if (l.ke) setTimeout(() => tourStart(l.ke), 200); };
       return Object.assign({}, s, { popover: Object.assign({}, s.popover, { nextBtnText: `${l.label} →`, doneBtnText: `${l.label} →`, onNextClick: go2 }) });
     }).filter(Boolean);
-    tourDrv = lib({ showProgress: true, progressText: '{{current}} dari {{total}}', nextBtnText: 'Lanjut', prevBtnText: 'Kembali', doneBtnText: 'Selesai',
-      popoverClass: 'lm-tour', overlayOpacity: 0.55, stagePadding: 6, stageRadius: 8, steps, onDestroyed: () => { tourDrv = null; } });
+    // TOUR.<kunci>.onEnd (opsional): dijalankan saat pengguna menutup tutorial (Selesai, X, Esc, klik luar), mis. menutup
+    // lagi sidebar yang dibuka tutorial Dashboard. Memakai onDestroyStarted karena onDestroyed baru terpanggil setelah animasi sorot selesai.
+    const onEnd = TOUR[key].onEnd;
+    const endHook = onEnd ? { onDestroyStarted: () => { const d = tourDrv; onEnd(); if (d) d.destroy(); } } : {};
+    tourDrv = lib(Object.assign({ showProgress: true, progressText: '{{current}} dari {{total}}', nextBtnText: 'Lanjut', prevBtnText: 'Kembali', doneBtnText: 'Selesai',
+      popoverClass: 'lm-tour', overlayOpacity: 0.55, stagePadding: 6, stageRadius: 8, steps, onDestroyed: () => { tourDrv = null; } }, endHook));
     tourDrv.drive();
   }
   // Helper penyusun langkah (dipakai semua modul).
@@ -74,10 +78,11 @@
   const tKol = (tr, label) => { if (!tr) return undefined; const i = [...document.querySelectorAll('#list thead th')].findIndex(th => th.textContent.trim().startsWith(label)); return i < 0 ? undefined : tr.children[i]; };
   const tGear = pred => { const tr = tRows().find(pred || (() => true)); return tr ? tr.querySelector('.gear') : undefined; };
   const tAdd = () => document.querySelector('.page-actions .btn-accent');
-  // Kunci tutorial halaman yang sedang dibuka; null = tidak ada tutorial (Dashboard sengaja tanpa tutorial).
+  // Kunci tutorial halaman yang sedang dibuka; null = tidak ada tutorial.
+  // Dashboard: pengenalan menu sidebar sesuai role (mod-dashboard.js, input/Master - Buat Program/2026-11-26-tutorial-dashboard-sidebar/).
   const tourKeyOf = () => {
     const v = state.view;
-    if (v === 'dashboard') return null;
+    if (v === 'dashboard') return 'dashboard';
     if (v === 'qtForm') return state.pf && state.pf.p.jenis ? 'qtForm' : 'qtStart';
     if (v === 'so') return state.soTab === 'skt' ? 'skt' : 'so';
     if (v === 'mpst' && state.mpPj) return 'mpstDetail';

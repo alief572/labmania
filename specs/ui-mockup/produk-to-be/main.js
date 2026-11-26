@@ -18,7 +18,7 @@
     const navKey = SUBVIEW[v] ? SUBVIEW[v][0] : v;
     if (!can(navKey)) { $('#view').innerHTML = `${pageHead('Tidak ada akses', `Role <b>${esc(meRole() || '—')}</b> tidak punya hak View untuk menu ini. Atur di Master Data › Role & Permission, atau beri hak khusus user ini lewat Override Permission di Master User.`, 'FR-57 · FR-65')}`; return; }
     $('#view').innerHTML = MASTERS[v] ? viewMaster(v) : VIEWS[v]();
-    tourBtn(); // tombol Tutorial driver.js di atas kartu tabel (semua menu kecuali Dashboard)
+    tourBtn(); // tombol Tutorial driver.js di judul halaman (Dashboard: pengenalan menu sidebar)
     if (state.view === 'ivcForm') ivcBind();
     if (state.view === 'pbForm') pbBind();
   }
@@ -115,7 +115,7 @@
     'qt-cancel': el => qtCancel(qtById(el)),
     'qt-print': el => qtPrint(qtById(el)),
     'qt-resched': el => qtResched(qtById(el)),
-    'tour': () => tourStart(tourKeyOf()),
+    'tour': () => (state.view === 'dashboard' ? dashTour() : tourStart(tourKeyOf())),
     'qtn-new': () => qtnForm(),
     'qtn-from-pj': el => qtnForm(null, +el.dataset.id),
     'qtn-edit': el => qtnForm(qtnById(el)),
