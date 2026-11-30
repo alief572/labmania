@@ -30,9 +30,21 @@ class PesertaCompanyTest extends MasterTestCase
             'no_telp' => '0812-3456-7890', 'email' => 'siti@uji.test', 'nik' => '', 'npwp_instansi' => '', 'id_customer' => ''];
     }
 
-    public function test_company_npwp_wajib_dan_format(): void
+    public function test_company_hanya_nama_dan_alamat_wajib(): void
     {
-        $this->post('/master/company', $this->company(['npwp' => '']))->assertSessionHasErrors('npwp');
+        $this->post('/master/company', ['nama' => 'PT Minimal', 'alamat' => 'Jl. Minimal 1'])->assertSessionHasNoErrors();
+        $row = DB::table('master_customer')->first();
+        $this->assertSame('PT Minimal', $row->name_customer);
+        $this->assertSame('PKP', $row->perlakuan_ppn);
+        $this->assertNull($row->npwp);
+        $this->assertNull($row->email);
+        $this->assertNull($row->pic_name);
+    }
+
+    public function test_company_npwp_opsional_tetapi_diformat_bila_diisi(): void
+    {
+        $this->post('/master/company', $this->company(['npwp' => '']))->assertSessionHasNoErrors();
+        DB::table('master_customer')->delete();
         $this->post('/master/company', $this->company(['npwp' => '12345']))->assertSessionHasErrors('npwp');
         $this->post('/master/company', $this->company(['npwp' => 'abcdefghijklmno']))->assertSessionHasErrors('npwp');
         $this->assertSame(0, DB::table('master_customer')->count());
@@ -45,7 +57,7 @@ class PesertaCompanyTest extends MasterTestCase
 
     public function test_company_validasi_wajib_dan_jenis(): void
     {
-        foreach (['nama', 'alamat', 'picNama', 'picJabatan', 'picEmail', 'telp', 'id_prov', 'id_kab'] as $field) {
+        foreach (['nama', 'alamat'] as $field) {
             $this->post('/master/company', $this->company([$field => '']))->assertSessionHasErrors($field);
         }
         $this->post('/master/company', $this->company(['jenis' => 'Asing']))->assertSessionHasErrors('jenis');
@@ -54,12 +66,13 @@ class PesertaCompanyTest extends MasterTestCase
         $this->assertSame(0, DB::table('master_customer')->count());
     }
 
-    public function test_company_lama_tanpa_npwp_tidak_diubah_dan_edit_menuntut_npwp(): void
+    public function test_company_lama_tanpa_npwp_tidak_diubah_dan_boleh_diedit_tanpa_npwp(): void
     {
         DB::table('master_customer')->insert(['id_customer' => 'CO-009', 'name_customer' => 'Lama', 'activation' => null, 'npwp' => null]);
         $this->getJson('/master/company/data')->assertOk()->assertJsonPath('data.0.aktif', 1)->assertJsonPath('data.0.npwp', null);
         $this->assertNull(DB::table('master_customer')->where('id_customer', 'CO-009')->value('npwp'));
-        $this->put('/master/company/CO-009', $this->company(['npwp' => '']))->assertSessionHasErrors('npwp');
+        $this->put('/master/company/CO-009', $this->company(['npwp' => '']))->assertSessionHasNoErrors();
+        $this->assertNull(DB::table('master_customer')->where('id_customer', 'CO-009')->value('npwp'));
         $this->put('/master/company/CO-009', $this->company())->assertSessionHasNoErrors();
         $this->assertSame('012345678901000', DB::table('master_customer')->where('id_customer', 'CO-009')->value('npwp'));
         $log = json_decode(DB::table('logs')->where('action', 'Edit')->value('data'), true);
@@ -103,8 +116,15 @@ class PesertaCompanyTest extends MasterTestCase
         $this->post('/master/peserta', $this->peserta(['no_telp' => '123']))->assertSessionHasErrors('no_telp');
         $this->post('/master/peserta', $this->peserta(['email' => 'salah']))->assertSessionHasErrors('email');
         $this->post('/master/peserta', $this->peserta(['bidang' => 999]))->assertSessionHasErrors('bidang');
-        $this->post('/master/peserta', $this->peserta(['instansi' => '']))->assertSessionHasErrors('instansi');
+        $this->post('/master/peserta', $this->peserta(['nama' => '']))->assertSessionHasErrors('nama');
         $this->assertSame(0, DB::table('ms_peserta')->count());
+        $this->post('/master/peserta', ['nama' => 'Hanya Nama'])->assertSessionHasNoErrors();
+        $min = DB::table('ms_peserta')->first();
+        $this->assertNull($min->gender);
+        $this->assertNull($min->instansi);
+        $this->assertNull($min->id_jenis_bidang);
+        $this->assertNull($min->email);
+        DB::table('ms_peserta')->delete();
         $this->post('/master/peserta', $this->peserta())->assertSessionHasNoErrors();
         $row = DB::table('ms_peserta')->first();
         $this->assertSame('PS-001', $row->kode);

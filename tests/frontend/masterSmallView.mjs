@@ -21,7 +21,7 @@ assert.ok(ket.includes('Otomatis masuk quotation baru'));
 assert.ok(peserta.includes("title: 'Nama Peserta'") && company.includes("title: 'Nama Company'") && company.includes("title: 'Kode Company'"));
 assert.ok(peserta.includes('>Delete</button>') && company.includes('>Delete</button>'));
 for (const sec of ['1 · Identitas', '2 · Alamat', '3 · Kontak Kantor', '4 · PIC', '5 · Pajak']) assert.ok(company.includes(sec), sec);
-assert.ok(peserta.includes('Semua field wajib diisi, kecuali Company, NPWP Instansi, dan NIK.'));
+assert.ok(peserta.includes('Hanya Nama Peserta yang wajib diisi.'));
 
 // Role: badge hak, role sistem "Terkunci", Hapus tersembunyi bila ada user.
 assert.ok(role.includes('hak diberikan') && role.includes('Belum diatur') && role.includes('Semua hak aktif'));

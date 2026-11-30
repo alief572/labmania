@@ -17,7 +17,7 @@ class PesertaController extends Controller
 {
     private const MENU = 'master_data.peserta';
 
-    /** Field wajib untuk status "lengkap" (kolom => label). Peserta dari Deal boleh belum lengkap sampai diedit. */
+    /** Field untuk status "lengkap" (kolom => label), hanya informasi: yang wajib saat simpan cuma `nama`. Peserta dari Deal boleh belum lengkap. */
     public const WAJIB = ['nama' => 'Nama Peserta', 'gender' => 'Gender', 'instansi' => 'Instansi/Perusahaan', 'id_jenis_bidang' => 'Bidang', 'id_prov' => 'Provinsi', 'id_kab' => 'Kota/Kabupaten', 'no_telp' => 'No Telp/WhatsApp', 'email' => 'Email'];
 
     private function belumSql(): string
@@ -64,15 +64,14 @@ class PesertaController extends Controller
         // Spasi dan tanda hubung dibuang sebelum validasi (sama dengan CI3): "0812-3456-7890" sah.
         $request->merge(['no_telp' => preg_replace('/[\s-]/', '', (string) $request->input('no_telp'))]);
         $in = $request->validate([
-            'nama' => 'required|string|max:100', 'gender' => ['required', Rule::in(['L', 'P'])], 'instansi' => 'nullable|string|max:150',
-            'bidang' => ['required', 'integer', Rule::exists('ms_jenis_bidang', 'id')], 'id_prov' => 'required|string|max:20', 'provinsi' => 'nullable|string|max:100',
-            'id_kab' => 'required|string|max:20', 'kabupaten' => 'nullable|string|max:100',
-            'no_telp' => ['required', 'regex:/^\+?\d{9,15}$/'], 'email' => 'required|email|max:150', 'nik' => 'nullable|string|max:20',
+            'nama' => 'required|string|max:100', 'gender' => ['nullable', Rule::in(['L', 'P'])], 'instansi' => 'nullable|string|max:150',
+            'bidang' => ['nullable', 'integer', Rule::exists('ms_jenis_bidang', 'id')], 'id_prov' => 'nullable|string|max:20', 'provinsi' => 'nullable|string|max:100',
+            'id_kab' => 'nullable|string|max:20', 'kabupaten' => 'nullable|string|max:100',
+            'no_telp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'email' => 'nullable|email|max:150', 'nik' => 'nullable|string|max:20',
             'npwp_instansi' => 'nullable|string|max:30', 'id_customer' => 'nullable|string|max:20',
         ], [
-            'nama.required' => 'Nama Peserta wajib diisi.', 'gender.required' => 'Gender wajib diisi.', 'gender.in' => 'Gender wajib diisi.', 'bidang.required' => 'Bidang wajib diisi.',
-            'id_prov.required' => 'Provinsi wajib diisi.', 'id_kab.required' => 'Kota/Kabupaten wajib diisi.', 'no_telp.required' => 'No Telp/WhatsApp wajib diisi.',
-            'no_telp.regex' => 'Nomor hanya angka, 9–15 digit.', 'email.required' => 'Email wajib diisi.', 'email.email' => 'Format email tidak valid.', 'nik.max' => 'NIK maksimal 20 karakter.',
+            'nama.required' => 'Nama Peserta wajib diisi.', 'gender.in' => 'Gender tidak valid.',
+            'no_telp.regex' => 'Nomor hanya angka, 9–15 digit.', 'email.email' => 'Format email tidak valid.', 'nik.max' => 'NIK maksimal 20 karakter.',
         ]);
         $instansi = trim((string) ($in['instansi'] ?? ''));
         $npwp = trim((string) ($in['npwp_instansi'] ?? ''));
@@ -85,14 +84,13 @@ class PesertaController extends Controller
             $instansi = $co->name_customer;
             $npwp = (string) $co->npwp;
         }
-        if ($instansi === '') {
-            throw ValidationException::withMessages(['instansi' => 'Instansi/Perusahaan wajib diisi.']);
-        }
+        $opt = fn (string $k): ?string => ($v = trim((string) ($in[$k] ?? ''))) !== '' ? $v : null;
 
         return [
-            'nama' => trim($in['nama']), 'gender' => $in['gender'], 'instansi' => $instansi, 'id_jenis_bidang' => (int) $in['bidang'],
-            'id_prov' => $in['id_prov'], 'provinsi' => $in['provinsi'] ?? null, 'id_kab' => $in['id_kab'], 'kabupaten' => $in['kabupaten'] ?? null,
-            'no_telp' => $in['no_telp'], 'email' => trim($in['email']), 'npwp_instansi' => $npwp,
+            'nama' => trim($in['nama']), 'gender' => $opt('gender'), 'instansi' => $instansi !== '' ? $instansi : null,
+            'id_jenis_bidang' => $opt('bidang') !== null ? (int) $in['bidang'] : null,
+            'id_prov' => $opt('id_prov'), 'provinsi' => $opt('provinsi'), 'id_kab' => $opt('id_kab'), 'kabupaten' => $opt('kabupaten'),
+            'no_telp' => $opt('no_telp'), 'email' => $opt('email'), 'npwp_instansi' => $npwp !== '' ? $npwp : null,
             'nik' => trim((string) ($in['nik'] ?? '')) !== '' ? trim($in['nik']) : null, 'id_customer' => $in['id_customer'] ?? null,
         ];
     }

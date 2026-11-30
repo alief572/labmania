@@ -3,7 +3,7 @@
 <p>Kepada:<br>
 @if ($company)
     <b>{{ $company->name_customer }}</b><br>
-    u.p. {{ $company->pic_name }}{{ $company->pic_jabatan ? ', '.$company->pic_jabatan : '' }}<br>
+    @if ($company->pic_name)u.p. {{ $company->pic_name }}{{ $company->pic_jabatan ? ', '.$company->pic_jabatan : '' }}<br>@endif
     {{ $company->address_office }}{{ $company->kota ? ', '.$company->kota : '' }}
 @else
     calon peserta
