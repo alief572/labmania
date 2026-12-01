@@ -1,10 +1,10 @@
 # Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
 
-- **Versi:** draf 4e — 30-11-2026
+- **Versi:** draf 5a — 01-12-2026 (overbudget menyatu dengan pengajuan `[OBM]`; sisa saat overbudget menunggu, lebih expense dibedakan `[SOL]`)
 - **Sumber:** `input/Invoice & Pengajuan/2026-11-04-pengajuan-biaya-as-is/` (permintaan user + video `input/Invoice & Pengajuan/Menu Pengajuan Biaya - As Is.mp4`); `input/Invoice & Pengajuan/2026-11-04-jawaban-pengajuan-biaya/` (jawaban Q-PB-01 – Q-PB-12, Matrix Akses Menu); `input/Invoice & Pengajuan/2026-11-04-jawaban-pengajuan-biaya-2/` (jawaban Q-PB-13 – Q-PB-16, Q-34); `input/Invoice & Pengajuan/2026-11-30-print-pengajuan-biaya/` (`[PPB]`, Print Pengajuan)
 - **Status:** DRAF. Cakupan sekarang: **pengajuan + approval + tanda Paid + print pengajuan yang disetujui** (sementara, sebelum modul pencairan). Pencairan Finance, realisasi, dan jurnal menyusul. Pertanyaan terbuka di bagian 8.
 - **Modul terkait:** hulu Penjualan Program (`docs/fr-nfr-penjualan-program.md`: costing Final = budget, Trainer) dan Quotation (`docs/fr-nfr-quotation.md`: Sales); Master User & **Role & Permission** (`docs/fr-nfr.md` FR-36 – FR-39, FR-54 – FR-58); Master Trainer (`docs/fr-nfr.md` FR-44 – FR-47); Activity Log (`docs/fr-nfr-activity-log.md`)
-- **ERD:** `docs/diagrams/erd.drawio` halaman *ERD Pengajuan Biaya* (draf 2) dan *ERD Matrix Akses*
+- **ERD:** `docs/diagrams/erd.drawio` halaman *ERD Pengajuan Biaya* (draf 2, as is dengan tabel overbudget terpisah) dan *ERD Matrix Akses*. Rancangan terbaru (overbudget di dalam pengajuan, Expense Report): `docs-to-be/diagrams/erd.drawio` halaman *ERD Pengajuan Biaya* (01-12-2026)
 - **Flow Process:** `docs/diagrams/bpmn-to-be.drawio` halaman *Level 1 — Pengajuan Biaya*
 - **Use case:** `docs/workbook.xlsx` sheet *UC Non-BPMN* (UC-43 – UC-45, UC-47, UC-48, UC-53, UC-54)
 - **Mockup:** `ui-mockup/produk/Labmania.html`, modul **Pengajuan Biaya** (draf 14g)
@@ -14,6 +14,8 @@ Penomoran memakai awalan **PB-**.
 
 | Penanda | Arti |
 |---|---|
+| `[SOL]` | keputusan BA 01-12-2026 (`input/Invoice & Pengajuan/2026-12-01-sisa-overbudget-lebih-expense/`): sisa budget tidak minus karena overbudget yang menunggu (usulan analis atas permintaan saran); lebih expense dibedakan dari overbudget |
+| `[OBM]` | keputusan BA 01-12-2026 (`input/Invoice & Pengajuan/2026-12-01-overbudget-menyatu-pengajuan/`): overbudget tidak lagi diajukan terpisah; menjadi bagian Add Pengajuan dengan penanda dan alasan, approval sekali, budget bertambah setelah disetujui; penanda dan riwayat di Monitoring Budget |
 | `[PBU]` | permintaan user 04-11-2026: PIC penanggung jawab program mengajukan biaya program ke manajemen untuk dicairkan; "kurang lebih seperti" video, disesuaikan dengan Labmania |
 | `[VID-1]` | video, daftar Pengajuan per SPK: Nomor SPK & Paket, Customer, Team / PIC, Status, Action |
 | `[VID-2]` | video, halaman pengajuan per SPK: blok per kategori biaya dengan kartu Budget / Aktual / Sisa Budget, tabel pengajuan (Req Number, Description, Total, Tipe, Request By, Status, Date, Option), blok Overbudget |
@@ -43,7 +45,7 @@ mengikuti menu Pengajuan sistem acuan `[VID-1]` – `[VID-3]`, disesuaikan ke La
 | Budget per item (Estimasi) | **Costing Penjualan Program Final** — budget sudah menjadi konsekuensi sejak Penjualan Program dibuat; selisih peserta hanya memengaruhi profit `[JPB-04]` |
 | Kategori biaya (± 5 di acuan) | **2 kategori: Fixed Cost dan Variable Cost** (sementara) `[JPB-03]` |
 | Add Pengajuan Kasbon / Direct Payment / PO | **Satu tombol "Add Pengajuan"**; jenis dipilih di form: **Kasbon** atau **Direct Payment** `[JPB-05]`. **PO tidak ada** `[JPB-05]` |
-| Overbudget | Tambahan budget item costing **atau item baru** di luar costing `[JPB-10]` |
+| Overbudget | ~~Pengajuan Overbudget terpisah~~ (dihapus `[OBM]`). Kelebihan budget dan item di luar costing `[JPB-10]` diajukan **di form Add Pengajuan**, ditandai **Overbudget**, alasan wajib, disetujui sekali `[OBM]` |
 | Approval | **1 level, Manajemen** (sementara) `[JPB-03]` |
 | Pencairan (Request Payment), Expense Report, jurnal | **Menyusul** `[JPB-02]`, `[JPB-06]`, `[JPB-09]`; sementara pengajuan dapat **ditandai Paid** (PB-FR-23) `input/Invoice & Pengajuan/2026-11-05-tab-pengajuan-progress/` |
 | Daftar pengajuan & progres | Menu Pengajuan Biaya dibagi tab **Ajukan Biaya** dan **Sudah Diajukan**; progres **Waiting Approval → Waiting Payment → Paid** `input/Invoice & Pengajuan/2026-11-05-tab-pengajuan-progress/` |
@@ -54,8 +56,8 @@ Penjualan Program Final (costing = budget; Trainer)   Quotation (Sales)   Group 
                  └──────────────── tim program ───────────────┘──────────────┘
    │
    ├─ Fixed Cost   : Budget │ Aktual │ Sisa ──► + Add Pengajuan (pilih Kasbon / Direct Payment) ──► Waiting Approval ─┬─ Setujui ─► Waiting Payment ─► Tandai Paid ─► Paid
-   │                                    └─► + Add Overbudget (item costing / item baru) ──► Menunggu Approval ─┐   ├─ Tolak ───► Ditolak
-   └─ Variable Cost: (sama)                                                              Setujui: budget naik ┘   └─ Batalkan (pengaju) ─► Batal
+   │                   (melebihi sisa / item di luar costing = Overbudget + alasan)      Setujui: budget naik sebesar overbudget ┘   ├─ Tolak ───► Ditolak
+   └─ Variable Cost: (sama)                                                                                                └─ Batalkan (pengaju) ─► Batal
 ```
 
 Rumus per item costing (`fr-nfr-master-program.md` bagian 8) — budget dari **Penjualan Program Final** `[JPB-04]`:
@@ -67,10 +69,12 @@ Rumus per item costing (`fr-nfr-master-program.md` bagian 8) — budget dari **P
 | Peserta/Event | target peserta | Modul: 25 × 50.000 |
 | Peserta/Day | target peserta × durasi | Makan Siang: 50 × 50.000 |
 
-- **Total Budget item** = Qty Estimasi × Price/Unit + total Overbudget item yang **Disetujui**. Item baru dari Overbudget punya budget = total overbudget itu saja.
-- **Terpakai item** = jumlah detail pengajuan berstatus **Menunggu Approval** (Waiting Approval), **Disetujui** (Waiting Payment), atau **Paid** (Ditolak dan Batal tidak dihitung), agar budget yang sedang diajukan tidak dapat diajukan dua kali `[USULAN]`.
+- **Total Budget item** = Qty Estimasi × Price/Unit + bagian **overbudget** item itu dari pengajuan yang sudah **Disetujui** (Waiting Payment / Paid) `[OBM]`. Item di luar costing punya budget = overbudget-nya saja (seluruh nilainya).
+- **Terpakai item** = jumlah detail pengajuan berstatus **Menunggu Approval** (Waiting Approval), **Disetujui** (Waiting Payment), atau **Paid** (Ditolak dan Batal tidak dihitung), agar budget yang sedang diajukan tidak dapat diajukan dua kali `[USULAN]`. Untuk pengajuan **Menunggu Approval**, bagian **overbudget**-nya **tidak** dihitung Terpakai, tetapi ditampilkan terpisah sebagai **Overbudget menunggu approval**; sisa tidak pernah minus karena overbudget `[SOL]`.
+- **Lebih expense** (realisasi Expense Report > kasbon) **bukan overbudget** `[SOL]`: aktual di tempat, disetujui Finance di Expense Report, ikut Terpakai (ER-FR-13), dapat membuat sisa minus, dan ditandai **Lebih Expense** (kartu Aktual, Monitoring Budget).
 - **Sisa item** = Total Budget item − Terpakai item (informasi). Kartu **Budget / Aktual / Sisa Budget** per kategori = jumlah itemnya `[VID-2]`.
-- **Budget mencukupi dihitung per kategori** `[JPB2-15]`: total pengajuan Fixed Cost ≤ **Sisa total Fixed Cost**, total pengajuan Variable Cost ≤ **Sisa total Variable Cost**. Satu item boleh melebihi budget item-nya selama sisa kategori cukup.
+- **Budget dihitung per kategori** `[JPB2-15]`: Satu item boleh melebihi budget item-nya selama sisa kategori cukup. Bila Grand Total item costing melebihi **Sisa kategori**, kelebihannya = **overbudget** (tidak ditolak) `[OBM]`.
+- **Overbudget pengajuan** = max(0, total item costing − sisa kategori) + total item di luar costing. Kelebihan dibagi ke baris yang melebihi sisa item-nya (berurutan) dan disimpan per baris detail, sehingga budget per item ikut bertambah setelah disetujui `[USULAN]`.
 
 ### 1.1 Cakupan
 
@@ -78,7 +82,7 @@ Rumus per item costing (`fr-nfr-master-program.md` bagian 8) — budget dari **P
 |---|---|
 | Daftar program untuk user terkait, halaman pengajuan per program | **Pencairan oleh Finance** `[JPB-02]` |
 | Add Pengajuan (Kasbon / Direct Payment) per item | Pengajuan **PO** `[JPB-05]` |
-| Add Overbudget (item costing / item baru) | **Pelaporan realisasi** / pertanggungjawaban kasbon `[JPB-06]` |
+| Overbudget di dalam Add Pengajuan (melebihi sisa / item di luar costing) `[OBM]` | **Pelaporan realisasi** / pertanggungjawaban kasbon `[JPB-06]` |
 | Approval 1 level oleh Manajemen | **Jurnal** `[JPB-09]` |
 | Batalkan pengajuan selama menunggu approval; **Print Pengajuan** yang sudah disetujui `[PPB]` | Status **Closed** program sebagai batas pengajuan `[JPB-12]` |
 | Role & Permission (spec di `docs/fr-nfr.md`) | Approval bertingkat `[JPB-03]` |
@@ -90,7 +94,7 @@ Rumus per item costing (`fr-nfr-master-program.md` bagian 8) — budget dari **P
 | Tim program | User yang terkait dengan satu Penjualan Program: Sales di quotation **Deal**-nya, Trainer-nya (lewat akun login trainer), dan user Manajemen `[JPB-01]`, `[JPB2-16]`. |
 | Kasbon | Uang muka yang ditransfer ke rekening pengaju sebelum biaya dikeluarkan. |
 | Direct Payment | Pembayaran langsung ke rekening penerima (vendor / pihak ketiga) atas tagihan biaya program. |
-| Overbudget | Permintaan tambahan budget: menambah item costing yang sisanya tidak cukup, atau menambah item baru `[JPB-10]`. |
+| Overbudget | Bagian pengajuan yang melebihi sisa budget kategori, ditambah item di luar costing `[JPB-10]`. Ditandai di pengajuan, alasan wajib, disetujui bersama pengajuan; setelah disetujui menambah budget `[OBM]`. |
 | Budget / Aktual / Sisa | Lihat rumus di atas. "Aktual" di kartu = Terpakai. |
 
 ---
@@ -99,9 +103,9 @@ Rumus per item costing (`fr-nfr-master-program.md` bagian 8) — budget dari **P
 
 | Aktor | Peran | Sumber |
 |---|---|---|
-| Sales (tim program) | Mengajukan biaya & overbudget untuk program yang quotation **Deal**-nya ia tangani; membatalkan pengajuannya selama Menunggu Approval | `[JPB-01]`, `[JPB2-16]` |
+| Sales (tim program) | Mengajukan biaya (termasuk yang overbudget) untuk program yang quotation **Deal**-nya ia tangani; membatalkan pengajuannya selama Menunggu Approval | `[JPB-01]`, `[JPB2-16]` |
 | Trainer (tim program) | Sama dengan Sales, untuk program yang ia latih, lewat **akun login** di Master Trainer (`fr-nfr.md` FR-59) | `[JPB-01]`, `[JPB2-13]` |
-| Manajemen | Termasuk tim semua program (dapat mengajukan); **menyetujui / menolak** pengajuan dan overbudget. Siapa yang termasuk Manajemen ditentukan dari **Role di Master User** (Master Role, `fr-nfr.md` FR-64) `input/Invoice & Pengajuan/2026-11-05-master-role-override/`, daftar role menyusul (Q-PB-14, Q-37); sementara (mockup) role **Direktur** | `[JPB-01]`, `[JPB-03]`, `[JPB2-14]` |
+| Manajemen | Termasuk tim semua program (dapat mengajukan); **menyetujui / menolak** pengajuan, termasuk yang overbudget. Siapa yang termasuk Manajemen ditentukan dari **Role di Master User** (Master Role, `fr-nfr.md` FR-64) `input/Invoice & Pengajuan/2026-11-05-master-role-override/`, daftar role menyusul (Q-PB-14, Q-37); sementara (mockup) role **Direktur** | `[JPB-01]`, `[JPB-03]`, `[JPB2-14]` |
 | Superadmin | Akun developer (group id 1): semua menu, semua data, tidak dapat dibatasi | `[JPB2-34]` |
 | Admin | Akun user Labmania: membuka semua data program `[JPB-07]`; menu & aksinya mengikuti hak role-nya di Role & Permission (dapat dibatasi) | `[JPB-07]`, `[JPB2-34]` |
 | Finance | Mencairkan — **menyusul** | `[JPB-02]` |
@@ -112,15 +116,15 @@ Rumus per item costing (`fr-nfr-master-program.md` bagian 8) — budget dari **P
 
 | Kode | Nama Use Case | User | Modul | Sub Modul | Input | Deskripsi | Output | Entity/Objek Terkait | FR |
 |---|---|---|---|---|---|---|---|---|---|
-| UC-43 | Mengajukan Biaya Program | Tim program (Sales, Trainer, Manajemen) | Pengajuan Biaya | Pengajuan | Penjualan Program Final, kategori (Fixed / Variable), jenis (Kasbon / Direct Payment), deskripsi, Qty & Price/Unit per item, Bank, No. Rekening, Nama Rekening, bukti | Aktor membuka program di daftar Pengajuan Biaya dan menekan Add Pengajuan pada kategori biaya. Di form, aktor memilih jenis Kasbon atau Direct Payment. Sistem menampilkan Informasi Pengajuan (Estimasi / Terpakai / Overbudget / Sisa per item); isian terkunci bila sisa kategori habis. Aktor mengisi Qty (Price/Unit boleh diubah), rekening, deskripsi, dan bukti, lalu Save. Sistem memeriksa total pengajuan ≤ sisa kategori, memberi nomor, dan meneruskan ke Manajemen. | Pengajuan berstatus Menunggu Approval dengan nomor `LMI/KS/…` atau `LMI/DP/…` | Pengajuan Biaya, Detail Pengajuan Biaya, Lampiran Pengajuan, Penjualan Program, Biaya Penjualan Program, Detail Overbudget | PB-FR-01 – PB-FR-11 |
-| UC-44 | Mengajukan Overbudget | Tim program | Pengajuan Biaya | Overbudget | Penjualan Program Final, kategori, item costing atau item baru, Qty & Price/Unit tambahan, alasan | Aktor menekan Add Overbudget pada kategori biaya, mengisi tambahan Qty dan Price/Unit untuk item costing dan/atau menambah item baru (nama, Qty, Price/Unit), mengisi alasan, lalu Save. | Overbudget berstatus Menunggu Approval dengan nomor `LMI/OB/…` | Pengajuan Overbudget, Detail Overbudget, Biaya Penjualan Program | PB-FR-12, PB-FR-13 |
-| UC-45 | Menyetujui / Menolak Pengajuan | Manajemen | Pengajuan Biaya | Approval | Pengajuan atau Overbudget berstatus Menunggu Approval; alasan (wajib bila tolak) | Aktor membuka menu Approval Pengajuan, melihat rincian dan posisi budget program, lalu Setujui atau Tolak (dengan alasan). Pengajuan sendiri tidak dapat diproses. | Pengajuan Disetujui / Ditolak; Overbudget Disetujui menambah budget | Pengajuan Biaya, Pengajuan Overbudget | PB-FR-14, PB-FR-15 |
+| UC-43 | Mengajukan Biaya Program | Tim program (Sales, Trainer, Manajemen) | Pengajuan Biaya | Pengajuan | Penjualan Program Final, kategori (Fixed / Variable), jenis (Kasbon / Direct Payment), deskripsi, Qty & Price/Unit per item, Bank, No. Rekening, Nama Rekening, bukti | Aktor membuka program di daftar Pengajuan Biaya dan menekan Add Pengajuan pada kategori biaya. Di form, aktor memilih jenis Kasbon atau Direct Payment. Sistem menampilkan Informasi Pengajuan (Estimasi / Terpakai / Overbudget disetujui / Sisa per item). Aktor mengisi Qty (Price/Unit boleh diubah), dapat menambah item di luar costing, mengisi rekening, deskripsi, dan bukti. Bila Grand Total melebihi sisa kategori atau ada item di luar costing, sistem menandai **Overbudget** dan aktor wajib mengisi alasan. Save memberi nomor dan meneruskan ke Manajemen. | Pengajuan berstatus Menunggu Approval dengan nomor `LMI/KS/…` atau `LMI/DP/…` | Pengajuan Biaya, Detail Pengajuan Biaya, Lampiran Pengajuan, Penjualan Program, Biaya Penjualan Program | PB-FR-01 – PB-FR-12 |
+| ~~UC-44~~ | ~~Mengajukan Overbudget~~: **dihapus** `[OBM]`, overbudget menjadi bagian UC-43; kode tidak dipakai ulang | | | | | | | | |
+| UC-45 | Menyetujui / Menolak Pengajuan | Manajemen | Pengajuan Biaya | Approval | Pengajuan berstatus Menunggu Approval (bertanda Overbudget bila ada); alasan (wajib bila tolak) | Aktor membuka menu Approval Pengajuan Biaya, melihat rincian, bagian overbudget beserta alasannya, dan posisi budget program, lalu Setujui atau Tolak (dengan alasan) seluruh pengajuan. Pengajuan sendiri tidak dapat diproses. | Pengajuan Disetujui / Ditolak; bila overbudget disetujui, budget kategori bertambah | Pengajuan Biaya, Detail Pengajuan Biaya | PB-FR-14, PB-FR-15 |
 | ~~UC-46~~ | ~~Mencairkan Biaya~~ — **ditunda** `[JPB-02]`; kode tidak dipakai ulang | | | | | | | | |
-| UC-47 | Membatalkan Pengajuan | Pengaju (tim program) | Pengajuan Biaya | Pengajuan | Pengajuan / Overbudget miliknya berstatus Menunggu Approval | Aktor memilih Batalkan dan mengonfirmasi. Budget yang dipesan kembali tersedia. | Pengajuan / Overbudget berstatus Batal | Pengajuan Biaya, Pengajuan Overbudget | PB-FR-17 |
-| UC-48 | Melihat Posisi Budget Program | Tim program, Superadmin, Admin | Pengajuan Biaya | Pengajuan | Penjualan Program Final | Aktor membuka daftar Pengajuan Biaya (hanya program terkait; Superadmin & Admin semua) dan halaman program: Budget, Aktual, Sisa per kategori, daftar pengajuan dan overbudget beserta statusnya. | Posisi budget program | Penjualan Program, Biaya Penjualan Program, Pengajuan Biaya, Pengajuan Overbudget | PB-FR-01 – PB-FR-04, PB-FR-18 – PB-FR-20 |
+| UC-47 | Membatalkan Pengajuan | Pengaju (tim program) | Pengajuan Biaya | Pengajuan | Pengajuan miliknya berstatus Menunggu Approval | Aktor memilih Batalkan dan mengonfirmasi. Budget yang dipesan kembali tersedia. | Pengajuan berstatus Batal | Pengajuan Biaya | PB-FR-17 |
+| UC-48 | Melihat Posisi Budget Program | Tim program, Superadmin, Admin | Pengajuan Biaya | Pengajuan | Penjualan Program Final | Aktor membuka daftar Pengajuan Biaya (hanya program terkait; Superadmin & Admin semua) dan halaman program: Budget, Aktual, Sisa per kategori, daftar pengajuan (bertanda Overbudget bila ada) beserta statusnya. | Posisi budget program | Penjualan Program, Biaya Penjualan Program, Pengajuan Biaya | PB-FR-01 – PB-FR-04, PB-FR-18 – PB-FR-20 |
 | UC-53 | Memantau Progres Pengajuan | Tim program, Superadmin, Admin | Pengajuan Biaya | Pengajuan | Pengajuan Kasbon / Direct Payment pada program terkait; filter jenis & progres (opsional) | Aktor membuka tab **Sudah Diajukan** dan melihat progres setiap pengajuan: Waiting Approval → Waiting Payment → Paid (Ditolak / Batal menghentikan progres). | Daftar pengajuan beserta progresnya | Pengajuan Biaya, Penjualan Program | PB-FR-21, PB-FR-22 |
 | UC-54 | Menandai Pengajuan Paid | Hak Manage Pengajuan Biaya (sementara, Q-PB-17) | Pengajuan Biaya | Pengajuan | Pengajuan berstatus Waiting Payment; tanggal bayar, keterangan / bukti transfer (opsional) | Aktor memilih Tandai Paid pada pengajuan Waiting Payment, mengisi tanggal bayar, lalu menyimpan. Sementara sebelum modul pencairan Finance dibuat. | Pengajuan berstatus Paid | Pengajuan Biaya | PB-FR-23 |
-| UC-78 | Mencetak Pengajuan yang Disetujui | Tim program, Superadmin, Admin | Pengajuan Biaya | Pengajuan | Pengajuan Kasbon / Direct Payment berstatus Waiting Payment atau Paid | Aktor memilih **Print Pengajuan** (gear di tab Sudah Diajukan atau halaman program, atau tombol di Lihat Pengajuan). Sistem menampilkan dokumen cetak: data program, data pengajuan, rincian item dengan budget item, aktual lain, nominal, dan sisa item, posisi budget kategori, rekening tujuan, terbilang, dan kolom tanda tangan. Aktor mencetak atau menyimpan PDF. | Dokumen cetak pengajuan; tercatat di Activity Log | Pengajuan Biaya, Detail Pengajuan Biaya, Penjualan Program, Biaya Penjualan Program, Pengajuan Overbudget | PB-FR-24 |
+| UC-78 | Mencetak Pengajuan yang Disetujui | Tim program, Superadmin, Admin | Pengajuan Biaya | Pengajuan | Pengajuan Kasbon / Direct Payment berstatus Waiting Payment atau Paid | Aktor memilih **Print Pengajuan** (gear di tab Sudah Diajukan atau halaman program, atau tombol di Lihat Pengajuan). Sistem menampilkan dokumen cetak: data program, data pengajuan, rincian item dengan budget item, aktual lain, nominal, dan sisa item, posisi budget kategori, rekening tujuan, terbilang, dan kolom tanda tangan. Aktor mencetak atau menyimpan PDF. | Dokumen cetak pengajuan; tercatat di Activity Log | Pengajuan Biaya, Detail Pengajuan Biaya, Penjualan Program, Biaya Penjualan Program | PB-FR-24 |
 
 UC-49 (Mengatur Role & Permission) ada di `docs/fr-nfr.md`.
 
@@ -135,7 +139,7 @@ UC-49 (Mengatur Role & Permission) ada di `docs/fr-nfr.md`.
 | PB-FR-01 | Menu: modul **Pengajuan Biaya** dengan menu **Pengajuan Biaya** (daftar program) dan **Approval Pengajuan** (Manajemen). Menu **Pencairan** belum dibuat `[JPB-02]`. Hak membuka menu dan aksinya diatur di **Role & Permission** (`fr-nfr.md` FR-54 – FR-58). | `[VID-1]`, `[JPB-01]`, `[JPB-02]` |
 | PB-FR-02 | Tab **Ajukan Biaya** (PB-FR-21) — **Daftar Pengajuan Biaya**: satu baris per **Penjualan Program Final** yang **terkait dengan user login** (PB-FR-19); **Superadmin dan Admin melihat semua** `[JPB-07]`, `[JPB2-34]`. Kolom: No, **No. Program** (jenis, nomor, tanggal acara), **Program** (judul paket, lokasi), **Customer** (Company untuk B2B; "Public" untuk Public), **Tim** (Sales dari quotation, Trainer), **Budget**, **Aktual**, **Sisa**, **Status** (Belum ada pengajuan / n Waiting Approval / Berjalan), **Action** (Lihat Pengajuan). Filter jenis program; pencarian nomor, judul, customer, sales, trainer. Penjualan Program Draft / Batal tidak tampil. | `[VID-1]`, `[JPB-07]` + `[USULAN]` (kolom angka, status) |
 | PB-FR-03 | **Halaman Pengajuan per program**: kepala **No. Program**, Jenis, Customer, Program (judul), Lokasi, **Sales** (dari quotation Deal), **Trainer**, **Waktu** (tanggal mulai – selesai), Durasi, Target peserta. Di bawahnya satu blok per kategori **Fixed Cost** dan **Variable Cost** `[JPB-03]`. | `[VID-2]`, `[JPB-03]` |
-| PB-FR-04 | Setiap blok kategori: kartu **Budget**, **Aktual**, **Sisa Budget** (rumus bagian 1); **satu tombol "+ Add Pengajuan"** `[JPB-05]`; tabel pengajuan: No, **No. Pengajuan**, Deskripsi, Total, **Jenis** (badge Kasbon / Direct Payment), **Request By**, **Status** (label progres PB-FR-22), Tanggal, Option (gear: Lihat, Batalkan). Sub-blok **Overbudget [kategori]** dengan tombol **+ Add Overbudget** dan tabel: No, No. Overbudget, Item, Amount, Status, Pembuat Pengajuan, Option. Tombol Add tampil bila user punya hak **Add** di menu Pengajuan Biaya (Role & Permission) **dan** termasuk tim program; **Superadmin** selalu dapat; **Admin** dapat bila punya hak Add (keduanya dengan peringatan bukan tim, PB-FR-05). | `[VID-2]`, `[JPB-05]`, `[JPB-01]` |
+| PB-FR-04 | Setiap blok kategori: kartu **Budget**, **Aktual**, **Sisa Budget** (rumus bagian 1); **satu tombol "+ Add Pengajuan"** `[JPB-05]`; tabel pengajuan: No, **No. Pengajuan**, Deskripsi, Total, **Jenis** (badge Kasbon / Direct Payment), **Request By**, **Status** (label progres PB-FR-22), Tanggal, Option (gear: Lihat, Batalkan). Pengajuan yang mengandung overbudget bertanda **Overbudget** di kolom No. Pengajuan dan nominal overbudget di kolom Total; kartu Budget menyebut overbudget disetujui yang termasuk di dalamnya `[OBM]`. ~~Sub-blok Overbudget dan tombol + Add Overbudget~~ dihapus `[OBM]`. Tombol Add tampil bila user punya hak **Add** di menu Pengajuan Biaya (Role & Permission) **dan** termasuk tim program; **Superadmin** selalu dapat; **Admin** dapat bila punya hak Add (keduanya dengan peringatan bukan tim, PB-FR-05). | `[VID-2]`, `[JPB-05]`, `[JPB-01]` |
 
 ### 4.2 Form Add Pengajuan
 
@@ -144,26 +148,28 @@ Form dibuka sebagai **halaman penuh** `[VID-3]`. Breadcrumb: Pengajuan Biaya / P
 | ID | Kebutuhan | Sumber |
 |---|---|---|
 | PB-FR-05 | **Kepala**: data program (PB-FR-03, hanya tampil); **Jenis** wajib dipilih di form: **Kasbon** atau **Direct Payment** `[JPB-05]`; **Kategori** (dari blok yang ditekan, terkunci); **Request By** = user login (terkunci); bila user login bukan tim program (mis. Admin), tampil peringatan "[nama] bukan tim program ini" `[VID-3]`; **Tanggal** = hari ini (terkunci) `[VID-3]`; **Deskripsi / Keterangan** wajib `[VID-3]`. | `[VID-3]`, `[JPB-05]` |
-| PB-FR-06 | **Informasi Pengajuan** (hanya tampil): satu baris per item kategori itu — item costing dan item baru dari Overbudget yang disetujui. Kolom **Estimasi** (Qty, Price/Unit, Total Budget), **Terpakai** (Qty, Total Terpakai), **Overbudget** (Qty, Total disetujui), **Sisa**; baris **Total kategori** dengan Sisa kategori. | `[VID-3]`, `[JPB-10]` + `[USULAN]` (kolom Sisa) |
-| PB-FR-07 | **Tabel Pengajuan**: satu baris per item: Item, **Qty** (isian), **Price/Unit** (terisi Price/Unit budget, **boleh diubah**) `[JPB-04]`, **Total Pengajuan** = Qty × Price/Unit, plus **Grand Total**, **Sisa kategori**, dan **sisa kategori setelah pengajuan ini**. Semua item kategori dapat diisi selama Sisa kategori > 0; bila Sisa kategori 0 seluruh isian terkunci (acuan mengunci per item `[VID-3]`; Labmania per kategori `[JPB2-15]`). Minimal satu item dengan Total > 0. | `[VID-3]`, `[JPB-04]`, `[JPB2-15]` |
-| PB-FR-08 | **Budget harus mencukupi per kategori** `[JPB-04]`, `[JPB2-15]`: **Grand Total** pengajuan ≤ **Sisa total kategori** (Fixed Cost atau Variable Cost). Satu item boleh melebihi sisa item-nya selama total kategori cukup; tabel menandai item yang melebihi sisa item-nya (informasi, tidak menghalangi). Bila Grand Total melebihi sisa kategori, Save ditolak dengan pesan untuk mengajukan Overbudget. Qty boleh desimal (mis. 0,5 hari) `[USULAN]`. | `[JPB-04]`, `[JPB2-15]` |
+| PB-FR-06 | **Informasi Pengajuan** (hanya tampil): satu baris per item kategori itu — item costing dan item **di luar costing** dari pengajuan aktif. Kolom **Estimasi** (Qty, Price/Unit, Total Budget), **Terpakai** (Qty, Total Terpakai), **Overbudget disetujui** (total) `[OBM]`, **Sisa**; baris **Total kategori** dengan Sisa kategori. | `[VID-3]`, `[JPB-10]` + `[USULAN]` (kolom Sisa) |
+| PB-FR-07 | **Tabel Pengajuan**: satu baris per item: Item, **Qty** (isian), **Price/Unit** (terisi Price/Unit budget, **boleh diubah**) `[JPB-04]`, **Total Pengajuan** = Qty × Price/Unit, plus **Grand Total**, **Sisa kategori**, dan **sisa kategori setelah pengajuan ini**. Semua item kategori **selalu dapat diisi**, juga bila sisa kategori habis (acuan mengunci isian `[VID-3]`; Labmania menjadikannya overbudget `[OBM]`). Tombol **+ Item di luar costing** menambah baris: Nama item, Qty, Price/Unit (bertanda di luar costing, dapat dihapus) `[JPB-10]`, `[OBM]`. Minimal satu item dengan Total > 0; baris item di luar costing yang diisi wajib lengkap (nama, Qty > 0, Price/Unit > 0). | `[VID-3]`, `[JPB-04]`, `[JPB2-15]` |
+| PB-FR-08 | **Budget dicek per kategori** `[JPB-04]`, `[JPB2-15]`: satu item boleh melebihi sisa item-nya selama total kategori cukup; tabel menandai item yang melebihi sisa item-nya (informasi). Bila **Grand Total** melebihi **Sisa kategori**, Save **tidak ditolak**: kelebihannya menjadi overbudget (PB-FR-12) `[OBM]`. Qty boleh desimal (mis. 0,5 hari) `[USULAN]`. | `[JPB-04]`, `[JPB2-15]`, `[OBM]` |
 | PB-FR-09 | **Rekening tujuan** wajib: **Bank**, **No. Rekening**, **Nama Rekening** `[VID-3]`. Kasbon: rekening pengaju (terisi dari pengajuan Kasbon sebelumnya bila ada); Direct Payment: rekening penerima (vendor) `[USULAN]`. Label bagian berganti mengikuti jenis. | `[VID-3]` + `[USULAN]` |
 | PB-FR-10 | **Bukti** (Upload Bukti, tarik & letakkan, beberapa file) `[VID-3]`. **Wajib untuk Direct Payment** (tagihan / nota), **opsional untuk Kasbon** `[USULAN]`. | `[VID-3]` + `[USULAN]` |
 | PB-FR-11 | **Save**: memeriksa isian wajib dan batas budget, memberi **Nomor Pengajuan** otomatis dengan format **sementara** `[JPB-08]` **`LMI/KS/MM/yy-zzz`** (Kasbon) atau **`LMI/DP/MM/yy-zzz`** (Direct Payment), pola `[FPN]`, urut per kode per bulan, lalu menyimpan dengan status **Menunggu Approval**. Tidak ada simpan Draft `[USULAN]`. **Back** kembali ke halaman program tanpa menyimpan. | `[VID-3]`, `[FPN]`, `[JPB-08]` |
 
-### 4.3 Overbudget
+### 4.3 Overbudget (di dalam pengajuan)
+
+Sejak 01-12-2026 overbudget **bukan pengajuan terpisah** `[OBM]`: tidak ada tombol Add Overbudget, nomor `LMI/OB/…`, maupun tab Overbudget di Approval.
 
 | ID | Kebutuhan | Sumber |
 |---|---|---|
-| PB-FR-12 | **Add Overbudget** (per kategori, pop up): (a) tabel **item costing** kategori itu — isi **Qty tambahan** dan **Price/Unit** (default harga budget), Total dihitung; (b) **+ Item baru** di luar costing `[JPB-10]` — **Nama item**, Qty, Price/Unit; (c) **Alasan** wajib. Minimal satu baris dengan Total > 0. Save memberi nomor **`LMI/OB/MM/yy-zzz`** (sementara `[JPB-08]`) dan status **Menunggu Approval**. | `[VID-2]`, `[JPB-10]`, `[JPB-08]` |
-| PB-FR-13 | Overbudget **Disetujui**: item costing — Qty dan Total Budget item bertambah (kolom Overbudget di Informasi Pengajuan); item baru — muncul sebagai baris item baru di kategori itu (tanda "item baru") dan dapat diajukan. Costing Penjualan Program Final **tidak berubah** `[USULAN]`. Ditolak / Batal tidak menambah budget. | `[VID-3]`, `[JPB-10]` + `[USULAN]` |
+| PB-FR-12 | **Overbudget di form Add Pengajuan** `[OBM]`: bila pengajuan melebihi sisa kategori atau memuat item di luar costing, form menampilkan kotak **Overbudget Rp X** (rincian: melebihi sisa Rp A + di luar costing Rp B) dan isian **Alasan overbudget** (wajib, maks. 300 karakter). Rumus di bagian 1. Save menyimpan nominal dan alasan overbudget di pengajuan, overbudget per baris di detail; nomor tetap `LMI/KS/…` atau `LMI/DP/…`. Penanda **Overbudget** tampil di tab Sudah Diajukan, halaman program, Approval Pengajuan Biaya, Lihat Pengajuan (nominal, dalam budget, alasan, kolom overbudget per item, riwayat), Print Pengajuan, dan Monitoring Budget (MB-FR-09). | `[JPB-10]`, `[OBM]` |
+| PB-FR-13 | Pengajuan overbudget **Disetujui**: **budget kategori bertambah** sebesar overbudget `[OBM]` (bukan sisa menjadi minus): item costing, Total Budget item bertambah sebesar overbudget barisnya; item di luar costing tampil sebagai item kategori itu dengan budget = overbudget-nya dan dapat diajukan lagi. Costing Penjualan Program Final **tidak berubah** `[USULAN]`. Selama Menunggu Approval, bagian overbudget **tidak** dihitung Terpakai dan tampil sebagai **Overbudget menunggu approval** di kartu Sisa Budget (sisa tidak minus) `[SOL]`; Ditolak / Batal tidak menambah budget dan melepas Terpakai. | `[JPB-10]`, `[OBM]` + `[USULAN]` |
 
 ### 4.4 Approval
 
 | ID | Kebutuhan | Sumber |
 |---|---|---|
-| PB-FR-14 | **Approval Pengajuan** (Manajemen, 1 level `[JPB-03]`): daftar pengajuan dan overbudget berstatus **Menunggu Approval**, tab **Pengajuan** dan **Overbudget**. Kolom: No, No. Pengajuan, No. Program, Kategori / Jenis, Deskripsi, Total, Request By, Tanggal, Action (Lihat, Proses). Proses menampilkan rincian item, posisi budget kategori, rekening tujuan, dan bukti. Hak proses = hak **Manage** di menu Approval Pengajuan (Role & Permission; default role Manajemen) `[USULAN]`. | `[PBU]`, `[JPB-03]` + `[USULAN]` (hak Manage) |
-| PB-FR-15 | **Setujui** → status **Disetujui** (tercatat penyetuju & waktu). **Tolak** → status **Ditolak**, **alasan wajib**, budget kembali tersedia. Tidak ada setuju sebagian; pengaju **tidak dapat memproses pengajuannya sendiri** `[USULAN]`. Pengajuan Disetujui menunggu pencairan Finance (menyusul `[JPB-02]`). | `[PBU]`, `[JPB-02]` + `[USULAN]` |
+| PB-FR-14 | **Approval Pengajuan** (Manajemen, 1 level `[JPB-03]`): daftar pengajuan berstatus **Menunggu Approval** (tanpa tab; tab Overbudget dihapus `[OBM]`). Kolom: No, No. Pengajuan (+ penanda **Overbudget**), No. Program, Kategori / Jenis, Deskripsi (+ alasan overbudget), Total (+ nominal overbudget), Request By, Tanggal, Action (Lihat, Proses). Proses menampilkan pemberitahuan overbudget (nominal, dalam budget, akibat setuju / tolak), rincian item dengan kolom overbudget, posisi budget kategori, rekening tujuan, dan bukti. Hak proses = hak **Manage** di menu Approval Pengajuan (Role & Permission; default role Manajemen) `[USULAN]`. | `[PBU]`, `[JPB-03]` + `[USULAN]` (hak Manage) |
+| PB-FR-15 | **Setujui** → status **Disetujui** (tercatat penyetuju & waktu); bila ada overbudget, budget kategori bertambah (PB-FR-13). **Tolak** → status **Ditolak**, **alasan wajib**, budget kembali tersedia. Tidak ada setuju sebagian: pengajuan overbudget disetujui atau ditolak **seluruhnya** `[OBM]`; pengaju **tidak dapat memproses pengajuannya sendiri** `[USULAN]`. Pengajuan Disetujui menunggu pencairan Finance (menyusul `[JPB-02]`). | `[PBU]`, `[JPB-02]` + `[USULAN]` |
 | PB-FR-16 | **Pencairan** — **ditunda** `[JPB-02]`. Catatan rancangan: dilakukan Finance atas pengajuan Waiting Payment (tanggal cair, bukti transfer); kemungkinan lewat modul `request_payment` aplikasi (Q-PB-11). Sampai modul itu ada, pembayaran dicatat dengan **Tandai Paid** (PB-FR-23). | `[JPB-02]` |
 
 ### 4.4a Tab & progres pengajuan
@@ -179,10 +185,10 @@ Form dibuka sebagai **halaman penuh** `[VID-3]`. Breadcrumb: Pengajuan Biaya / P
 
 | ID | Kebutuhan | Sumber |
 |---|---|---|
-| PB-FR-17 | Pengaju dapat **Batalkan** pengajuan / overbudget miliknya selama **Menunggu Approval** (konfirmasi). Status **Batal**; budget kembali tersedia. Pengajuan Disetujui tidak dapat diubah atau dibatalkan `[USULAN]`. Perbaikan isian = batalkan lalu ajukan ulang `[USULAN]`. | `[USULAN]` |
-| PB-FR-18 | **Lihat Pengajuan**: kepala program, jenis, kategori, nomor, tanggal, deskripsi, Request By, rincian item (Qty, Price/Unit, Total), rekening tujuan, bukti, dan riwayat status (diajukan; disetujui / ditolak beserta alasan; batal). | `[VID-2]` + `[USULAN]` |
+| PB-FR-17 | Pengaju dapat **Batalkan** pengajuan miliknya selama **Menunggu Approval** (konfirmasi). Status **Batal**; budget kembali tersedia. Pengajuan Disetujui tidak dapat diubah atau dibatalkan `[USULAN]`. Perbaikan isian = batalkan lalu ajukan ulang `[USULAN]`. | `[USULAN]` |
+| PB-FR-18 | **Lihat Pengajuan**: kepala program, jenis, kategori, nomor, tanggal, deskripsi, Request By, rincian item (Qty, Price/Unit, Total, dan Overbudget per item bila ada), **Overbudget** (nominal, dalam budget, alasan) `[OBM]`, rekening tujuan, bukti, dan riwayat status (diajukan termasuk nominal overbudget; disetujui beserta tambahan budget / ditolak beserta alasan; batal). | `[VID-2]` + `[USULAN]` |
 | PB-FR-19 | **Tim program** `[JPB-01]` = (a) user **Sales** pada quotation program itu yang berstatus **Deal** (`quotation.id_sales`; Public dapat lebih dari satu sales) `[JPB2-16]`; (b) **Trainer** Penjualan Program, lewat **akun login** di Master Trainer (`ms_trainer.id_user`, `fr-nfr.md` FR-59) `[JPB2-13]`; (c) user **Manajemen** — ditentukan dari **posisi di Master User**, bukan Department / Division; daftar posisi **menyusul** `[JPB2-14]` (sementara: jabatan Direktur). Program tanpa quotation Deal / trainer tetap dapat diajukan oleh Manajemen. | `[JPB-01]`, `[JPB2-13]`, `[JPB2-14]`, `[JPB2-16]` |
-| PB-FR-20 | **Hak data** `[JPB-07]`: halaman program, form, dan Lihat Pengajuan hanya dapat dibuka **tim program**; **Superadmin** (akun developer, group id 1, lolos semua permission) dan **Admin** (akun user Labmania) membuka semua data program `[JPB2-34]`. Hak **menu & aksi** mengikuti **Role & Permission**: Pengajuan Biaya (View, Add), Approval Pengajuan (View, Manage). Batas waktu: selama program belum **Closed** `[JPB-12]` — Closed dilakukan lewat **Close Program** di modul Manage Peserta (`docs/fr-nfr-manage-peserta.md` MP-FR-03, MP-FR-09, `input/Invoice & Pengajuan/2026-11-04-manage-peserta/`): program Closed tidak dapat ditambah pengajuan / overbudget baru (tombol Add tidak tampil, server menolak); pengajuan yang ada tetap dapat dilihat dan yang Menunggu tetap dapat diproses `[USULAN]`. | `[JPB-07]`, `[JPB-12]` + `[USULAN]` (pemetaan aksi) |
+| PB-FR-20 | **Hak data** `[JPB-07]`: halaman program, form, dan Lihat Pengajuan hanya dapat dibuka **tim program**; **Superadmin** (akun developer, group id 1, lolos semua permission) dan **Admin** (akun user Labmania) membuka semua data program `[JPB2-34]`. Hak **menu & aksi** mengikuti **Role & Permission**: Pengajuan Biaya (View, Add), Approval Pengajuan (View, Manage). Batas waktu: selama program belum **Closed** `[JPB-12]` — Closed dilakukan lewat **Close Program** di modul Manage Peserta (`docs/fr-nfr-manage-peserta.md` MP-FR-03, MP-FR-09, `input/Invoice & Pengajuan/2026-11-04-manage-peserta/`): program Closed tidak dapat ditambah pengajuan baru (tombol Add tidak tampil, server menolak); pengajuan yang ada tetap dapat dilihat dan yang Menunggu tetap dapat diproses `[USULAN]`. | `[JPB-07]`, `[JPB-12]` + `[USULAN]` (pemetaan aksi) |
 
 ---
 
@@ -190,10 +196,10 @@ Form dibuka sebagai **halaman penuh** `[VID-3]`. Breadcrumb: Pengajuan Biaya / P
 
 | ID | Kategori | Kebutuhan | Kriteria uji | Lingkup | Sumber |
 |---|---|---|---|---|---|
-| PB-NFR-01 | Integritas data | Budget, Terpakai, dan Sisa dihitung ulang **di server** dari `penjualan_program_biaya`, overbudget disetujui, dan detail pengajuan aktif — bukan dari isian klien. Pemeriksaan batas **sisa kategori** (PB-FR-08) dan penyimpanan header + detail + lampiran dalam **satu transaksi** dengan penguncian baris program. | Dua Save bersamaan yang masing-masing pas dengan sisa kategori → satu ditolak | PB-FR-08, PB-FR-11 | `[USULAN]` |
-| PB-NFR-02 | Integritas data | Nomor pengajuan / overbudget dibuat server saat Save, di transaksi yang sama, kolom `nomor` unik (pola IVC-NFR-03). | Tidak ada nomor ganda pada Save bersamaan | PB-FR-11, PB-FR-12 | `[USULAN]` |
+| PB-NFR-01 | Integritas data | Budget, Terpakai, dan Sisa dihitung ulang **di server** dari `penjualan_program_biaya`, overbudget pengajuan yang disetujui, dan detail pengajuan aktif — bukan dari isian klien. Perhitungan **overbudget** (PB-FR-12, bukan angka dari klien) dan penyimpanan header + detail + lampiran dalam **satu transaksi** dengan penguncian baris program. | Dua Save bersamaan yang masing-masing pas dengan sisa kategori → yang kedua tersimpan dengan overbudget dan alasan wajib | PB-FR-08, PB-FR-11 | `[USULAN]` |
+| PB-NFR-02 | Integritas data | Nomor pengajuan dibuat server saat Save, di transaksi yang sama, kolom `nomor` unik (pola IVC-NFR-03). | Tidak ada nomor ganda pada Save bersamaan | PB-FR-11, PB-FR-12 | `[USULAN]` |
 | PB-NFR-03 | Integritas data | Transisi status hanya sesuai bagian 6, diperiksa di server (Setujui / Tolak hanya dari Menunggu Approval). Pengajuan Disetujui tidak dapat diubah. | Request Setujui untuk pengajuan Batal ditolak (422) | PB-FR-14 – PB-FR-17 | `[USULAN]` |
-| PB-NFR-04 | Audit | Ajukan, setujui, tolak, batal, dan overbudget dicatat `write_log()` modul **"Pengajuan Biaya"** (sub modul Pengajuan / Overbudget / Approval), rincian item sebagai `detail_changes`. Tabel memakai kolom jejak `created_by`, `created_date`, `updated_by`, `updated_date`; aksi tampil di Activity Log. | Setujui 1 pengajuan → 1 log dengan status lama → baru | Semua UC | `[STD]` |
+| PB-NFR-04 | Audit | Ajukan (termasuk nominal dan alasan overbudget), setujui, tolak, dan batal dicatat `write_log()` modul **"Pengajuan Biaya"** (sub modul Pengajuan / Approval), rincian item sebagai `detail_changes`. Tabel memakai kolom jejak `created_by`, `created_date`, `updated_by`, `updated_date`; aksi tampil di Activity Log. | Setujui 1 pengajuan → 1 log dengan status lama → baru | Semua UC | `[STD]` |
 | PB-NFR-05 | Keamanan | **Dua lapis** `[JPB-07]`: (1) menu & aksi via permission role (Role & Permission, `Pengajuan_Biaya.View/Add`, `Approval_Pengajuan_Biaya.View/Manage`, diperiksa `has_permission()` / `auth->restrict()`); (2) **data** — setiap request ke program / pengajuan memeriksa user ∈ tim program, Superadmin, atau Admin. Pengaju tidak dapat memproses pengajuannya sendiri. | User bukan tim membuka URL program → 403; tanpa `Add` → tombol tidak tampil, request ditolak | PB-FR-04, PB-FR-14, PB-FR-19, PB-FR-20 | `[JPB-07]` + `[USULAN]` (nama permission) |
 | PB-NFR-06 | File | Bukti: PDF, JPG, PNG; maks. 5 MB per file; disimpan di luar web root dengan nama acak, diunduh lewat controller yang memeriksa hak akses (PB-NFR-05). | File .exe ditolak; file 6 MB ditolak | PB-FR-10 | `[USULAN]` |
 | PB-NFR-07 | Akurasi | Uang DECIMAL(15,2), Qty DECIMAL(10,2); tampil rupiah tanpa desimal, isian uang dengan pemisah ribuan titik (`fr-nfr.md` NFR-12). Qty Estimasi memakai fungsi faktor satuan yang sama dengan simulasi costing (PJ-NFR-05). | Budget item = angka costing Penjualan Program Final | PB-FR-06 | `[JPB-04]` + `[USULAN]` |
@@ -208,15 +214,15 @@ Form dibuka sebagai **halaman penuh** `[VID-3]`. Breadcrumb: Pengajuan Biaya / P
 
 | Dari | Aksi | Oleh | Ke | Efek |
 |---|---|---|---|---|
-| — | Save | Tim program | **Waiting Approval** | Nomor dibuat (`LMI/KS/…` Kasbon, `LMI/DP/…` Direct Payment); budget item terpakai |
-| Waiting Approval | Setujui | Manajemen | **Waiting Payment** | Menunggu pembayaran |
+| — | Save | Tim program | **Waiting Approval** | Nomor dibuat (`LMI/KS/…` Kasbon, `LMI/DP/…` Direct Payment); budget item terpakai; overbudget dan alasannya tersimpan bila ada |
+| Waiting Approval | Setujui | Manajemen | **Waiting Payment** | Menunggu pembayaran; overbudget menambah budget kategori `[OBM]` |
 | Waiting Payment | Tandai Paid (tanggal bayar) | Hak Manage Pengajuan Biaya (sementara, Q-PB-17) | **Paid** | Tercatat pembayar & tanggal bayar; tetap dihitung Aktual |
 | Waiting Approval | Tolak (alasan) | Manajemen | **Ditolak** | Budget kembali tersedia |
 | Waiting Approval | Batalkan | Pengaju | **Batal** | Budget kembali tersedia |
 
 Nilai di database tetap `menunggu` (Waiting Approval), `disetujui` (Waiting Payment), `paid`, `ditolak`, `batal`; label tampilan memakai istilah klien `input/Invoice & Pengajuan/2026-11-05-tab-pengajuan-progress/`.
 
-**Overbudget**: Menunggu Approval → **Disetujui** (budget item bertambah / item baru tersedia) / **Ditolak** / **Batal** (oleh pengaju).
+~~**Overbudget**: status sendiri~~: dihapus `[OBM]`; overbudget mengikuti status pengajuannya.
 
 Paid, Ditolak, dan Batal adalah status akhir pengajuan. Saat modul pencairan Finance dibuat, Paid diisi dari pencairan itu (PB-FR-16) `[JPB-02]`.
 
@@ -228,11 +234,10 @@ Paid, Ditolak, dan Batal adalah status akhir pengajuan. Saat modul pencairan Fin
 
 | Tabel | Isi |
 |---|---|
-| `pengajuan_biaya` | nomor, id_penjualan, tipe_biaya (fixed / variable), jenis (kasbon / direct_payment), tanggal, deskripsi, total, bank, no_rekening, nama_rekening, status (menunggu / disetujui / **paid** / ditolak / batal), request_by, approved_by, approved_date, alasan_tolak, closed_by, closed_date, **paid_by, paid_date, paid_keterangan** (PB-FR-23) |
-| `pengajuan_biaya_detail` | id_pengajuan, **id_penjualan_biaya** (item costing) **atau id_overbudget_detail** (item baru), item (salinan), qty, harga, total |
+| `pengajuan_biaya` | nomor, id_penjualan, tipe_biaya (fixed / variable), jenis (kasbon / direct_payment), tanggal, deskripsi, total, **nominal_overbudget, alasan_overbudget** `[OBM]`, bank, no_rekening, nama_rekening, status (menunggu / disetujui / **paid** / ditolak / batal), request_by, approved_by, approved_date, alasan_tolak, closed_by, closed_date, **paid_by, paid_date, paid_keterangan** (PB-FR-23) |
+| `pengajuan_biaya_detail` | id_pengajuan, **id_penjualan_biaya** (item costing; NULL = **item di luar costing**), **id_item_luar** (detail pengajuan asal item di luar costing, untuk pengajuan berikutnya), item (salinan), qty, harga, total, **nominal_overbudget** `[OBM]` |
 | `pengajuan_biaya_lampiran` | id_pengajuan, nama_file, file_path |
-| `pengajuan_overbudget` | nomor, id_penjualan, tipe_biaya, tanggal, alasan, total, status, request_by, approved_by, approved_date, alasan_tolak, closed_by, closed_date |
-| `pengajuan_overbudget_detail` | id_overbudget, id_penjualan_biaya (NULL = **item baru**), item, qty, harga, total |
+| ~~`pengajuan_overbudget`~~, ~~`pengajuan_overbudget_detail`~~ | **tidak dipakai** `[OBM]`: diganti kolom overbudget di dua tabel di atas |
 | `ms_trainer` | + `id_user` (akun login trainer, NULL) — disetujui `[JPB2-13]`, `fr-nfr.md` FR-59 |
 | Hak akses | tabel existing `groups`, `user_groups`, `permissions`, `group_permissions`, `user_permissions`, `menus` — halaman *ERD Matrix Akses* |
 
@@ -261,9 +266,9 @@ Paid, Ditolak, dan Batal adalah status akhir pengajuan. Saat modul pencairan Fin
 | Q-PB-05 | **PO tidak ada**; satu tombol **Add Pengajuan**, jenis Kasbon / Direct Payment dipilih di form. |
 | Q-PB-06 | Pelaporan realisasi **menyusul**; cakupan pengajuan + approval. |
 | Q-PB-07 | Hanya **user terkait** yang membuka; **Admin** membuka semua. |
-| Q-PB-08 | Format nomor **sementara**: `LMI/KS/MM/yy-zzz`, `LMI/DP/MM/yy-zzz`, `LMI/OB/MM/yy-zzz`. |
+| Q-PB-08 | Format nomor **sementara**: `LMI/KS/MM/yy-zzz`, `LMI/DP/MM/yy-zzz` (`LMI/OB/…` tidak dipakai lagi `[OBM]`). |
 | Q-PB-09 | Jurnal **menyusul**. |
-| Q-PB-10 | Overbudget **boleh** menambah item baru. |
+| Q-PB-10 | Overbudget **boleh** menambah item baru; sejak 01-12-2026 lewat **+ Item di luar costing** di form Add Pengajuan `[OBM]`. |
 | Q-PB-13 | **Setuju** `[JPB2-13]`: field Akun login di Master Trainer (`fr-nfr.md` FR-59). |
 | Q-PB-15 | **Per kategori** `[JPB2-15]`: total Fixed Cost dan total Variable Cost. |
 | Q-PB-16 | Hanya quotation **Deal** `[JPB2-16]`. |
@@ -286,3 +291,5 @@ Paid, Ditolak, dan Batal adalah status akhir pengajuan. Saat modul pencairan Fin
 | draf 4c | 30-11-2026 | `input/Invoice & Pengajuan/2026-11-30-print-pengajuan-sebelum-payment/` (`[PPB2]`): PB-FR-24 ditegaskan sebagai tindakan sementara sambil menunggu menu payment; syarat cukup sudah di-approve; dokumen cetak tanpa data pembayaran dan kolom Finance kosong. Mockup: stepper progres diperkecil. Draf 4b: `input/backup/fr-nfr-pengajuan-biaya_sebelum-print-tanpa-paid_30-11-2026.md`. |
 | draf 4d | 30-11-2026 | `input/Invoice & Pengajuan/2026-11-30-format-print-pengajuan/` (`[PPB3]`): PB-FR-24 format cetak mengikuti `input/Contoh print out.pdf` (judul, data dua kolom, List Item dengan Estimasi / Total Budget / Pengajuan / Sisa Qty / Sisa Budget, Mengajukan / Mengetahui / Mengetahui, Tgl Approve, Printed by); **lampiran pengajuan ikut dicetak** di halaman berikutnya (PB-NFR-09); Q-PB-18 ditambah (e), (f). Draf 4c: `input/backup/fr-nfr-pengajuan-biaya_sebelum-format-contoh-print_30-11-2026.md`. |
 | draf 4e | 30-11-2026 | `input/Invoice & Pengajuan/2026-11-30-jawaban-print-pengajuan/` (`[PPB4]`): PB-FR-24 lampiran yang dicetak hanya unggahan pengaju (bukan dari SO / quotation); tanda tangan apa adanya dulu. Q-PB-18 (e) terjawab, (f) terjawab sementara. Draf 4d: `input/backup/fr-nfr-pengajuan-biaya_sebelum-jawaban-print_30-11-2026.md`. |
+| draf 5a | 01-12-2026 | `input/Invoice & Pengajuan/2026-12-01-sisa-overbudget-lebih-expense/` (`[SOL]`): Terpakai tanpa overbudget menunggu (bagian 1, PB-FR-13); lebih expense dibedakan dari overbudget (bagian 1). Draf 5: `input/backup/fr-nfr-pengajuan-biaya_draf5_01-12-2026.md`. |
+| draf 5 | 01-12-2026 | `input/Invoice & Pengajuan/2026-12-01-overbudget-menyatu-pengajuan/` (`[OBM]`): overbudget **menyatu dengan Add Pengajuan** (melebihi sisa kategori / item di luar costing, penanda Overbudget, alasan wajib), approval sekali, budget bertambah setelah disetujui; Add Overbudget, nomor `LMI/OB`, tab Overbudget, UC-44, dan tabel `pengajuan_overbudget*` dihapus. Bagian 1, PB-FR-04, 06 – 08, 12 – 15, 17, 18, 20, PB-NFR-01, 02, 04, status, data. Draf 4e: `input/backup/fr-nfr-pengajuan-biaya_sebelum-overbudget-menyatu_01-12-2026.md`. |

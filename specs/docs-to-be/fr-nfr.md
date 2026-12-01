@@ -7,7 +7,7 @@
 - **Status:** DRAF TO BE — menunggu konfirmasi Labmania. Dokumen as is `docs/fr-nfr.md` tetap acuan program sampai to be disetujui.
 - **Modul lain:** Master Program → `docs/fr-nfr-master-program.md` (memakai Paket Produk dan Master Rate); Penjualan Program → `docs/fr-nfr-penjualan-program.md` (memakai Master Rate); Master Company dipakai Penjualan Program B2B dan Quotation; Master Peserta **tidak lagi** menjadi sumber peserta Quotation di to be → `docs-to-be/fr-nfr-quotation.md`
 - **Use case kanonis:** `docs/workbook.xlsx` sheet *UC Non-BPMN* (tabel di bagian 3 adalah salinan baca)
-- **ERD:** `docs-to-be/diagrams/erd.drawio` halaman *ERD Master Data* (to be: tabel `ms_varian_pelaksanaan`, kolom `paket_produk.id_varian_pelaksanaan`, tabel `paket_produk_lingkup`; to be 30-11-2026: kolom `ms_user_karyawan.ttd_file`, belum digambar di erd.drawio halaman *ERD Matrix Akses*)
+- **ERD:** `docs-to-be/diagrams/erd.drawio` halaman *ERD Master Data* (to be: tabel `ms_varian_pelaksanaan`, kolom `paket_produk.id_varian_pelaksanaan`, tabel `paket_produk_lingkup`; to be 30-11-2026: kolom `ms_user_karyawan.ttd_file` di halaman *ERD Matrix Akses* dan `ms_peserta.alamat` di *ERD Master Data*, digambar 01-12-2026)
 - **BPMN (to-be):** `docs-to-be/diagrams/bpmn-to-be.drawio` halaman *Product Combine* (atribut produk menjadi Product, UC-05; diperbarui 13-11-2026: cek kombinasi hanya Product aktif) dan *Level 0 — Lanskap*
 - **Mockup:** `ui-mockup/produk-to-be/Labmania.html` (as is: `ui-mockup/produk/`)
 

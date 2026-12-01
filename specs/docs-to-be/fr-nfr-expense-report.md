@@ -1,12 +1,12 @@
 # Kebutuhan Fungsional & Non-Fungsional — Expense Report Kasbon Labmania · TO BE
 
-- **Versi:** **TO BE** draf 2 — 01-12-2026 (draf 1: `input/backup/fr-nfr-expense-report_draf1_01-12-2026.md`)
+- **Versi:** **TO BE** draf 2a — 01-12-2026 (lebih expense dibedakan dari overbudget `[SOL]`; draf 2: `input/backup/fr-nfr-expense-report_sebelum-lebih-expense-beda-overbudget_01-12-2026.md`)
 - **Sumber:** `input/Invoice & Pengajuan/2026-11-30-expense-report/` `[ERU]` dan `input/Invoice & Pengajuan/2026-12-01-expense-report-sama-acuan/` `[ERS]`; file acuan `input/Expense Report.html` `[ERA]`
 - **Status:** DRAF TO BE, menunggu konfirmasi Labmania (pertanyaan di bagian 8)
 - **Paket:** Invoice - Pengajuan. Sidebar: modul **Pengajuan Biaya** › **Expense Report**; menu utama **Approval** › **Approval Expense Report**, **Verifikasi Pengembalian Kasbon**
 - **Modul terkait:** Pengajuan Biaya `docs/fr-nfr-pengajuan-biaya.md` (Kasbon, Tandai Paid PB-FR-23, rumus budget bagian 1); Refund `docs-to-be/fr-nfr-refund.md` (Approval Refund ikut menu Approval); Role & Permission `docs/fr-nfr.md` FR-54 – FR-58; Activity Log
 - **Mockup:** `ui-mockup/produk-to-be/Labmania.html` (`mod-pengajuan-biaya.js`; menu di `core.js`)
-- **Database:** tabel rancangan di `docs-to-be/struktur-database-labmania.xlsx` (bagian 7). `docs-to-be/diagrams/erd.drawio` **belum digambar** (CLI draw.io tidak terpasang sehingga render tidak dapat diperiksa).
+- **Database:** tabel rancangan di `docs-to-be/struktur-database-labmania.xlsx` (bagian 7). ERD: `docs-to-be/diagrams/erd.drawio` halaman *ERD Pengajuan Biaya* (digambar 01-12-2026, bersama kolom overbudget pengajuan).
 
 Penomoran memakai awalan **ER-**.
 
@@ -83,7 +83,7 @@ Kasbon Paid ─► Expense Report › + Tambah Expense Report ─► Pilih Progr
 | ER-FR-10 | **Verifikasi Pengembalian Kasbon** (menu utama Approval, Finance): pencarian dan filter status (Semua / Menunggu Verifikasi / Terverifikasi); kolom Expense / Kasbon, Sisa kasbon, Status, Pemohon, Keperluan, Bukti dikirim, Catatan Finance, Tindak lanjut (**Verifikasi** / Lihat). Halaman verifikasi: **Bukti dari Pemohon** (pemohon, program, kasbon, bank, tanggal, nominal, file); **Pencocokan Mutasi Rekening** (baris mutasi, masih manual) dan **Checklist verifikasi** (nominal sama dengan piutang, tanggal sesuai, dana masuk di mutasi); **Catatan Finance** (wajib bila ditolak); jurnal pengembalian; tombol **Verifikasi & Simpan Jurnal** (aktif setelah semua checklist dicentang) → Selesai; **Tolak, Minta Upload Ulang** → Perlu Upload. | `[ERA]` |
 | ER-FR-11 | **Lebih Expense (Reimburse ke Pemohon)**: tab dengan pil **Menunggu Dibayar / Dibayar**; kolom #, No. Expense, No. Kasbon, Nomor Program, Keperluan, Pemohon, Tanggal Approval, Hutang Expense, Status (+ tanggal & keterangan bayar), Aksi (**Tandai Dibayar** untuk Finance / Lihat). Tandai Dibayar: tanggal bayar wajib, keterangan opsional; dibayar ke rekening kasbon pemohon. Sementara sampai menu payment dibuat. | `[ERA]`, `[ERS]` |
 | ER-FR-12 | **Jurnal** (tampilan): kolom Tanggal Jurnal, COA, Nama Company, Nama Account, Deskripsi, Debit, Kredit, baris Total Balancing Jurnal. Jurnal expense: Debit **Biaya Program (Fixed / Variable Cost)** = realisasi; Debit **Piutang Kelebihan Kasbon** = lebih kasbon; Kredit **Uang Muka Kasbon** = total kasbon; Kredit **Hutang Reimburse Expense** = lebih expense. Jurnal pengembalian: Debit **Bank** tujuan, Kredit **Piutang Kelebihan Kasbon**. **Nomor COA placeholder** sampai daftar COA Labmania ada (Q-ER-06). | `[ERA]`, `[ERS]` |
-| ER-FR-13 | **Dampak ke budget**: setelah laporan disetujui, Aktual per item memakai **realisasi** menggantikan nominal kasbon (lebih kasbon membebaskan budget, lebih expense menambah Aktual). | `[USULAN]` (Q-ER-02) |
+| ER-FR-13 | **Dampak ke budget**: setelah laporan disetujui, Aktual per item memakai **realisasi** menggantikan nominal kasbon (lebih kasbon membebaskan budget, lebih expense menambah Aktual). **Lebih expense bukan overbudget** `[SOL]`: aktual di tempat, tidak butuh approval overbudget Manajemen, boleh membuat sisa kategori minus, ditandai **Lebih Expense** di kartu Aktual Pengajuan Biaya dan di Monitoring Budget, dan tidak masuk Riwayat Overbudget. | `[USULAN]`, `[SOL]` |
 | ER-FR-14 | **Menu utama Approval** di sidebar berisi semua persetujuan: **Approval Pengajuan Biaya** (pengajuan Kasbon / Direct Payment dan Overbudget; sebelumnya "Approval Pengajuan" di modul Pengajuan Biaya), **Approval Expense Report**, **Verifikasi Pengembalian Kasbon**, **Approval Refund** (sebelumnya di modul Refund). Isi dan aturan tiap menu tidak berubah selain yang ditulis di dokumen ini. | `[ERS]` |
 | ER-FR-15 | **Hak akses** (Role & Permission): Expense Report (View, Add = buat laporan, Manage = tandai dibayar); Approval Expense Report (View, Approve); Verifikasi Pengembalian Kasbon (View, Manage). Contoh awal: role Keuangan mendapat Approval Expense Report dan Verifikasi Pengembalian Kasbon; role Direktur tidak (approval oleh Finance). Pemohon melihat laporannya sendiri; Finance, Manajemen, Superadmin, Admin melihat semua. | `[ERS]` + `[USULAN]` |
 | ER-FR-16 | **Riwayat dan Activity Log**: setiap Submit, revisi, Approve, Reject, kirim bukti, verifikasi, tolak verifikasi, dan tandai dibayar tercatat di riwayat laporan (Alur Approval) dan Activity Log modul "Pengajuan Biaya" sub modul "Expense Report". | `[STD]` |
@@ -131,7 +131,7 @@ Jurnal (ER-FR-12) belum disimpan di tabel sendiri: mengikuti modul jurnal / akun
 | ID | Pertanyaan | Mempengaruhi |
 |---|---|---|
 | Q-ER-01 | ~~Approval 1 atau 2 tingkat?~~ **Terjawab** `[ERS]`: 1 tingkat oleh Finance. | ER-FR-07 |
-| Q-ER-02 | Lebih expense boleh membuat Aktual melebihi budget kategori (sisa minus)? Usulan: boleh. | ER-FR-13 |
+| Q-ER-02 | ~~Lebih expense boleh membuat sisa minus?~~ **Terjawab** `[SOL]` (`input/Invoice & Pengajuan/2026-12-01-sisa-overbudget-lebih-expense/`): dibedakan dari overbudget ("overbudget sudah tau dari awal, lebih expense aktual di tempat"); sisa boleh minus dengan penanda Lebih Expense. | ER-FR-13 |
 | Q-ER-03 | Daftar **rekening perusahaan** tujuan pengembalian (sementara contoh BCA dan Mandiri seperti acuan). | ER-FR-09 |
 | Q-ER-04 | ~~Reimburse lebih expense?~~ **Terjawab** `[ERS]`: tab memantau, Finance menandai dibayar sampai menu payment ada. | ER-FR-11 |
 | Q-ER-05 | Expense Report dibuat setelah kasbon **Paid** (usulan) atau sejak Waiting Payment? Perlu **batas waktu** pelaporan? | ER-FR-02 |
@@ -143,4 +143,5 @@ Jurnal (ER-FR-12) belum disimpan di tabel sendiri: mengikuti modul jurnal / akun
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | draf 1 | 30-11-2026 | Dokumen baru dari `input/Invoice & Pengajuan/2026-11-30-expense-report/`: Expense Report hanya Kasbon Paid, approval Manajemen di tab Approval Pengajuan, tanpa jurnal. |
+| draf 2a | 01-12-2026 | `input/Invoice & Pengajuan/2026-12-01-sisa-overbudget-lebih-expense/` (`[SOL]`): ER-FR-13 lebih expense dibedakan dari overbudget; Q-ER-02 terjawab. |
 | draf 2 | 01-12-2026 | `input/Invoice & Pengajuan/2026-12-01-expense-report-sama-acuan/` `[ERS]`: halaman dibuat **sama dengan acuan** (tab Laporan / Pengembalian Kasbon / Lebih Expense, Pilih Program, Detail Program per kategori, form, Review approval halaman penuh, halaman pengembalian dan verifikasi); **approval 1 tingkat oleh Finance**; **jurnal ditampilkan** dengan COA placeholder; lebih expense dipantau + Finance tandai dibayar; menu utama **Approval** (Approval Pengajuan Biaya, Approval Expense Report, Verifikasi Pengembalian Kasbon, Approval Refund). ER-FR-01 – ER-FR-16; Q-ER-01, Q-ER-04 terjawab. |
