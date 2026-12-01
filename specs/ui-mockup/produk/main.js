@@ -138,6 +138,7 @@
     'pb-back': () => go('pb'),
     'pb-tab': el => { state.pbTab = el.dataset.tab; state.q = ''; state.page = 1; render(); },
     'pb-paid': el => pbPaid(db.pb.find(x => x.id === +el.dataset.id)),
+    'pb-print': el => pbPrint(db.pb.find(x => x.id === +el.dataset.id)),
     'pb-add': el => pbForm(pjById(+el.dataset.id), el.dataset.kat),
     'ob-add': el => obForm(pjById(+el.dataset.id), el.dataset.kat),
     'pbf-back': () => { const id = state.pbf ? state.pbf.pj : state.pbPj; state.pbf = null; state.pbPj = id; go('pbProg'); },

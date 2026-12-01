@@ -120,7 +120,11 @@
     mpst: 'Peserta Deal per program: daftar hadir, name table, sertifikat, survei, dan Close Program.',
     mon: 'Pantau peserta Deal lintas program: status invoice, sertifikat, dan catatan.',
     pb: 'Tim program mengajukan Kasbon, Direct Payment, atau Overbudget dari budget costing program.',
+    er: 'Laporan realisasi kasbon yang sudah Paid: selisih dikembalikan atau di-reimburse.',
     pbAppr: 'Manajemen menyetujui atau menolak pengajuan biaya dan overbudget.',
+    mb: 'Pengajuan vs laporan per program: budget, diajukan, realisasi, sisa, dan Export Excel.',
+    erAppr: 'Finance menyetujui atau menolak Expense Report kasbon.',
+    erVerif: 'Finance memverifikasi bukti pengembalian lebih kasbon dengan mutasi rekening.',
     actlog: 'Jejak semua perubahan data: siapa, kapan, modul apa, serta isi sebelum dan sesudah.'
   };
   // Menu yang tampil di sidebar user ini, urut seperti sidebar: [kunci, label, nama modul].

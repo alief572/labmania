@@ -17,7 +17,7 @@
   const seeAllData = () => isSuper() || isAdmin();
   const akMenus = () => [{ mod: 'Dashboard', items: [['dashboard', 'Dashboard']] }].concat(MODULES.map(m => ({ mod: m.name, items: m.groups.flatMap(g => g.items) })));
   // Aksi yang berlaku per menu (usulan): Dashboard, Katalog, Activity Log hanya View; Approval Pengajuan View & Manage (Manage = proses approval); Manage Peserta View & Manage (Manage = Close Program).
-  const akActsOf = v => ['dashboard', 'katalog', 'actlog'].includes(v) ? ['v'] : v === 'pbAppr' || v === 'rfAppr' ? ['v', 'p'] : v === 'refund' ? ['v', 'a', 'm'] : v === 'mpst' ? ['v', 'm']
+  const akActsOf = v => ['dashboard', 'katalog', 'actlog'].includes(v) ? ['v'] : v === 'mb' ? ['v'] : v === 'pbAppr' || v === 'rfAppr' || v === 'erAppr' ? ['v', 'p'] : v === 'erVerif' ? ['v', 'm'] : v === 'refund' || v === 'er' ? ['v', 'a', 'm'] : v === 'mpst' ? ['v', 'm']
     : ['mprog', 'quot'].includes(v) ? ['v', 'a', 'm', 'd', 'p'] : ['v', 'a', 'm', 'd'];
   const akFull = v => Object.fromEntries(akActsOf(v).map(x => [x, true]));
   const akAllKeys = () => akMenus().flatMap(m => m.items.map(([v]) => v));
@@ -28,19 +28,19 @@
   db.akses = {};
   {
     const all = except => Object.fromEntries(akAllKeys().filter(v => !except.includes(v)).map(v => [v, akFull(v)]));
-    const staff = () => ({ dashboard: { v: true }, qtn: { v: true, a: true, m: true }, so: { v: true, m: true }, pb: { v: true, a: true } });
+    const staff = () => ({ dashboard: { v: true }, qtn: { v: true, a: true, m: true }, so: { v: true, m: true }, pb: { v: true, a: true }, er: { v: true, a: true }, mb: { v: true } });
     // Sales/Marketing: kelola Master Peserta, Company, Rate, Katalog (Q-06); susun, finalkan, batalkan program (Q-MP-01, Q-PJ-02); Close Program (Q-QTN-09).
     const sales = () => Object.assign(staff(), { peserta: akFull('peserta'), company: akFull('company'), rate: akFull('rate'), katalog: akFull('katalog'),
       mprog: akFull('mprog'), quot: akFull('quot'), mpst: akFull('mpst'),
       // Refund ditolak diperbaiki Sales/Marketing lalu diajukan ulang (Add = Ajukan ulang) ([JMR-5]).
       refund: { v: true, a: true } });
-    db.akses[roleIdOf('Direktur')] = all(['akses']);
+    db.akses[roleIdOf('Direktur')] = all(['akses', 'erAppr', 'erVerif']); // Approval Expense Report & Verifikasi Pengembalian oleh Finance
     db.akses[ADMIN_ID] = all(['actlog']); // Activity Log mengikuti LOG-FR-09; dapat diberikan lewat Role & Permission
     db.akses[roleIdOf('Sales Public')] = sales();
     db.akses[roleIdOf('Sales B2B')] = sales();
     db.akses[roleIdOf('Trainer')] = staff();
     // Keuangan: Invoicing, Approval Refund ([JMR-4]: Finance yang menyetujui), dan proses transfer Refund.
-    db.akses[roleIdOf('Keuangan')] = { dashboard: { v: true }, ivc: akFull('ivc'), refund: { v: true, m: true }, rfAppr: akFull('rfAppr') };
+    db.akses[roleIdOf('Keuangan')] = { dashboard: { v: true }, ivc: akFull('ivc'), refund: { v: true, m: true }, rfAppr: akFull('rfAppr'), er: { v: true, m: true }, erAppr: akFull('erAppr'), erVerif: akFull('erVerif'), mb: { v: true } }; // Finance: approval Expense Report, verifikasi pengembalian, er Manage = tandai reimburse dibayar
   }
   // Hak user = hak role-nya + Override Permission user itu (FR-65; user_permissions). Override hanya menambah.
   const can = (v, act = 'v') => isSuper() || !!(((db.akses[meUser().role] || {})[v] || {})[act]) || !!(((meUser().ovr || {})[v] || {})[act]);

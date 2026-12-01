@@ -28,7 +28,9 @@
   const fmtWaktu = s => { if (!s) return '—'; const [d, t] = s.split(' '); const [y, m, dd] = d.split('-'); return `${dd}-${m}-${y} ${t.slice(0, 5)}`; };
   // Pengguna yang sedang login (mockup: dapat diganti di kaki sidebar untuk mencoba).
   const loginUsers = () => db.user.filter(u => u.akun && u.aktif).length ? db.user.filter(u => u.akun && u.aktif) : db.user;
-  state.me = (loginUsers()[0] || {}).id;
+  // Mockup dibuka langsung sebagai Superadmin supaya semua menu terlihat tanpa ganti akun (permintaan BA 01-12-2026);
+  // akun lain tetap dapat dipilih di Login sebagai.
+  state.me = (loginUsers().find(u => u.superadmin) || loginUsers()[0] || {}).id;
   const meName = () => (db.user.find(u => u.id === state.me) || {}).nama || 'Pengguna';
   // Activity Log & Lihat Riwayat hanya untuk Manajemen dan Superadmin (LOG-FR-09); Admin bila diberi hak di Role & Permission.
   const canLog = () => can('actlog') && (isSuper() || isAdmin() || isMgmt());

@@ -44,10 +44,10 @@
     // Surat konfirmasi: tipe dan ukuran berkas (usulan, Q-TB-09). Mockup menyimpan isi berkas di localStorage hanya bila kecil.
     const SURAT_TIPE = ['application/pdf', 'image/jpeg', 'image/png'], SURAT_MAX = 5 * 1024 * 1024, SIMPAN_MAX = 1.5 * 1024 * 1024;
     const kb = n => n >= 1048576 ? `${(n / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
-    const lewat = cfg => !!cfg.berlaku && hariIni > cfg.berlaku;
+    const lewat = cfg => !!cfg.batas && hariIni > cfg.batas; // terbuka sampai hari H acara ([KRL-3])
     const sisa = cfg => { const list = lsGet(kunci.isian) || []; return Math.max(cfg.kuota - cfg.terisi - list.filter(x => !x.imp && !String(x.tipe || '').startsWith('ulang')).length, 0); };
     const head = (cfg, n) => `<div class="pub-head"><div><b>${esc(cfg.judul)}</b><small>${esc(cfg.jadwal)}${cfg.waktu ? ` · ${esc(cfg.waktu)}` : ''} · ${esc(cfg.lokasi || 'lokasi menyusul')}</small>
-      <small>Quotation ${esc(cfg.nomor)} · ${esc(cfg.kepada)}${cfg.berlaku ? ` · formulir berlaku s.d. ${esc(tglId(cfg.berlaku))}` : ''}</small></div>${n !== undefined ? `<span class="konf-sisa"><b>${n}</b> kursi tersisa</span>` : ''}</div>`;
+      <small>Quotation ${esc(cfg.nomor)} · ${esc(cfg.kepada)}${cfg.batas ? ` · formulir terbuka sampai ${esc(tglId(cfg.batas))} (hari pelaksanaan)` : ''}</small></div>${n !== undefined ? `<span class="konf-sisa"><b>${n}</b> kursi tersisa</span>` : ''}</div>`;
 
     let mode = ''; // '' = pilih, 'ulang' = konfirmasi ulang, 'baru' = pendaftar baru
     function form(cfg) {
@@ -69,7 +69,7 @@
       const n = sisa(cfg);
       if (!cfg.buka || lewat(cfg) || n <= 0) {
         box.innerHTML = `<h1>Konfirmasi Kehadiran</h1>${head(cfg)}<div class="pub-closed"><p><b>Formulir ini sudah ditutup.</b></p>
-          <p>${!cfg.buka ? `Quotation berstatus ${esc(cfg.status)}.` : lewat(cfg) ? `Masa berlaku quotation berakhir ${esc(tglId(cfg.berlaku))}.` : `Kuota ${esc(cfg.kuota)} peserta sudah terisi.`} Hubungi Sales LabMania${cfg.sales ? ` (${esc(cfg.sales)})` : ''} bila Anda belum terdaftar.</p></div>`;
+          <p>${!cfg.buka ? `Quotation berstatus ${esc(cfg.status)}.` : lewat(cfg) ? `Hari pelaksanaan (${esc(tglId(cfg.batas))}) sudah lewat.` : `Kuota ${esc(cfg.kuota)} peserta sudah terisi.`} Hubungi Sales LabMania${cfg.sales ? ` (${esc(cfg.sales)})` : ''} bila Anda belum terdaftar.</p></div>`;
         return;
       }
       const fields = cfg.isian.map(f => {
@@ -178,7 +178,7 @@
     function formB2b(cfg) {
       if (!cfg.buka || lewat(cfg) || sudahKirim(cfg)) {
         box.innerHTML = `<h1>Konfirmasi Kehadiran</h1>${head(cfg)}<div class="pub-closed"><p><b>Formulir ini sudah ditutup.</b></p>
-          <p>${sudahKirim(cfg) ? 'Daftar peserta perusahaan sudah dikirim.' : !cfg.buka ? `Quotation berstatus ${esc(cfg.status)}.` : `Masa berlaku quotation berakhir ${esc(tglId(cfg.berlaku))}.`} Untuk perubahan, hubungi Sales LabMania${cfg.sales ? ` (${esc(cfg.sales)})` : ''}.</p></div>`;
+          <p>${sudahKirim(cfg) ? 'Daftar peserta perusahaan sudah dikirim.' : !cfg.buka ? `Quotation berstatus ${esc(cfg.status)}.` : `Hari pelaksanaan (${esc(tglId(cfg.batas))}) sudah lewat.`} Untuk perubahan, hubungi Sales LabMania${cfg.sales ? ` (${esc(cfg.sales)})` : ''}.</p></div>`;
         return;
       }
       const c = cfg.company || {}, kol = cfg.kolom || [];
@@ -191,7 +191,7 @@
             <div class="grid2">${coF.map(([k, l, t]) => `<div class="field"><label for="c-${k}">${l} <span class="req" aria-hidden="true">*</span></label>
               <input class="input" id="c-${k}" name="c-${k}" type="${t}" value="${esc(c[k] || '')}" maxlength="150" ${t === 'tel' ? 'inputmode="tel"' : ''} required aria-required="true"></div>`).join('')}</div></section>
           <section class="konf-sec"><h2>2. Daftar peserta</h2>
-            <p class="konf-req">Nama lengkap menjadi acuan penulisan di sertifikat.${kol.length ? ' Kolom lain boleh dikosongkan.' : ''}</p>
+            <p class="konf-req">Nama lengkap menjadi acuan penulisan di sertifikat.${kol.length ? ` Semua kolom (${kol.map(x => esc(x.label)).join(', ')}) wajib diisi untuk setiap peserta.` : ''}</p>
             <div id="ps-list" class="ps-list"></div>
             <div class="ps-tools field"><button type="button" class="btn btn-outline" id="ps-add">+ Tambah peserta</button></div>
             <details class="ps-tempel"><summary>Tempel daftar nama dari Excel atau WhatsApp</summary>
@@ -265,6 +265,8 @@
         const el = f.querySelector(`[data-r="${i}"][data-k="nama"]`);
         if (!nama) { if (lain) ok = salah(el, `Nama peserta ${i + 1} wajib diisi`); return; }
         const p = { nama }; kol.forEach(x => { p[x.key] = (r[x.key] || '').trim(); });
+        const kosong = kol.filter(x => !p[x.key]).map(x => x.label);
+        if (kosong.length) ok = salah(el, `Peserta ${i + 1} (${nama}): ${kosong.join(', ')} wajib diisi`);
         if (p.email && !EMAIL_RE.test(p.email)) ok = salah(el, `Email peserta ${i + 1} tidak valid`);
         if (p.wa && !telpOk(p.wa)) ok = salah(el, `Nomor WhatsApp peserta ${i + 1}: angka 9 sampai 15 digit`);
         list.push(p);

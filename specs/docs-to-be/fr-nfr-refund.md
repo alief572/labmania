@@ -1,10 +1,10 @@
 # Kebutuhan Fungsional & Non-Fungsional — Refund Labmania · TO BE
 
-- **Versi:** **TO BE** draf 1a — 13-11-2026 (dokumen baru; sebelumnya tab Refund di Sales Order, `docs-to-be/fr-nfr-sales-order.md` SO-FR-17 – SO-FR-20)
+- **Versi:** **TO BE** draf 1b — 01-12-2026 (dokumen baru; sebelumnya tab Refund di Sales Order, `docs-to-be/fr-nfr-sales-order.md` SO-FR-17 – SO-FR-20)
 - **Sumber:** permintaan BA 13-11-2026, `input/Master - Buat Program/2026-11-13-multi-master-batal-top-refund/` butir 6 `[MMB-6]` (dan butir 2 untuk refund karena program batal `[MMB-2]`); isi Proses Refund dari `[JRR-2]`, `[JRR-9]` (lihat SO-FR-17 – SO-FR-19)
 - **Status:** DRAF TO BE, menunggu konfirmasi Labmania (pertanyaan di bagian 7)
 - **Paket:** Invoice - Pengajuan (modul sidebar **Refund**)
-- **Mockup:** `ui-mockup/produk-to-be/Labmania.html` → Refund › Daftar Refund, Approval Refund (`mod-refund.js`)
+- **Mockup:** `ui-mockup/produk-to-be/Labmania.html` → Refund › Daftar Refund; **Approval › Approval Refund** (menu utama Approval sejak 01-12-2026, `input/Invoice & Pengajuan/2026-12-01-expense-report-sama-acuan/`) (`mod-refund.js`)
 - **ERD:** `docs-to-be/diagrams/erd.drawio` halaman *ERD Quotation*, tabel `refund`
 
 Penomoran memakai awalan **RF-**.
@@ -46,7 +46,7 @@ otomatis dari proses lain. Invoice tidak diedit; jurnal pengembalian dikerjakan 
 
 | ID | Kebutuhan | Sumber |
 |---|---|---|
-| RF-FR-01 | **Modul Refund** di sidebar (paket Invoice - Pengajuan) dengan menu **Daftar Refund** dan **Approval Refund**. Tab Refund di Sales Order dihapus. Hak akses lewat Role & Permission: Daftar Refund = **View**, **Add** (Perbaiki & ajukan ulang refund ditolak; awalnya Sales/Marketing) dan **Manage** (Proses Refund; awalnya Finance); Approval Refund = View + **Approve** (awalnya **Finance** `[JMR-4]`). | `[MMB-6]`, `[JMR-4]`, `[JMR-5]` + `[USULAN]` (jenis hak) |
+| RF-FR-01 | **Modul Refund** di sidebar (paket Invoice - Pengajuan) dengan menu **Daftar Refund** dan **Approval Refund**. Tab Refund di Sales Order dihapus. Hak akses lewat Role & Permission: Daftar Refund = **View**, **Add** (Perbaiki & ajukan ulang refund ditolak; awalnya Sales/Marketing) dan **Manage** (Proses Refund; awalnya Finance); Approval Refund = View + **Approve** (awalnya **Finance** `[JMR-4]`). **To be 01-12-2026:** menu Approval Refund tampil di menu utama **Approval**. | `[MMB-6]`, `[JMR-4]`, `[JMR-5]` + `[USULAN]` (jenis hak) |
 | RF-FR-02 | **Pembentukan refund** (otomatis): (a) peserta yang sudah membayar memilih / diproses **Refund** setelah reschedule (QTN-FR-36), atau tidak dicentang saat Deal ulang (QTN-FR-42); (b) **Penjualan Program dibatalkan** dan invoice-nya sudah dibayar (PJ-FR-33): satu refund per invoice yang sudah dibayar `[MMB-2]` `[USULAN]`. Isi: nomor `LMI/RF/MM/yy-zzz` `[USULAN]`, tanggal, SO (boleh SO Batal), quotation, peserta (B2B / program batal dengan invoice gabungan: company), invoice, **sebab** (Tidak ikut setelah reschedule / Penjualan Program dibatalkan), alasan, **nominal tagihan** (tagihan peserta; TOP: nilai peserta × persentase termin yang sudah dibayar, QTN-FR-44; program batal: total invoice). Status awal **Menunggu Approval**. | `[MMB-2]`, `[MMB-6]`, `[JRR-2]` + `[USULAN]` |
 | RF-FR-03 | **Daftar Refund**: kolom No, Nomor Refund (+ tanggal; klik = View), Peserta / Company (+ sebab dan alasan), SO / Invoice, Nominal (bila transfer berbeda: nominal transfer + tagihan), Status (+ siapa yang menyetujui dan kapan; Selesai: oleh siapa), Action (gear: **View**; **Proses Refund** hanya bila Disetujui dan punya hak Manage). Filter status dan cari (nomor, peserta, SO, invoice, quotation). Urutan: Disetujui (perlu ditransfer) di atas, lalu Menunggu Approval, Ditolak, Selesai. | `[MMB-6]` + `[USULAN]` (urutan) |
 | RF-FR-04 | **Proses Refund** (Finance): tampilan dan isian sama dengan sebelumnya (SO-FR-19): nominal refund sesuai S&K (boleh kurang dari tagihan; keterangan potongan wajib bila kurang), bank, nomor rekening, atas nama, bukti transfer wajib (PDF/JPG/PNG maks. 5 MB). Ringkasan menampilkan siapa yang menyetujui. Hanya untuk refund **Disetujui**; refund lain menolak dengan pesan. Simpan → **Selesai**, tidak dapat diubah lagi. | `[MMB-6]`, SO-FR-19 |
@@ -85,5 +85,6 @@ otomatis dari proses lain. Invoice tidak diedit; jurnal pengembalian dikerjakan 
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| **to be draf 1b** | 01-12-2026 | `input/Invoice & Pengajuan/2026-12-01-expense-report-sama-acuan/`: menu **Approval Refund** pindah dari modul Refund ke menu utama **Approval** (bersama Approval Pengajuan Biaya, Approval Expense Report, Verifikasi Pengembalian Kasbon); isi dan aturan tidak berubah (RF-FR-01). Draf 1a: `input/backup/fr-nfr-refund_sebelum-menu-approval_01-12-2026.md`. |
 | **to be draf 1a** | 13-11-2026 | `input/Master - Buat Program/2026-11-13-jawaban-multi-master-refund-top/` `[JMR]`: yang menyetujui **Finance** (RF-FR-01, RF-FR-05); refund **ditolak kembali ke Sales/Marketing** untuk diperbaiki dan diajukan ulang (RF-FR-07 baru, UC-RF-3 baru, status); Q-RF-01 – Q-RF-04 terjawab, Q-RF-05 (faktur) ditunda. ERD to be: status `ditolak` tidak lagi akhir; tabel `refund_riwayat`; `refund.jumlah_ajuan`. |
 | **to be draf 1** | 13-11-2026 | Dokumen baru `[MMB-6]`: Refund pindah dari tab Sales Order ke modul sendiri dengan **Approval Refund**; status Menunggu Approval → Disetujui → Selesai / Ditolak; refund karena Penjualan Program dibatalkan `[MMB-2]`. ERD to be: `refund.status` (menunggu/disetujui/ditolak/selesai), `refund.sebab`, `approval_by`, `approval_date`, `approval_catatan`. |

@@ -1155,19 +1155,19 @@ textarea.input { font-family: inherit; }
 .badge.st-pb-paid { background: #E3F1E8; color: #1D6B3A; }
 .badge.st-pb-paid::before { background: #2E8B57; }
 /* Progres pengajuan: Waiting Approval → Waiting Payment → Paid (tab Sudah Diajukan) */
-.pb-prog { display: flex; list-style: none; margin: 0; padding: 0; min-width: 300px; }
-.pb-prog li { flex: 1; position: relative; text-align: center; font-size: 11px; color: var(--ink-50); padding-top: 22px; line-height: 1.25; }
-.pb-prog li i { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--line); z-index: 1; }
-.pb-prog li::before { content: ""; position: absolute; top: 8px; left: -50%; width: 100%; height: 2px; background: var(--line); }
+.pb-prog { display: flex; list-style: none; margin: 0; padding: 0; min-width: 190px; max-width: 230px; }
+.pb-prog li { flex: 1; position: relative; text-align: center; font-size: 10.5px; color: var(--ink-50); padding-top: 15px; line-height: 1.2; }
+.pb-prog li i { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--line); z-index: 1; }
+.pb-prog li::before { content: ""; position: absolute; top: 5px; left: -50%; width: 100%; height: 2px; background: var(--line); }
 .pb-prog li:first-child::before { display: none; }
 .pb-prog li.done i { background: #2E8B57; border-color: #2E8B57; }
-.pb-prog li.done i::after { content: "✓"; color: #fff; font: 700 11px/14px var(--font); font-style: normal; display: block; text-align: center; }
+.pb-prog li.done i::after { content: "✓"; color: #fff; font: 700 8px/8px var(--font); font-style: normal; display: block; text-align: center; }
 .pb-prog li.done::before, .pb-prog li.on::before { background: #2E8B57; }
 .pb-prog li.done span { color: #1D6B3A; font-weight: 600; }
-.pb-prog li.on i { background: var(--orange); border-color: var(--orange); box-shadow: 0 0 0 4px var(--orange-50); }
+.pb-prog li.on i { background: var(--orange); border-color: var(--orange); box-shadow: 0 0 0 2px var(--orange-50); }
 .pb-prog li.on span { color: var(--ink); font-weight: 700; }
 .pb-prog li.x i { background: var(--orange-600); border-color: var(--orange-600); }
-.pb-prog li.x i::after { content: "×"; color: #fff; font: 700 13px/14px var(--font); display: block; text-align: center; }
+.pb-prog li.x i::after { content: "×"; color: #fff; font: 700 10px/8px var(--font); display: block; text-align: center; }
 .pb-prog li.x span { color: var(--orange-600); font-weight: 700; }
 .pb-prog.stop li:not(.x) { opacity: .45; }
 .tag-pb-kasbon { background: var(--navy-50); border-color: var(--navy-100); color: var(--navy); }
@@ -1632,3 +1632,117 @@ textarea.input { font-family: inherit; }
 .file-dl svg { flex: none; opacity: .75; }
 .sk-riwayat { margin: 6px 0 10px; font-size: 12.5px; }
 .sk-riwayat li { margin: 2px 0; }
+
+/* Print Pengajuan Biaya (PB-FR-24): mengikuti input/Contoh print out.pdf (judul tengah, data program dua kolom,
+   tabel bergaris ganda, tiga kolom tanda tangan, Printed by di kaki tiap halaman). Huruf serif mengikuti contoh. */
+.pbp { font: 12px/1.4 "DejaVu Serif", "Times New Roman", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+.pbp h1 { font-size: 25px; text-align: center; margin: 6px 0 18px; }
+.pbp-head { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; font-size: 10.5px; margin-bottom: 26px; }
+.pbp-head th { width: 92px; text-align: center; vertical-align: top; padding: 3px 6px; }
+.pbp-head td { vertical-align: top; padding: 3px 6px; }
+.pbp-sub { font-size: 15px; margin: 0 0 8px; }
+.pbp-tbl { width: 100%; border: 1px solid #111; border-spacing: 2px; border-collapse: separate; font-size: 11px; margin-bottom: 14px; }
+.pbp-tbl th, .pbp-tbl td { border: 1px solid #111; padding: 2px 4px; }
+.pbp-tbl th { text-align: center; }
+.pbp-tbl .r { text-align: right; white-space: nowrap; }
+.pbp-tbl .c { text-align: center; }
+.pbp-pos th { font-size: 10.5px; }
+.pbp-bawah { display: grid; grid-template-columns: 2fr 3fr; gap: 16px; margin-top: 26px; align-items: start; }
+.pbp-bank th { text-align: left; padding: 2px 24px 2px 0; }
+.pbp-sign { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 6px; }
+.pbp-sign b { display: block; margin-bottom: 72px; }
+.pbp-sign u { text-underline-offset: 2px; }
+.pbp-appr { margin-top: 30px; font-size: 11.5px; }
+.pbp-appr th, .pbp-appr td { padding: 0 6px; vertical-align: top; }
+.pbp-note { font-size: 10.5px; color: #333; margin: 16px 0 0; }
+.pbp-foot { margin-top: auto; border-top: 1px solid #bbb; padding-top: 6px; text-align: right; font-size: 11px; font-weight: 700; font-style: italic; }
+.pbp-lamp { flex: 1; }
+.pbp-lamp img { display: block; max-width: 100%; max-height: 960px; margin: 0 auto; }
+.pbp-lamp-ph { border: 1px dashed #888; padding: 48px 24px; text-align: center; color: #333; }
+
+/* Expense Report (ER-FR-04): baris tanpa bukti nota ditandai saat simpan; checklist verifikasi pengembalian. */
+.er-in td { vertical-align: top; }
+.er-in tr.er-miss td { background: var(--orange-50); }
+.er-note { font-size: 11px; margin-top: 4px; }
+.er-chk { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 10px; margin: 0 0 14px; }
+.er-chk legend { font-size: 12.5px; font-weight: 600; padding: 0 4px; }
+.er-chk label { display: flex; gap: 8px; align-items: center; padding: 4px 0; cursor: pointer; }
+.er-in input[type="number"] { width: 72px; min-width: 0; }
+.er-in .money-in { width: 124px; min-width: 0; }
+.er-in input[name^="k-"] { width: 140px; min-width: 0; }
+
+/* Tanda tangan user (FR-37, [KRL-9]): pratinjau di form Master User dan gambar di PDF Penawaran. */
+.ttd-box { display: grid; grid-template-columns: 210px 1fr; gap: 14px; align-items: start; }
+.ttd-prev { height: 76px; border: 1px dashed var(--line); border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #fff; padding: 6px; }
+.ttd-prev img { max-width: 100%; max-height: 64px; object-fit: contain; }
+.ttd-hapus { display: flex; gap: 8px; align-items: center; margin-top: 8px; cursor: pointer; }
+.pdf-ttd-img { display: block; width: 190px; height: 64px; object-fit: contain; object-position: left center; margin-bottom: 4px; }
+@media (max-width: 600px) { .ttd-box { grid-template-columns: 1fr; } }
+/* + Company baru di form quotation ([KRL-11]). */
+.co-pick { display: flex; gap: 8px; align-items: center; }
+.co-pick .input { flex: 1; min-width: 0; }
+.co-new { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 12px; background: var(--bg); margin-bottom: 12px; }
+.co-new-act { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Expense Report mengikuti struktur acuan input/Expense Report.html (ER-FR-01 – ER-FR-16), dengan sistem visual Labmania. */
+.er-card-h { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+.er-pad { padding-left: 16px; padding-right: 16px; }
+.er-foot { padding: 0 16px 14px; }
+.er-pills { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 6px; }
+.er-pill { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); }
+.er-pill:hover { border-color: var(--navy); }
+.er-pill.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.er-pill:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.er-tag { display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font: 600 12px/1.5 var(--mono); background: var(--bg); white-space: nowrap; }
+.er-sel { display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.er-sel.kas { background: #E3F1E8; color: #1D6B3A; }
+.er-sel.exp { background: var(--orange-50); color: #7A3E00; }
+.er-sel.bal { background: var(--navy-50); color: var(--navy); }
+.er-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; padding: 4px 16px 14px; }
+.er-info > div { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+.er-info > div span { font-size: 12px; color: var(--ink-50); }
+.er-info .wide { grid-column: 1 / -1; }
+.er-catbox { display: flex; gap: 10px; }
+.er-catbox > div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; display: flex; flex-direction: column; min-width: 140px; }
+.er-catbox small { color: var(--ink-50); font-size: 11.5px; }
+.er-catbox .op { background: var(--orange-50); }
+.er-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+.er-sum > div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.er-sum small { color: var(--ink-50); font-size: 12px; }
+.er-big { font-size: 22px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.er-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.er-rule { background: var(--navy-50); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.55; }
+.er-tl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0 16px 14px; }
+.er-tl li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.er-tl li.ok { border-color: #2E8B57; background: #E3F1E8; }
+.er-tl li.rej { border-color: var(--orange-600); background: var(--orange-50); }
+.er-tl li.cur { border-color: var(--orange); box-shadow: 0 0 0 2px var(--orange-50); }
+.er-totbox { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 18px; padding: 10px 16px 14px; font-size: 13px; }
+.er-totbox b { float: right; font-variant-numeric: tabular-nums; }
+.er-jt .er-j-g td { background: #EEF7F1; }
+.er-jt .er-j-r td { background: var(--orange-50); }
+.er-strong { font-weight: 700; }
+.money-ro { text-align: right; }
+.er-rev { border-left: 0; }
+@media (max-width: 760px) { .er-info, .er-sum, .er-two, .er-tl, .er-totbox { grid-template-columns: 1fr; } }
+
+/* Tabel Expense Report rapi di layar laptop (01-12-2026): kolom aksi selebar isinya, keterangan tidak terlalu sempit,
+   tabel kasbon per kategori memakai lebar kolom yang sama supaya Fixed Cost dan Variable Cost sejajar. */
+.table th.er-act, .table td.er-act { width: 1%; white-space: nowrap; text-align: right; padding-right: 14px; }
+.er-ket { min-width: 150px; }
+.er-kas { table-layout: fixed; }
+.er-kas .c-no { width: 44px; } .er-kas .c-req { width: 170px; } .er-kas .c-date { width: 150px; } .er-kas .c-tot { width: 140px; } .er-kas .c-st { width: 170px; } .er-kas .c-opt { width: 64px; }
+.er-in th, .er-in td { padding-left: 8px; padding-right: 8px; }
+.er-in textarea.input { width: 150px; min-width: 0; }
+@media (max-width: 900px) { .er-kas { table-layout: auto; } }
+/* Jarak antar kartu di halaman Expense Report (detail program, Fixed Cost, Variable Cost, form, review) agar tidak menumpuk (01-12-2026). */
+.card.er-gap { margin-bottom: 20px; }
+/* Kolom Progres di tab Sudah Diajukan rata tengah (01-12-2026). */
+.table th.pb-prog-col, .table td.pb-prog-col { text-align: center; }
+.table td.pb-prog-col .pb-prog { margin: 0 auto; }
+
+/* Monitoring Budget (MB-FR-03): ringkasan angka dan bar serapan budget. */
+.mb-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 0 16px 12px; }
+.mb-bar { display: block; height: 6px; border-radius: 3px; background: var(--line); margin: 4px 0 2px auto; width: 110px; overflow: hidden; }
+.mb-bar i { display: block; height: 100%; background: var(--navy); }
+@media (max-width: 1100px) { .mb-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
