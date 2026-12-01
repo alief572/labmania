@@ -156,8 +156,8 @@
         if (!v.judul) ok = invalid(f.judul, 'Judul wajib diisi');
         ATTRS.forEach(a => { if (!v[a.field]) ok = invalid(f[a.field], `${a.label} wajib dipilih`); });
         if (!ok) return false;
-        const k = comboKey(v), dup = rec.aktif && db.paket.find(p => p !== rec && p.aktif && comboKey(p) === k); // hanya Product aktif (Q-17)
-        if (dup) { $('#pk-err').innerHTML = `<div class="err"><i>!</i>Kombinasi sama persis dengan paket ${esc(dup.nomor)} — ${esc(dup.judul)}</div>`; return false; }
+        const k = uniqKey(v), dup = rec.aktif && db.paket.find(p => p !== rec && p.aktif && uniqKey(p) === k); // hanya Product aktif (Q-17), Judul + kombinasi (UJK-1)
+        if (dup) { $('#pk-err').innerHTML = `<div class="err"><i>!</i>Judul dan kombinasi sama persis dengan paket ${esc(dup.nomor)} — ${esc(dup.judul)}</div>`; return false; }
         Object.assign(rec, v);
         toast(`Paket ${rec.nomor} diperbarui`);
       }
@@ -188,7 +188,7 @@
           <tbody>${rows}</tbody>
         </table></div>
         <button type="button" class="btn btn-outline" data-act="row-add">+ Tambah Baris</button>
-        <p class="hint">Antar paket minimal satu dari empat atribut harus berbeda. Hanya data master berstatus Aktif yang dapat dipilih.
+        <p class="hint">Product dengan Judul yang sama harus berbeda minimal satu dari empat atribut; Judul berbeda boleh memakai kombinasi yang sama. Hanya data master berstatus Aktif yang dapat dipilih.
           ${q('Q-17', 'Terjawab 12-11-2026: cek kombinasi ganda hanya terhadap Product aktif. Product nonaktif tidak dihitung; mengaktifkan kembali ditolak bila kombinasinya sudah dipakai Product aktif lain.')}</p>
       </div>
       <div class="form-actions">
@@ -198,6 +198,8 @@
   }
 
   const comboKey = r => ATTRS.map(a => r[a.field]).join('|');
+  // UJK-1: keunikan = Judul (trim, tanpa beda kapital) + kombinasi 4 atribut.
+  const uniqKey = r => `${String(r.judul || '').trim().toLowerCase()}|${comboKey(r)}`;
 
   function saveCombine() {
     const f = state.form;
@@ -208,8 +210,8 @@
       const missing = ATTRS.filter(a => !r[a.field]).map(a => a.label);
       if (missing.length) { f.errors[i] = `Pilih ${missing.join(', ')}`; return; }
       const k = comboKey(r);
-      const dup = db.paket.find(p => p.aktif && comboKey(p) === k); // Product nonaktif tidak dihitung (Q-17)
-      if (dup) f.errors[i] = `Kombinasi sama persis dengan paket ${dup.nomor} — ${dup.judul}`;
+      const dup = db.paket.find(p => p.aktif && uniqKey(p) === uniqKey({ ...r, judul: f.judul })); // Product nonaktif tidak dihitung (Q-17); Judul beda boleh (UJK-1)
+      if (dup) f.errors[i] = `Judul dan kombinasi sama persis dengan paket ${dup.nomor} — ${dup.judul}`;
       else if (k in seen) f.errors[i] = `Kombinasi sama persis dengan baris ${seen[k] + 1}`;
       else seen[k] = i;
     });

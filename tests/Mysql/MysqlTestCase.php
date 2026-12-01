@@ -58,7 +58,7 @@ abstract class MysqlTestCase extends BaseTestCase
      */
     private function applyLaterMigrations(): void
     {
-        foreach (['2026_11_19_090000_penjualan_batal_dampak', '2026_11_19_100000_reschedule_deal_ulang', '2026_11_19_110000_penjualan_multi_master'] as $migration) {
+        foreach (['2026_11_19_090000_penjualan_batal_dampak', '2026_11_19_100000_reschedule_deal_ulang', '2026_11_19_110000_penjualan_multi_master', '2026_12_01_090000_paket_produk_unik_judul'] as $migration) {
             (require base_path('database/migrations/'.$migration.'.php'))->up();
         }
     }

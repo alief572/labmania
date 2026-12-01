@@ -46,8 +46,11 @@ class MysqlIntegrationTest extends MysqlTestCase
             DB::table('paket_produk')->insert($this->paket($ids, 'PC-4', 1));
             $this->fail('Duplikat aktif lolos');
         } catch (QueryException $e) {
-            $this->assertStringContainsString('uk_paket_kombinasi_aktif', $e->getMessage());
+            $this->assertStringContainsString('uk_paket_judul_kombinasi_aktif', $e->getMessage());
         }
+        // Judul berbeda boleh memakai kombinasi aktif yang sama (UJK-1).
+        DB::table('paket_produk')->insert(['judul' => 'Judul Lain'] + $this->paket($ids, 'PC-5', 1));
+        $this->assertSame(2, DB::table('paket_produk')->where('aktif', 1)->count());
         $this->assertNull(DB::table('paket_produk')->where('nomor', 'PC-2')->value('kombinasi_aktif'));
         $this->assertSame($ids['ms_jenis_produk'].'-'.$ids['ms_jenis_sertifikasi'].'-'.$ids['ms_jenis_bidang'].'-'.$ids['ms_varian_pelaksanaan'], DB::table('paket_produk')->where('nomor', 'PC-1')->value('kombinasi_aktif'));
     }

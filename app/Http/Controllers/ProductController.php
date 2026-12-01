@@ -107,8 +107,8 @@ class ProductController extends Controller
                         continue;
                     }
                     $seen[$key] = $i;
-                    if ($dup = $this->activeDuplicate($row, null)) {
-                        $errors["rows.$i"] = 'Kombinasi sama persis dengan Product aktif '.$dup->nomor.' — '.$dup->judul.'.';
+                    if ($dup = $this->activeDuplicate($row, $input['judul'], null)) {
+                        $errors["rows.$i"] = 'Judul dan kombinasi sama persis dengan Product aktif '.$dup->nomor.' — '.$dup->judul.'.';
                     }
                 }
                 if ($errors) {
@@ -126,7 +126,7 @@ class ProductController extends Controller
                 return $nomors;
             });
         } catch (QueryException) {
-            throw ValidationException::withMessages(['rows' => 'Kombinasi bentrok dengan Product aktif lain. Tidak ada yang tersimpan.']);
+            throw ValidationException::withMessages(['rows' => 'Judul dan kombinasi bentrok dengan Product aktif lain. Tidak ada yang tersimpan.']);
         }
 
         return redirect('/master/product')->with('success', count($nomors).' Product tersimpan: '.implode(', ', $nomors).'.');
@@ -144,8 +144,8 @@ class ProductController extends Controller
                 $old = (array) (DB::table('paket_produk')->where('id', $id)->lockForUpdate()->first() ?? abort(404));
                 $errors = [];
                 $this->assertActiveAttributes($input, null, $errors, $old);
-                if ($old['aktif'] && ($dup = $this->activeDuplicate($input, $id))) {
-                    $errors['kombinasi'] = 'Kombinasi sama persis dengan Product aktif '.$dup->nomor.' — '.$dup->judul.'.';
+                if ($old['aktif'] && ($dup = $this->activeDuplicate($input, $input['judul'], $id))) {
+                    $errors['kombinasi'] = 'Judul dan kombinasi sama persis dengan Product aktif '.$dup->nomor.' — '.$dup->judul.'.';
                 }
                 if ($errors) {
                     throw ValidationException::withMessages($errors);
@@ -155,13 +155,13 @@ class ProductController extends Controller
                 write_log('Master Produk', 'Edit', 'Update Product '.$old['nomor'], ['old' => $old, 'new' => array_merge($old, $data)], 'paket_produk', $id, $old['nomor']);
             });
         } catch (QueryException) {
-            throw ValidationException::withMessages(['kombinasi' => 'Kombinasi bentrok dengan Product aktif lain.']);
+            throw ValidationException::withMessages(['kombinasi' => 'Judul dan kombinasi bentrok dengan Product aktif lain.']);
         }
 
         return back()->with('success', 'Product diperbarui.');
     }
 
-    /** Reaktivasi ditolak bila kombinasinya sudah dipakai Product aktif lain ([USULAN] FR-22). */
+    /** Reaktivasi ditolak bila judul + kombinasinya sudah dipakai Product aktif lain ([USULAN] FR-22, [UJK-1]). */
     public function toggle(int $id)
     {
         Gate::authorize('menu', [self::MENU, 'Manage']);
@@ -171,8 +171,8 @@ class ProductController extends Controller
                 $aktif = $old['aktif'] ? 0 : 1;
                 if ($aktif) {
                     $row = ['produk' => $old['id_jenis_produk'], 'bidang' => $old['id_jenis_bidang'], 'varian' => $old['id_varian_pelaksanaan'], 'sertifikasi' => $old['id_jenis_sertifikasi']];
-                    if ($dup = $this->activeDuplicate($row, $id)) {
-                        throw ValidationException::withMessages(['status' => 'Tidak dapat diaktifkan: kombinasi sudah dipakai Product aktif '.$dup->nomor.'.']);
+                    if ($dup = $this->activeDuplicate($row, $old['judul'], $id)) {
+                        throw ValidationException::withMessages(['status' => 'Tidak dapat diaktifkan: judul dan kombinasi sudah dipakai Product aktif '.$dup->nomor.'.']);
                     }
                 }
                 DB::table('paket_produk')->where('id', $id)->update(['aktif' => $aktif, 'updated_by' => Auth::id(), 'updated_date' => now()]);
@@ -180,7 +180,7 @@ class ProductController extends Controller
                 write_log('Master Produk', $action, $action.' Product '.$old['nomor'], ['old' => $old, 'new' => array_merge($old, ['aktif' => $aktif])], 'paket_produk', $id, $old['nomor']);
             });
         } catch (QueryException) {
-            throw ValidationException::withMessages(['status' => 'Tidak dapat diaktifkan: kombinasi bentrok dengan Product aktif lain.']);
+            throw ValidationException::withMessages(['status' => 'Tidak dapat diaktifkan: judul dan kombinasi bentrok dengan Product aktif lain.']);
         }
 
         return back()->with('success', 'Status Product diperbarui.');
@@ -214,9 +214,11 @@ class ProductController extends Controller
         return $out;
     }
 
-    private function activeDuplicate(array $row, ?int $exceptId): ?object
+    /** FR-22 [UJK-1]: bentrok hanya bila Judul (trim, tanpa beda kapital) dan keempat atribut sama dengan Product aktif. */
+    private function activeDuplicate(array $row, string $judul, ?int $exceptId): ?object
     {
         return DB::table('paket_produk')->where('aktif', 1)
+            ->whereRaw('LOWER(TRIM(judul)) = ?', [mb_strtolower(trim($judul))])
             ->where('id_jenis_produk', (int) $row['produk'])->where('id_jenis_bidang', (int) $row['bidang'])
             ->where('id_varian_pelaksanaan', (int) $row['varian'])->where('id_jenis_sertifikasi', (int) $row['sertifikasi'])
             ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))->lockForUpdate()->first();

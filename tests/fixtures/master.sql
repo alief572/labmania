@@ -69,7 +69,7 @@ CREATE TABLE "paket_produk" (
   "kombinasi_aktif" TEXT GENERATED ALWAYS AS ((case when (aktif = 1) then (id_jenis_produk || '-' || id_jenis_sertifikasi || '-' || id_jenis_bidang || '-' || ifnull(id_varian_pelaksanaan,0)) end)) STORED
 );
 CREATE UNIQUE INDEX "paket_produk_nomor" ON "paket_produk" ("nomor");
-CREATE UNIQUE INDEX "paket_produk_uk_paket_kombinasi_aktif" ON "paket_produk" ("kombinasi_aktif");
+CREATE UNIQUE INDEX "paket_produk_uk_paket_judul_kombinasi_aktif" ON "paket_produk" ("kombinasi_aktif", "judul" COLLATE NOCASE);
 
 CREATE TABLE "paket_produk_lingkup" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -49,7 +49,7 @@ const save = () => confirmation.form(form, 'post', '/master/product', { title: `
                 </tbody>
             </table></div>
             <button type="button" class="btn btn-outline" :disabled="confirming || n >= 50" @click="addRow">+ Tambah Baris</button>
-            <p class="hint-line">Antar paket minimal satu dari empat atribut harus berbeda. Hanya data master berstatus Aktif yang dapat dipilih.</p>
+            <p class="hint-line">Product dengan Judul yang sama harus berbeda minimal satu dari empat atribut; Judul berbeda boleh memakai kombinasi yang sama. Hanya data master berstatus Aktif yang dapat dipilih.</p>
             </section>
             <div class="form-actions page-actions"><Link class="btn btn-ghost" :href="appUrl('/master/product')">Batal</Link><button class="btn btn-primary" :disabled="form.processing || confirming">Simpan {{ n }} Paket</button></div>
         </form>
