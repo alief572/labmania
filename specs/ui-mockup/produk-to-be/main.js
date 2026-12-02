@@ -362,7 +362,7 @@
     if (t.id === 'fthn' || t.id === 'fbln') { state[t.id === 'fthn' ? 'fThn' : 'fBln'] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fyear') { state.ivcYear = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'kt-bidang' || t.id === 'kt-sert') { state[t.id === 'kt-bidang' ? 'ktBidang' : 'ktSert'] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
-    if (t.id === 'fmbpj' || t.id === 'fmbkat' || t.id === 'fmbst') { state[{ fmbpj: 'mbPj', fmbkat: 'mbKat', fmbst: 'mbSt' }[t.id]] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
+    if (t.id === 'fmbpj' || t.id === 'fmbkat' || t.id === 'fmbst' || t.id === 'fmbob') { state[{ fmbpj: 'mbPj', fmbkat: 'mbKat', fmbst: 'mbSt', fmbob: 'mbObSt' }[t.id]] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fervf') { state.erVf = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fpbj' || t.id === 'fpbs') { state[t.id === 'fpbj' ? 'pbJ' : 'pbS'] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fjenis') { state.jenis = t.value; state.page = 1; $('#list').innerHTML = currentList(); }

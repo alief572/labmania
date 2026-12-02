@@ -1,10 +1,10 @@
 # Kebutuhan Fungsional & Non-Fungsional — Monitoring Budget Labmania · TO BE
 
-- **Versi:** **TO BE** draf 3 — 01-12-2026 (penanda dan riwayat overbudget `[OBM]`; lebih expense dibedakan `[SOL]`)
+- **Versi:** **TO BE** draf 3a — 02-12-2026 (filter status Riwayat Overbudget `[PTB]`); draf 3 — 01-12-2026 (penanda dan riwayat overbudget `[OBM]`; lebih expense dibedakan `[SOL]`)
 - **Sumber:** `input/Invoice & Pengajuan/2026-12-01-monitoring-budget/` `[MBU]`; `input/Invoice & Pengajuan/2026-12-01-overbudget-menyatu-pengajuan/` `[OBM]`
 - **Status:** DRAF TO BE, menunggu konfirmasi Labmania (pertanyaan di bagian 7)
 - **Paket:** Invoice - Pengajuan (modul sidebar **Pengajuan Biaya**, sub menu **Monitoring Budget**)
-- **Modul terkait:** Pengajuan Biaya `docs/fr-nfr-pengajuan-biaya.md` (budget, pengajuan, overbudget, Paid); Expense Report `docs-to-be/fr-nfr-expense-report.md` (realisasi kasbon); Role & Permission
+- **Modul terkait:** Pengajuan Biaya `docs-to-be/fr-nfr-pengajuan-biaya.md` (budget, pengajuan, overbudget, Paid); Expense Report `docs-to-be/fr-nfr-expense-report.md` (realisasi kasbon); Role & Permission
 - **Mockup:** `ui-mockup/produk-to-be/Labmania.html` → Pengajuan Biaya › Monitoring Budget (`mod-pengajuan-biaya.js`)
 - **Database:** tidak ada tabel baru; laporan dihitung dari `penjualan_program_biaya`, `pengajuan_biaya(_detail)` (termasuk kolom overbudget), `expense_report(_detail)`.
 
@@ -17,6 +17,7 @@ Penomoran memakai awalan **MB-**.
 | `[MBU]` | permintaan BA 01-12-2026: report Excel kasbon vs aktual, satu modul monitoring budget (pengajuan vs laporan) dengan export Excel; usulan analis disetujui ("sesuai usulan kamu") |
 | `[OBM]` | keputusan BA 01-12-2026: overbudget menyatu dengan pengajuan; Monitoring Budget diberi penanda overbudget dan riwayat kapan diajukan, oleh siapa, dan seterusnya |
 | `[SOL]` | keputusan BA 01-12-2026: sisa tidak minus karena overbudget menunggu; lebih expense dibedakan dari overbudget |
+| `[PTB]` | keputusan BA 02-12-2026: Riwayat Overbudget semua status dengan filter; Pengajuan Biaya to be saja |
 | `[USULAN]` | usulan analis, **belum** dinyatakan klien |
 
 ## 1. Ringkasan
@@ -54,7 +55,7 @@ belum atau terlambat dilaporkan `[MBU]`.
 | MB-FR-05 | **Tab Per Kasbon** (kasbon vs realisasi): satu baris per kasbon **Paid**: No, No. Kasbon / Pemohon / tanggal Paid, Program / Kategori / deskripsi, Kasbon, Realisasi, Selisih (Lebih Kasbon / Lebih Expense / Balance), Expense Report (nomor + status, atau "Belum dilaporkan"), Umur (hari sejak Paid, penanda **Terlambat**). | `[MBU]` + `[USULAN]` (umur, terlambat) |
 | MB-FR-06 | **Tab Per Item**: satu baris per item costing (dan item di luar costing, bertanda) per program dan kategori: Program / Kategori, Item, Budget (+ overbudget disetujui `[OBM]`), Diajukan, Realisasi, Sisa. | `[MBU]`, `[OBM]` |
 | MB-FR-07 | **Export Excel**: satu file `Monitoring_Budget_<tanggal>.xlsx` berisi sheet **Ringkasan** (tanggal unduh, pengunduh, filter, total, overbudget disetujui dan menunggu), **Per Program** (+ kolom overbudget), **Per Kasbon**, **Per Item** (+ di luar costing, overbudget), **Riwayat Overbudget** `[OBM]`; angka sebagai angka (bukan teks); mengikuti filter aktif (pencarian tidak memotong sheet Per Kasbon). Tercatat di Activity Log (aksi Export). | `[MBU]` |
-| MB-FR-09 | **Tab Riwayat Overbudget** `[OBM]`: satu baris per pengajuan yang mengandung overbudget, **semua status**, terbaru di atas: No, Tanggal / No. Pengajuan / Jenis, Program / Kategori, Pengaju, Total pengajuan + nominal **Overbudget** (bertanda), Alasan overbudget, Keputusan (status; disetujui oleh siapa dan kapan, ditolak oleh siapa, kapan, dan alasannya, dibatalkan, atau menunggu Manajemen). Mengikuti filter periode, program, kategori, dan pencarian. | `[OBM]` + `[USULAN]` (kolom) |
+| MB-FR-09 | **Tab Riwayat Overbudget** `[OBM]`: satu baris per pengajuan yang mengandung overbudget, **semua status**, terbaru di atas: No, Tanggal / No. Pengajuan / Jenis, Program / Kategori, Pengaju, Total pengajuan + nominal **Overbudget** (bertanda), Alasan overbudget, Keputusan (status; disetujui oleh siapa dan kapan, ditolak oleh siapa, kapan, dan alasannya, dibatalkan, atau menunggu Manajemen). Mengikuti filter periode, program, kategori, pencarian, dan **filter status** (Semua, Menunggu Approval, Disetujui = Waiting Payment / Paid, Ditolak, Batal) `[PTB]`; sheet Riwayat Overbudget di Excel ikut filter ini. | `[OBM]`, `[PTB]` + `[USULAN]` (kolom) |
 | MB-FR-08 | **Hak data**: Manajemen, Finance (hak Approval Expense Report / Verifikasi / Manage Expense Report), Superadmin, Admin melihat semua Penjualan Program Final; user lain hanya program tempat ia menjadi tim program (PB-FR-19). | `[MBU]` |
 
 ## 4. Kebutuhan Non-Fungsional (NFR)
@@ -87,6 +88,7 @@ Laporan tidak mengubah status data apa pun.
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| draf 3a | 02-12-2026 | `input/Invoice & Pengajuan/2026-12-02-pengajuan-biaya-to-be-saja/` (`[PTB]`): filter status di tab Riwayat Overbudget (MB-FR-09); rujukan FR Pengajuan Biaya ke `docs-to-be/`. |
 | draf 3 | 01-12-2026 | `input/Invoice & Pengajuan/2026-12-01-sisa-overbudget-lebih-expense/` (`[SOL]`): Terpakai tanpa overbudget menunggu; lebih expense dibedakan dari overbudget (penanda di Sisa Budget per program). Draf 2: `input/backup/fr-nfr-monitoring-budget_draf2_01-12-2026.md`. |
 | draf 2 | 01-12-2026 | `input/Invoice & Pengajuan/2026-12-01-overbudget-menyatu-pengajuan/` (`[OBM]`): penanda overbudget di ringkasan, Per Program, Per Item; tab dan sheet **Riwayat Overbudget** (MB-FR-09); sumber data tanpa `pengajuan_overbudget*`. Draf 1: `input/backup/fr-nfr-monitoring-budget_sebelum-overbudget-menyatu_01-12-2026.md`. |
 | draf 1 | 01-12-2026 | Dokumen baru dari `input/Invoice & Pengajuan/2026-12-01-monitoring-budget/`: sub menu Monitoring Budget, tab Per Program / Per Kasbon / Per Item, ringkasan, filter, Export Excel, hak data. Mockup to-be. |

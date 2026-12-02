@@ -4,7 +4,7 @@
 - **Sumber:** `input/Invoice & Pengajuan/2026-11-30-expense-report/` `[ERU]` dan `input/Invoice & Pengajuan/2026-12-01-expense-report-sama-acuan/` `[ERS]`; file acuan `input/Expense Report.html` `[ERA]`
 - **Status:** DRAF TO BE, menunggu konfirmasi Labmania (pertanyaan di bagian 8)
 - **Paket:** Invoice - Pengajuan. Sidebar: modul **Pengajuan Biaya** › **Expense Report**; menu utama **Approval** › **Approval Expense Report**, **Verifikasi Pengembalian Kasbon**
-- **Modul terkait:** Pengajuan Biaya `docs/fr-nfr-pengajuan-biaya.md` (Kasbon, Tandai Paid PB-FR-23, rumus budget bagian 1); Refund `docs-to-be/fr-nfr-refund.md` (Approval Refund ikut menu Approval); Role & Permission `docs/fr-nfr.md` FR-54 – FR-58; Activity Log
+- **Modul terkait:** Pengajuan Biaya `docs-to-be/fr-nfr-pengajuan-biaya.md` (Kasbon, Tandai Paid PB-FR-23, rumus budget bagian 1); Refund `docs-to-be/fr-nfr-refund.md` (Approval Refund ikut menu Approval); Role & Permission `docs/fr-nfr.md` FR-54 – FR-58; Activity Log
 - **Mockup:** `ui-mockup/produk-to-be/Labmania.html` (`mod-pengajuan-biaya.js`; menu di `core.js`)
 - **Database:** tabel rancangan di `docs-to-be/struktur-database-labmania.xlsx` (bagian 7). ERD: `docs-to-be/diagrams/erd.drawio` halaman *ERD Pengajuan Biaya* (digambar 01-12-2026, bersama kolom overbudget pengajuan).
 

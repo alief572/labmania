@@ -244,6 +244,8 @@
   const viewPbForm = () => {
     if (!state.pbf) { state.view = 'pb'; return viewPb(); }
     const F = state.pbf, pj = pjById(F.pj), d = F.d, items = pbItems(pj, F.kat), me = meUser(), katSisa = sumBy(items, 'sisa');
+    // Item di luar costing yang pernah diajukan tidak dapat dipilih lagi; kebutuhan berikutnya diinput ulang (keputusan 02-12-2026).
+    const pilih = items.filter(it => !it.baru);
     const sec = (n, title, hint, body) => `<section class="card pad ivc-sec"><p class="ivc-sec-h"><span class="ivc-no">${n}</span>${title}${hint ? ` <span class="muted">${hint}</span>` : ''}</p>${body}</section>`;
     const jenisPick = Object.keys(PB_JENIS).map(j => `<label class="pb-radio ${F.jenis === j ? 'on' : ''}"><input type="radio" name="jenis" value="${j}" ${F.jenis === j ? 'checked' : ''}> <b>${PB_JENIS[j]}</b><small>${j === 'kasbon' ? 'uang muka ke rekening pengaju' : 'bayar langsung ke rekening vendor / penerima'}</small></label>`).join('');
     const s1 = sec(1, 'Data Pengajuan', 'Request By dan tanggal dari sistem', `<div class="grid3">
@@ -262,15 +264,15 @@
       <span class="hint">Budget dari Penjualan Program Final — Event = 1, Day = durasi, Peserta/Event = target peserta, Peserta/Day = peserta × durasi. Terpakai = pengajuan Menunggu Approval + Disetujui. Overbudget disetujui menambah budget item.</span>`);
     const calc = pbObCalc(items, d);
     const s3 = sec(3, 'Pengajuan', `isi Qty; Price / Unit boleh berbeda. Sisa ${PB_KAT[F.kat]} ${rp(katSisa)}`, `<div class="table-wrap"><table class="table pb-in"><thead><tr><th>No.</th><th>Item</th><th class="money">Sisa</th><th class="money">Qty</th><th class="money">Price / Unit</th><th class="money">Total Pengajuan</th></tr></thead><tbody>
-      ${items.map((it, i) => { const r = d.rows[it.key] || {}, c = pbRowCalc(it, r);
+      ${pilih.map((it, i) => { const r = d.rows[it.key] || {}, c = pbRowCalc(it, r);
         return `<tr><td>${i + 1}</td><td>${esc(it.item)}<br><span class="muted">${it.baru ? 'di luar costing' : `${esc(it.satuan)} · sisa qty ${fmtQty(it.sisaQty)}`}</span></td><td class="money">${rp(it.sisa)}</td>
           <td class="money"><div class="field"><input class="input sm" type="number" min="0" step="0.5" name="q-${it.key}" value="${r.qty || ''}" placeholder="0"></div></td>
           <td class="money"><div class="field">${moneyIn(`name="h-${it.key}"`, c.harga)}</div></td>
           <td class="money"><b id="pbt-${it.key}">${c.total ? rp(c.total) : '—'}</b><br><span class="pb-over" id="pbo-${it.key}" ${c.total > it.sisa ? '' : 'hidden'}>melebihi sisa item</span></td></tr>`; }).join('')}
-      ${d.nb.map((n, i) => `<tr class="pb-nb"><td>${items.length + i + 1}</td><td><div class="field"><input class="input sm" name="nbn-${i}" value="${esc(n.nama || '')}" maxlength="100" placeholder="Nama item di luar costing"></div><span class="tag tag-ob">di luar costing</span> <button type="button" class="btn btn-ghost sm" data-nbdel="${i}">Hapus</button></td><td class="money muted">-</td>
+      ${d.nb.map((n, i) => `<tr class="pb-nb"><td>${pilih.length + i + 1}</td><td><div class="field"><input class="input sm" name="nbn-${i}" value="${esc(n.nama || '')}" maxlength="100" placeholder="Nama item di luar costing"></div><span class="tag tag-ob">di luar costing</span> <button type="button" class="btn btn-ghost sm" data-nbdel="${i}">Hapus</button></td><td class="money muted">-</td>
           <td class="money"><div class="field"><input class="input sm" type="number" min="0" step="0.5" name="nbq-${i}" value="${n.qty || ''}" placeholder="0"></div></td>
           <td class="money"><div class="field">${moneyIn(`name="nbh-${i}"`, n.harga || '')}</div></td><td class="money"><b id="nbt-${i}">${calc.nb[i].total ? rp(calc.nb[i].total) : '—'}</b></td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="6"><button type="button" class="btn btn-outline sm" id="pb-nb-add">+ Item di luar costing</button> <span class="hint">nilainya seluruhnya dihitung sebagai overbudget</span></td></tr>
+      <tfoot><tr><td colspan="6"><button type="button" class="btn btn-outline sm" id="pb-nb-add">+ Item di luar costing</button> <span class="hint">nilainya seluruhnya dihitung sebagai overbudget; item di luar costing diinput ulang setiap kali dibutuhkan</span></td></tr>
         <tr><td colspan="5"><b>Grand Total</b></td><td class="money"><b id="pb-grand">${rp(calc.total)}</b></td></tr>
         <tr><td colspan="5">Sisa ${PB_KAT[F.kat]} <span class="muted">· setelah pengajuan ini</span></td><td class="money">${rp(katSisa)}<br><b id="pb-after">${rp(katSisa - (calc.total - calc.ob))}</b></td></tr></tfoot></table></div>
       <div class="pb-obbox" id="pb-obbox" ${calc.ob > 0 ? '' : 'hidden'}><p class="pb-obbox-h"><span class="tag tag-ob">Overbudget</span> <b id="pb-obnom">${rp(calc.ob)}</b> <span class="muted" id="pb-obdet">${pbObDet(calc)}</span></p>
@@ -893,7 +895,10 @@
   // Tidak ada tabel baru: semua dihitung dari pengajuan (termasuk overbudget) dan Expense Report. Istilah: Diajukan = nominal pengajuan
   // (Waiting Approval / Waiting Payment / Paid); Realisasi = kasbon yang Expense Report-nya disetujui + Direct Payment yang Paid.
   const MB_TELAT = 7; // kasbon belum dilaporkan > 7 hari setelah acara selesai = terlambat (usulan, Q-ER-05)
-  state.mbTab = 'prog'; state.mbKat = 'all'; state.mbPj = 'all'; state.mbSt = 'all';
+  state.mbTab = 'prog'; state.mbKat = 'all'; state.mbPj = 'all'; state.mbSt = 'all'; state.mbObSt = 'all';
+  // Filter status Riwayat Overbudget (02-12-2026): Disetujui = Waiting Payment + Paid.
+  const MB_OB_ST = [['all', 'Semua status'], ['menunggu', 'Menunggu Approval'], ['ok', 'Disetujui (Waiting Payment / Paid)'], ['ditolak', 'Ditolak'], ['batal', 'Batal']];
+  const mbObStOk = p => state.mbObSt === 'all' || (state.mbObSt === 'ok' ? PB_OK.includes(p.status) : p.status === state.mbObSt);
   const mbSeeAll = () => erSeeAll();
   const mbProgs = () => (mbSeeAll() ? db.quot.filter(x => x.status === 'final') : pbVisible()).filter(pj => ymOk(pj.tglMulai) && (state.mbPj === 'all' || pj.id === +state.mbPj));
   const mbKatOk = k => state.mbKat === 'all' || k === state.mbKat;
@@ -924,7 +929,7 @@
       .filter(p => matches([p.nomor, pjById(p.pj).nomor, p.desk, userName(p.by), (erOfKas(p) || {}).nomor])).sort((a, b) => (b.paidAt || '').localeCompare(a.paidAt || '')); };
   // Riwayat overbudget (keputusan 01-12-2026): setiap pengajuan yang mengandung overbudget, semua status, terbaru di atas.
   const mbObRows = () => { const ids = mbProgs().map(pj => pj.id);
-    return db.pb.filter(p => p.ob > 0 && ids.includes(p.pj) && mbKatOk(p.kat) && matches([p.nomor, pjById(p.pj).nomor, p.desk, p.obAlasan, userName(p.by)]))
+    return db.pb.filter(p => p.ob > 0 && ids.includes(p.pj) && mbKatOk(p.kat) && mbObStOk(p) && matches([p.nomor, pjById(p.pj).nomor, p.desk, p.obAlasan, userName(p.by)]))
       .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.id - a.id); };
   const mbObKep = p => PB_OK.includes(p.status) ? `oleh ${esc(userName(p.apprBy))}<br>${esc(p.apprAt)}` : p.status === 'ditolak' ? `oleh ${esc(userName(p.apprBy))}, ${esc(p.apprAt)}<br>alasan: ${esc(p.alasanTolak)}` : p.status === 'batal' ? 'dibatalkan pengaju' : 'menunggu Manajemen';
   const mbObKepX = p => PB_OK.includes(p.status) ? `Disetujui ${userName(p.apprBy)} ${p.apprAt}` : p.status === 'ditolak' ? `Ditolak ${userName(p.apprBy)} ${p.apprAt}: ${p.alasanTolak}` : p.status === 'batal' ? 'Dibatalkan pengaju' : 'Menunggu approval';
@@ -947,7 +952,8 @@
     const extra = ymFilter(db.quot.filter(x => x.status === 'final').map(x => x.tglMulai))
       + selectFilter('fmbpj', 'Filter program', state.mbPj, [['all', 'Semua program'], ...pjOpts])
       + selectFilter('fmbkat', 'Filter kategori', state.mbKat, [['all', 'Fixed & Variable Cost'], ['fixed', 'Fixed Cost'], ['variable', 'Variable Cost']])
-      + (state.mbTab === 'kas' ? selectFilter('fmbst', 'Filter status laporan', state.mbSt, [['all', 'Semua status laporan'], ['telat', 'Terlambat dilaporkan'], ...Object.entries(MB_ST)]) : '');
+      + (state.mbTab === 'kas' ? selectFilter('fmbst', 'Filter status laporan', state.mbSt, [['all', 'Semua status laporan'], ['telat', 'Terlambat dilaporkan'], ...Object.entries(MB_ST)]) : '')
+      + (state.mbTab === 'ob' ? selectFilter('fmbob', 'Filter status overbudget', state.mbObSt, MB_OB_ST) : '');
     return `${pageHead('Monitoring Budget', 'Pengajuan vs laporan per program: budget, yang <b>diajukan</b>, yang sudah <b>dibayar</b>, dan <b>realisasi</b> dari Expense Report (kasbon) serta Direct Payment yang Paid. <b>Overbudget</b> (diajukan dan disetujui sebelum belanja) dan <b>Lebih Expense</b> (aktual di tempat, dari Expense Report) ditandai terpisah. Data mengikuti filter dan dapat diunduh ke Excel.', 'MB-FR-01 – MB-FR-09',
       '<button type="button" class="btn btn-accent" data-act="mb-xls">Export Excel</button>')}
       <div class="card"><div class="tabs">${tab('prog', 'Per Program')}${tab('kas', 'Per Kasbon')}${tab('item', 'Per Item')}${tab('ob', 'Riwayat Overbudget')}</div>
