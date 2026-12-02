@@ -6,7 +6,7 @@
 - **Modul terkait:** hulu Penjualan Program (`docs/fr-nfr-penjualan-program.md`: costing Final = budget, Trainer) dan Quotation (`docs/fr-nfr-quotation.md`: Sales); Master User & **Role & Permission** (`docs/fr-nfr.md` FR-36 – FR-39, FR-54 – FR-58); Master Trainer (`docs/fr-nfr.md` FR-44 – FR-47); Activity Log (`docs/fr-nfr-activity-log.md`)
 - **ERD:** `docs-to-be/diagrams/erd.drawio` halaman *ERD Pengajuan Biaya* (overbudget di dalam pengajuan, Expense Report) dan *ERD Matrix Akses*; as is: `docs/diagrams/erd.drawio`
 - **Flow Process:** `docs-to-be/diagrams/bpmn-to-be.drawio` halaman *Level 1 — Pengajuan Biaya*
-- **Use case:** bagian 3 dokumen ini (UC-44 dihapus); `docs/workbook.xlsx` tetap as is
+- **Use case:** `docs-to-be/workbook.xlsx` sheet *UC Non-BPMN* (UC-43 – UC-48, UC-53, UC-54, UC-78 – UC-84; UC-44 dihapus); `docs/workbook.xlsx` tetap as is
 - **Mockup:** `ui-mockup/produk-to-be/Labmania.html`, modul **Pengajuan Biaya**; as is: `ui-mockup/produk/` (masih memakai Add Overbudget terpisah)
 - **Draf sebelumnya:** `input/backup/fr-nfr-pengajuan-biaya_draf2_04-11-2026.md` (draf 1: `input/backup/fr-nfr-pengajuan-biaya_draf1_04-11-2026.md`)
 
