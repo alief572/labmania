@@ -463,9 +463,11 @@
   const Q16 = q('Q-16', 'Terjawab 12-11-2026: Peserta dan Company boleh dihapus. Usulan analis: hanya bila belum dipakai quotation, Penjualan Program, atau peserta; yang sudah dipakai cukup dinonaktifkan.');
 
   // To be (input/Master - Buat Program/2026-11-11-peserta-deal-ke-master-peserta/): peserta Deal quotation masuk ke sini
-  // saat Deal. Field wajib yang tidak ada di link boleh kosong sampai dilengkapi admin lewat Edit.
-  const PS_WAJIB = { nama: 'Nama Peserta', gender: 'Gender', instansi: 'Instansi/Perusahaan', bidang: 'Bidang', provinsi: 'Provinsi', kota: 'Kota/Kabupaten', telp: 'No Telp/WhatsApp', email: 'Email' };
-  const psKurang = r => Object.keys(PS_WAJIB).filter(k => !r[k]).map(k => PS_WAJIB[k]);
+  // saat Deal. Wajib hanya Nama dan Alamat (input/Master - Buat Program/2026-11-30-wajib-link-master-peserta-company/); field lain tentatif.
+  // Alamat satu saja, instansi atau rumah bebas; peserta di bawah Company tidak perlu alamat karena memakai data Company
+  // (input/Master - Buat Program/2026-11-30-jawaban-alamat-peserta/). Peserta personal dari Deal tanpa Alamat ditandai Belum lengkap.
+  const PS_WAJIB = { nama: 'Nama Peserta', alamat: 'Alamat' };
+  const psKurang = r => Object.keys(PS_WAJIB).filter(k => !(k === 'alamat' && r.company) && !r[k]).map(k => PS_WAJIB[k]);
   const QQTN23 = q('Q-QTN-23', 'Terjawab 12-11-2026: NIK tidak wajib; NPWP opsional kecuali NPWP Company. Masih terbuka: kunci pencocokan utama (usulan: email, lalu No. WhatsApp, lalu NIK bila ada) dan fitur gabungkan peserta.');
   const viewPeserta = () => `${pageHead('Master Peserta', 'Data peserta pelatihan/sertifikasi, dikelompokkan menurut Jenis Bidang. Peserta yang Deal di quotation masuk otomatis saat Deal; yang bertanda Belum lengkap dilengkapi lewat Edit.', 'FR-15 · FR-16 · FR-17',
     '<button class="btn btn-accent" data-act="peserta-add">+ Tambah Peserta</button>')}
@@ -487,7 +489,7 @@
   }
 
   function pesertaForm(rec) {
-    const r = rec || { nama: '', gender: '', company: '', instansi: '', npwp: '', nik: '', bidang: '', provinsi: '', kota: '', telp: '', email: '' };
+    const r = Object.assign({ nama: '', alamat: '', gender: '', company: '', instansi: '', npwp: '', nik: '', bidang: '', provinsi: '', kota: '', telp: '', email: '' }, rec || {});
     const kurang = rec ? psKurang(rec) : [];
     const coOpts = db.company.filter(c => c.aktif || c.id === r.company)
       .map(c => `<option value="${c.id}" ${c.id === r.company ? 'selected' : ''}>${esc(c.nama)}${c.aktif ? '' : ' (nonaktif)'}</option>`).join('');
@@ -497,23 +499,27 @@
     openModal({
       title: rec ? `Edit Peserta ${rec.kode}` : 'Tambah Master Peserta',
       wide: true,
-      body: `<p class="hint top">Semua field wajib diisi, kecuali Company, NPWP Instansi, dan NIK.</p>
+      body: `<p class="hint top">Wajib diisi: <b>Nama Peserta</b> dan <b>Alamat</b> (peserta di bawah Company memakai data Company, tanpa alamat). Field lain tentatif, boleh dilengkapi nanti.</p>
         ${kurang.length ? `<div class="notice"><span>Peserta ini masuk dari Deal ${esc(rec.asal || 'quotation')} dan <b>belum lengkap</b>. Lengkapi: ${esc(kurang.join(', '))}.</span></div>` : ''}<div class="grid2">
         ${field('Kode Peserta' + Q01, `<input class="input" value="${esc(rec ? rec.kode : peekCode('PS'))}" readonly>`, '', 'span2')}
         ${field('Nama Peserta' + req, `<input class="input" name="nama" value="${esc(r.nama)}" maxlength="100">`)}
-        ${field('Gender' + req, `<select class="input" name="gender"><option value="">— Pilih —</option>${opts(['Laki-laki', 'Perempuan'], r.gender)}</select>`)}
+        ${field('Gender', `<select class="input" name="gender"><option value="">— Pilih —</option>${opts(['Laki-laki', 'Perempuan'], r.gender)}</select>`)}
+        ${field('Alamat' + req, `<textarea class="input" name="alamat" rows="2" maxlength="255" placeholder="Alamat instansi atau rumah">${esc(r.alamat)}</textarea><span class="hint">Satu alamat saja: instansi atau rumah</span>`, '', 'span2 ps-alamat')}
         ${field('Company', `<select class="input" name="company"><option value="">— Tanpa company (personal) —</option>${coOpts}</select><span class="hint">Dari Master Company; dipakai Quotation ke Company</span>`)}
-        ${field('Instansi/Perusahaan' + req, `<input class="input" name="instansi" value="${esc(r.instansi)}" maxlength="150" ${r.company ? 'readonly' : ''}><span class="hint">Terisi nama Company bila Company dipilih</span>`)}
+        ${field('Instansi/Perusahaan', `<input class="input" name="instansi" value="${esc(r.instansi)}" maxlength="150" ${r.company ? 'readonly' : ''}><span class="hint">Terisi nama Company bila Company dipilih</span>`)}
         ${field('NPWP Instansi <span class="muted">(opsional)</span>', npwpInput('npwp', pesertaNpwp(r), !!r.company), '', 'span2')}
-        ${field('Bidang' + req, `<select class="input" name="bidang"><option value="">— Pilih Jenis Bidang —</option>${bidangOpts}</select>`)}
-        ${field('Lokasi (Provinsi)' + req + q('Q-07b', 'Terjawab 12-11-2026: Lokasi ditampilkan; sumber data provinsi & kota ditentukan tim developer. Mockup menampilkan provinsi dan kota.'), `<select class="input" name="provinsi"><option value="">— Pilih Provinsi —</option>${provOptions(r.provinsi)}</select>`)}
-        ${field('Kota/Kabupaten' + req, `<select class="input" name="kota" ${r.provinsi ? '' : 'disabled'}>${kotaOptions(r.provinsi, r.kota)}</select><span class="hint">Tersaring menurut provinsi</span>`)}
-        ${field('No Telp/WhatsApp' + req, `<input class="input" name="telp" inputmode="tel" value="${esc(r.telp)}" placeholder="08xxxxxxxxxx">`)}
-        ${field('Email' + req, `<input class="input" name="email" type="email" value="${esc(r.email)}" placeholder="nama@domain.com">`)}
+        ${field('Bidang', `<select class="input" name="bidang"><option value="">— Pilih Jenis Bidang —</option>${bidangOpts}</select>`)}
+        ${field('Lokasi (Provinsi)' + q('Q-07b', 'Terjawab 12-11-2026: Lokasi ditampilkan; sumber data provinsi & kota ditentukan tim developer. Mockup menampilkan provinsi dan kota.'), `<select class="input" name="provinsi"><option value="">— Pilih Provinsi —</option>${provOptions(r.provinsi)}</select>`)}
+        ${field('Kota/Kabupaten', `<select class="input" name="kota" ${r.provinsi ? '' : 'disabled'}>${kotaOptions(r.provinsi, r.kota)}</select><span class="hint">Tersaring menurut provinsi</span>`)}
+        ${field('No Telp/WhatsApp', `<input class="input" name="telp" inputmode="tel" value="${esc(r.telp)}" placeholder="08xxxxxxxxxx">`)}
+        ${field('Email', `<input class="input" name="email" type="email" value="${esc(r.email)}" placeholder="nama@domain.com">`)}
         ${field('NIK <span class="muted">(opsional)</span>', `<input class="input" name="nik" inputmode="numeric" value="${esc(r.nik || '')}" maxlength="20"><span class="hint">Terisi dari isian link bila peserta mengisinya</span>`)}
       </div>`,
       onMount: form => {
         bindKota(form);
+        const alamatBox = () => { form.querySelector('.ps-alamat').style.display = form.elements.company.value ? 'none' : ''; };
+        alamatBox();
+        form.elements.company.addEventListener('change', alamatBox);
         form.elements.company.addEventListener('change', e => {
           const c = db.company.find(x => x.id === +e.target.value), ins = form.elements.instansi, np = form.elements.npwp;
           ins.readOnly = !!c; if (c) ins.value = c.nama;
@@ -522,15 +528,16 @@
       },
       onSave: f => {
         const v = {};
-        ['nama', 'gender', 'instansi', 'npwp', 'nik', 'bidang', 'provinsi', 'kota', 'telp', 'email'].forEach(k => { v[k] = f[k].value.trim(); });
+        ['nama', 'alamat', 'gender', 'instansi', 'npwp', 'nik', 'bidang', 'provinsi', 'kota', 'telp', 'email'].forEach(k => { v[k] = f[k].value.trim(); });
         let ok = true;
-        Object.keys(PS_WAJIB).forEach(k => { if (!v[k]) ok = invalid(f[k], `${PS_WAJIB[k]} wajib diisi`); });
+        if (f.company.value) v.alamat = ''; // di bawah Company: alamat mengikuti Company
+        Object.keys(PS_WAJIB).forEach(k => { if (!v[k] && !(k === 'alamat' && f.company.value)) ok = invalid(f[k], `${PS_WAJIB[k]} wajib diisi`); });
         // NFR-06 (usulan): format email & nomor telepon.
         if (v.email && !EMAIL_RE.test(v.email)) ok = invalid(f.email, 'Format email tidak valid');
         if (v.telp && !telpOk(v.telp)) ok = invalid(f.telp, 'Nomor hanya angka, 9–15 digit');
         if (v.npwp && !npwpOk(v.npwp)) ok = invalid(f.npwp, 'NPWP Instansi 15 atau 16 digit angka');
         if (!ok) return false;
-        v.bidang = Number(v.bidang);
+        v.bidang = Number(v.bidang) || '';
         v.company = Number(f.company.value) || '';
         if (rec) {
           Object.assign(rec, v);
@@ -558,7 +565,7 @@
     return listBlock(rows, [
       NO_COL,
       { label: 'Kode Company' + Q01, cls: 'nowrap', render: r => `<span class="code">${esc(r.kode)}</span>` },
-      { label: 'Nama Company', render: r => `${esc(r.nama)}<br><span class="muted">PIC: ${esc(r.picNama || '—')}</span>` },
+      { label: 'Nama Company', render: r => { const k = coKurang(r); return `${esc(r.nama)}${k.length ? ` <span class="badge st-ps-menunggu" title="Belum diisi: ${esc(k.join(', '))}">Belum lengkap</span>` : ''}<br><span class="muted">PIC: ${esc(r.picNama || '—')}</span>`; } },
       { label: 'Jenis Instansi', render: r => `${esc(r.jenis || '—')}<br><span class="muted">PPN: ${r.ppnPerlakuan === 'KB' ? 'Kawasan Berikat' : esc(r.ppnPerlakuan || 'PKP')}</span>` },
       { label: 'Lokasi', render: r => r.kota ? `${esc(r.kota)}<br><span class="muted">${esc(r.provinsi)}</span>` : '—' },
       STATUS_COL,
@@ -566,6 +573,9 @@
     ]);
   }
 
+  // Wajib hanya Nama Company dan Alamat (FR-31, [KRL-11]; input/Master - Buat Program/2026-11-30-wajib-link-master-peserta-company/).
+  // Field lain tentatif; NPWP dan Perlakuan PPN wajib sebelum invoice (IVC-FR-04). Penanda Belum lengkap: NPWP, Provinsi/Kota, atau PIC kosong.
+  const coKurang = r => [['npwp', 'NPWP'], ['provinsi', 'Provinsi'], ['kota', 'Kota/Kabupaten'], ['picNama', 'PIC']].filter(([k]) => !r[k]).map(([, l]) => l);
   function companyForm(rec) {
     const r = rec || { nama: '', jenis: '', alamat: '', provinsi: '', kota: '', telp: '', email: '', picNama: '', picJabatan: '', picTelp: '', picEmail: '', npwp: '', ppnPerlakuan: 'PKP' };
     const inp = (name, val, extra = '') => `<input class="input" name="${name}" value="${esc(val)}" ${extra}>`;
@@ -573,26 +583,27 @@
     openModal({
       title: rec ? `Edit Company ${rec.kode}` : 'Tambah Master Company',
       wide: true,
-      body: `<div class="grid2">
+      body: `<p class="hint top">Wajib diisi: <b>Nama Company</b> dan <b>Alamat Lengkap</b>. Field lain tentatif; <b>NPWP</b> dan <b>Perlakuan PPN</b> wajib dilengkapi sebelum invoice dibuat.</p>
+        ${rec && coKurang(rec).length ? `<div class="notice"><span>Company ini <b>belum lengkap</b>: ${esc(coKurang(rec).join(', '))}.</span></div>` : ''}<div class="grid2">
         ${field('Kode Company' + Q01, `<input class="input" value="${esc(rec ? rec.kode : peekCode('CO'))}" readonly>`, '', 'span2')}
         ${sec('1 · Identitas')}
         ${field('Nama Company' + req, inp('nama', r.nama, 'maxlength="150"'))}
-        ${field('Jenis Instansi' + req, `<select class="input" name="jenis"><option value="">— Pilih —</option>${opts(JENIS_INSTANSI, r.jenis)}</select>`)}
+        ${field('Jenis Instansi', `<select class="input" name="jenis"><option value="">— Pilih —</option>${opts(JENIS_INSTANSI, r.jenis)}</select>`)}
         ${sec('2 · Alamat')}
         ${field('Alamat Lengkap' + req, `<textarea class="input" name="alamat" rows="2" maxlength="255">${esc(r.alamat)}</textarea>`, '', 'span2')}
-        ${field('Provinsi' + req + q('Q-07b', 'Terjawab 12-11-2026: Lokasi ditampilkan; sumber data provinsi & kota ditentukan tim developer. Mockup menampilkan provinsi dan kota.'), `<select class="input" name="provinsi"><option value="">— Pilih Provinsi —</option>${provOptions(r.provinsi)}</select>`)}
-        ${field('Kota/Kabupaten' + req, `<select class="input" name="kota" ${r.provinsi ? '' : 'disabled'}>${kotaOptions(r.provinsi, r.kota)}</select><span class="hint">Tersaring menurut provinsi</span>`)}
+        ${field('Provinsi' + q('Q-07b', 'Terjawab 12-11-2026: Lokasi ditampilkan; sumber data provinsi & kota ditentukan tim developer. Mockup menampilkan provinsi dan kota.'), `<select class="input" name="provinsi"><option value="">— Pilih Provinsi —</option>${provOptions(r.provinsi)}</select>`)}
+        ${field('Kota/Kabupaten', `<select class="input" name="kota" ${r.provinsi ? '' : 'disabled'}>${kotaOptions(r.provinsi, r.kota)}</select><span class="hint">Tersaring menurut provinsi</span>`)}
         ${sec('3 · Kontak Kantor')}
-        ${field('Telepon Kantor' + req, inp('telp', r.telp, 'inputmode="tel" placeholder="021xxxxxxx"'))}
-        ${field('Email Kantor' + req, inp('email', r.email, 'type="email" placeholder="info@perusahaan.co.id"'))}
+        ${field('Telepon Kantor', inp('telp', r.telp, 'inputmode="tel" placeholder="021xxxxxxx"'))}
+        ${field('Email Kantor', inp('email', r.email, 'type="email" placeholder="info@perusahaan.co.id"'))}
         ${sec('4 · PIC')}
-        ${field('Nama PIC' + req, inp('picNama', r.picNama, 'maxlength="100"'))}
-        ${field('Jabatan PIC' + req, inp('picJabatan', r.picJabatan, 'maxlength="100"'))}
-        ${field('Telp/WA PIC' + req, inp('picTelp', r.picTelp, 'inputmode="tel" placeholder="08xxxxxxxxxx"'))}
-        ${field('Email PIC' + req, inp('picEmail', r.picEmail, 'type="email"'))}
+        ${field('Nama PIC', inp('picNama', r.picNama, 'maxlength="100"'))}
+        ${field('Jabatan PIC', inp('picJabatan', r.picJabatan, 'maxlength="100"'))}
+        ${field('Telp/WA PIC', inp('picTelp', r.picTelp, 'inputmode="tel" placeholder="08xxxxxxxxxx"'))}
+        ${field('Email PIC', inp('picEmail', r.picEmail, 'type="email"'))}
         ${sec('5 · Pajak')}
-        ${field('NPWP Company' + req, inp('npwp', r.npwp, 'inputmode="numeric" placeholder="15 atau 16 digit"'))}
-        ${field('Perlakuan PPN' + req + q('Q-IVC-05', 'Field baru (usulan) dari konsep Invoicing: dipakai invoice untuk perhitungan & jurnal. WAPU biasanya BUMN; Kawasan Berikat tidak bayar PPN.'), `<select class="input" name="ppnPerlakuan">${[['PKP', 'PKP'], ['WAPU', 'WAPU (PPN disetor customer)'], ['KB', 'Kawasan Berikat']].map(([v, l]) => `<option value="${v}" ${(r.ppnPerlakuan || 'PKP') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="hint">Dipakai di Invoice (IVC-FR-04)</span>`)}
+        ${field('NPWP Company', inp('npwp', r.npwp, 'inputmode="numeric" placeholder="15 atau 16 digit"') + '<span class="hint">Wajib sebelum invoice dibuat</span>')}
+        ${field('Perlakuan PPN' + q('Q-IVC-05', 'Field baru (usulan) dari konsep Invoicing: dipakai invoice untuk perhitungan & jurnal. WAPU biasanya BUMN; Kawasan Berikat tidak bayar PPN.'), `<select class="input" name="ppnPerlakuan">${[['PKP', 'PKP'], ['WAPU', 'WAPU (PPN disetor customer)'], ['KB', 'Kawasan Berikat']].map(([v, l]) => `<option value="${v}" ${(r.ppnPerlakuan || 'PKP') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="hint">Dipakai di Invoice (IVC-FR-04)</span>`)}
       </div>`,
       onMount: bindKota,
       onSave: f => {
@@ -600,15 +611,14 @@
         const v = {};
         keys.forEach(k => { v[k] = f[k].value.trim(); });
         let ok = true;
-        // Semua field wajib, termasuk NPWP Company (FR-31; input/Master - Buat Program/2026-11-12-jawaban-pertanyaan-terbuka/ butir 41).
-        const LBL = { nama: 'Nama Company', jenis: 'Jenis Instansi', alamat: 'Alamat Lengkap', provinsi: 'Provinsi', kota: 'Kota/Kabupaten', telp: 'Telepon Kantor', email: 'Email Kantor', picNama: 'Nama PIC', picJabatan: 'Jabatan PIC', picTelp: 'Telp/WA PIC', picEmail: 'Email PIC' };
+        // Wajib hanya Nama Company dan Alamat Lengkap; format email, telepon, dan NPWP tetap diperiksa bila diisi.
+        const LBL = { nama: 'Nama Company', alamat: 'Alamat Lengkap' };
         Object.keys(LBL).forEach(k => { if (!v[k]) ok = invalid(f[k], `${LBL[k]} wajib diisi`); });
         if (v.email && !EMAIL_RE.test(v.email)) ok = invalid(f.email, 'Format email tidak valid');
         if (v.picEmail && !EMAIL_RE.test(v.picEmail)) ok = invalid(f.picEmail, 'Format email tidak valid');
         if (v.telp && !telpOk(v.telp)) ok = invalid(f.telp, 'Nomor hanya angka, 9–15 digit');
         if (v.picTelp && !telpOk(v.picTelp)) ok = invalid(f.picTelp, 'Nomor hanya angka, 9–15 digit');
-        if (!v.npwp) ok = invalid(f.npwp, 'NPWP Company wajib diisi');
-        else if (!npwpOk(v.npwp)) ok = invalid(f.npwp, 'NPWP Company 15 atau 16 digit angka');
+        if (v.npwp && !npwpOk(v.npwp)) ok = invalid(f.npwp, 'NPWP Company 15 atau 16 digit angka');
         if (!ok) return false;
         if (rec) {
           Object.assign(rec, v);
@@ -719,6 +729,7 @@
     const sel = (name, list, val) => `<select class="input" name="${name}"><option value="">Choose one</option>${opts(list, val)}</select>`;
     const sec = t => `<div class="form-sec span2">${t}</div>`;
     const O = clone(r.ovr || {}); // Override Permission yang sedang diedit (FR-65)
+    let ttdBaru = null;
     openModal({
       title: rec ? `Edit User ${rec.kode}` : 'Add New User',
       wide: true,
@@ -746,6 +757,10 @@
           ${field('Status' + req, `<div class="static"><label><input type="radio" name="aktif" value="1" ${r.aktif ? 'checked' : ''}> Active</label>
             &nbsp; <label><input type="radio" name="aktif" value="0" ${r.aktif ? '' : 'checked'}> Non Active</label></div>`)}
         </div>
+        ${sec('Tanda Tangan <span class="muted">untuk PDF Penawaran</span>')}
+        ${field('Gambar tanda tangan', `<div class="ttd-box"><div class="ttd-prev" id="ttd-prev">${r.ttd ? `<img src="${r.ttd}" width="190" height="64" alt="Tanda tangan ${esc(r.nama)}">` : '<span class="muted">Belum ada tanda tangan</span>'}</div>
+          <div><input class="input" type="file" name="ttd" accept="image/png,image/jpeg"><span class="hint">PNG atau JPG, maks. 1 MB, latar putih atau transparan. Tercetak di PDF Penawaran bila user ini menjadi Sales quotation.</span>
+          ${r.ttd ? '<label class="ttd-hapus"><input type="checkbox" name="ttdHapus"> Hapus tanda tangan</label>' : ''}</div></div>`, '', 'span2')}
         ${sec('Akun Login <span class="muted">— tambahan di luar form acuan</span>')}
         ${field('', `<label><input type="checkbox" name="akun" ${r.akun ? 'checked' : ''}> User ini dapat login ke sistem</label>`, '', 'span2')}
         <div class="grid2 span2 ${r.akun ? '' : 'hidden'}" data-akun>
@@ -761,6 +776,12 @@
       </div>`,
       onMount: form => {
         const f = form.elements;
+        // Tanda tangan: dibaca sebagai gambar saat dipilih; validasi tipe dan ukuran langsung ([KRL-9], FR-37).
+        f.ttd.addEventListener('change', () => { const file = f.ttd.files[0], w = f.ttd.closest('.field'); ttdBaru = null;
+          w.classList.remove('has-err'); w.querySelectorAll('.err').forEach(x => x.remove()); if (!file) return;
+          if (!['image/png', 'image/jpeg'].includes(file.type)) { invalid(f.ttd, 'Hanya PNG atau JPG'); f.ttd.value = ''; return; }
+          if (file.size > 1024 * 1024) { invalid(f.ttd, 'Ukuran maksimal 1 MB'); f.ttd.value = ''; return; }
+          const rd = new FileReader(); rd.onload = () => { ttdBaru = rd.result; $('#ttd-prev', form).innerHTML = `<img src="${ttdBaru}" width="190" height="64" alt="Pratinjau tanda tangan">`; }; rd.readAsDataURL(file); });
         f.akun.addEventListener('change', e => { form.querySelector('[data-akun]').classList.toggle('hidden', !e.target.checked); });
         if (r.superadmin) return;
         // Override Permission: matrix menu × aksi; hak dari role terkunci, sisanya dapat ditambahkan untuk user ini.
@@ -799,6 +820,7 @@
         v.role = +f.role.value || '';
         v.aktif = f.aktif.value === '1';
         v.akun = f.akun.checked;
+        v.ttd = ttdBaru || (f.ttdHapus && f.ttdHapus.checked ? '' : r.ttd || '');
         const pw = f.password.value, pw2 = f.password2.value;
         let ok = true;
         const LBL = { kode: 'Employee ID', nama: 'Employee Name', role: 'Role', gender: 'Gender', telp: 'Phone Number', tipe: 'Employee Type' };
@@ -1166,7 +1188,7 @@
 
   // ---------- Master Template Formulir Konfirmasi (FR-51 – FR-53; input/Master - Buat Program/2026-10-29-template-formulir-konfirmasi/) ----------
   // Tiga template awal dari input/Master - Buat Program/Tamplate Formulir Konfirmasi Workshop.doc, ...Training Sertifikasi .doc, ...Resertifikasi.doc.
-  const KF_FIELDS = [['nama', 'Nama Lengkap Peserta*'], ['nik', 'NIK'], ['jabatan', 'Jabatan'], ['instansi', 'Nama Instansi'], ['alamat', 'Alamat Instansi'],
+  const KF_FIELDS = [['nama', 'Nama Lengkap Peserta*'], ['nik', 'NIK'], ['jabatan', 'Jabatan'], ['instansi', 'Nama Instansi'], ['alamat', 'Alamat'],
     ['hp', 'Nomor Hp'], ['wa', 'Nomor WhatsApp'], ['email', 'Alamat Email Aktif'], ['pengalaman', 'Masa Pengalaman Bekerja Sesuai Skema'], ['lsp', 'LSP'], ['habis', 'Tanggal Habis Sertifikat']];
   const KF_LABEL = Object.fromEntries(KF_FIELDS);
   const KF_CATATAN = [
@@ -1201,7 +1223,7 @@
     // To be: peserta quotation membawa isian Konfirmasi Kehadiran sendiri (p.data), bukan dari Master Peserta.
     if (p && p.data) return p.data[key] || '';
     const co = db.company.find(c => c.id === p.company);
-    return { nama: p.nama, instansi: pesertaCo(p), alamat: co ? `${co.alamat}, ${co.kota}` : [p.kota, p.provinsi].filter(Boolean).join(', '), wa: p.telp, email: p.email }[key] || '';
+    return { nama: p.nama, instansi: pesertaCo(p), alamat: co ? [co.alamat, co.kota].filter(Boolean).join(', ') : [p.kota, p.provinsi].filter(Boolean).join(', '), wa: p.telp, email: p.email }[key] || '';
   }
 
   const viewKfTpl = () => `${pageHead('Template Formulir Konfirmasi', 'Template Formulir Konfirmasi Keikutsertaan yang dicetak bersama quotation. Template dipilih otomatis dari Jenis Produk paket, lalu isian dan kalimat pernyataannya dapat disesuaikan per quotation.', 'FR-51 – FR-53',
@@ -1280,7 +1302,7 @@
         <p class="qtn-h">Isian <span class="muted">(${d.kf.isian.length + d.kf.extra.length})</span></p>
         <div class="kf-isian">${isian}</div>
         <div class="ket-new"><input class="input sm" data-kf-new placeholder="+ Tambah isian lain, lalu Enter" aria-label="Tambah isian"><button type="button" class="btn btn-ghost sm" data-q="kf-new">Tambah</button></div>
-        <p class="hint">Semua isian diisi calon peserta sendiri di link; tidak diambil dari Master Peserta. Nama Lengkap selalu wajib.</p>
+        <p class="hint">Semua isian diisi calon peserta sendiri di link; tidak diambil dari Master Peserta. Semua isian yang dipilih wajib diisi calon peserta.</p>
       </div><div>
         ${field('Pernyataan 1', `<textarea class="input" name="kfPernyataan" rows="4">${esc(d.kf.pernyataan)}</textarea><span class="hint">Penanda: {judul} {tanggal} {waktu} {durasi} {lokasi} · **teks** = tebal</span>`)}
         <div class="kf-prev"><span class="muted">Tampil di link dan Confirmation Letter:</span> <span id="kf-prev">${pj ? kfText(d.kf.pernyataan, pj) : ''}</span></div>

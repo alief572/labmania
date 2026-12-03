@@ -314,3 +314,15 @@ Keputusan pengguna 27-11-2026: pemegang hak di Role & Permission atau Master Use
 
 **Why:** pembatasan lama tidak punya dasar di FR/NFR dan menghalangi pengelola hak mengatur role lain. Risiko yang diterima: pengelola bisa menaikkan haknya secara tidak langsung lewat role lain lalu akun baru atau reset password.
 **How to apply:** jangan pasang kembali pengecekan subset hak (`coversRole`, penolakan di `saveGrants`) tanpa keputusan baru. Belum diresmikan BA sebagai FR.
+
+## driver.js 1.3.1: onDestroyed bisa tidak terpanggil, dan nextBtnText per langkah menimpa "Selesai"
+
+- **type:** tooling
+- **date:** 2026-11-26
+
+Tutorial Dashboard mockup (`ui-mockup/produk-to-be/mod-dashboard.js`) perlu menutup lagi drawer sidebar saat tutorial ditutup. `onDestroyed` driver.js 1.3.1 hanya terpanggil bila `__activeElement` sudah tercatat, dan itu baru terjadi setelah animasi sorot selesai; uji Edge headless menunjukkan hook tidak jalan dan class `driver-active-element` menumpuk (juga di tutorial modul lama). Semua penutupan oleh pengguna (Selesai, X, Esc, klik overlay) memanggil `onDestroyStarted` tanpa syarat, sedangkan `destroy()` dari kode melewatinya, jadi aksi penutup dipasang di sana (`TOUR.<kunci>.onEnd` di `tourStart`, `core.js`). Selain itu, `popover.nextBtnText` per langkah juga dipakai di langkah terakhir dan menimpa `doneBtnText`.
+
+**Why:** dibuktikan di source driver.js 1.3.1 (fungsi destroy memeriksa elemen aktif sebelum memanggil onDestroyed) dan uji headless 26-11-2026: drawer baru tertutup setelah pindah ke onDestroyStarted; tombol akhir tertulis "Berikutnya" sampai nextBtnText langkah terakhir dihapus.
+**How to apply:** aksi yang wajib jalan saat tutorial ditutup pakai `onDestroyStarted` (lalu panggil `destroy()` sendiri); jangan beri `nextBtnText` di langkah terakhir. Hasil `.driver-active-element` dan `tourDrv` di uji headless waktu virtual tidak bisa dipercaya.
+
+- **Mockup bisa diuji tanpa klik manual (30-11-2026).** Salin `Labmania.html` ke scratchpad, sisipkan `<base href="file:///.../ui-mockup/produk-to-be/">` di `<head>` dan satu `<script src=probe.js>` sebelum `</body>` yang memanggil fungsi modul langsung (mis. `pbPrint(r)`) lalu `console.log` hasilnya; jalankan `chrome.exe --headless=new --allow-file-access-from-files --enable-logging=stderr --v=0 --virtual-time-budget=3000 --dump-dom|--screenshot=...` dan grep `PROBE` di stderr. **Why:** `setTimeout` di probe tidak terpanggil dalam `--dump-dom`, dan `document.title` ditimpa render; probe sinkron + console log yang terbukti jalan.

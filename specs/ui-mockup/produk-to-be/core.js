@@ -64,8 +64,12 @@
       const l = s.lanjut, go2 = () => { tourDrv.destroy(); l.run(); if (l.ke) setTimeout(() => tourStart(l.ke), 200); };
       return Object.assign({}, s, { popover: Object.assign({}, s.popover, { nextBtnText: `${l.label} →`, doneBtnText: `${l.label} →`, onNextClick: go2 }) });
     }).filter(Boolean);
-    tourDrv = lib({ showProgress: true, progressText: '{{current}} dari {{total}}', nextBtnText: 'Lanjut', prevBtnText: 'Kembali', doneBtnText: 'Selesai',
-      popoverClass: 'lm-tour', overlayOpacity: 0.55, stagePadding: 6, stageRadius: 8, steps, onDestroyed: () => { tourDrv = null; } });
+    // TOUR.<kunci>.onEnd (opsional): dijalankan saat pengguna menutup tutorial (Selesai, X, Esc, klik luar), mis. menutup
+    // lagi sidebar yang dibuka tutorial Dashboard. Memakai onDestroyStarted karena onDestroyed baru terpanggil setelah animasi sorot selesai.
+    const onEnd = TOUR[key].onEnd;
+    const endHook = onEnd ? { onDestroyStarted: () => { const d = tourDrv; onEnd(); if (d) d.destroy(); } } : {};
+    tourDrv = lib(Object.assign({ showProgress: true, progressText: '{{current}} dari {{total}}', nextBtnText: 'Lanjut', prevBtnText: 'Kembali', doneBtnText: 'Selesai',
+      popoverClass: 'lm-tour', overlayOpacity: 0.55, stagePadding: 6, stageRadius: 8, steps, onDestroyed: () => { tourDrv = null; } }, endHook));
     tourDrv.drive();
   }
   // Helper penyusun langkah (dipakai semua modul).
@@ -74,10 +78,11 @@
   const tKol = (tr, label) => { if (!tr) return undefined; const i = [...document.querySelectorAll('#list thead th')].findIndex(th => th.textContent.trim().startsWith(label)); return i < 0 ? undefined : tr.children[i]; };
   const tGear = pred => { const tr = tRows().find(pred || (() => true)); return tr ? tr.querySelector('.gear') : undefined; };
   const tAdd = () => document.querySelector('.page-actions .btn-accent');
-  // Kunci tutorial halaman yang sedang dibuka; null = tidak ada tutorial (Dashboard sengaja tanpa tutorial).
+  // Kunci tutorial halaman yang sedang dibuka; null = tidak ada tutorial.
+  // Dashboard: pengenalan menu sidebar sesuai role (mod-dashboard.js, input/Master - Buat Program/2026-11-26-tutorial-dashboard-sidebar/).
   const tourKeyOf = () => {
     const v = state.view;
-    if (v === 'dashboard') return null;
+    if (v === 'dashboard') return 'dashboard';
     if (v === 'qtForm') return state.pf && state.pf.p.jenis ? 'qtForm' : 'qtStart';
     if (v === 'so') return state.soTab === 'skt' ? 'skt' : 'so';
     if (v === 'mpst' && state.mpPj) return 'mpstDetail';
@@ -174,7 +179,7 @@
     ['Contoh Peserta B', 'Laki-laki', 'Laboratorium Contoh Mandiri', 'Kalibrasi', 'Jawa Timur', 'Kota Surabaya', '082198765432', 'peserta.b@contoh.id'],
     ['Contoh Peserta C', 'Perempuan', 'CV Contoh Pangan', 'Pangan', 'DKI Jakarta', 'Jakarta Timur', '085711122233', 'peserta.c@contoh.id']
   ].map(([nama, gender, instansi, bidang, provinsi, kota, telp, email]) => ({
-    id: uid(), kode: nextCode('PS'), nama, gender, instansi, bidang: idOf('jenisBidang', bidang), provinsi, kota, telp, email
+    id: uid(), kode: nextCode('PS'), nama, alamat: `${instansi}, ${kota}`, gender, instansi, bidang: idOf('jenisBidang', bidang), provinsi, kota, telp, email
   }));
 
   // Master Company (FR-30 – FR-32). Kode & kolom daftar masih usulan.
@@ -335,6 +340,7 @@
   const ICON_INV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>';
   const ICON_PB = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/><path d="M7 6V4h10v2"/></svg>';
   const ICON_MP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg>';
+  const ICON_APPR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>';
   const ICON_LOG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   const MODULES = [
     {
@@ -371,7 +377,7 @@
     {
       // Modul Refund sendiri (input/Master - Buat Program/2026-11-13-multi-master-batal-top-refund/ butir 6).
       name: 'Refund', icon: ICON_INV, groups: [
-        { group: 'Refund', items: [['refund', 'Daftar Refund'], ['rfAppr', 'Approval Refund']] }
+        { group: 'Refund', items: [['refund', 'Daftar Refund']] }
       ]
     },
     {
@@ -383,7 +389,13 @@
     {
       // Tim program mengajukan biaya ke Manajemen (input/Invoice & Pengajuan/2026-11-04-jawaban-pengajuan-biaya/); pencairan Finance menyusul.
       name: 'Pengajuan Biaya', icon: ICON_PB, groups: [
-        { group: 'Pengajuan', items: [['pb', 'Pengajuan Biaya'], ['pbAppr', 'Approval Pengajuan']] }
+        { group: 'Pengajuan', items: [['pb', 'Pengajuan Biaya'], ['er', 'Expense Report'], ['mb', 'Monitoring Budget']] }
+      ]
+    },
+    {
+      // Semua persetujuan dalam satu menu utama agar mudah dicari (input/Invoice & Pengajuan/2026-12-01-expense-report-sama-acuan/).
+      name: 'Approval', icon: ICON_APPR, groups: [
+        { group: 'Approval', items: [['pbAppr', 'Approval Pengajuan Biaya'], ['erAppr', 'Approval Expense Report'], ['erVerif', 'Verifikasi Pengembalian Kasbon'], ['rfAppr', 'Approval Refund']] }
       ]
     },
     {
@@ -397,7 +409,7 @@
   // paket itu plus menu umum (Pengguna, Activity Log). Tanpa data-paket semua modul tampil (mockup kerja).
   const PAKET_MENU = {
     'master-quotation': { 'Master Data': null, 'Penjualan Program': null, Quotation: null, 'Activity Log': null },
-    'invoice-pengajuan': { 'Master Data': ['User'], Invoice: null, Refund: null, 'Manage Peserta': null, 'Pengajuan Biaya': null, 'Activity Log': null }
+    'invoice-pengajuan': { 'Master Data': ['User'], Invoice: null, Refund: null, 'Manage Peserta': null, 'Pengajuan Biaya': null, Approval: null, 'Activity Log': null }
   };
   const paketMenu = PAKET_MENU[document.documentElement.dataset.paket];
   if (paketMenu) {
@@ -417,8 +429,8 @@
           : v === 'rate' ? db.rate.fixed.length + db.rate.variable.length
             : v === 'mprog' ? db.mprog.length
               : v === 'quot' ? db.quot.length
-                : v === 'qtn' ? db.qtn.length : v === 'so' ? db.so.length : v === 'ivc' ? db.qtn.filter(k => k.status === 'deal' && soSiapOk(k) && ivcStatus(k) === 'uninvoiced').length : v === 'pb' ? pbVisible().length : v === 'pbAppr' ? db.pb.concat(db.ob).filter(x => x.status === 'menunggu').length : v === 'mpst' ? mpProgs().filter(x => !mpDone(x)).length : v === 'mon' ? monAll().length : v === 'akses' ? db.role.length : v === 'actlog' ? db.logs.length : null;
-  const SUBVIEW = { combine: ['paket', 'Tambah Product'], mpForm: ['mprog', null], qtForm: ['quot', null], ivcForm: ['ivc', null], qtnDetail: ['qtn', null], soProg: ['so', null], soDetail: ['so', null], sktDetail: ['so', null], pbProg: ['pb', null], pbForm: ['pb', null] };
+                : v === 'qtn' ? db.qtn.length : v === 'so' ? db.so.length : v === 'ivc' ? db.qtn.filter(k => k.status === 'deal' && soSiapOk(k) && ivcStatus(k) === 'uninvoiced').length : v === 'pb' ? pbVisible().length : v === 'er' ? erVisible().length : v === 'erAppr' ? db.er.filter(e => e.status === 'menunggu').length : v === 'erVerif' ? db.er.filter(e => e.status === 'verif').length : v === 'pbAppr' ? db.pb.filter(x => x.status === 'menunggu').length : v === 'mpst' ? mpProgs().filter(x => !mpDone(x)).length : v === 'mon' ? monAll().length : v === 'akses' ? db.role.length : v === 'actlog' ? db.logs.length : null;
+  const SUBVIEW = { combine: ['paket', 'Tambah Product'], mpForm: ['mprog', null], qtForm: ['quot', null], ivcForm: ['ivc', null], qtnDetail: ['qtn', null], soProg: ['so', null], soDetail: ['so', null], sktDetail: ['so', null], pbProg: ['pb', null], pbForm: ['pb', null], erForm: ['er', null], erPilih: ['er', null], erProg: ['er', null], erLihat: ['er', null], erUp: ['er', null], erApd: ['erAppr', null], erVfd: ['erVerif', null] };
 
   function go(view) {
     state.view = view; state.q = ''; state.status = 'all'; state.jenis = 'all'; state.ktBidang = 'all'; state.ktSert = 'all'; state.page = 1; state.qtnPj = null; state.mpPj = null; state.fThn = 'all'; state.fBln = 'all';
@@ -477,6 +489,10 @@
     if (state.view === 'combine') leaf = 'Tambah Product';
     if (state.view === 'ivcForm') leaf = 'Add Invoicing';
     if (state.view === 'pbProg') leaf = (pjById(state.pbPj) || {}).nomor || 'Program';
+    if (state.view === 'erForm') leaf = state.erf ? `${(db.pb.find(x => x.id === state.erf.kas) || {}).nomor} / ${state.erf.edit ? 'Revisi' : 'Tambah'} Expense Report` : 'Expense Report';
+    if (state.view === 'erPilih') leaf = 'Tambah Expense Report';
+    if (state.view === 'erProg') leaf = `Tambah Expense Report / ${(pjById(state.erPj) || {}).nomor || ''}`;
+    if (['erLihat', 'erApd', 'erUp', 'erVfd'].includes(state.view)) leaf = (db.er.find(x => x.id === state.erSel) || {}).nomor || 'Detail';
     if (state.view === 'pbForm') leaf = state.pbf ? `${(pjById(state.pbf.pj) || {}).nomor} / Add Pengajuan` : 'Add Pengajuan';
     if (state.view === 'qtnDetail') leaf = (db.qtn.find(x => x.id === state.qtnView) || {}).nomor || 'Detail';
     if (state.view === 'sktDetail') leaf = `Surat Kerja Trainer / ${(db.skt.find(x => x.id === state.sktView) || {}).nomor || ''}`;

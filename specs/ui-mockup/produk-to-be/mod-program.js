@@ -76,7 +76,7 @@
   function qtGear(q) {
     const items = [['qt-open', q.status === 'draft' ? 'Edit' : 'Lihat']];
     if (q.status === 'draft') items.push(...(can('quot', 'p') ? [['qt-final', 'Finalkan']] : []), ['qt-cancel', 'Batalkan', true]);
-    if (q.status === 'final') items.push(...(canAddQtn(q) ? [['qtn-from-pj', '+ Buat Quotation']] : []), ...(canResched(q) ? [['qt-resched', 'Reschedule']] : []), ['qt-print', 'Cetak Surat Penawaran'], ...(canBatalPj(q) && can('quot', 'm') ? [['qt-cancel', 'Batalkan', true]] : []));
+    if (q.status === 'final') items.push(...(canAddQtn(q) ? [['qtn-from-pj', '+ Buat Quotation']] : []), ...(canUbahJadwal(q) ? [['qt-ubah', 'Ubah jadwal']] : []), ...(canResched(q) ? [['qt-resched', 'Reschedule']] : []), ['qt-print', 'Cetak Surat Penawaran'], ...(canBatalPj(q) && can('quot', 'm') ? [['qt-cancel', 'Batalkan', true]] : []));
     return gearMenu(q, items);
   }
 
@@ -456,7 +456,7 @@
     if (kind === 'mp' && p.status === 'final') lockInfo = 'Master Program <b>Final</b> — terkunci dan tersedia di pilihan Penjualan Program. Penyesuaian harga/costing dilakukan di Penjualan Program. Master Program Final tidak dapat dibatalkan atau disalin; perubahan master: buat Master Program baru.';
     if (kind === 'mp' && p.status === 'batal') lockInfo = 'Master Program dibatalkan — tidak muncul lagi di pilihan Penjualan Program. Penjualan yang sudah terbentuk tidak terpengaruh.';
     if (qt && p.status === 'final') lockInfo = `Penjualan Program <b>Final</b> — terkunci. Buat <b>Quotation</b> dari menu Quotation (${b2b ? 'ke Company penjualan' : 'ke Company atau Personal'}) — persiapan invoice dengan peserta yang sudah fix.`
-      + (canResched(p) ? ` Jadwal, trainer, dan asisten masih dapat diubah lewat <b>Reschedule</b> sampai ${fmtTgl(addHari(p.tglMulai, -RS_H))} (H-${RS_H})${hasDeal(p) ? '; bila tanggal berubah, quotation naik revisi, quotation Deal perlu Deal ulang, dan Sales Order-nya pindah ke SO Batal' : ''}.` : p.closed ? ' Program sudah Closed, jadi jadwal tidak dapat di-reschedule.' : p.tglMulai && todayIso > addHari(p.tglMulai, -RS_H) ? ` Batas reschedule H-${RS_H} (${fmtTgl(addHari(p.tglMulai, -RS_H))}) sudah lewat, jadi jadwal tidak dapat diubah lagi.` : '');
+      + (canUbahJadwal(p) ? ' Belum ada quotation, jadi jadwal, trainer, dan asisten dapat diubah langsung lewat <b>Ubah jadwal</b> tanpa alasan dan evidence.' : canResched(p) ? ` Jadwal, trainer, dan asisten masih dapat diubah lewat <b>Reschedule</b> sampai ${fmtTgl(addHari(p.tglMulai, -RS_H))} (H-${RS_H})${hasDeal(p) ? '; bila tanggal berubah, quotation naik revisi, quotation Deal perlu Deal ulang, dan Sales Order-nya pindah ke SO Batal' : ''}.` : p.closed ? ' Program sudah Closed, jadi jadwal tidak dapat di-reschedule.' : p.tglMulai && todayIso > addHari(p.tglMulai, -RS_H) ? ` Batas reschedule H-${RS_H} (${fmtTgl(addHari(p.tglMulai, -RS_H))}) sudah lewat, jadi jadwal tidak dapat diubah lagi.` : '');
     if (qt && p.status === 'batal') lockInfo = `Penjualan Program dibatalkan dan tidak dapat diubah.${p.batal ? ` Alasan: ${esc(p.batal.alasan)} (${esc(p.batal.oleh)}, ${fmtWaktu(p.batal.waktu.replace('T', ' '))}).` : ''}`;
 
     const header = `<div class="csec"><p class="csec-h">Header</p><div class="grid3">
@@ -519,7 +519,7 @@
         <button type="button" class="btn btn-outline" data-act="pf-save">Simpan Draft</button>
         ${isNew || !can('quot', 'p') ? '' : `<button type="button" class="btn btn-accent" data-act="pf-confirm">Finalkan → ${NEXT[p.jenis]}</button>`}`;
     } else if (p.status === 'final') {
-      actions += `${canBatalPj(p) && can('quot', 'm') ? `<button type="button" class="btn btn-outline" data-act="qt-cancel" data-id="${p.id}">Batalkan</button>` : ''}${canResched(p) ? `<button type="button" class="btn btn-outline" data-act="qt-resched" data-id="${p.id}">Reschedule</button>` : ''}
+      actions += `${canBatalPj(p) && can('quot', 'm') ? `<button type="button" class="btn btn-outline" data-act="qt-cancel" data-id="${p.id}">Batalkan</button>` : ''}${canUbahJadwal(p) ? `<button type="button" class="btn btn-outline" data-act="qt-ubah" data-id="${p.id}">Ubah jadwal</button>` : ''}${canResched(p) ? `<button type="button" class="btn btn-outline" data-act="qt-resched" data-id="${p.id}">Reschedule</button>` : ''}
         <button type="button" class="btn btn-accent" data-act="qt-print" data-id="${p.id}">Cetak Surat Penawaran</button>`;
     }
 
@@ -720,7 +720,51 @@
   // Hak: Manage pada menu Daftar Penjualan Program di Role & Permission (jawaban Q-PJ-23).
   // Beberapa Master Program: boleh selama masih ada Master Program yang belum lewat H-7; per Master Program dicek di modal.
   const rsBuka = m => !!m.tglMulai && todayIso <= addHari(m.tglMulai, -RS_H);
-  const canResched = pj => pj.status === 'final' && !pj.closed && !!pj.tglMulai && pjMps(pj).some(rsBuka) && can('quot', 'm');
+  // Reschedule hanya setelah program punya quotation (selain Batal); sebelum itu memakai Ubah jadwal ([KRL-1], PJ-FR-26, PJ-FR-36).
+  const canResched = pj => pj.status === 'final' && !pj.closed && !!pj.tglMulai && pjMps(pj).some(rsBuka) && qtnOfPj(pj).some(k => k.status !== 'batal') && can('quot', 'm');
+  // Ubah jadwal sebelum ada quotation (PJ-FR-36, [KRL-1]; input/Master - Buat Program/2026-11-30-jawaban-mockup-krl/):
+  // Penjualan Program Final yang belum punya quotation (selain Batal) diubah langsung: tanggal mulai, trainer, asisten.
+  // Tanpa batas H-7, alasan, dan evidence; tercatat di Activity Log. Setelah quotation pertama dibuat, wajib lewat Reschedule.
+  const canUbahJadwal = pj => pj.status === 'final' && !pj.closed && !qtnOfPj(pj).some(k => k.status !== 'batal') && can('quot', 'm');
+  function qtUbahJadwal(rec) {
+    if (!canUbahJadwal(rec)) { toast('Program ini sudah punya quotation: ubah jadwal lewat Reschedule (alasan dan evidence wajib)', 'warn'); return; }
+    const multi = pjMulti(rec), rows = multi ? rec.mps : [rec];
+    const opt = (list, val) => list.map(x => `<option value="${x.id}" ${x.id === val ? 'selected' : ''}>${esc(x.nama)}${x.aktif ? '' : ' (nonaktif)'}</option>`).join('');
+    const tr = rows.map((x, i) => { const mp = mprogById(x.mp) || {};
+      return `<tr><td><span class="code">${esc(mp.nomor || rec.nomor)}</span> ${esc(paketOf(mp).judul || '')}<br><span class="muted">sekarang ${fmtRange(x.tglMulai, x.tglSelesai)} · ${Number(x.durasi) || 1} hari</span></td>
+        <td><div class="field"><input class="input" type="date" name="mulai${i}" value="${esc(x.tglMulai || '')}" min="${todayIso}" aria-label="Tanggal mulai ${esc(mp.nomor || '')}"></div><span class="hint" data-uj-sel="${i}">selesai ${fmtTgl(x.tglSelesai) || '-'}</span></td>
+        <td><select class="input" name="trainer${i}" aria-label="Trainer ${esc(mp.nomor || '')}">${opt(db.trainer.filter(t => t.aktif || t.id === x.trainer), x.trainer)}</select></td>
+        <td><select class="input" name="asisten${i}" aria-label="Asisten ${esc(mp.nomor || '')}">${opt(db.user.filter(u => u.aktif || u.id === x.asisten), x.asisten)}</select></td></tr>`; }).join('');
+    const baca = f => rows.map((x, i) => ({ i, x, mulai: f[`mulai${i}`].value, trainer: +f[`trainer${i}`].value, asisten: +f[`asisten${i}`].value }));
+    openModal({
+      title: `Ubah jadwal ${esc(rec.nomor)}`, wide: multi ? 'x' : true, saveLabel: 'Simpan jadwal',
+      body: `<p class="hint top">Program ini belum punya quotation, jadi <b>tanggal</b>, <b>trainer</b>, dan <b>asisten</b> dapat diubah langsung tanpa alasan dan evidence. Durasi, biaya, waktu, dan lokasi tetap. Setelah quotation pertama dibuat, perubahan jadwal harus lewat <b>Reschedule</b>.</p>
+        <div class="table-wrap"><table class="table rs-tbl"><thead><tr><th>${multi ? 'Master Program' : 'Program'}</th><th>Tanggal mulai</th><th>Trainer</th><th>Asisten trainer</th></tr></thead><tbody>${tr}</tbody></table></div>`,
+      onMount: form => form.addEventListener('input', e => { const m = /^mulai(\d+)$/.exec(e.target.name || ''); if (!m) return; const x = rows[+m[1]];
+        form.querySelector(`[data-uj-sel="${m[1]}"]`).textContent = e.target.value ? `selesai ${fmtTgl(addHari(e.target.value, (Number(x.durasi) || 1) - 1))}` : '-'; }),
+      onSave: f => {
+        const j = baca(f); let ok = true;
+        j.forEach(r => { const el = f[`mulai${r.i}`];
+          if (!r.mulai) ok = invalid(el, 'Isi tanggal mulai');
+          else if (r.mulai !== r.x.tglMulai && r.mulai < todayIso) ok = invalid(el, 'Tidak boleh sebelum hari ini'); });
+        if (!ok) return false;
+        const ubah = j.filter(r => r.mulai !== r.x.tglMulai || r.trainer !== r.x.trainer || r.asisten !== r.x.asisten);
+        if (!ubah.length) return invalid(f.mulai0, 'Jadwal belum berubah: ganti tanggal, trainer, atau asisten');
+        const nm = id => (trainerById(id) || {}).nama || '-', un = id => (db.user.find(u => u.id === id) || {}).nama || '-';
+        const changes = [];
+        ubah.forEach(r => { const pre = multi ? `${(mprogById(r.x.mp) || {}).nomor}: ` : '';
+          if (r.mulai !== r.x.tglMulai) changes.push({ f: `${pre}Tanggal`, old: fmtRange(r.x.tglMulai, r.x.tglSelesai), new: fmtRange(r.mulai, addHari(r.mulai, (Number(r.x.durasi) || 1) - 1)) });
+          if (r.trainer !== r.x.trainer) changes.push({ f: `${pre}Trainer`, old: nm(r.x.trainer), new: nm(r.trainer) });
+          if (r.asisten !== r.x.asisten) changes.push({ f: `${pre}Asisten`, old: un(r.x.asisten), new: un(r.asisten) });
+          Object.assign(r.x, { tglMulai: r.mulai, tglSelesai: addHari(r.mulai, (Number(r.x.durasi) || 1) - 1), trainer: r.trainer, asisten: r.asisten }); });
+        if (multi) pjJadwalAgg(rec, rec.mps);
+        syncPf(rec);
+        logAct('Penjualan Program', 'Daftar Penjualan Program', 'Ubah Jadwal', rec.nomor, rec.id, `Ubah jadwal ${rec.nomor} sebelum ada quotation: ${fmtRange(rec.tglMulai, rec.tglSelesai)}`, changes);
+        toast(`Jadwal ${rec.nomor} diubah ke ${fmtRange(rec.tglMulai, rec.tglSelesai)}`);
+      }
+    });
+  }
+
   const QPJ28 = q('Q-PJ-28', 'Terjawab sebagian 12-11-2026: reschedule paling lambat H-7 dari jadwal lama. Masih dikonfirmasi: tanggal mulai baru minimal hari ini + 7 hari (usulan).');
   const jadwalTxt = (mulai, selesai, waktu, lokasi, trainer, asisten) => `${fmtRange(mulai, selesai)}${waktu ? ` · ${esc(waktu)}` : ''} · ${esc(lokasi || '—')}${trainer ? ` · Trainer: ${esc((trainerById(trainer) || {}).nama || '—')}` : ''}${asisten ? ` · Asisten: ${esc(asistenNama(asisten))}` : ''}`;
 

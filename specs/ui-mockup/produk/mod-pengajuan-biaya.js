@@ -100,7 +100,7 @@
     return w ? `<span class="badge st-pb-menunggu">${w} Waiting Approval</span>` : n ? '<span class="badge st-pb-berjalan">Berjalan</span>' : '<span class="badge st-draft">Belum ada pengajuan</span>'; };
   const timCell = pj => { const t = timOf(pj);
     return `<b>Sales:</b> ${t.sales.length ? esc(t.sales.map(userName).join(', ')) : '<span class="muted">—</span>'}<br><span class="muted">Trainer: ${esc((t.trainer || {}).nama || '—')}</span>`; };
-  const viewPb = () => `${pageHead('Pengajuan Biaya', 'Tim program (Sales di quotation, Trainer, Manajemen) mengajukan biaya program (Kasbon / Direct Payment) ke Manajemen. Satu baris = satu Penjualan Program <b>Final</b>; budget = costing Penjualan Program Final. Hanya program yang terkait dengan Anda yang tampil; Admin melihat semua.', 'PB-FR-01 – PB-FR-04 · PB-FR-21 – PB-FR-23')}
+  const viewPb = () => `${pageHead('Pengajuan Biaya', 'Tim program (Sales di quotation, Trainer, Manajemen) mengajukan biaya program (Kasbon / Direct Payment) ke Manajemen. Satu baris = satu Penjualan Program <b>Final</b>; budget = costing Penjualan Program Final. Hanya program yang terkait dengan Anda yang tampil; Admin melihat semua.', 'PB-FR-01 – PB-FR-04 · PB-FR-21 – PB-FR-24')}
     <div class="notice"><span>Login sebagai <b>${esc(meUser().nama || '—')}</b> (${esc(meRole() || '—')}): ${isSuper() ? 'Superadmin — semua program' : isAdmin() ? 'Admin — semua program' : isMgmt() ? 'Manajemen — termasuk tim semua program' : 'program tempat Anda menjadi Sales di quotation Deal atau Trainer'}.</span></div>
     <div class="card"><div class="tabs">${[['ajukan', 'Ajukan Biaya', pbVisible().length], ['diajukan', 'Sudah Diajukan', pbSent().length]].map(([t, l, n]) =>
       `<button class="tab ${state.pbTab === t ? 'active' : ''}" data-act="pb-tab" data-tab="${t}">${l}<span class="nav-count">${n}</span></button>`).join('')}</div>
@@ -125,9 +125,10 @@
       { label: 'Kategori / Deskripsi', render: r => `<b>${PB_KAT[r.kat]}</b><br>${esc(r.desk)}` },
       { label: 'Total', cls: 'money', render: r => rp(r.total) },
       { label: 'Request By', render: r => esc(userName(r.by)) },
-      { label: 'Progres', render: pbProgress },
+      { label: 'Progres', cls: 'pb-prog-col', render: pbProgress },
       { label: 'Action', cls: 'act', render: r => gearMenu(r, [['pb-view', 'Lihat']]
         .concat(r.status === 'menunggu' && r.by === state.me ? [['pb-cancel', 'Batalkan', true]] : [])
+        .concat(pbCanPrint(r) ? [['pb-print', 'Print Pengajuan']] : [])
         .concat(r.status === 'disetujui' && canPay() ? [['pb-paid', 'Tandai Paid']] : [])) }
     ]);
   }
@@ -177,7 +178,8 @@
   const kpi3 = s => `<div class="kpis pb-kpis"><div class="kpi"><div class="kpi-l">Budget</div><div class="kpi-v">${rp(s.budget)}</div></div>
     <div class="kpi"><div class="kpi-l">Aktual</div><div class="kpi-v">${rp(s.used)}</div><div class="kpi-s">waiting approval + waiting payment + paid</div></div>
     <div class="kpi ${s.sisa <= 0 ? 'bad' : 'good'}"><div class="kpi-l">Sisa Budget</div><div class="kpi-v">${rp(s.sisa)}</div></div></div>`;
-  const rowGear = (r, view, cancel) => gearMenu(r, [[view, 'Lihat']].concat(r.status === 'menunggu' && r.by === state.me ? [[cancel, 'Batalkan', true]] : []));
+  const rowGear = (r, view, cancel) => gearMenu(r, [[view, 'Lihat']].concat(view === 'pb-view' && pbCanPrint(r) ? [['pb-print', 'Print Pengajuan']] : [])
+    .concat(r.status === 'menunggu' && r.by === state.me ? [[cancel, 'Batalkan', true]] : []));
   const viewPbProg = () => {
     const pj = pjById(state.pbPj); if (!pj) { state.view = 'pb'; return viewPb(); }
     if (!seeAllData() && !inTim(pj)) return `${pageHead('Pengajuan Biaya', 'Program ini bukan program terkait Anda.', 'PB-FR-20')}<div class="notice"><span>Anda tidak termasuk tim program ${esc(pj.nomor)}.</span><button class="btn btn-ghost sm" data-act="pb-back">Kembali</button></div>`;
@@ -363,7 +365,8 @@
       <tfoot><tr><td colspan="3"><b>Total</b></td><td class="money"><b>${rp(r.total)}</b></td></tr></tfoot></table></div>
       <p class="qtn-h">Riwayat status</p>${pbRiwayat(r)}`;
   }
-  const pbView = (r, isOb) => openModal({ title: `${isOb ? 'Overbudget' : PB_JENIS[r.jenis]} ${esc(r.nomor)}`, wide: true, info: true, body: pbDetailBody(r, isOb) });
+  const pbView = (r, isOb) => openModal({ title: `${isOb ? 'Overbudget' : PB_JENIS[r.jenis]} ${esc(r.nomor)}`, wide: true, info: true,
+    body: pbDetailBody(r, isOb) + (!isOb && pbCanPrint(r) ? `<p class="hint"><button type="button" class="btn btn-outline sm" data-act="pb-print" data-id="${r.id}">Print Pengajuan</button> Cetak rincian pengajuan beserta budget, aktual, dan sisa budget.</p>` : '') });
   function pbProcess(r, isOb) {
     if (!canApprove()) return toast('Anda tidak punya hak Manage di Approval Pengajuan (Role & Permission)', 'warn');
     if (r.by === state.me) return toast('Pengaju tidak dapat memproses pengajuannya sendiri', 'warn');
@@ -380,6 +383,60 @@
     openModal({ title: 'Batalkan pengajuan', danger: true, saveLabel: 'Batalkan', cancelLabel: 'Kembali',
       body: `<p style="margin:0 0 14px">Batalkan <b>${esc(r.nomor)}</b> (${rp(r.total)})? Budget yang dipesan kembali tersedia. Tindakan ini tidak dapat diurungkan.</p>`,
       onSave: () => { r.status = 'batal'; toast(`${r.nomor} dibatalkan`); } });
+  }
+
+  // Print Pengajuan (PB-FR-24): cukup sudah disetujui (Waiting Payment / Paid), sambil menunggu menu payment.
+  // Format mengikuti input/Contoh print out.pdf (input/Invoice & Pengajuan/2026-11-30-format-print-pengajuan/): halaman 1 rincian
+  // pengajuan, halaman berikutnya lampiran pengajuan. Angka budget dihitung pada tanggal cetak (Q-PB-18).
+  const pbCanPrint = r => r.status === 'disetujui' || r.status === 'paid';
+  const QPBPRINT = QPB(18, 'Format mengikuti Contoh print out. Lampiran = unggahan pengaju saja, bukan dari SO / quotation; tanda tangan apa adanya dulu (jawaban 30-11-2026). Masih perlu dikonfirmasi: posisi budget dihitung per tanggal cetak atau dibekukan saat disetujui; apakah Overbudget juga perlu dicetak.');
+  const pbNum = n => (Math.round(Number(n) || 0)).toLocaleString('id-ID');
+  const pbPrinted = r => { const d = new Date(), p = x => String(x).padStart(2, '0');
+    return `Printed by : ${esc(meName())}, ${d.toLocaleDateString('id-ID', { weekday: 'long' })}, ${tglPanjang(isoNow().slice(0, 10))} [${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}] / ${esc(r.nomor)}`; };
+  // Lampiran = berkas Upload Bukti dari pengaju (bukan dokumen SO / quotation). Gambar (JPG/PNG) tampil di halamannya sendiri; PDF digabung ke hasil cetak oleh server (di mockup diwakili halaman penanda).
+  const pbLampPage = (r, nama, i, n) => {
+    const blob = typeof FILE_BLOB !== 'undefined' && FILE_BLOB.get(nama), img = /\.(jpe?g|png)$/i.test(nama) && blob;
+    return `<section class="pdf-page pbp"><p class="pbp-sub">Lampiran ${i} dari ${n}: <b>${esc(nama)}</b></p>
+      <div class="pbp-lamp">${img ? `<img src="${URL.createObjectURL(blob)}" alt="Lampiran ${esc(nama)}">`
+        : `<div class="pbp-lamp-ph">Isi berkas <b>${esc(nama)}</b> dicetak di halaman ini.<br>Berkas PDF digabung halaman per halaman ke hasil cetak.</div>`}</div>
+      <div class="pbp-foot">${pbPrinted(r)}</div></section>`;
+  };
+  function pagePengajuan(r) {
+    const pj = pjById(r.pj), t = timOf(pj), c = pj.jenis === 'b2b' ? companyOf(pj) : null;
+    const s = pbSum(pj, r.kat), items = pbItems(pj, r.kat), kat = PB_KAT[r.kat], jenis = PB_JENIS[r.jenis];
+    const cust = pj.jenis === 'b2b' ? (c || {}).nama || '-' : 'Public';
+    const appr = r.apprAt ? `${tglPanjang(r.apprAt.slice(0, 10))} ${r.apprAt.slice(11, 16)}` : '';
+    const apprRole = (typeof roleOf === 'function' && roleOf(db.user.find(u => u.id === r.apprBy) || {})) || 'Manajemen';
+    const rows = r.items.map((d, i) => {
+      const x = items.find(it => it.key === d.key) || { qty: 0, harga: d.harga, budget: 0, sisa: -d.total, sisaQty: 0 };
+      return `<tr><td class="c">${i + 1}</td><td>${esc(d.item)}${d.baru ? ' (item baru)' : ''}</td><td class="r">${fmtQty(x.qty + (x.obQty || 0))}</td><td class="r">${pbNum(x.harga)}</td><td class="r">${pbNum(x.budget)}</td>
+        <td class="r">${fmtQty(d.qty)}</td><td class="r">${pbNum(d.harga)}</td><td class="r">${pbNum(d.total)}</td><td class="r">${fmtQty(x.sisaQty)}</td><td class="r">${pbNum(x.sisa)}</td></tr>`;
+    }).join('');
+    const kv = list => `<table>${list.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>`;
+    const ttd = (lbl, nama, tgl) => `<div><b>${lbl}</b><u>${nama ? esc(nama) : '&nbsp;'.repeat(28)}</u><br>${tgl || '&nbsp;'}</div>`;
+    const lamp = r.files || [];
+    return `<section class="pdf-page pbp">
+      <h1>Print ${jenis} - ${esc(r.nomor)}</h1>
+      <div class="pbp-head">${kv([['No. Program', esc(pj.nomor)], ['Customer', esc(cust)], ['Address', esc((c || {}).alamat || '-')], ['Program', esc(paketOf(mpOf(pj)).judul)], ['Keterangan', esc(r.desk)]])}
+        ${kv([['Trainer', esc((t.trainer || {}).nama || '-')], ['Sales', t.sales.length ? esc(t.sales.map(userName).join(', ')) : '-'], ['Waktu', `(${tglPanjang(pj.tglMulai)}) - (${tglPanjang(pj.tglSelesai)})`], ['Lokasi', esc(pj.lokasi || '-')], ['Keperluan', `${esc(cust)}, ${esc(pj.nomor)}, ${jenis} ${kat}`]])}</div>
+      <p class="pbp-sub">List Item ${kat}</p>
+      <table class="pbp-tbl"><thead><tr><th rowspan="2">No.</th><th rowspan="2">Item</th><th colspan="2">Estimasi</th><th rowspan="2">Total Budget</th><th colspan="3">Pengajuan</th><th rowspan="2">Sisa Qty</th><th rowspan="2">Sisa Budget</th></tr>
+        <tr><th>Qty</th><th>Price / Unit</th><th>Qty</th><th>Price / Unit</th><th>Total Pengajuan</th></tr></thead>
+        <tbody>${rows}<tr><td colspan="2" class="r">Total</td><td></td><td></td><td></td><td class="r">${fmtQty(sumBy(r.items, 'qty'))}</td><td></td><td class="r">${pbNum(r.total)}</td><td></td><td></td></tr></tbody></table>
+      <table class="pbp-tbl pbp-pos"><tr><th>Budget ${kat}</th><th>Aktual ${kat} (termasuk pengajuan ini)</th><th>Nominal pengajuan ini</th><th>Sisa Budget ${kat}</th></tr>
+        <tr><td class="r">${pbNum(s.budget)}</td><td class="r">${pbNum(s.used)}</td><td class="r">${pbNum(r.total)}</td><td class="r">${pbNum(s.sisa)}</td></tr></table>
+      <div class="pbp-bawah"><table class="pbp-bank"><tr><th>Bank</th><td>: ${esc(r.bank)}</td></tr><tr><th>Bank Number</th><td>: ${esc(r.norek)}</td></tr><tr><th>Account Name</th><td>: ${esc(r.nmRek)}</td></tr></table>
+        <div class="pbp-sign">${ttd('Mengajukan', userName(r.by), tglPanjang(r.tanggal))}${ttd('Mengetahui', userName(r.apprBy), tglPanjang(r.apprAt.slice(0, 10)))}${ttd('Mengetahui', '', '')}</div></div>
+      <table class="pbp-appr"><tr><th>Tgl Approve ${jenis} oleh ${esc(apprRole)}</th><td>:</td><th>${appr}</th></tr></table>
+      <p class="pbp-note">Posisi budget per ${tglPanjang(todayIso)}. Lampiran: ${lamp.length ? `${lamp.length} berkas, dicetak di halaman berikutnya` : 'tidak ada'}.</p>
+      <div class="pbp-foot">${pbPrinted(r)}</div></section>${lamp.map((f, i) => pbLampPage(r, f, i + 1, lamp.length)).join('')}`;
+  }
+  function pbPrint(r) {
+    if (!pbCanPrint(r)) return toast('Hanya pengajuan yang sudah disetujui yang dapat dicetak', 'warn');
+    openModal({ title: `Print ${PB_JENIS[r.jenis]} ${esc(r.nomor)}`, wide: 'x', cancelLabel: 'Tutup', saveLabel: 'Cetak',
+      body: pdfWrap(pagePengajuan(r), `${PB_JENIS[r.jenis]} ${esc(r.nomor)} · format mengikuti Contoh print out · lampiran ${(r.files || []).length}${QPBPRINT}`),
+      onMount: pdfMount,
+      onSave: () => { logAct('Pengajuan Biaya', 'Pengajuan', 'Cetak', r.nomor, r.id, `Cetak ${PB_JENIS[r.jenis]} ${r.nomor}`); toast(`${r.nomor} dicetak (mockup)`); } });
   }
 
   // Approval Pengajuan (PB-FR-14): 1 level, hak Manage di menu ini (default Manajemen).

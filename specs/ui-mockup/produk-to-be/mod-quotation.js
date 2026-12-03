@@ -19,7 +19,7 @@
   const QQTN = q('Q-QTN-01', 'Format nomor LMI/PW/MM/yy-zzz (terjawab). Masih usulan: MM/yy dari Tanggal quotation dan nomor urut di-reset tiap bulan.');
   // Pertanyaan baru dari to be (catatan penafsiran di input/Master - Buat Program/2026-11-06-to-be-kuota-link-konfirmasi/notes.md).
   const QTB1 = q('Q-TB-01', 'Usulan: harga quotation dihitung dari Kuota peserta sampai Deal; setelah Deal dari jumlah peserta Deal.');
-  const QTB2 = q('Q-TB-02', 'Terjawab 12-11-2026: link menerima isian selama quotation Draft atau Terkirim, kuota belum penuh, belum melewati Berlaku sampai, dan paling lambat H-14 sebelum acara.');
+  const QTB2 = q('Q-TB-02', 'Terjawab 30-11-2026 ([KRL-3]): link menerima isian selama quotation Draft atau Terkirim dan kuota belum penuh (B2B: daftar belum dikirim), sampai hari H acara, juga setelah reschedule. Berlaku sampai quotation tidak lagi menutup link.');
   const QTB3 = q('Q-TB-03', 'Terjawab 09-11-2026: B2B tetap punya Confirmation Letter, sama seperti Public (formulir konfirmasi + pernyataan).');
   const QTB4 = q('Q-TB-04', 'Usulan: data peserta milik quotation, tidak disimpan ke Master Peserta. Perlu disalin ke Master Peserta setelah Deal?');
   const QTB5 = q('Q-TB-05', 'Terjawab 10-11-2026: tanda tangan basah diperlukan. Calon peserta mencetak surat konfirmasi dari link, menandatangani, lalu mengunggahnya (wajib). Sales melihat surat yang diunggah.');
@@ -80,7 +80,9 @@
   // Menunggu = kuota quotation Terkirim (kursi yang sedang ditawarkan).
   const pendOf = pj => qtnOfPj(pj).filter(k => k.status === 'terkirim').reduce((t, k) => t + (Number(k.kuota) || 0), 0);
   // QTN-FR-03: Public selalu dapat ditambah quotation; B2B satu quotation — baru boleh lagi bila yang lama Batal (usulan, Q-QTN-08).
-  const canAddQtn = pj => pj.status === 'final' && !pj.closed && (pj.jenis === 'public' || !qtnOfPj(pj).some(k => k.status !== 'batal'));
+  // Quotation dapat dibuat paling lambat hari H acara ([KRL-3]; input/Master - Buat Program/2026-11-30-jawaban-mockup-krl/).
+  const pjLewatHariH = pj => !!pj.tglMulai && todayIso > pj.tglMulai;
+  const canAddQtn = pj => pj.status === 'final' && !pj.closed && !pjLewatHariH(pj) && (pj.jenis === 'public' || !qtnOfPj(pj).some(k => k.status !== 'batal'));
   const pjSelesai = pj => !!pj.tglSelesai && pj.tglSelesai < todayIso;
   // Tab Data Peserta memuat semua batch, On going dan Selesai (input/Master - Buat Program/2026-11-09-tab-data-peserta-batch/).
   // Tab Selesai = program sudah Close Program di Manage Peserta, bukan tanggal acara (Q-QTN-09, input/Master - Buat Program/2026-11-12-jawaban-pertanyaan-terbuka/).
@@ -98,30 +100,24 @@
   const lsSet = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const psAktif = k => k.peserta.filter(r => r.st !== 'batal' && r.st !== 'keluar');
   const kuotaPenuh = k => psAktif(k).length >= (Number(k.kuota) || 0);
-  // Link berlaku sampai tanggal Berlaku sampai quotation; mulai hari berikutnya tertutup (input/Master - Buat Program/2026-11-09-link-berlaku-quotation/).
-  const linkLewat = k => !!k.berlaku && todayIso > k.berlaku;
-  // Batas H-14 sebelum acara (Q-TB-02, input/Master - Buat Program/2026-11-12-jawaban-pertanyaan-terbuka/): link menerima isian sampai tanggal mulai − 14 hari.
-  const LINK_H = 14;
-  // Setelah reschedule (quotation -rev), link untuk pendaftar baru terbuka sampai H-1 jadwal baru, sama dengan konfirmasi ulang
-  // (input/Master - Buat Program/2026-11-13-jawaban-multi-master-refund-top/ [JMR-8]).
-  const linkH = k => (k.rev ? 1 : LINK_H);
-  const linkBatasH = k => { const pj = pjOfQtn(k); return pj && pj.tglMulai ? addDays(pj.tglMulai, -linkH(k)) : ''; };
+  // Link menerima isian sampai hari H (tanggal mulai acara), juga setelah reschedule; Berlaku sampai quotation tidak lagi
+  // menutup link dan batas H-14 / H-1 dihapus ([KRL-3], input/Master - Buat Program/2026-11-30-keputusan-request-labmania/).
+  const linkBatasH = k => { const pj = pjOfQtn(k); return pj && pj.tglMulai ? pj.tglMulai : ''; };
   const linkLewatH = k => !!linkBatasH(k) && todayIso > linkBatasH(k);
   // B2B: link diisi satu kali oleh PIC company; tertutup setelah daftar peserta dikirim (input/Master - Buat Program/2026-11-10-b2b-paket-25-konfirmasi-company/).
-  const linkBuka = k => (k.status === 'draft' || k.status === 'terkirim') && !linkLewat(k) && !linkLewatH(k) && (isB2bQtn(k) ? !k.konfCo : !kuotaPenuh(k));
+  const linkBuka = k => (k.status === 'draft' || k.status === 'terkirim') && !linkLewatH(k) && (isB2bQtn(k) ? !k.konfCo : !kuotaPenuh(k));
   const linkStatus0 = k => k.status === 'deal' ? 'Ditutup: quotation sudah Deal' : k.status === 'batal' ? 'Ditutup: quotation Batal'
-    : linkLewat(k) ? `Ditutup: masa berlaku quotation berakhir ${fmtTgl(k.berlaku)}`
-    : linkLewatH(k) ? `Ditutup: batas H-${linkH(k)} sebelum acara (${fmtTgl(linkBatasH(k))})`
+    : linkLewatH(k) ? `Ditutup: hari H acara sudah lewat (${fmtTgl(linkBatasH(k))})`
     : isB2bQtn(k) ? (k.konfCo ? `Ditutup: daftar ${k.peserta.length} peserta sudah dikirim PIC company ${fmtStamp(k.konfCo.tgl)}` : 'Menunggu PIC company mengirim daftar peserta')
     : kuotaPenuh(k) ? `Ditutup: kuota ${k.kuota} peserta sudah terisi` : `Menerima isian · ${psAktif(k).length} dari ${k.kuota} kuota terisi`;
 
   // ---------- Revisi karena reschedule (QTN-FR-34 – QTN-FR-36) ----------
   // input/Master - Buat Program/2026-11-12-jawaban-reschedule-refund-asisten/: reschedule yang mengubah tanggal menaikkan revisi
   // semua quotation bukan Batal (nomor -rev{n}), membuat link baru, dan meminta peserta Menunggu/Deal konfirmasi ulang.
-  const QQTN24 = q('Q-QTN-24', 'Terjawab 12-11-2026: sudah bayar = Refund atau Pindah jadwal; belum bayar = Batal ikut atau Pindah jadwal; invoice belum dibayar dibatalkan bila Batal ikut. Masih terbuka: B2B Refund hanya bila company batal ikut? Peserta yang tidak menjawab sampai H-1 dianggap ikut?');
+  const QQTN24 = q('Q-QTN-24', 'Terjawab 12-11-2026: sudah bayar = Refund atau Pindah jadwal; belum bayar = Batal ikut atau Pindah jadwal; invoice belum dibayar dibatalkan bila Batal ikut. Masih terbuka: B2B Refund hanya bila company batal ikut? Peserta yang tidak menjawab sampai hari H dianggap ikut?');
   const perluUlang = (k, r) => !!k.rev && (r.st === 'menunggu' || r.st === 'deal') && !(r.konf && r.konf.rev === k.rev);
-  // Link konfirmasi ulang terbuka sampai sehari sebelum tanggal mulai baru (usulan).
-  const ulangBuka = k => !!k.rev && k.status !== 'batal' && !!pjOfQtn(k).tglMulai && todayIso < pjOfQtn(k).tglMulai && k.peserta.some(r => perluUlang(k, r));
+  // Link konfirmasi ulang terbuka sampai hari H jadwal baru ([KRL-3]).
+  const ulangBuka = k => !!k.rev && k.status !== 'batal' && !!pjOfQtn(k).tglMulai && todayIso <= pjOfQtn(k).tglMulai && k.peserta.some(r => perluUlang(k, r));
   const ulangJawab = k => k.peserta.filter(r => (r.st === 'menunggu' || r.st === 'deal' || r.keluar) && r.konf && r.konf.rev === k.rev).length;
   const ulangTotal = k => k.peserta.filter(r => r.st === 'menunggu' || r.st === 'deal' || (r.keluar && r.keluar.rev === k.rev)).length;
   const linkStatus = k => ulangBuka(k) ? `Konfirmasi ulang jadwal baru: ${ulangJawab(k)} dari ${ulangTotal(k)} peserta sudah menjawab${linkBuka(k) ? ' · pendaftar baru tetap diterima' : ''}` : linkStatus0(k);
@@ -141,7 +137,7 @@
   function revNotice(k) {
     const i = k.revInfo || {}, sisa = k.peserta.filter(r => perluUlang(k, r)).length;
     return `<div class="notice rv-note"><span><b>rev${k.rev}</b> karena reschedule program ${i.waktu ? fmtStamp(i.waktu.replace('T', ' ')) : ''}: ${i.lama ? fmtRange(i.lama.tglMulai, i.lama.tglSelesai) : ''} → <b>${i.baru ? fmtRange(i.baru.tglMulai, i.baru.tglSelesai) : ''}</b>.
-      ${ulangJawab(k)} dari ${ulangTotal(k)} peserta sudah konfirmasi ulang${sisa ? `, <b>${sisa} belum</b>` : ''}. Kirim ulang PDF quotation revisi dan <b>link baru</b> ke customer; link lama sudah ditutup.${k.dealUlang ? ` Quotation ini sudah Deal sebelum reschedule: Sales Order lama pindah ke <b>SO Batal</b>, invoice tetap. Setelah peserta menjawab, lakukan <b>Deal ulang</b> (paling lambat H-1, ${fmtTgl(addDays(pjOfQtn(k).tglMulai, -1))}).` : ''}</span><span class="ref">QTN-FR-34 – QTN-FR-36${QQTN24}</span></div>`;
+      ${ulangJawab(k)} dari ${ulangTotal(k)} peserta sudah konfirmasi ulang${sisa ? `, <b>${sisa} belum</b>` : ''}. Kirim ulang PDF quotation revisi dan <b>link baru</b> ke customer; link lama sudah ditutup.${k.dealUlang ? ` Quotation ini sudah Deal sebelum reschedule: Sales Order lama pindah ke <b>SO Batal</b>, invoice tetap. Setelah peserta menjawab, lakukan <b>Deal ulang</b> (paling lambat hari H, ${fmtTgl(pjOfQtn(k).tglMulai)}).` : ''}</span><span class="ref">QTN-FR-34 – QTN-FR-36${QQTN24}</span></div>`;
   }
   // Penanda reschedule per quotation (input/Master - Buat Program/2026-11-13-reschedule-deal-ulang-so-batal/):
   // kirim link konfirmasi baru → menunggu jawaban (x/y) → siap Deal ulang → Deal ulang selesai.
@@ -177,8 +173,8 @@
   function ulangCell(k, r, p) {
     if (r.keluar) return `<span class="badge st-ps-keluar">${KELUAR_LBL[r.keluar.jenis] || 'Keluar'}</span>${r.keluar.alasan ? `<br><span class="muted">${esc(r.keluar.alasan)}</span>` : ''}${r.keluar.invBatal ? `<br><span class="muted">invoice ${esc(r.keluar.invBatal)} dibatalkan</span>` : ''}`;
     if (r.st === 'batal') return '<span class="muted">—</span>';
-    if (!r.konf || r.konf.rev !== k.rev) { const h1 = addDays(pjOfQtn(k).tglMulai, -1);
-      return `<span class="badge st-ps-menunggu">Belum konfirmasi ulang</span><br><span class="muted">${todayIso >= h1 ? 'lewat H-1: dianggap batal, proses lewat Aksi' : `dianggap batal bila belum menjawab sampai ${fmtTgl(h1)} (H-1)`}</span>`; }
+    if (!r.konf || r.konf.rev !== k.rev) { const hH = pjOfQtn(k).tglMulai;
+      return `<span class="badge st-ps-menunggu">Belum konfirmasi ulang</span><br><span class="muted">${todayIso >= hH ? 'hari H: dianggap batal, proses lewat Aksi' : `dianggap batal bila belum menjawab sampai ${fmtTgl(hH)} (hari H)`}</span>`; }
     if (r.konf.keputusan === 'ikut') return `<span class="badge st-ps-deal">Pindah jadwal</span><br><span class="muted">${r.konf.sumber === 'sales' ? 'dicatat Sales' : 'surat baru'} ${fmtStamp(r.konf.tgl)}</span>`;
     return `<span class="badge st-ps-menunggu">${KONF_KEP[r.konf.keputusan]}</span>${r.konf.catatan ? `<br><span class="muted">"${esc(r.konf.catatan)}"</span>` : ''}<br><span class="muted">perlu diproses (menu Aksi)</span>`;
   }
@@ -224,7 +220,7 @@
     const ditagih = k.status === 'deal' || !!k.dealUlang; // menunggu Deal ulang: invoice lama tetap berlaku
     const bayar = ditagih ? invBayar(k, company ? null : r.id) : null, terbit = ditagih && !bayar ? invTerbit(k, company ? null : r.id) : null;
     const nominal = !bayar ? 0 : company ? invOfQtn(k).filter(i => i.bayar).reduce((t, i) => t + i.total, 0) : Math.round((v => v.dpp + v.ppn)(qtnNilai(k, [r])) * paidFrac(k));
-    const diam = !kep && todayIso >= addDays(pj.tglMulai, -1); // tidak menjawab sampai H-1 = batal (Q-QTN-24 d)
+    const diam = !kep && todayIso >= pj.tglMulai; // tidak menjawab sampai hari H = batal (Q-QTN-24 d, [KRL-3])
     const opsi = opsiUlang(!!bayar), def = lepas ? 'batal' : opsi.includes(kep) ? kep : (kep && kep !== 'ikut') || diam ? opsi[1] : 'ikut';
     const HINT = { ikut: `tetap ikut program ini di jadwal baru ${fmtRange(pj.tglMulai, pj.tglSelesai)}`, batal: terbit ? `tidak ikut; invoice ${terbit.nomor} (belum dibayar) dibatalkan` : 'tidak ikut; belum ada tagihan',
       refund: `tidak ikut; dana dikembalikan sesuai S&K (invoice ${bayar ? bayar.nomor : ''} sudah dibayar)` };
@@ -297,7 +293,7 @@
       k.peserta.forEach((r, i) => {
         if (db.qps.some(x => x.id === r.id)) return;
         const m = db.peserta.find(x => x.id === r.id) || {}, co = db.company.find(c => c.id === m.company);
-        const data = { nama: m.nama || '', instansi: co ? co.nama : m.instansi || '', alamat: co ? `${co.alamat}, ${co.kota}` : [m.kota, m.provinsi].filter(Boolean).join(', '), wa: m.telp || '', email: m.email || '' };
+        const data = { nama: m.nama || '', instansi: co ? co.nama : m.instansi || '', alamat: co ? [co.alamat, co.kota].filter(Boolean).join(', ') : [m.kota, m.provinsi].filter(Boolean).join(', '), wa: m.telp || '', email: m.email || '' };
         const p = { id: uid(), qtn: k.id, src: 'link', tgl: `${addDays(k.tanggal, 1 + (i % 3))} ${pad2q(9 + i % 8)}:${pad2q((i * 7) % 60)}`, kode: '', company: '', nama: data.nama, instansi: data.instansi, telp: data.wa, email: data.email, data };
         p.surat = { nama: `Surat_Konfirmasi_${(data.nama || 'peserta').replace(/[^\w]+/g, '_')}.${i % 2 ? 'jpg' : 'pdf'}`, ukuran: 180000 + i * 23000, tipe: i % 2 ? 'image/jpeg' : 'application/pdf', contoh: true };
         if (isB2bQtn(k)) { p.src = 'company'; p.tgl = `${addDays(k.tanggal, 2)} 10:20`; delete p.surat; }
@@ -466,8 +462,8 @@
         <a class="btn btn-outline" href="${esc(linkUrl(k))}" target="_blank" rel="noopener">Buka<span class="sr-only"> link di tab baru</span></a></div>
       <p class="lk-state">${linkBadge(k)} <span class="muted">${esc(linkStatus(k))}</span></p>
       <p class="lk-h">Isian yang diminta</p>
-      <div class="lk-chips">${isianOf(k).map(([key, l]) => `<span class="lk-chip ${key === 'nama' ? 'on' : ''}">${esc(l.replace('*', ''))}${key === 'nama' ? ' (wajib)' : ''}</span>`).join('')}</div>
-      <p class="lk-foot muted">Dibuat ${fmtStamp(k.link.dibuat)} · Berlaku sampai ${k.berlaku ? fmtTgl(k.berlaku) : '—'} (mengikuti Berlaku sampai quotation) · Pertanyaan terbuka: ${QTB2}</p>
+      <div class="lk-chips">${isianOf(k).map(([key, l]) => `<span class="lk-chip on">${esc(l.replace('*', ''))}</span>`).join('')}</div><p class="hint">Semua isian wajib diisi calon peserta.</p>
+      <p class="lk-foot muted">Dibuat ${fmtStamp(k.link.dibuat)} · Terbuka sampai ${linkBatasH(k) ? fmtTgl(linkBatasH(k)) : '—'} (hari H acara) · ${QTB2}</p>
       <details class="lk-note"><summary>Catatan mockup</summary><p>Link membuka <b>konfirmasi.html</b> di folder mockup to be. Isian yang dikirim di tab itu masuk ke Data Peserta saat Anda kembali ke tab ini (browser yang sama). Di aplikasi, link memakai domain aplikasi.</p></details>`;
   }
 
@@ -694,7 +690,7 @@
     const E = d.err || {};
     const pj = db.quot.find(x => x.id === d.pj), b2b = pj && pj.jenis === 'b2b';
     const pjOpts = db.quot.filter(x => x.status === 'final' || x.id === d.pj).map(x => { const ok = canAddQtn(x) || x.id === d.pj;
-      return `<option value="${x.id}" ${x.id === d.pj ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(x.nomor)} · ${esc(paketOf(mpOf(x)).judul)} · ${esc(varianTxt(x))} · ${JENIS[x.jenis]} · ${fmtRange(x.tglMulai, x.tglSelesai)}${ok ? '' : x.closed ? ' (program sudah Closed)' : ' (sudah ada quotation)'}</option>`; }).join('');
+      return `<option value="${x.id}" ${x.id === d.pj ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(x.nomor)} · ${esc(paketOf(mpOf(x)).judul)} · ${esc(varianTxt(x))} · ${JENIS[x.jenis]} · ${fmtRange(x.tglMulai, x.tglSelesai)}${ok ? '' : x.closed ? ' (program sudah Closed)' : pjLewatHariH(x) ? ' (hari H sudah lewat)' : ' (sudah ada quotation)'}</option>`; }).join('');
     const salesOpts = db.user.filter(u => u.aktif || u.id === d.sales).map(u => `<option value="${u.id}" ${u.id === d.sales ? 'selected' : ''}>${esc(u.nama)}</option>`).join('');
     const coOpts = db.company.filter(c => c.aktif || c.id === d.company).map(c => `<option value="${c.id}" ${c.id === d.company ? 'selected' : ''}>${esc(c.nama)}</option>`).join('');
     const pjInfo = pj ? `${jenisTag(pj.jenis)} ${esc(pj.lokasi || '—')} · harga ${rp(pj.hargaJual)} / peserta · target ${nPeserta(pj)} peserta` : 'Hanya Penjualan Program berstatus Final.';
@@ -715,7 +711,11 @@
           <label class="${b2b ? 'is-dis' : ''}"><input type="radio" name="tujuan" value="personal" ${d.tujuan === 'personal' ? 'checked' : ''} ${b2b ? 'disabled' : ''}> Personal</label></div>
         <span class="hint">${b2b ? 'Penjualan B2B: quotation ke Company penjualan tersebut.' : 'Company = ditujukan ke perusahaan/instansi · Personal = ditujukan ke perorangan.'}</span>`, E.tujuan)}
       ${d.tujuan === 'company' ? `<div class="grid2">
-        ${field('Company' + req, `<select class="input" name="company" ${b2b ? 'disabled' : ''}><option value="">— Pilih Company —</option>${coOpts}</select>${b2b ? '<span class="hint">Mengikuti Company Penjualan Program B2B</span>' : '<span class="hint">Dari Master Company aktif</span>'}`, E.company, 'span2')}
+        ${field('Company' + req, `<div class="co-pick"><select class="input" name="company" ${b2b ? 'disabled' : ''}><option value="">— Pilih Company —</option>${coOpts}</select>${b2b ? '' : '<button type="button" class="btn btn-outline sm" data-q="co-new">+ Company baru</button>'}</div>${b2b ? '<span class="hint">Mengikuti Company Penjualan Program B2B</span>' : '<span class="hint">Dari Master Company aktif, atau tambah Company baru di sini</span>'}`, E.company, 'span2')}
+        ${d.coNew ? `<div class="co-new span2" role="group" aria-label="Company baru"><p class="qtn-h">Company baru</p><p class="hint">Tersimpan ke Master Company. Data lain dilengkapi nanti di Master Company; NPWP wajib sebelum invoice dibuat.</p><div class="grid2">
+          ${field('Nama Company' + req, `<input class="input" data-cn="nama" value="${esc(d.coNew.nama)}" maxlength="150">`, (d.coNew.err || {}).nama)}
+          ${field('Alamat Lengkap' + req, `<textarea class="input" data-cn="alamat" rows="2" maxlength="255">${esc(d.coNew.alamat)}</textarea>`, (d.coNew.err || {}).alamat)}</div>
+          <div class="co-new-act"><button type="button" class="btn btn-ghost sm" data-q="co-cancel">Batal</button><button type="button" class="btn btn-primary sm" data-q="co-save">Simpan Company</button></div></div>` : ''}
         ${field('u.p.', `<input class="input" name="up" value="${esc(d.up)}" maxlength="100" placeholder="Nama yang dituju">`, '', 'span2')}
       </div>` : ''}
       ${d.tujuan === 'personal' ? field('Kepada' + req + '', `<input class="input" name="kepada" value="${esc(d.kepada || '')}" maxlength="100" placeholder="Nama orang yang dituju"><span class="hint">Peserta belum ada saat quotation dibuat, jadi nama yang dituju diisi di sini.</span>`, E.kepada) : ''}
@@ -808,7 +808,7 @@
   }
   function qtnSetCompany(d, id, tujuan) {
     const c = db.company.find(x => x.id === id);
-    Object.assign(d, { tujuan, company: id, up: c ? c.picNama || '' : '', alamat: c ? `${c.alamat}, ${c.kota}` : '' });
+    Object.assign(d, { tujuan, company: id, up: c ? c.picNama || '' : '', alamat: c ? [c.alamat, c.kota].filter(Boolean).join(', ') : '' });
   }
 
   // Form quotation: Data Quotation → Keterangan → Formulir Konfirmasi (isian link, Public) → Preview.
@@ -816,10 +816,10 @@
   const isB2bD = d => ((db.quot.find(x => x.id === d.pj) || {}).jenis) === 'b2b';
   const qtnSteps = d => QTN_STEPS.map(([k, l]) => [k, k === 'kf' && d && isB2bD(d) ? 'Konfirmasi Company (link)' : l]);
   // Langkah 3 B2B (input/Master - Buat Program/2026-11-10-b2b-paket-25-konfirmasi-company/): link diisi satu kali oleh PIC company, berisi data
-  // company/PIC + daftar peserta (Nama wajib, kolom lain opsional), lalu surat konfirmasi company ditandatangani dan diunggah.
+  // company/PIC + daftar peserta (Nama dan setiap kolom yang dicentang wajib per peserta), lalu surat konfirmasi company ditandatangani dan diunggah.
   function kfB2bHtml(d) {
     const pj = db.quot.find(x => x.id === d.pj), kol = d.kolomB2b || [];
-    const chips = `<span class="kf-chip on">Nama Lengkap <span class="muted">(wajib)</span></span>` + B2B_KOLOM.map(([k, l]) => `<label class="kf-chip ${kol.includes(k) ? 'on' : ''}"><input type="checkbox" data-kbk="${k}" ${kol.includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join('');
+    const chips = `<span class="kf-chip on">Nama Lengkap</span>` + B2B_KOLOM.map(([k, l]) => `<label class="kf-chip ${kol.includes(k) ? 'on' : ''}"><input type="checkbox" data-kbk="${k}" ${kol.includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join('');
     const contoh = pj ? pageKonfirmasiB2b(Object.assign({}, d, { kolomB2b: kol }), null, [], '') : '';
     return `<div class="notice"><span>Penjualan B2B dikonfirmasi <b>atas nama company</b>. Link diisi <b>satu kali oleh PIC company</b>: data company dan PIC, lalu daftar peserta. PIC mencetak surat konfirmasi company beserta lampiran daftar peserta, menandatangani dan memberi cap, lalu wajib mengunggahnya.</span><span class="ref">QTN-FR-31${QKCO}</span></div>
       <p class="qtn-h">Diisi PIC company</p>
@@ -857,6 +857,7 @@
     const E = {}, pj = db.quot.find(x => x.id === d.pj);
     if (!pj) E.pj = 'Penjualan Program wajib dipilih';
     else if (pj.status !== 'final') E.pj = 'Hanya Penjualan Program Final yang dapat dibuatkan quotation';
+    else if (!rec && pjLewatHariH(pj)) E.pj = `Quotation hanya dapat dibuat paling lambat hari H (${fmtTgl(pj.tglMulai)})`;
     else if (!rec && !canAddQtn(pj)) E.pj = 'Penjualan B2B ini sudah punya quotation aktif';
     if (!d.tanggal) E.tanggal = 'Tanggal quotation wajib diisi';
     if (d.berlaku && d.tanggal && d.berlaku < d.tanggal) E.berlaku = 'Tidak boleh sebelum tanggal quotation';
@@ -919,6 +920,21 @@
     if (a === 'ket-edit') form.querySelector('[data-ket-edit]').focus();
   }
 
+  // + Company baru dari quotation Public tujuan Company ([KRL-11], QTN-FR-05): wajib Nama + Alamat, langsung tersimpan ke Master Company.
+  function qtnCoNew(d, form, a) {
+    if (a === 'co-new') { d.coNew = { nama: '', alamat: '', err: {} }; qtnRedraw(d, form); form.querySelector('[data-cn="nama"]').focus(); return; }
+    if (a === 'co-cancel') { d.coNew = null; qtnRedraw(d, form); form.querySelector('[name="company"]').focus(); return; }
+    const c = d.coNew, nama = c.nama.trim(), alamat = c.alamat.trim(); c.err = {};
+    if (!nama) c.err.nama = 'Nama Company wajib diisi';
+    else if (db.company.some(x => x.nama.toLowerCase() === nama.toLowerCase())) c.err.nama = 'Nama Company sudah ada di Master Company; pilih dari daftar';
+    if (!alamat) c.err.alamat = 'Alamat wajib diisi';
+    if (Object.keys(c.err).length) { qtnRedraw(d, form); form.querySelector('.co-new .has-err .input').focus(); return; }
+    const co = { id: uid(), kode: nextCode('CO'), aktif: true, nama, alamat, jenis: '', provinsi: '', kota: '', telp: '', email: '', picNama: '', picJabatan: '', picTelp: '', picEmail: '', npwp: '', ppnPerlakuan: '' };
+    db.company.push(co);
+    logAct('Master Data', 'Master Company', 'Tambah', co.kode, co.id, `Company ${co.nama} ditambahkan dari form quotation (Belum lengkap)`);
+    d.coNew = null; qtnSetCompany(d, co.id, 'company'); qtnRedraw(d, form);
+    toast(`Company ${co.nama} tersimpan di Master Company (Belum lengkap; NPWP wajib sebelum invoice)`);
+  }
   function qtnForm(rec, preset) {
     const pjRec = rec && db.quot.find(x => x.id === rec.pj);
     const d = rec ? Object.assign(clone(rec), { err: {}, isEdit: true, terisi: psAktif(rec).length, ketItems: ketItems(pjRec.jenis, rec.ket), ketTouched: true, kf: rec.kf ? clone(rec.kf) : kfNew(kfDefaultFor(pjRec)), kfTouched: true })
@@ -939,13 +955,14 @@
           if (t.dataset.kfi) { const k = t.dataset.kfi; d.kf.isian = KF_FIELDS.map(([x]) => x).filter(x => x === k ? t.checked : d.kf.isian.includes(x)); d.kfTouched = true; qtnRedraw(d, form); return; }
           if (t.name === 'kfPernyataan' || t.dataset.kfNew !== undefined) return;
           if (t.dataset.kc) { d.ketItems[t.dataset.kc][+t.dataset.i].on = t.checked; d.ketTouched = true; qtnRedraw(d, form); return; }
-          if (t.dataset.ketNew !== undefined || t.dataset.ketEdit !== undefined) return;
+          if (t.dataset.ketNew !== undefined || t.dataset.ketEdit !== undefined || t.dataset.cn) return;
           qtnChange(d, form, t);
         });
         form.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ket-acc')) d.ketOpen[e.target.dataset.k] = e.target.open; }, true);
         form.addEventListener('input', e => {
           const t = e.target;
           if (t.name === 'up' || t.name === 'alamat' || t.name === 'kepada') d[t.name] = t.value;
+          if (t.dataset.cn && d.coNew) d.coNew[t.dataset.cn] = t.value;
           if (t.name === 'kuota') { d.kuota = t.value === '' ? '' : Math.max(Math.floor(Number(t.value) || 0), 0); form.querySelector('#qtn-totals').innerHTML = qtnTotals(d); }
           if (t.name === 'kfPernyataan') { d.kf.pernyataan = t.value; d.kfTouched = true; const pj = db.quot.find(x => x.id === d.pj), pv = form.querySelector('#kf-prev'); if (pj && pv) pv.innerHTML = kfText(t.value, pj); }
           if (t.name === 'lain') { d.lain = num(t.value.replace(/\D/g, '')); form.querySelector('#qtn-totals').innerHTML = qtnTotals(d); }
@@ -965,6 +982,7 @@
         form.addEventListener('keydown', e => {
           if (e.key !== 'Enter') return;
           const t = e.target;
+          if (t.dataset.cn === 'nama') { e.preventDefault(); qtnCoNew(d, form, 'co-save'); return; }
           if (t.dataset.kfNew !== undefined) { e.preventDefault(); kfAct(d, form, 'kf-new', t); }
           else if (t.dataset.ketNew) { e.preventDefault(); qtnKetAct(d, form, 'ket-new', { dataset: { k: t.dataset.ketNew } }); }
           else if (t.dataset.ketEdit) { e.preventDefault(); const [k, i] = t.dataset.ketEdit.split(':'); qtnKetAct(d, form, 'ket-edit-ok', { dataset: { k, i } }); }
@@ -978,6 +996,7 @@
           if (a === 'tp-del') { d.termin.splice(+b.dataset.i, 1); qtnRedraw(d, form); return; }
           if (a.startsWith('ket-')) return qtnKetAct(d, form, a, b);
           if (a.startsWith('kf-')) return kfAct(d, form, a, b);
+          if (a.startsWith('co-')) return qtnCoNew(d, form, a);
         });
       },
       onSave: () => {
@@ -1050,7 +1069,7 @@
         <p class="pdf-small"><b>Pembayaran:</b> ${isTop(k) ? `TOP ${k.termin.length} termin. ${k.termin.map((t, i) => `Termin ${i + 1}: ${rp(i === k.termin.length - 1 ? v.total - k.termin.slice(0, -1).reduce((s, x) => s + Math.round(v.total * x.persen / 100), 0) : Math.round(v.total * t.persen / 100))} (${pctTxt(t.persen)}%), ${esc(t.ket)}`).join('; ')}.` : 'Full payment (satu kali pembayaran).'}</p>
       </div>
       <div class="pdf-2col pdf-sign">
-        <div>${tglPanjang(todayIso)}<br>${esc(roleOf(s) || 'Sales')}<div class="pdf-ttd"></div><b>${esc(s.nama || '—')}</b></div>
+        <div>${tglPanjang(todayIso)}<br>${esc(roleOf(s) || 'Sales')}${s.ttd ? `<img class="pdf-ttd-img" src="${s.ttd}" width="190" height="64" alt="Tanda tangan ${esc(s.nama || '')}">` : '<div class="pdf-ttd"></div>'}<b>${esc(s.nama || '—')}</b></div>
         <div>............., .................. 20.....<br>Disetujui oleh Pelanggan,<div class="pdf-ttd"></div>Nama :</div>
       </div>`, pdfFoot('FR/LMI-TR-01/01/Ed.Rev-1.1', 'Halaman 1 dari 1', '01/01/2025'));
   }
@@ -1234,7 +1253,7 @@
     dealRows(k).forEach(r => {
       const p = pesertaById(r.id); if (!p || p.idPeserta) return;
       const d = p.data || {}, nik = digits(d.nik), email = String(p.email || d.email || '').trim().toLowerCase(), wa = digits(p.telp || d.wa || d.hp);
-      const isi = { nama: p.nama, nik: d.nik || '', telp: p.telp || d.wa || d.hp || '', email: p.email || d.email || '', instansi: co ? co.nama : p.instansi || d.instansi || '',
+      const isi = { nama: p.nama, alamat: co ? '' : d.alamat || '', nik: d.nik || '', // di bawah Company: tanpa alamat telp: p.telp || d.wa || d.hp || '', email: p.email || d.email || '', instansi: co ? co.nama : p.instansi || d.instansi || '',
         company: co ? co.id : '', npwp: co ? co.npwp || '' : '', bidang: bidangs.length === 1 ? bidangs[0] : '', provinsi: co ? co.provinsi || '' : '', kota: co ? co.kota || '' : '', gender: '' };
       const m = (nik && db.peserta.find(x => digits(x.nik) === nik)) || (email && db.peserta.find(x => String(x.email || '').toLowerCase() === email))
         || (wa && db.peserta.find(x => digits(x.telp) === wa));
@@ -1247,14 +1266,14 @@
   // ---------- Deal & Deal ulang ----------
   // Deal ulang (input/Master - Buat Program/2026-11-13-reschedule-deal-ulang-so-batal/): quotation yang sudah Deal lalu programnya
   // di-reschedule kembali ke Terkirim. Peserta wajib mengisi link konfirmasi baru (persetujuan + surat bertanda tangan); yang dapat
-  // dicentang hanya yang memilih Pindah jadwal. Deal ulang bila semua peserta sudah menjawab, atau mulai H-1; paling lambat H-1.
+  // dicentang hanya yang memilih Pindah jadwal. Deal ulang bila semua peserta sudah menjawab, atau pada hari H; paling lambat hari H ([KRL-3]).
   // Peserta Deal lama yang tidak ikut diproses otomatis: sudah bayar = Refund, invoice belum dibayar = invoice dibatalkan.
   const butuhDealUlang = k => k.status === 'terkirim' && !!k.dealUlang;
   // TOP: refund = nilai peserta × persentase termin yang sudah dibayar; termin yang belum dibayar ikut dibatalkan.
   const paidFrac = k => (isTop(k) ? invOfQtn(k).filter(i => i.bayar && i.termin).reduce((t, i) => t + ((k.termin[i.termin - 1] || {}).persen || 0), 0) / 100 : 1);
   const batalkanBelumBayar = (k, alasan) => invOfQtn(k).filter(i => !i.bayar).map(i => { ivcBatal(i, alasan); return i.nomor; });
   const ikutUlang = (k, r) => !!r.konf && r.konf.rev === k.rev && r.konf.keputusan === 'ikut';
-  const alasanTidakIkut = (k, r) => r.konf && r.konf.rev === k.rev ? (r.konf.catatan || KONF_KEP[r.konf.keputusan]) : 'Tidak menjawab konfirmasi ulang sampai H-1';
+  const alasanTidakIkut = (k, r) => r.konf && r.konf.rev === k.rev ? (r.konf.catatan || KONF_KEP[r.konf.keputusan]) : 'Tidak menjawab konfirmasi ulang sampai hari H';
   function tidakIkut(k, r, alasan) {
     const bayar = invBayar(k, r.id), terbit = bayar ? null : invTerbit(k, r.id);
     r.st = 'keluar'; r.keluar = { jenis: bayar ? 'refund' : 'batal', alasan, rev: k.rev, tgl: isoNow().slice(0, 16), oleh: meName(), otomatis: true };
@@ -1284,8 +1303,8 @@
     return { so, mp, keluar };
   }
   function qtnDeal(k) {
-    const pj = pjOfQtn(k), list = psAktif(k), ulang = butuhDealUlang(k), h1 = addDays(pj.tglMulai, -1);
-    if (ulang && todayIso >= pj.tglMulai) { toast(`Deal ulang paling lambat H-1 (${fmtTgl(h1)}). Batalkan quotation ini bila tidak jadi.`, 'warn'); return; }
+    const pj = pjOfQtn(k), list = psAktif(k), ulang = butuhDealUlang(k), h1 = pj.tglMulai; // hari H ([KRL-3])
+    if (ulang && todayIso > pj.tglMulai) { toast(`Deal ulang paling lambat hari H (${fmtTgl(h1)}). Batalkan quotation ini bila tidak jadi.`, 'warn'); return; }
     const belum = list.filter(r => perluUlang(k, r)), tungguH1 = ulang && belum.length && todayIso < h1;
     const bisa = r => (ulang ? ikutUlang(k, r) : !perluUlang(k, r));
     const ket = r => {
@@ -1301,7 +1320,7 @@
       body: `<p class="hint top">${esc(kepadaOf(k))} · ${esc(paketOf(mpOf(pj)).judul)} (${esc(pj.nomor)}). ${ulang
         ? `Program di-reschedule ke <b>${fmtRange(pj.tglMulai, pj.tglSelesai)}</b>. Centang peserta yang memilih <b>Pindah jadwal</b> lewat link konfirmasi baru. Peserta Deal lama yang tidak ikut diproses otomatis: <b>Refund</b> bila sudah bayar, invoice <b>dibatalkan</b> bila belum dibayar. Setelah Deal ulang terbit Sales Order <b>-rev${k.rev}</b>.`
         : `Peserta diambil dari <b>Data Peserta</b> quotation ini (isian link). Centang yang <b>deal</b>; yang tidak dicentang menjadi <b>Batal</b>. Setelah Deal, link Konfirmasi Kehadiran ditutup, <b>Sales Order</b> dibuat otomatis, dan peserta Deal disimpan ke <b>Master Peserta</b>.`}${isB2bQtn(k) ? ` Penjualan B2B: minimal ${B2B_MIN} peserta deal.` : ''}${q('Q-QTN-07', 'Terjawab 12-11-2026: peserta yang deal dipilih dengan centang (default semua).')}</p>
-        ${tungguH1 ? `<div class="notice"><span><b>${belum.length} peserta belum menjawab</b> konfirmasi ulang. Deal ulang dapat disimpan setelah semua menjawab, atau mulai H-1 (${fmtTgl(h1)}); yang belum menjawab saat itu dianggap batal.</span></div>` : ''}
+        ${tungguH1 ? `<div class="notice"><span><b>${belum.length} peserta belum menjawab</b> konfirmasi ulang. Deal ulang dapat disimpan setelah semua menjawab, atau pada hari H (${fmtTgl(h1)}); yang belum menjawab saat itu dianggap batal.</span></div>` : ''}
         ${list.length ? `<div class="ps-pick">${list.map(r => { const p = pesertaById(r.id) || {};
           return `<label class="ps-row"><input type="checkbox" name="deal" value="${r.id}" ${bisa(r) ? 'checked' : 'disabled'}><span><b>${esc(p.nama)}</b> ${srcTag(p)}<br><span class="muted">${esc(pesertaCo(p))} · ${esc(p.telp || '—')}</span>${ket(r)}</span></label>`; }).join('')}</div>`
           : `<p class="dash-empty">Belum ada peserta di Data Peserta. Bagikan link Konfirmasi Kehadiran dahulu.</p>`}
@@ -1323,7 +1342,7 @@
       },
       onSave: () => {
         const err = m => { $('#deal-err').innerHTML = `<div class="err"><i>!</i>${m}</div>`; return false; };
-        if (tungguH1) return err(`Masih ada ${belum.length} peserta yang belum menjawab konfirmasi ulang. Tunggu jawabannya, atau simpan mulai ${fmtTgl(h1)} (H-1).`);
+        if (tungguH1) return err(`Masih ada ${belum.length} peserta yang belum menjawab konfirmasi ulang. Tunggu jawabannya, atau simpan pada ${fmtTgl(h1)} (hari H).`);
         const on = [...$('#modal-root form').querySelectorAll('[name=deal]:checked')].map(x => +x.value);
         if (!on.length) return err(list.length ? `Centang minimal 1 peserta. Bila tidak ada yang ${ulang ? 'ikut jadwal baru' : 'deal'}, gunakan Batalkan.` : 'Belum ada peserta yang dapat ditandai Deal.');
         if (isB2bQtn(k) && on.length < B2B_MIN) return err(`Penjualan B2B minimal ${B2B_MIN} peserta deal (baru ${on.length}).`);
@@ -1383,14 +1402,14 @@
     lsSet(LINK_KEY(k.link.token), {
       token: k.link.token, nomor: k.nomor, kepada: kepadaOf(k), judul: pk.judul, jadwal: rangePanjang(pj.tglMulai, pj.tglSelesai),
       waktu: pj.waktu || '', lokasi: pj.lokasi || '', kuota: Number(k.kuota) || 0, terisi: psAktif(k).length,
-      buka: k.status === 'draft' || k.status === 'terkirim', berlaku: k.berlaku || '', status: QTN_STATUS[k.status], b2b, sales: (salesOf(k) || {}).nama || '',
+      buka: k.status === 'draft' || k.status === 'terkirim', berlaku: k.berlaku || '', batas: linkBatasH(k), status: QTN_STATUS[k.status], b2b, sales: (salesOf(k) || {}).nama || '',
       instansi: co ? co.nama : '',
-      isian: isianOf(k).map(([key, label]) => ({ key, label: label.replace('*', ''), type: ISIAN_TYPE[key] || 'text', wajib: key === 'nama' })),
+      isian: isianOf(k).map(([key, label]) => ({ key, label: label.replace('*', ''), type: ISIAN_TYPE[key] || 'text', wajib: true })), // semua isian link wajib (input/Master - Buat Program/2026-11-30-wajib-link-master-peserta-company/)
       pernyataan: kfText((k.kf || kfNew(kfDefaultFor(pj))).pernyataan, pj),
       surat: b2b ? suratTemplateB2b(k) : suratTemplate(k),
       ulang: ulangCfg(k), diganti: false,
       ...(b2b ? { kolom: kolomOf(k).map(([key, label]) => ({ key, label, type: ISIAN_TYPE[key] || 'text' })), sudahKirim: !!k.konfCo, paketMaks: Number(k.paketMaks) || B2B_PAKET, tambahPs: k.tambahPs == null ? B2B_TAMBAH : Number(k.tambahPs),
-        company: co ? { nama: co.nama, alamat: k.alamat || `${co.alamat}, ${co.kota}`, pic: co.picNama || '', jab: co.picJabatan || '', hp: co.picTelp || '', email: co.picEmail || '' } : {} } : {})
+        company: co ? { nama: co.nama, alamat: k.alamat || [co.alamat, co.kota].filter(Boolean).join(', '), pic: co.picNama || '', jab: co.picJabatan || '', hp: co.picTelp || '', email: co.picEmail || '' } : {} } : {})
     });
   }
   const linkPublishAll = () => db.qtn.forEach(linkPublish);
@@ -1527,7 +1546,7 @@
   const fileSalah = (files, ext) => files.find(x => !ext.test(x.name));
   const fileBesar = files => files.find(x => x.size > FILE_MB * 1024 * 1024);
   // Tambah kuota (Q-TB-08): hanya quotation Terkirim ke company (bukan B2B), termasuk yang menunggu Deal ulang ([JMR-8]).
-  // Link terbuka lagi bila belum lewat Berlaku sampai dan batas H-14 (setelah reschedule: H-1).
+  // Link terbuka lagi bila hari H acara belum lewat ([KRL-3]).
   function qtnKuota(k) {
     if (!bisaKuota(k)) return;
     const n = psAktif(k).length;
@@ -1535,7 +1554,7 @@
       title: `Tambah kuota ${esc(k.nomor)}`,
       body: `<p class="hint top">${esc(kepadaOf(k))} · ${n} dari ${k.kuota} kuota terisi. Kuota hanya boleh dinaikkan untuk company yang sama; peserta dari company lain atau Personal dibuatkan quotation baru. Nilai quotation menjadi final saat Deal.</p>
         <div>${field('Kuota baru', `<input class="input" name="kuota" type="number" min="${Number(k.kuota) + 1}" step="1" inputmode="numeric" value="${Number(k.kuota) + 1}">`)}</div>
-        ${linkLewat(k) || linkLewatH(k) ? `<div class="notice"><span>Link tetap tertutup: ${esc(linkStatus0(k))}.</span></div>` : ''}`,
+        ${linkLewatH(k) ? `<div class="notice"><span>Link tetap tertutup: ${esc(linkStatus0(k))}.</span></div>` : ''}`,
       saveLabel: 'Simpan kuota',
       onSave: f => {
         const v = Number(f.kuota.value);

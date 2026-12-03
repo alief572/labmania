@@ -215,6 +215,9 @@
   function ivcForm(k, from) {
     if (ivcStatus(k) === 'invoiced') { toast('Semua peserta quotation ini sudah ditagih', 'warn'); return; }
     if (!soSiapOk(k)) { toast(`Sales Order ${esc((soOfQtn(k) || {}).nomor || '')} belum ditandai siap dibuatkan invoice`, 'warn'); return; }
+    // NPWP dan Perlakuan PPN Company wajib sebelum invoice (IVC-FR-04, [KRL-11]); di Master Company keduanya tentatif.
+    const coIv = k.tujuan === 'company' && db.company.find(c => c.id === k.company);
+    if (coIv && (!coIv.npwp || !coIv.ppnPerlakuan)) { toast(`Company ${coIv.nama} belum punya NPWP / Perlakuan PPN. Lengkapi di Master Data › Master Company dulu.`, 'warn'); return; }
     // Cara tagih tidak dipilih: mengikuti skema harga quotation (ivcCaraOf).
     state.ivp = { qtn: k.id, from: from || 'ivc', d: { tanggal: todayIso, cara: ivcCaraOf(k), faktur: {}, pl: ivcPerlakuan(k), noFaktur: '', coa: coaSalesDefault(k) } };
     state.view = 'ivcForm';

@@ -90,3 +90,109 @@
     openModal({ title: `Rincian — ${title}`, body: body + '<p class="dash-src muted">Klik baris untuk membuka datanya.</p>', wide: 'x', info: true });
   }
 
+  // ---------- Tutorial Dashboard: pengenalan menu sidebar (input/Master - Buat Program/2026-11-26-tutorial-dashboard-sidebar/) ----------
+  // Langkahnya hanya menu yang boleh dibuka user "Login sebagai" (can(v)), sama dengan isi sidebar, jadi otomatis per role.
+  // "Masuk ke <menu>" membuka menu itu lalu meneruskan ke tutorial di dalam menu tersebut (TOUR.<kunci> di file modulnya).
+  const DASH_TOUR_DESC = {
+    dashboard: 'Ringkasan Penjualan Program Final: jumlah program, pendapatan dan profit rencana, jadwal terdekat, dan data yang perlu ditindaklanjuti.',
+    jenisProduk: 'Jenis produk yang dijual, mis. Pelatihan atau Sertifikasi. Dipakai saat menyusun Product.',
+    jenisSertifikasi: 'Jenis sertifikat yang diberikan program. Dipakai saat menyusun Product.',
+    jenisBidang: 'Bidang keahlian program. Dipakai menyusun Product dan menyaring Katalog Produk.',
+    varian: 'Cara pelaksanaan program, mis. offline atau online. Dipakai saat menyusun Product.',
+    paket: 'Product adalah gabungan jenis produk, bidang, varian, dan sertifikat. Hanya Product aktif yang bisa dipilih di Master Program.',
+    katalog: 'Katalog promosi dari Product aktif: lingkup materi dan harga mulai dari, bisa dicetak PDF.',
+    rate: 'Item biaya Fixed dan Variable beserta Default Cost. Menjadi pilihan costing di Master Program dan Penjualan Program.',
+    user: 'Data karyawan, role, dan akun login. Hak khusus satu user diberikan lewat Override Permission.',
+    role: 'Daftar role user. Hak tiap role diatur di Role & Permission.',
+    akses: 'Atur menu yang bisa dibuka tiap role dan aksinya: View, Add, Manage, Delete, Approve.',
+    peserta: 'Database peserta. Terisi otomatis saat quotation Deal dan bisa dilengkapi manual.',
+    company: 'Data customer perusahaan: NPWP, alamat, PIC, perlakuan PPN. Dipakai untuk penjualan B2B, quotation, dan invoice.',
+    trainer: 'Data trainer dalam format CV beserta lampirannya. Trainer dipilih di Penjualan Program.',
+    ketQtn: 'Teks keterangan quotation per kategori: syarat, termasuk, tidak termasuk, dokumen. Butir Default langsung tercentang di quotation baru.',
+    kfTpl: 'Isian dan kalimat pernyataan yang diminta di link Konfirmasi Kehadiran, per jenis produk.',
+    mprog: 'Program siap jual dengan costing dasar: HPP, harga jual, target profit. Disimpan Draft, lalu Finalkan agar bisa dijual.',
+    quot: 'Jadwal penjualan Public atau B2B dari Master Program Final: tanggal, lokasi, trainer, harga, costing. Setelah Final bisa dibuatkan quotation dan di-reschedule.',
+    qtn: 'Penawaran ke customer per Penjualan Program. Calon peserta mengisi link Konfirmasi Kehadiran, lalu quotation ditandai Deal.',
+    so: 'Sales Order terbentuk otomatis saat quotation Deal. Di sini SO ditandai siap invoice, dan Surat Kerja Trainer dicetak.',
+    ivc: 'Buat invoice dari Sales Order yang siap, catat pembayaran, dan terima bukti setor WAPU.',
+    refund: 'Refund terbentuk otomatis bila peserta sudah membayar lalu tidak ikut. Diproses sampai transfer selesai.',
+    rfAppr: 'Finance menyetujui atau menolak refund sebelum ditransfer.',
+    mpst: 'Peserta Deal per program: daftar hadir, name table, sertifikat, survei, dan Close Program.',
+    mon: 'Pantau peserta Deal lintas program: status invoice, sertifikat, dan catatan.',
+    pb: 'Tim program mengajukan Kasbon atau Direct Payment dari budget costing program; kelebihan budget ditandai Overbudget.',
+    er: 'Laporan realisasi kasbon yang sudah Paid: selisih dikembalikan atau di-reimburse.',
+    pbAppr: 'Manajemen menyetujui atau menolak pengajuan biaya, termasuk yang overbudget.',
+    mb: 'Pengajuan vs laporan per program: budget, diajukan, realisasi, sisa, dan Export Excel.',
+    erAppr: 'Finance menyetujui atau menolak Expense Report kasbon.',
+    erVerif: 'Finance memverifikasi bukti pengembalian lebih kasbon dengan mutasi rekening.',
+    actlog: 'Jejak semua perubahan data: siapa, kapan, modul apa, serta isi sebelum dan sesudah.'
+  };
+  // Menu yang tampil di sidebar user ini, urut seperti sidebar: [kunci, label, nama modul].
+  const dashTourMenus = () => (can('dashboard') ? [['dashboard', 'Dashboard', '']] : [])
+    .concat(MODULES.filter(m => m.name !== 'Activity Log' || canLog())
+      .flatMap(m => m.groups.flatMap(g => g.items.filter(([v]) => can(v)).map(([v, l]) => [v, l, m.name]))));
+
+  // Buka semua modul dan sub menu agar tiap menu bisa disorot; layar sempit: buka drawer sidebar.
+  // Mengembalikan true bila sidebar baru dibuka dan perlu ditunggu transisinya sebelum disorot.
+  function dashTourPrep() {
+    state.navQ = ''; $('#nav-q').value = '';
+    MODULES.forEach(m => { state.navOpen[m.name] = true; if (m.sub) m.groups.forEach(g => { state.navSub[g.group] = true; }); });
+    renderNav();
+    if (wideNav()) { document.body.classList.remove('nav-hidden'); return false; }
+    const closed = !document.body.classList.contains('nav-open');
+    document.body.classList.add('nav-open');
+    return closed;
+  }
+  function dashTour() {
+    const wait = dashTourPrep();
+    setTimeout(() => tourStart('dashboard'), wait ? 260 : 0);
+  }
+
+  // Tambahan di popover tiap menu: daftar "Pilih menu lain" dan tombol "Masuk ke <menu>".
+  function dashTourExtras(pop, opts, v, label) {
+    const menus = dashTourMenus(), steps = opts.config.steps;
+    const jump = document.createElement('label');
+    jump.className = 'lm-tour-jump';
+    jump.textContent = 'Pilih menu lain';
+    const sel = document.createElement('select');
+    let grp = null, lastMod = null;
+    menus.forEach(([key, l, mod]) => {
+      if (mod !== lastMod) { lastMod = mod; grp = mod ? document.createElement('optgroup') : null; if (grp) { grp.label = mod; sel.appendChild(grp); } }
+      const o = new Option(l, key, false, key === v);
+      (grp || sel).appendChild(o);
+    });
+    // Panah kiri/kanan di daftar tidak boleh ikut memindah langkah driver.js (driver mendengar keyup di window).
+    sel.addEventListener('keyup', e => e.stopPropagation());
+    sel.addEventListener('change', () => { const i = steps.findIndex(s => s.view === sel.value); if (i >= 0) tourDrv.moveTo(i); });
+    jump.appendChild(sel);
+    pop.description.appendChild(jump);
+    if (v === state.view) return; // sudah di Dashboard, tidak perlu tombol Masuk
+    const row = document.createElement('div');
+    row.className = 'lm-tour-enter';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = `Masuk ke ${label} →`;
+    btn.addEventListener('click', () => {
+      tourDrv.destroy();
+      go(v);
+      setTimeout(() => { const k = tourKeyOf(); if (k && TOUR[k]) tourStart(k); else toast(`Menu ${label} belum punya tutorial.`, 'warn'); }, 200);
+    });
+    row.appendChild(btn);
+    pop.wrapper.appendChild(row);
+  }
+
+  TOUR.dashboard = () => {
+    const menus = dashTourMenus();
+    const intro = tS('#me-box', 'Tutorial menu sesuai role Anda',
+      menus.length
+        ? `Anda masuk sebagai <b>${esc(meName())}</b>, role <b>${esc(meRole() || '-')}</b>. Tutorial ini mengenalkan ${menus.length} menu yang bisa Anda buka di sidebar. Ganti pilihan Login sebagai untuk melihat menu role lain (mockup).`
+        : `Role <b>${esc(meRole() || '-')}</b> belum punya hak membuka menu apa pun. Atur haknya di Master Data › Role & Permission.`);
+    // nextBtnText per langkah menimpa doneBtnText, jadi langkah terakhir dibiarkan memakai "Selesai" bawaan tourStart.
+    return [intro].concat(menus.map(([v, l, mod], i) => ({
+      element: `#nav [data-view="${v}"]`, view: v,
+      popover: Object.assign({ title: mod ? `${mod} › ${l}` : l, description: esc(DASH_TOUR_DESC[v] || ''),
+        onPopoverRender: (pop, opts) => dashTourExtras(pop, opts, v, l) }, i < menus.length - 1 ? { nextBtnText: 'Berikutnya' } : {})
+    })));
+  };
+  TOUR.dashboard.onEnd = () => { if (!wideNav()) document.body.classList.remove('nav-open'); };
+

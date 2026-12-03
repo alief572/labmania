@@ -3,11 +3,11 @@
    urutan muat ada di Labmania.html (core.js pertama, main.js terakhir). */
 'use strict';
   // ---------- Render ----------
-  const LIST = { paket: listPaket, katalog: listKatalog, peserta: listPeserta, company: listCompany, trainer: listTrainer, ketQtn: listKetQtn, kfTpl: listKfTpl, user: listUser, role: listRole, rate: listRate, mprog: listMprog, quot: listQuot, qtn: listQtn, so: listSoTab, soProg: listSoProg, ivc: listIvc, pb: () => (state.pbTab === 'diajukan' ? listPbSent() : listPbProg()), pbAppr: listPbAppr, refund: listRefund, rfAppr: listRfAppr, mpst: listMpst, mon: listMon, akses: listAkses, actlog: listActLog };
+  const LIST = { paket: listPaket, katalog: listKatalog, peserta: listPeserta, company: listCompany, trainer: listTrainer, ketQtn: listKetQtn, kfTpl: listKfTpl, user: listUser, role: listRole, rate: listRate, mprog: listMprog, quot: listQuot, qtn: listQtn, so: listSoTab, soProg: listSoProg, ivc: listIvc, pb: () => (state.pbTab === 'diajukan' ? listPbSent() : listPbProg()), er: listEr, erAppr: listErAppr, erVerif: listErVerif, mb: listMb, pbAppr: listPbAppr, refund: listRefund, rfAppr: listRfAppr, mpst: listMpst, mon: listMon, akses: listAkses, actlog: listActLog };
   const currentList = () => MASTERS[state.view] ? listMaster(state.view) : LIST[state.view]();
   const VIEWS = {
     dashboard: viewDashboard, paket: viewPaket, combine: viewCombine, katalog: viewKatalog, peserta: viewPeserta, company: viewCompany, trainer: viewTrainer, ketQtn: viewKetQtn, kfTpl: viewKfTpl,
-    user: viewUser, role: viewRole, rate: viewRate, mprog: viewMprog, quot: viewQuot, qtn: viewQtn, qtnDetail: viewQtnDetail, so: viewSo, soProg: viewSoProg, soDetail: viewSoDetail, sktDetail: viewSktDetail, mpForm: viewCostForm, qtForm: viewCostForm, ivc: viewIvc, refund: viewRefund, rfAppr: viewRfAppr, ivcForm: viewIvcForm, pb: viewPb, pbProg: viewPbProg, pbForm: viewPbForm, pbAppr: viewPbAppr, mpst: viewMpst, mon: viewMon, akses: viewAkses, actlog: viewActLog
+    user: viewUser, role: viewRole, rate: viewRate, mprog: viewMprog, quot: viewQuot, qtn: viewQtn, qtnDetail: viewQtnDetail, so: viewSo, soProg: viewSoProg, soDetail: viewSoDetail, sktDetail: viewSktDetail, mpForm: viewCostForm, qtForm: viewCostForm, ivc: viewIvc, refund: viewRefund, rfAppr: viewRfAppr, ivcForm: viewIvcForm, pb: viewPb, pbProg: viewPbProg, pbForm: viewPbForm, er: viewEr, mb: viewMb, erForm: viewErForm, erPilih: viewErPilih, erProg: viewErProg, erLihat: viewErApd, erApd: viewErApd, erUp: viewErUp, erAppr: viewErAppr, erVerif: viewErVerif, erVfd: viewErVfd, pbAppr: viewPbAppr, mpst: viewMpst, mon: viewMon, akses: viewAkses, actlog: viewActLog
   };
 
   function render() {
@@ -18,9 +18,12 @@
     const navKey = SUBVIEW[v] ? SUBVIEW[v][0] : v;
     if (!can(navKey)) { $('#view').innerHTML = `${pageHead('Tidak ada akses', `Role <b>${esc(meRole() || '—')}</b> tidak punya hak View untuk menu ini. Atur di Master Data › Role & Permission, atau beri hak khusus user ini lewat Override Permission di Master User.`, 'FR-57 · FR-65')}`; return; }
     $('#view').innerHTML = MASTERS[v] ? viewMaster(v) : VIEWS[v]();
-    tourBtn(); // tombol Tutorial driver.js di atas kartu tabel (semua menu kecuali Dashboard)
+    tourBtn(); // tombol Tutorial driver.js di judul halaman (Dashboard: pengenalan menu sidebar)
     if (state.view === 'ivcForm') ivcBind();
     if (state.view === 'pbForm') pbBind();
+    if (state.view === 'erForm') erBind();
+    if (state.view === 'erUp') erUpBind();
+    if (state.view === 'erVfd') erVfdBind();
   }
 
   // ---------- Events ----------
@@ -115,7 +118,8 @@
     'qt-cancel': el => qtCancel(qtById(el)),
     'qt-print': el => qtPrint(qtById(el)),
     'qt-resched': el => qtResched(qtById(el)),
-    'tour': () => tourStart(tourKeyOf()),
+    'qt-ubah': el => qtUbahJadwal(qtById(el)),
+    'tour': () => (state.view === 'dashboard' ? dashTour() : tourStart(tourKeyOf())),
     'qtn-new': () => qtnForm(),
     'qtn-from-pj': el => qtnForm(null, +el.dataset.id),
     'qtn-edit': el => qtnForm(qtnById(el)),
@@ -200,16 +204,38 @@
     'pb-back': () => go('pb'),
     'pb-tab': el => { state.pbTab = el.dataset.tab; state.q = ''; state.page = 1; render(); },
     'pb-paid': el => pbPaid(db.pb.find(x => x.id === +el.dataset.id)),
+    'pb-print': el => pbPrint(db.pb.find(x => x.id === +el.dataset.id)),
     'pb-add': el => pbForm(pjById(+el.dataset.id), el.dataset.kat),
-    'ob-add': el => obForm(pjById(+el.dataset.id), el.dataset.kat),
     'pbf-back': () => { const id = state.pbf ? state.pbf.pj : state.pbPj; state.pbf = null; state.pbPj = id; go('pbProg'); },
-    'pb-view': el => pbView(db.pb.find(x => x.id === +el.dataset.id), false),
-    'ob-view': el => pbView(db.ob.find(x => x.id === +el.dataset.id), true),
-    'pb-proc': el => pbProcess(db.pb.find(x => x.id === +el.dataset.id), false),
-    'ob-proc': el => pbProcess(db.ob.find(x => x.id === +el.dataset.id), true),
+    'pb-view': el => pbView(db.pb.find(x => x.id === +el.dataset.id)),
+    'pb-proc': el => pbProcess(db.pb.find(x => x.id === +el.dataset.id)),
     'pb-cancel': el => pbCancel(db.pb.find(x => x.id === +el.dataset.id)),
-    'ob-cancel': el => pbCancel(db.ob.find(x => x.id === +el.dataset.id)),
-    'pb-appr-tab': el => { state.pbApprTab = el.dataset.tab; state.q = ''; state.page = 1; render(); },
+    // Expense Report (ER-FR-01 – ER-FR-16) dan menu Approval
+    'er-tab': el => { state.erTab = el.dataset.tab; state.q = ''; state.page = 1; render(); },
+    'er-pk': el => { state.erPk = el.dataset.k; state.page = 1; render(); },
+    'er-rb': el => { state.erRb = el.dataset.k; state.page = 1; render(); },
+    'er-home': () => go('er'),
+    'er-tambah': () => go('erPilih'),
+    'er-pilih': el => { state.erPj = +el.dataset.id; go('erProg'); },
+    'er-buat': el => erForm(db.pb.find(x => x.id === +el.dataset.id)),
+    'er-rev': el => { const e = erById(+el.dataset.id); erForm(kasOf(e), e); },
+    'er-rev-kas': el => { const e = erOfKas(db.pb.find(x => x.id === +el.dataset.id)); erForm(kasOf(e), e); },
+    'erf-back': () => { state.erf = null; go(state.erPj ? 'erProg' : 'er'); },
+    'er-view': el => { state.erSel = +el.dataset.id; go('erLihat'); },
+    'er-view-kas': el => { state.erSel = erOfKas(db.pb.find(x => x.id === +el.dataset.id)).id; go('erLihat'); },
+    'er-review': el => { state.erSel = +el.dataset.id; go('erApd'); },
+    'erapd-ok': el => erDecide(erById(+el.dataset.id), true),
+    'erapd-no': el => erDecide(erById(+el.dataset.id), false),
+    'er-back': el => go(el.dataset.to || 'er'),
+    'er-up': el => { state.erSel = +el.dataset.id; go('erUp'); },
+    'er-vfd': el => { state.erSel = +el.dataset.id; go('erVfd'); },
+    'ervfd-ok': el => erVerifDecide(erById(+el.dataset.id), true),
+    'ervfd-no': el => erVerifDecide(erById(+el.dataset.id), false),
+    'er-reimb': el => erReimb(erById(+el.dataset.id)),
+    // Monitoring Budget (MB-FR-01 – MB-FR-08)
+    'mb-tab': el => { state.mbTab = el.dataset.tab; state.q = ''; state.page = 1; render(); },
+    'mb-xls': () => mbXls(),
+    'mb-prog': el => { state.mbPj = el.dataset.id; state.mbTab = 'kas'; state.q = ''; state.page = 1; render(); },
     'qtn-open': el => { state.qtnPj = +el.dataset.id; state.q = ''; state.status = 'all'; state.jenis = 'all'; state.page = 1; render(); window.scrollTo(0, 0); },
     'qtn-back': () => { state.qtnPj = null; state.q = ''; state.status = 'all'; state.jenis = 'all'; state.page = 1; render(); },
     'qtn-tab': el => { state.qtnTab = el.dataset.tab; state.bpPj = null; state.status = 'all'; state.page = 1; render(); },
@@ -336,6 +362,8 @@
     if (t.id === 'fthn' || t.id === 'fbln') { state[t.id === 'fthn' ? 'fThn' : 'fBln'] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fyear') { state.ivcYear = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'kt-bidang' || t.id === 'kt-sert') { state[t.id === 'kt-bidang' ? 'ktBidang' : 'ktSert'] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
+    if (t.id === 'fmbpj' || t.id === 'fmbkat' || t.id === 'fmbst' || t.id === 'fmbob') { state[{ fmbpj: 'mbPj', fmbkat: 'mbKat', fmbst: 'mbSt', fmbob: 'mbObSt' }[t.id]] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
+    if (t.id === 'fervf') { state.erVf = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fpbj' || t.id === 'fpbs') { state[t.id === 'fpbj' ? 'pbJ' : 'pbS'] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fjenis') { state.jenis = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.dataset.field && state.form) {

@@ -13,7 +13,7 @@
      ['Rudi Hartono', 'Laki-laki', 'Laboratorium Lingkungan Bekasi'], ['Fajar Nugroho', 'Laki-laki', co2.nama], ['Maya Sari', 'Perempuan', co2.nama], ['Agus Setiawan', 'Laki-laki', co2.nama],
      ['Nina Kurnia', 'Perempuan', 'Laboratorium Kalibrasi Prima'], ['Hendra Wijaya', 'Laki-laki', 'Laboratorium Kalibrasi Prima'], ['Lina Marlina', 'Perempuan', 'PT Analitika Jaya'],
      ['Dimas Prakoso', 'Laki-laki', 'Laboratorium Kalibrasi Prima'], ['Yusuf Hidayat', 'Laki-laki', 'PT Air Bersih Nusantara'], ['Rizky Ramadhan', 'Laki-laki', 'PT Air Bersih Nusantara'], ['Putri Ayu', 'Perempuan', 'Laboratorium Klinik Sehat Sentosa'], ['Bayu Saputra', 'Laki-laki', co2.nama]]
-      .forEach(([nama, gender, instansi], i) => db.peserta.push({ id: uid(), kode: nextCode('PS'), nama, gender, company: instansi === co2.nama ? co2.id : '', instansi, bidang,
+      .forEach(([nama, gender, instansi], i) => db.peserta.push({ id: uid(), kode: nextCode('PS'), nama, gender, company: instansi === co2.nama ? co2.id : '', alamat: instansi === co2.nama ? '' : `${instansi}, Kota Bekasi`, instansi, bidang,
         provinsi: instansi === co2.nama ? co2.provinsi : 'Jawa Barat', kota: instansi === co2.nama ? co2.kota : 'Kota Bekasi', telp: `08121000${String(20 + i).padStart(4, '0')}`,
         email: `${nama.toLowerCase().replace(/[^a-z]+/g, '.')}@contoh.id` }));
     const tim = { waktu: '09.00–15.15 WIB', trainer: (db.trainer[0] || {}).id || '', asisten: (us[2 % us.length] || {}).id || '' };
@@ -46,13 +46,13 @@
     // Program sudah Closed: quotation dan invoice terkunci.
     const pjClosed = mkPj('Online (Google Meet)', hari(-20));
     const qClosed = mkQ(pjClosed, ['Rudi Hartono']);
-    // Acara 10 hari lagi: link Konfirmasi Kehadiran sudah tertutup (batas H-14).
+    // Acara 10 hari lagi: link Konfirmasi Kehadiran masih terbuka (terbuka sampai hari H, [KRL-3]; batas H-14 dihapus).
     const pjH14 = mkPj('Hotel Aston Cirebon', hari(10));
     mkQ(pjH14, ['Fajar Nugroho'], Object.assign({ status: 'terkirim', kuota: 3, tanggal: hari(-6) }, kCo));
     // Kuota quotation penuh, link tertutup: dibuka lagi lewat Tambah kuota.
     const pjKuota = mkPj('Hotel Santika Surabaya', hari(45));
     mkQ(pjKuota, ['Maya Sari', 'Agus Setiawan'], Object.assign({ status: 'terkirim', kuota: 2, tanggal: hari(-3) }, kCo));
-    // Sudah di-reschedule ke besok; tiga peserta belum menjawab konfirmasi ulang sampai H-1.
+    // Sudah di-reschedule ke hari ini (hari H); tiga peserta belum menjawab konfirmasi ulang sampai hari H ([KRL-3]).
     const pjH1 = mkPj('Hotel Grand Dafam Bekasi', hari(30));
     const qH1a = mkQ(pjH1, ['Nina Kurnia'], { tanggal: hari(-10) }), qH1b = mkQ(pjH1, ['Hendra Wijaya'], { tanggal: hari(-10) }), qH1c = mkQ(pjH1, ['Lina Marlina'], { tanggal: hari(-10) });
     // Siap di-reschedule oleh penguji: Deal + SO + invoice (dibayar / belum dibayar / belum ditagih) dan satu quotation masih Terkirim.
@@ -70,7 +70,7 @@
     [qSiap, qBelumA, qBelumB, qClosed, qH1a, qH1b, qH1c, qRa, qRb, qRc, qDu].forEach(k => soCreate(k, addDays(k.tanggal, 2)));
     mkInv(qSiap, true); mkInv(qBelumA, false); mkInv(qClosed, true); mkInv(qH1a, true); mkInv(qH1b, false); mkInv(qRa, true); mkInv(qRb, false); mkInv(qDu, true);
     pjClosed.closed = { by: 'Contoh User Dua', at: `${hari(-5)}T16:00` };
-    reschedApply(pjH1, { mulai: hari(1), trainer: pjH1.trainer, asisten: pjH1.asisten, alasan: 'Ruang pelatihan tidak tersedia', evidence: ['Surat-pembatalan-ruang.jpg'], oleh: 'Contoh User Dua', waktuUbah: `${hari(-2)}T10:00` });
+    reschedApply(pjH1, { mulai: hari(0), trainer: pjH1.trainer, asisten: pjH1.asisten, alasan: 'Ruang pelatihan tidak tersedia', evidence: ['Surat-pembatalan-ruang.jpg'], oleh: 'Contoh User Dua', waktuUbah: `${hari(-2)}T10:00` });
 
     reschedApply(pjDu, { mulai: hari(32), trainer: pjDu.trainer, asisten: pjDu.asisten, alasan: 'Trainer berhalangan di tanggal lama', evidence: ['Surat-trainer.pdf'], oleh: 'Contoh User Dua', waktuUbah: `${hari(-3)}T09:00` });
     qDu.peserta.forEach(r => { r.konf = { rev: qDu.rev, keputusan: 'ikut', catatan: '', tgl: `${hari(-2)} 10:00`, sumber: 'link' }; });
