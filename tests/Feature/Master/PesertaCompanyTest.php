@@ -26,7 +26,7 @@ class PesertaCompanyTest extends MasterTestCase
 
     private function peserta(array $over = []): array
     {
-        return $over + ['nama' => 'Siti', 'gender' => 'P', 'instansi' => 'PT Uji', 'bidang' => $this->bidang, 'id_prov' => '31', 'provinsi' => 'DKI JAKARTA', 'id_kab' => '3171', 'kabupaten' => 'JAKARTA SELATAN',
+        return $over + ['nama' => 'Siti', 'alamat' => 'Jl. Siti 2', 'gender' => 'P', 'instansi' => 'PT Uji', 'bidang' => $this->bidang, 'id_prov' => '31', 'provinsi' => 'DKI JAKARTA', 'id_kab' => '3171', 'kabupaten' => 'JAKARTA SELATAN',
             'no_telp' => '0812-3456-7890', 'email' => 'siti@uji.test', 'nik' => '', 'npwp_instansi' => '', 'id_customer' => ''];
     }
 
@@ -35,10 +35,20 @@ class PesertaCompanyTest extends MasterTestCase
         $this->post('/master/company', ['nama' => 'PT Minimal', 'alamat' => 'Jl. Minimal 1'])->assertSessionHasNoErrors();
         $row = DB::table('master_customer')->first();
         $this->assertSame('PT Minimal', $row->name_customer);
-        $this->assertSame('PKP', $row->perlakuan_ppn);
+        $this->assertNull($row->perlakuan_ppn);
         $this->assertNull($row->npwp);
         $this->assertNull($row->email);
         $this->assertNull($row->pic_name);
+    }
+
+    public function test_daftar_company_menandai_belum_lengkap_sampai_npwp_dan_ppn_terisi(): void
+    {
+        $this->post('/master/company', ['nama' => 'PT Minimal', 'alamat' => 'Jl. Minimal 1'])->assertSessionHasNoErrors();
+        $this->getJson('/master/company/data')->assertOk()->assertJsonPath('data.0.kurang', ['NPWP', 'Perlakuan PPN']);
+
+        $id = DB::table('master_customer')->value('id_customer');
+        $this->put('/master/company/'.$id, $this->company(['perlakuan_ppn' => 'PKP']))->assertSessionHasNoErrors();
+        $this->getJson('/master/company/data')->assertOk()->assertJsonPath('data.0.kurang', []);
     }
 
     public function test_company_npwp_opsional_tetapi_diformat_bila_diisi(): void
@@ -118,7 +128,8 @@ class PesertaCompanyTest extends MasterTestCase
         $this->post('/master/peserta', $this->peserta(['bidang' => 999]))->assertSessionHasErrors('bidang');
         $this->post('/master/peserta', $this->peserta(['nama' => '']))->assertSessionHasErrors('nama');
         $this->assertSame(0, DB::table('ms_peserta')->count());
-        $this->post('/master/peserta', ['nama' => 'Hanya Nama'])->assertSessionHasNoErrors();
+        $this->post('/master/peserta', ['nama' => 'Tanpa Alamat'])->assertSessionHasErrors('alamat');
+        $this->post('/master/peserta', ['nama' => 'Minimal', 'alamat' => 'Jl. Uji 1'])->assertSessionHasNoErrors();
         $min = DB::table('ms_peserta')->first();
         $this->assertNull($min->gender);
         $this->assertNull($min->instansi);
@@ -139,6 +150,9 @@ class PesertaCompanyTest extends MasterTestCase
         $row = DB::table('ms_peserta')->first();
         $this->assertSame('PT Asli', $row->instansi);
         $this->assertSame('012345678901000', $row->npwp_instansi);
+        // Di bawah Company: alamat tidak wajib dan tidak disimpan [JAP].
+        $this->assertNull($row->alamat);
+        $this->getJson('/master/peserta/data?kelengkapan=belum')->assertOk()->assertJsonPath('recordsFiltered', 0);
         $this->post('/master/peserta', $this->peserta(['id_customer' => 'CO-404']))->assertSessionHasErrors('id_customer');
     }
 
@@ -146,7 +160,7 @@ class PesertaCompanyTest extends MasterTestCase
     {
         DB::table('ms_peserta')->insert(['kode' => 'PS-001', 'nama' => 'Dari Deal']);
         $this->post('/master/peserta', $this->peserta());
-        $this->getJson('/master/peserta/data?kelengkapan=belum')->assertOk()->assertJsonPath('recordsFiltered', 1)->assertJsonPath('data.0.nama', 'Dari Deal')->assertJsonPath('data.0.kurang.0', 'Gender');
+        $this->getJson('/master/peserta/data?kelengkapan=belum')->assertOk()->assertJsonPath('recordsFiltered', 1)->assertJsonPath('data.0.nama', 'Dari Deal')->assertJsonPath('data.0.kurang.0', 'Alamat');
         $this->getJson('/master/peserta/data?kelengkapan=lengkap')->assertOk()->assertJsonPath('recordsFiltered', 1)->assertJsonPath('data.0.nama', 'Siti');
         $id = DB::table('ms_peserta')->where('kode', 'PS-001')->value('id');
         $this->put("/master/peserta/$id", $this->peserta(['nama' => 'Dilengkapi']))->assertSessionHasNoErrors();

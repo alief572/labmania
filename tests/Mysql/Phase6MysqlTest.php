@@ -21,12 +21,15 @@ class Phase6MysqlTest extends MysqlTestCase
         parent::setUp();
         $this->seedConfiguration();
         (require base_path('database/migrations/2026_11_14_110000_operasional_biaya.php'))->up();
+        (require base_path('database/migrations/2026_12_04_100000_pengajuan_overbudget_menyatu.php'))->up();
+        (require base_path('database/migrations/2026_12_04_110000_expense_report.php'))->up();
+        (require base_path('database/migrations/2026_12_04_120000_monitoring_budget.php'))->up();
         $this->seedPhase6();
     }
 
     public function test_program_lock_and_database_constraints_protect_budget_and_close(): void
     {
-        $id = Expenses::save($this->program6, $this->input6(), false);
+        $id = Expenses::save($this->program6, $this->input6());
         $cfg = config('database.connections.mysql');
         $other = new \PDO("mysql:host={$cfg['host']};port={$cfg['port']};dbname={$cfg['database']}", $cfg['username'], $cfg['password'], [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
         $other->exec('SET SESSION innodb_lock_wait_timeout=1');
@@ -59,25 +62,28 @@ class Phase6MysqlTest extends MysqlTestCase
 
     public function test_competing_requests_cannot_overspend_or_write_after_close(): void
     {
-        $input = $this->input6(['items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => '100000']]]);
+        $input = $this->input6(['alasan_overbudget' => 'Pesanan bersamaan', 'items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => '100000']]]);
         DB::beginTransaction();
         Sales::program($this->program6, true);
         $worker = $this->expenseWorker($input);
         try {
-            Expenses::save($this->program6, $input, false);
+            Expenses::save($this->program6, $input);
             DB::commit();
             $worker->wait();
             $this->assertSame(0, $worker->getExitCode(), $worker->getErrorOutput());
-            $this->assertStringContainsString('items', $worker->getOutput());
-            $this->assertSame(1, DB::table('pengajuan_biaya')->count());
+            // PB-NFR-01: yang kedua tidak ditolak, tersimpan sebagai overbudget (alasan ikut tersimpan); sisa tidak minus.
+            $this->assertStringContainsString('saved', $worker->getOutput());
+            $this->assertSame(2, DB::table('pengajuan_biaya')->count());
+            $this->assertSame(['0.00', '100000.00'], DB::table('pengajuan_biaya')->orderBy('id')->pluck('nominal_overbudget')->map(fn ($v) => Expenses::money($v))->all());
             $this->assertSame('0.00', Expenses::budget($this->program6, 'fixed')['sisa']);
+            $this->assertSame('100000.00', Expenses::budget($this->program6, 'fixed')['overbudget_menunggu']);
         } finally {
             if (DB::transactionLevel()) {
                 DB::rollBack();
             }
             $worker->stop();
         }
-        Expenses::transition(DB::table('pengajuan_biaya')->value('id'), false, 'batal');
+        Expenses::transition((int) DB::table('pengajuan_biaya')->orderBy('id')->value('id'), 'batal');
         $invoice = $this->invoice6();
         DB::table('invoice')->where('id', $invoice)->update(['tanggal_bayar' => '2026-11-14']);
         DB::beginTransaction();
@@ -89,7 +95,7 @@ class Phase6MysqlTest extends MysqlTestCase
             $worker->wait();
             $this->assertSame(0, $worker->getExitCode(), $worker->getErrorOutput());
             $this->assertStringContainsString('program', $worker->getOutput());
-            $this->assertSame(1, DB::table('pengajuan_biaya')->count());
+            $this->assertSame(2, DB::table('pengajuan_biaya')->count());
         } finally {
             if (DB::transactionLevel()) {
                 DB::rollBack();
@@ -112,8 +118,8 @@ Illuminate\Support\Facades\Date::setTestNow('2026-11-14 00:00:00');
 Illuminate\Support\Facades\Auth::loginUsingId($in['actor']);
 echo "ready\n"; flush();
 try {
-    App\Support\Expenses::save($in['program'], $in['input'], false);
-    echo 'unexpected-success';
+    App\Support\Expenses::save($in['program'], $in['input']);
+    echo 'saved';
 } catch (Illuminate\Validation\ValidationException $e) {
     echo json_encode(array_keys($e->errors()));
 }

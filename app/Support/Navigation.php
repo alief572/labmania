@@ -75,14 +75,17 @@ class Navigation
                 return $query->count();
             }
             if ($code === 'approval_pengajuan_biaya') {
-                $count = 0;
-                foreach (['pengajuan_biaya', 'pengajuan_overbudget'] as $source) {
-                    $query = DB::table($source.' as h')->join('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')
-                        ->join('users as u', 'u.id_user', '=', 'h.request_by')->where('p.status', 'final')->where('h.status', 'menunggu');
-                    Expenses::scope($query);
-                    $count += $query->count();
-                }
-                return $count;
+                $query = DB::table('pengajuan_biaya as h')->join('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')
+                    ->join('users as u', 'u.id_user', '=', 'h.request_by')->where('p.status', 'final')->where('h.status', 'menunggu');
+                Expenses::scope($query);
+                return $query->count();
+            }
+            // Menu Approval (ER-FR-14): hitungan = yang menunggu keputusan Finance.
+            if ($code === 'approval_expense_report') {
+                return DB::table('expense_report')->where('status', 'menunggu')->count();
+            }
+            if ($code === 'verifikasi_pengembalian_kasbon') {
+                return DB::table('expense_report')->where('status', 'menunggu_verifikasi')->count();
             }
             if ($table === null) {
                 return null;

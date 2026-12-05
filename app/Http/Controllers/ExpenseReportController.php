@@ -1,0 +1,336 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\ExpenseReports;
+use App\Support\Expenses;
+use App\Support\Permissions;
+use App\Support\QuotationFiles;
+use App\Support\Sales;
+use App\Support\ServerDataTable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+
+/** Expense Report Kasbon (ER-FR-01 – ER-FR-16): halaman, form, approval Finance, pengembalian, verifikasi, dan reimburse. */
+class ExpenseReportController extends Controller
+{
+    private function base(string $tab = 'laporan')
+    {
+        $q = DB::table('expense_report as r')->join('pengajuan_biaya as k', 'k.id', '=', 'r.id_pengajuan')->join('penjualan_program as p', 'p.id', '=', 'k.id_penjualan')
+            ->join('users as u', 'u.id_user', '=', 'r.request_by')->leftJoin('users as a', 'a.id_user', '=', 'r.approved_by');
+        ExpenseReports::scope($q);
+        if ($tab === 'pengembalian') {
+            $q->where('r.tipe', 'lebih_kasbon')->whereIn('r.status', ['menunggu_pengembalian', 'menunggu_verifikasi', 'selesai']);
+        } elseif ($tab === 'reimburse') {
+            $q->where('r.tipe', 'lebih_expense')->whereIn('r.status', ['menunggu_reimburse', 'selesai']);
+        }
+
+        return $q;
+    }
+
+    private function select($q)
+    {
+        return $q->select('r.id', 'r.nomor', 'r.tanggal', 'r.keterangan', 'r.alasan_tolak', 'r.total_kasbon', 'r.total_realisasi', 'r.selisih', 'r.tipe', 'r.status', 'r.request_by', 'r.approved_date', 'r.catatan_verifikasi',
+            'r.kembali_upload_date', 'r.reimburse_date', 'r.reimburse_keterangan', 'k.nomor as nomor_kasbon', 'k.tipe_biaya', 'p.id as id_penjualan', 'p.nomor as program_nomor', 'p.jenis as jenis_program', 'p.id_master_program',
+            'u.nm_lengkap as pemohon', 'a.nm_lengkap as approver');
+    }
+
+    private function decorate($rows)
+    {
+        $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
+        $rows->through(function ($r) use ($titles) {
+            $r->judul = $titles[$r->id_master_program] ?? '';
+            $r->status_label = ExpenseReports::LABEL[$r->status];
+            $r->own = (int) $r->request_by === (int) Auth::id();
+
+            return $r;
+        });
+
+        return $rows;
+    }
+
+    public function index(Request $r)
+    {
+        ExpenseReports::authorizeView();
+        ServerDataTable::prepare($r);
+        $f = $r->validate(['tab' => 'nullable|in:laporan,pengembalian,reimburse', 'q' => 'nullable|string|max:100', 'status' => 'nullable|in:menunggu,ditolak,menunggu_pengembalian,menunggu_verifikasi,menunggu_reimburse,selesai']);
+        $tab = $f['tab'] ?? 'laporan';
+        $counts = ['laporan' => $this->base()->count(), 'pengembalian' => (clone $this->base('pengembalian'))->where('r.status', 'menunggu_pengembalian')->count(),
+            'reimburse' => (clone $this->base('reimburse'))->where('r.status', 'menunggu_reimburse')->count()];
+        if ($r->route('datatable')) {
+            $q = $this->base($tab);
+            ServerDataTable::scope($r, $q);
+            $q->when($f['status'] ?? null, fn ($w, $v) => $w->where('r.status', $v));
+            $q->when($f['q'] ?? null, fn ($w, $v) => $w->where(fn ($z) => $z->where('r.nomor', 'like', '%'.$v.'%')->orWhere('p.nomor', 'like', '%'.$v.'%')->orWhere('k.nomor', 'like', '%'.$v.'%')->orWhere('u.nm_lengkap', 'like', '%'.$v.'%')->orWhere('r.keterangan', 'like', '%'.$v.'%')));
+            $rows = $this->decorate($this->select($q)->orderByDesc('r.id')->pipe(fn ($b) => ServerDataTable::page($r, $b, [null, 'r.nomor', 'r.tanggal', 'p.nomor', 'k.nomor', 'u.nm_lengkap', 'r.total_realisasi', 'a.nm_lengkap', 'r.approved_date', 'r.keterangan', 'r.status', null], 'r.id')));
+
+            return ServerDataTable::result($r, $rows, ['counts' => $counts]);
+        }
+
+        return Inertia::render('ExpenseReport/Index', ['tab' => $tab, 'filters' => $f, 'counts' => $counts, 'canAdd' => Gate::allows('menu', ['expense_report', 'Add']), 'canPay' => Gate::allows('menu', ['expense_report', 'Manage'])]);
+    }
+
+    /** Kasbon Paid milik pemohon yang belum punya laporan, atau laporannya Ditolak (siap dibuat/direvisi). */
+    private function kasbonQuery()
+    {
+        $q = DB::table('pengajuan_biaya as k')->join('penjualan_program as p', 'p.id', '=', 'k.id_penjualan')->where('k.jenis', 'kasbon')->where('k.status', 'paid')->where('p.status', 'final');
+        if (! Permissions::superadmin(Auth::user())) {
+            $q->where('k.request_by', Auth::id());
+        }
+
+        return $q;
+    }
+
+    private function team(object $p): array
+    {
+        return ['sales' => DB::table('quotation as q')->join('ms_user_karyawan as s', 's.id', '=', 'q.id_sales')->where('q.id_penjualan', $p->id)->where('q.status', 'deal')->distinct()->pluck('s.nama'),
+            'trainer' => DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama'), 'company' => $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('name_customer') : 'Public'];
+    }
+
+    /** Tambah Expense Report, langkah 1: Pilih Program (ER-FR-03). */
+    public function create(Request $r)
+    {
+        Gate::authorize('menu', ['expense_report', 'Add']);
+        ServerDataTable::prepare($r);
+        $q = $this->kasbonQuery()->leftJoin('expense_report as r', 'r.id_pengajuan', '=', 'k.id')->where(fn ($w) => $w->whereNull('r.id')->orWhere('r.status', 'ditolak'))
+            ->groupBy('p.id')->select('p.id', 'p.nomor', 'p.jenis', 'p.id_master_program', 'p.id_customer', 'p.id_trainer', 'p.tgl_mulai', 'p.tgl_selesai', DB::raw('COUNT(k.id) as kasbon_baru'));
+        $q->when($r->input('q'), fn ($w, $v) => $w->where('p.nomor', 'like', '%'.$v.'%'));
+        $rows = $q->orderByDesc('p.id')->pipe(fn ($b) => ServerDataTable::page($r, $b, [null, 'p.nomor', null, null, 'p.tgl_mulai', null, null], 'p.id'));
+        $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
+        $rows->through(function ($p) use ($titles) {
+            $p->judul = $titles[$p->id_master_program] ?? '';
+            $p->tim = $this->team($p);
+
+            return $p;
+        });
+        if ($r->route('datatable')) {
+            return ServerDataTable::result($r, $rows);
+        }
+
+        return Inertia::render('ExpenseReport/Pilih', ['rows' => $rows]);
+    }
+
+    /** Langkah 2: Detail Program Kasbon, satu kartu per kategori dengan Budget, On Process, dan daftar kasbon Paid. */
+    public function program(int $id)
+    {
+        Gate::authorize('menu', ['expense_report', 'Add']);
+        $p = Sales::program($id);
+        abort_unless($p->status === 'final', 404);
+        $kasbon = $this->kasbonQuery()->where('p.id', $id)->leftJoin('expense_report as r', 'r.id_pengajuan', '=', 'k.id')->orderBy('k.id')
+            ->get(['k.id', 'k.nomor', 'k.deskripsi', 'k.tanggal', 'k.total', 'k.tipe_biaya', 'r.id as id_report', 'r.nomor as nomor_report', 'r.status as status_report']);
+        abort_if($kasbon->isEmpty(), 403);
+        $budgets = Expenses::budgets([$id])[$id];
+        $cards = [];
+        foreach (['fixed', 'variable'] as $cat) {
+            $rows = $kasbon->where('tipe_biaya', $cat)->values()->map(function ($k) {
+                $k->status = ! $k->id_report ? 'New' : ($k->status_report === 'menunggu' ? 'Waiting Approval' : ($k->status_report === 'ditolak' ? 'Rejected' : 'Approved'));
+
+                return $k;
+            });
+            $cards[$cat] = ['budget' => $budgets[$cat]['budget'], 'on_process' => (string) $rows->where('status', 'Waiting Approval')->sum('total'), 'rows' => $rows];
+        }
+        $p->judul = Sales::title($p->id_master_program);
+        $p->tim = $this->team($p);
+        // Mockup erInfo: Lokasi / Alamat ditambah alamat customer B2B.
+        $p->alamat_customer = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('address_office') : null;
+
+        return Inertia::render('ExpenseReport/Detail', ['program' => $p, 'cards' => $cards]);
+    }
+
+    private function formProps(object $kasbon, ?object $report): array
+    {
+        $p = Sales::program((int) $kasbon->id_penjualan);
+        $p->judul = Sales::title($p->id_master_program);
+        $p->tim = $this->team($p);
+        $real = $report ? collect(ExpenseReports::details($report->id))->keyBy('id_pengajuan_detail') : collect();
+        $details = DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $kasbon->id)->orderBy('id')->get()->map(function ($d) use ($real) {
+            $x = $real->get($d->id);
+
+            return ['id' => $d->id, 'item' => $d->item, 'qty_kasbon' => $d->qty, 'harga_kasbon' => $d->harga, 'total_kasbon' => $d->total,
+                'qty' => $x['qty'] ?? $d->qty, 'harga' => $x['harga'] ?? (string) round((float) $d->harga), 'keterangan' => $x['keterangan'] ?? '', 'nota' => $x['nota'] ?? []];
+        });
+        $kasbon->pengaju = DB::table('users')->where('id_user', $kasbon->request_by)->value('nm_lengkap');
+
+        $p->alamat_customer = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('address_office') : null;
+        // Preview jurnal di form (mockup erJrows) memakai COA yang sama dengan jurnal server (ExpenseReports::journal).
+        $coa = config('labmania.expense_coa');
+
+        return ['program' => $p, 'kasbon' => $kasbon, 'details' => $details, 'report' => $report, 'today' => today()->toDateString(), 'coa' => $coa];
+    }
+
+    public function form(int $kasbonId)
+    {
+        $kasbon = ExpenseReports::kasbon($kasbonId);
+        ExpenseReports::authorizeAuthor($kasbon);
+        $report = DB::table('expense_report')->where('id_pengajuan', $kasbonId)->first();
+        abort_if($report && $report->status !== 'ditolak', 422, 'Kasbon ini sudah punya Expense Report.');
+
+        return Inertia::render('ExpenseReport/Form', $this->formProps($kasbon, $report));
+    }
+
+    public function store(Request $r, int $kasbonId)
+    {
+        $kasbon = ExpenseReports::kasbon($kasbonId);
+        ExpenseReports::authorizeAuthor($kasbon);
+        $data = $r->validate(['keterangan' => 'required|string|max:2000', 'alasan_selisih' => 'nullable|string|max:2000', 'items' => 'required|array|min:1|max:200', 'items.*.id' => 'required|integer',
+            'items.*.qty' => ['required', 'regex:/^[0-9]{1,8}(\.[0-9]{1,2})?$/'], 'items.*.harga' => ['required', 'regex:/^[0-9]{1,15}$/'], 'items.*.keterangan' => 'nullable|string|max:255',
+            'bukti' => 'nullable|array|max:200', 'bukti.*' => 'file|max:2048|mimes:pdf,jpg,jpeg,png'], ['bukti.*.max' => 'Bukti nota maksimal 2 MB per berkas.', 'bukti.*.mimes' => 'Bukti nota harus JPG, PNG, atau PDF.', 'keterangan.required' => 'Keterangan Laporan wajib diisi.']);
+        unset($data['bukti']);
+        $files = [];
+        try {
+            foreach ($r->file('bukti') ?? [] as $detail => $file) {
+                $files[(int) $detail] = QuotationFiles::store($file, false, 'uploads/expense_report/');
+            }
+            $saved = ExpenseReports::save($kasbonId, $data, $files);
+        } catch (\Throwable $e) {
+            QuotationFiles::discard($files);
+            throw $e;
+        }
+        QuotationFiles::discard($saved['replaced']);
+
+        return redirect('/expense-report')->with('success', 'Laporan tersimpan dan masuk antrean Approval Expense Report (Finance).');
+    }
+
+    public function show(int $id)
+    {
+        ExpenseReports::authorizeView();
+        $r = ExpenseReports::find($id);
+        $kasbon = DB::table('pengajuan_biaya')->where('id', $r->id_pengajuan)->first();
+        $p = Sales::program((int) $kasbon->id_penjualan);
+        $p->judul = Sales::title($p->id_master_program);
+        $p->tim = $this->team($p);
+        $p->alamat_customer = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('address_office') : null;
+        $names = DB::table('users')->whereIn('id_user', array_filter([$r->request_by, $r->approved_by, $r->verified_by, $r->reimburse_by]))->pluck('nm_lengkap', 'id_user');
+        $r->pemohon = $names[$r->request_by] ?? '';
+        $r->approver = $names[$r->approved_by] ?? null;
+        $r->verifier = $names[$r->verified_by] ?? null;
+        $r->reimburser = $names[$r->reimburse_by] ?? null;
+        $own = (int) $r->request_by === (int) Auth::id();
+        $history = DB::table('expense_report_riwayat as h')->leftJoin('users as u', 'u.id_user', '=', 'h.oleh')->where('h.id_expense_report', $id)->orderBy('h.id')->get(['h.aksi', 'h.catatan', 'h.waktu', 'u.nm_lengkap as oleh']);
+        $return = DB::table('expense_report_lampiran')->where('id_expense_report', $id)->where('jenis', 'bukti_pengembalian')->orderByDesc('id')->get(['id', 'nama_file']);
+
+        return Inertia::render('ExpenseReport/Show', ['report' => $r, 'kasbon' => $kasbon, 'program' => $p, 'details' => ExpenseReports::details($id), 'history' => $history, 'returns' => $return,
+            'journal' => ExpenseReports::journal($r, $kasbon), 'labels' => ExpenseReports::LABEL,
+            'can' => ['approve' => $r->status === 'menunggu' && ExpenseReports::mayDecideOwn((int) $r->request_by) && Gate::allows('menu', ['approval_expense_report', 'Approve']),
+                'revise' => $r->status === 'ditolak' && ($own || Permissions::superadmin(Auth::user())) && Gate::allows('menu', ['expense_report', 'Add']),
+                'return' => $r->status === 'menunggu_pengembalian' && ($own || Permissions::superadmin(Auth::user())) && Gate::allows('menu', ['expense_report', 'View']),
+                'verify' => $r->status === 'menunggu_verifikasi' && Gate::allows('menu', ['verifikasi_pengembalian_kasbon', 'Manage']),
+                'pay' => $r->status === 'menunggu_reimburse' && Gate::allows('menu', ['expense_report', 'Manage'])]]);
+    }
+
+    public function decide(Request $r, int $id, string $action)
+    {
+        if ($action === 'setujui') {
+            ExpenseReports::approve($id);
+        } else {
+            ExpenseReports::reject($id, (string) $r->validate(['alasan_tolak' => 'required|string|max:2000'], ['alasan_tolak.required' => 'Alasan penolakan wajib diisi.'])['alasan_tolak']);
+        }
+        // Kembali ke daftar Approval dengan pesan sesuai hasil (mockup erDecide: toast lalu go('erAppr')).
+        $done = DB::table('expense_report')->where('id', $id)->first(['status', 'selisih']);
+        $diff = (float) $done->selisih;
+        $rp = fn (float $v) => 'Rp '.number_format(abs($v), 0, ',', '.');
+        $message = $done->status === 'ditolak' ? 'Ditolak Finance. Laporan kembali ke pemohon untuk direvisi.'
+            : ($diff > 0 ? 'Disetujui Finance. Jurnal disimpan. Piutang '.$rp($diff).' masuk tab Pengembalian Kasbon pemohon.'
+            : ($diff < 0 ? 'Disetujui Finance. Hutang expense '.$rp($diff).' masuk tab Lebih Expense.' : 'Disetujui Finance. Jurnal disimpan. Laporan selesai.'));
+
+        return redirect('/expense-report/approval')->with('success', $message);
+    }
+
+    /** Halaman Pengembalian Kasbon (pemohon): Harus Dikembalikan, bank tujuan, tanggal, nominal (otomatis), dan bukti transfer balik. */
+    public function returnForm(int $id)
+    {
+        Gate::authorize('menu', ['expense_report', 'View']);
+        $r = ExpenseReports::find($id);
+        abort_unless($r->tipe === 'lebih_kasbon' && $r->status === 'menunggu_pengembalian', 404);
+        abort_unless((int) $r->request_by === (int) Auth::id() || Permissions::superadmin(Auth::user()), 403);
+        $kasbon = DB::table('pengajuan_biaya')->where('id', $r->id_pengajuan)->first();
+        $r->catatan_ditolak = $r->catatan_verifikasi;
+
+        return Inertia::render('ExpenseReport/Pengembalian', ['report' => $r, 'kasbon' => $kasbon, 'program' => Sales::program((int) $kasbon->id_penjualan), 'journal' => ExpenseReports::journal($r, $kasbon), 'today' => today()->toDateString(),
+            'banks' => config('labmania.expense_bank'), 'coaPiutang' => config('labmania.expense_coa.piutang_kasbon'), 'company' => config('labmania.expense_coa.company')]);
+    }
+
+    public function sendReturn(Request $r, int $id)
+    {
+        $data = $r->validate(['kembali_bank' => ['required', 'string', Rule::in(array_column(config('labmania.expense_bank'), 'akun'))], 'kembali_tanggal' => 'required|date_format:Y-m-d', 'bukti' => 'required|file|max:2048|mimes:pdf,jpg,jpeg,png'],
+            ['bukti.required' => 'Bukti transfer balik wajib diunggah.', 'bukti.max' => 'Bukti maksimal 2 MB.', 'bukti.mimes' => 'Bukti harus JPG, PNG, atau PDF.', 'kembali_bank.required' => 'Pilih bank tujuan transfer.', 'kembali_bank.in' => 'Bank tujuan transfer tidak dikenal.']);
+        $file = QuotationFiles::store($r->file('bukti'), false, 'uploads/expense_report/');
+        try {
+            ExpenseReports::sendReturn($id, $data, $file);
+        } catch (\Throwable $e) {
+            QuotationFiles::discard([$file]);
+            throw $e;
+        }
+
+        return redirect('/expense-report?tab=pengembalian')->with('success', 'Bukti terkirim. Jurnal pengembalian terbentuk (draft) dan menunggu verifikasi Finance.');
+    }
+
+    public function verify(Request $r, int $id, string $action)
+    {
+        if ($action === 'verifikasi') {
+            $d = $r->validate(['checklist' => 'required|array|size:3', 'checklist.*' => 'accepted', 'catatan' => 'nullable|string|max:2000'], ['checklist.size' => 'Semua checklist verifikasi harus dicentang.', 'checklist.*.accepted' => 'Semua checklist verifikasi harus dicentang.', 'checklist.required' => 'Semua checklist verifikasi harus dicentang.']);
+            ExpenseReports::verify($id, true, $d['catatan'] ?? null);
+        } else {
+            ExpenseReports::rejectReturn($id, (string) $r->validate(['catatan' => 'required|string|max:2000'], ['catatan.required' => 'Catatan Finance wajib diisi bila bukti ditolak.'])['catatan']);
+        }
+
+        return back()->with('success', 'Verifikasi pengembalian diperbarui.');
+    }
+
+    public function reimburse(Request $r, int $id)
+    {
+        $d = $r->validate(['reimburse_date' => 'required|date_format:Y-m-d', 'reimburse_keterangan' => 'nullable|string|max:150'], ['reimburse_date.required' => 'Tanggal bayar wajib diisi.']);
+        ExpenseReports::reimburse($id, $d['reimburse_date'], $d['reimburse_keterangan'] ?? null);
+
+        return back()->with('success', 'Lebih expense ditandai dibayar.');
+    }
+
+    /** Menu Approval › Approval Expense Report: laporan Menunggu Approval Finance. */
+    public function approval(Request $r)
+    {
+        Gate::authorize('menu', ['approval_expense_report', 'View']);
+        ServerDataTable::prepare($r);
+        $f = $r->validate(['q' => 'nullable|string|max:100']);
+        $q = $this->base()->where('r.status', 'menunggu');
+        $counts = ['menunggu' => (clone $q)->count()];
+        ServerDataTable::scope($r, $q);
+        $q->when($f['q'] ?? null, fn ($w, $v) => $w->where(fn ($z) => $z->where('r.nomor', 'like', '%'.$v.'%')->orWhere('p.nomor', 'like', '%'.$v.'%')->orWhere('k.nomor', 'like', '%'.$v.'%')->orWhere('u.nm_lengkap', 'like', '%'.$v.'%')->orWhere('r.keterangan', 'like', '%'.$v.'%')));
+        // Kolom mockup listErAppr: No, Nomor Expense / Pengajuan, Program / Customer, Sales / Trainer, Keterangan, Tahap, Selisih, Action.
+        $rows = $this->decorate($this->select($q)->addSelect('p.id_trainer', 'p.id_customer')->orderByDesc('r.id')->pipe(fn ($b) => ServerDataTable::page($r, $b, [null, 'r.nomor', 'p.nomor', null, 'r.keterangan', null, 'r.selisih', null], 'r.id')));
+        $rows->through(function ($row) {
+            $row->tim = $this->team((object) ['id' => $row->id_penjualan, 'id_trainer' => $row->id_trainer, 'id_customer' => $row->id_customer]);
+
+            return $row;
+        });
+        $props = ['rows' => $rows, 'filters' => $f, 'counts' => $counts, 'canApprove' => Gate::allows('menu', ['approval_expense_report', 'Approve'])];
+        if ($r->route('datatable')) {
+            return ServerDataTable::result($r, $rows, collect($props)->except('rows')->all());
+        }
+
+        return Inertia::render('ExpenseReport/Approval', $props);
+    }
+
+    /** Menu Approval › Verifikasi Pengembalian Kasbon: pengembalian Menunggu Verifikasi dan yang sudah Terverifikasi. */
+    public function verification(Request $r)
+    {
+        Gate::authorize('menu', ['verifikasi_pengembalian_kasbon', 'View']);
+        ServerDataTable::prepare($r);
+        $f = $r->validate(['q' => 'nullable|string|max:100', 'status' => 'nullable|in:menunggu_verifikasi,selesai']);
+        $q = $this->base('pengembalian')->whereIn('r.status', ['menunggu_verifikasi', 'selesai'])->whereNotNull('r.kembali_upload_date');
+        $counts = ['menunggu' => (clone $q)->where('r.status', 'menunggu_verifikasi')->count()];
+        ServerDataTable::scope($r, $q);
+        $q->when($f['status'] ?? null, fn ($w, $v) => $w->where('r.status', $v));
+        $q->when($f['q'] ?? null, fn ($w, $v) => $w->where(fn ($z) => $z->where('r.nomor', 'like', '%'.$v.'%')->orWhere('k.nomor', 'like', '%'.$v.'%')->orWhere('u.nm_lengkap', 'like', '%'.$v.'%')));
+        $rows = $this->decorate($this->select($q)->addSelect('r.kembali_bank', 'r.kembali_tanggal')->orderByDesc('r.id')->pipe(fn ($b) => ServerDataTable::page($r, $b, [null, 'r.nomor', 'r.selisih', 'r.status', 'u.nm_lengkap', 'r.keterangan', 'r.kembali_upload_date', 'r.catatan_verifikasi', null], 'r.id')));
+        $props = ['rows' => $rows, 'filters' => $f, 'counts' => $counts, 'canVerify' => Gate::allows('menu', ['verifikasi_pengembalian_kasbon', 'Manage'])];
+        if ($r->route('datatable')) {
+            return ServerDataTable::result($r, $rows, collect($props)->except('rows')->all());
+        }
+
+        return Inertia::render('ExpenseReport/Verifikasi', $props);
+    }
+}

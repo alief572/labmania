@@ -36,8 +36,11 @@ const icons: Record<string, string> = {
     'Penjualan Program': 'M3 3v18h18M7 15l4-4 3 3 5-6',
     'Quotation': 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5',
     'Invoice': 'M4 3h16v18l-4-2-4 2-4-2-4 2zM8 7h8M8 11h8M8 15h4',
+    // Mockup core.js: modul Refund memakai ikon yang sama dengan Invoice (ICON_INV).
+    'Refund': 'M4 3h16v18l-4-2-4 2-4-2-4 2zM8 7h8M8 11h8M8 15h4',
     'Manage Peserta': 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M23 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 3.13a4 4 0 0 1 0 7.75',
     'Pengajuan Biaya': 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5',
+    'Approval': 'M7 4h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4V3h6v1M9 13l2 2 4-4',
     'Pengaturan': 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
 };
 async function showMenu() {

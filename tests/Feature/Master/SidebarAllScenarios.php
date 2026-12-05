@@ -36,10 +36,11 @@ trait SidebarAllScenarios
         foreach ($grants as $table => $rows) {
             $this->assertSame($rows, DB::table($table)->orderBy('id_menu')->orderBy('aksi')->get()->toJson());
         }
-        $expected = ['Dashboard', 'Master Data', 'Penjualan Program', 'Quotation', 'Invoice', 'Refund', 'Manage Peserta', 'Pengajuan Biaya', 'Activity Log', 'Pengaturan'];
+        $expected = ['Dashboard', 'Master Data', 'Penjualan Program', 'Quotation', 'Invoice', 'Refund', 'Manage Peserta', 'Pengajuan Biaya', 'Approval', 'Activity Log', 'Pengaturan'];
         $this->assertSame($expected, DB::table('ms_menu')->where('parent_id', 0)->where('aktif', 1)->orderBy('urutan')->pluck('judul')->all());
         $items = Navigation::items(['refund_daftar' => ['View'], 'refund_approval' => ['View'], 'sales_order' => ['View']]);
-        $this->assertSame(['Quotation', 'Refund', 'Refund'], array_column($items, 'group'));
+        // Approval Refund pindah ke menu utama Approval (ER-FR-14).
+        $this->assertSame(['Quotation', 'Refund', 'Approval'], array_column($items, 'group'));
         $this->assertSame(['', '', ''], array_column($items, 'subgroupLabel'));
         $created = json_decode(DB::table('logs')->where('ref_no', 'm_invoice')->value('data'), true, 512, JSON_THROW_ON_ERROR);
         $this->assertNull($created['old']);

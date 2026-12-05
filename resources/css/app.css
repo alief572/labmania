@@ -830,3 +830,11 @@ tr.is-off > td { color: var(--ink-50); }
 .qv-detail .lk-foot { font-size: 12px; margin: 8px 0 0; }
 .qv-detail .qv-totals .muted { font-size: 12px; font-weight: 400; }
 @media (max-width: 600px) { .qv-detail .lk-copy { flex-wrap: wrap; } .qv-detail .lk-copy .lk-url { flex-basis: 100%; } }
+/* Tutorial Dashboard (mockup style.css 1565-1575): daftar "Pilih menu lain" dan tombol "Masuk ke <menu>" di popover. */
+.driver-popover.lm-tour .lm-tour-jump { display:flex; flex-direction:column; gap:4px; margin-top:12px; font-size:12.5px; color:var(--ink-50); }
+.driver-popover.lm-tour .lm-tour-jump select { width:100%; min-height:36px; padding:4px 8px; font-family:inherit; font-size:13px; color:var(--ink); background:var(--surface); border:1px solid var(--ink-50); border-radius:6px; cursor:pointer; }
+.driver-popover.lm-tour .lm-tour-enter { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+.driver-popover.lm-tour .lm-tour-enter button { width:100%; min-height:38px; padding:6px 12px; font-family:inherit; font-size:13px; font-weight:600; color:var(--ink); background:var(--orange); border:1px solid var(--orange); border-radius:6px; cursor:pointer; text-shadow:none; }
+.driver-popover.lm-tour .lm-tour-enter button:hover { background:var(--orange-600); border-color:var(--orange-600); }
+.driver-popover.lm-tour .lm-tour-enter button:focus-visible, .driver-popover.lm-tour .lm-tour-jump select:focus-visible { outline:2px solid var(--navy); outline-offset:2px; }
+@media (max-width:600px) { .driver-popover.lm-tour .lm-tour-jump select, .driver-popover.lm-tour .lm-tour-enter button { min-height:44px; } }

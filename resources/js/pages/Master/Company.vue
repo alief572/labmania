@@ -16,7 +16,7 @@ import { useWilayah } from '../../composables/wilayah';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 
-type Row = { id_customer: string; name_customer: string; jenis_instansi: string | null; address_office: string | null; id_prov: string | null; provinsi: string | null; id_city: string | null; kota: string | null; telephone: string | null; email: string | null; pic_name: string | null; pic_jabatan: string | null; pic_hp: string | null; pic_email: string | null; npwp: string | null; perlakuan_ppn: string | null; aktif: number };
+type Row = { kurang?: string[]; id_customer: string; name_customer: string; jenis_instansi: string | null; address_office: string | null; id_prov: string | null; provinsi: string | null; id_city: string | null; kota: string | null; telephone: string | null; email: string | null; pic_name: string | null; pic_jabatan: string | null; pic_hp: string | null; pic_email: string | null; npwp: string | null; perlakuan_ppn: string | null; aktif: number };
 const props = defineProps<{
     filters: { q: string; jenis: string }; jenis: string[];
     can: { add: boolean; manage: boolean; delete: boolean };
@@ -74,8 +74,8 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Kod
         <ServerTable ref="table" :url="appUrl('/master/company/data')" :columns="columns" :filters="appliedFilters" :keyword="filter.q" :label="'Company'">
             <template #cell-0="{ number }">{{ number }}</template>
             <template #cell-1="{ row }"><span class="code">{{ row.id_customer }}</span></template>
-            <template #cell-2="{ row }">{{ row.name_customer }}<small>PIC: {{ row.pic_name ?? '—' }}</small><small v-if="!row.npwp"><span class="badge warn">NPWP kosong</span> Lengkapi lewat Edit</small></template>
-            <template #cell-3="{ row }">{{ row.jenis_instansi ?? '—' }}<small>PPN: {{ row.perlakuan_ppn === 'KB' ? 'Kawasan Berikat' : (row.perlakuan_ppn || 'PKP') }}</small></template>
+            <template #cell-2="{ row }">{{ row.name_customer }}<small>PIC: {{ row.pic_name ?? '—' }}</small><small v-if="row.kurang?.length"><span class="badge warn" :title="`Belum diisi: ${row.kurang.join(', ')}`">Belum lengkap</span> {{ row.kurang.join(' dan ') }} wajib sebelum Invoice; lengkapi lewat Edit</small></template>
+            <template #cell-3="{ row }">{{ row.jenis_instansi ?? '—' }}<small>PPN: {{ row.perlakuan_ppn === 'KB' ? 'Kawasan Berikat' : (row.perlakuan_ppn || 'belum diisi') }}</small></template>
             <template #cell-4="{ row }">{{ row.kota ?? '—' }}<small>{{ row.provinsi }}</small></template>
             <template #cell-5="{ row }"><StatusBadge :active="row.aktif" /></template>
             <template #cell-6="{ row }"><ActionMenu ><template v-if="can.manage"><button type="button" @click="open(row)" :disabled="confirming">Edit</button><button type="button" @click="toggle(row)" :disabled="confirming">{{ row.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button></template><button v-if="can.delete" type="button" class="danger" @click="remove(row)" :disabled="confirming">Delete</button></ActionMenu></template>

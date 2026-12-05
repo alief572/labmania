@@ -87,11 +87,15 @@ trait Phase4Scenarios
 
     public function test_tax_matrix_requires_real_configuration_and_company_treatment(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'perlakuan_ppn' => null]);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'npwp' => '012345678901000', 'perlakuan_ppn' => null]);
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
         SalesOrder::ready($this->so);
         $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
-        DB::table('master_customer')->update(['perlakuan_ppn' => 'WAPU']);
+        // IVC-FR-04 [KRL-11]: NPWP juga wajib; halaman Add Invoicing ikut ditolak.
+        DB::table('master_customer')->update(['perlakuan_ppn' => 'WAPU', 'npwp' => null]);
+        $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
+        $this->get('/invoicing/create?id_sales_order='.$this->so)->assertSessionHasErrors('invoice');
+        DB::table('master_customer')->update(['npwp' => '012345678901000']);
         $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('coa_penjualan');
         $this->assertSame(0, DB::table('invoice')->count());
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 804, 'labmania.invoice.coa.hutang_wapu.id' => 805]);
@@ -124,7 +128,7 @@ trait Phase4Scenarios
 
     public function test_historical_wapu_uses_snapshot_when_master_source_changes(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-HIST', 'name_customer' => 'Company Historis', 'perlakuan_ppn' => 'WAPU']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-HIST', 'name_customer' => 'Company Historis', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->update(['id_customer' => 'CO-HIST', 'tujuan' => 'company']);
         SalesOrder::ready($this->so);
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 804, 'labmania.invoice.coa.hutang_wapu.id' => 805]);
@@ -258,7 +262,7 @@ trait Phase4Scenarios
 
     public function test_b2b_allin_additional_deal_participants_and_month_numbering(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company B2B', 'perlakuan_ppn' => 'PKP']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company B2B', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
         DB::table('penjualan_program')->update(['jenis' => 'b2b', 'id_customer' => 'CO-004']);
         DB::table('quotation')->update(['tujuan' => 'company', 'id_customer' => 'CO-004', 'skema_harga' => 'allin', 'harga_allin' => 20000000, 'diskon' => 500000, 'paket_maks_peserta' => 25, 'tambahan_per_peserta' => 300000]);
         for ($n = 3; $n <= 27; $n++) {
@@ -319,7 +323,7 @@ trait Phase4Scenarios
         DB::table('paket_produk')->update(['judul' => 'Master judul berubah setelah Invoice']);
         $write('invoice-pkp', $this->get('/invoicing/'.$id.'/pdf'));
         $this->assertSame('2026-11-13', SalesOrder::row($this->so)->tanggal);
-        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'perlakuan_ppn' => 'WAPU']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
         foreach (['WAPU', 'KB', 'NON'] as $treatment) {
             DB::table('invoice')->where('id', $id)->update(['status' => 'batal']);

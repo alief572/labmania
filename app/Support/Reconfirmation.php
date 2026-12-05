@@ -28,7 +28,7 @@ class Reconfirmation
 
     public static function deadline(object $p): Carbon
     {
-        return Carbon::parse($p->tgl_mulai, 'Asia/Jakarta')->subDay()->startOfDay();
+        return Carbon::parse($p->tgl_mulai, 'Asia/Jakarta')->endOfDay();
     }
 
     public static function invoice(object $q, ?int $person = null): ?object
@@ -57,7 +57,7 @@ class Reconfirmation
             abort_if($q->link_token !== $token, 410, 'Link sudah diganti.');
             Sales::open($p);
             if ($q->status === 'batal' || ! $q->revisi || now('Asia/Jakarta')->gte(self::deadline($p))) {
-                throw ValidationException::withMessages(['konfirmasi' => 'Konfirmasi ulang sudah ditutup pada H-1 pukul 00.00 WIB.']);
+                throw ValidationException::withMessages(['konfirmasi' => 'Konfirmasi ulang sudah ditutup setelah hari H.']);
             }
             if ((int) $input['revisi'] !== (int) $q->revisi) {
                 throw ValidationException::withMessages(['konfirmasi' => 'Revisi sudah berubah; muat ulang link.']);

@@ -109,6 +109,23 @@ class Invoice
         return $rows->first();
     }
 
+    /** Data pajak Company yang masih kosong sebelum Invoice boleh dibuat (IVC-FR-04, [KRL-11]). */
+    public static function pajakKurang(?object $company): array
+    {
+        return array_keys(array_filter([
+            'NPWP' => trim((string) $company?->npwp) === '',
+            'Perlakuan PPN' => ! in_array($company?->perlakuan_ppn, ['PKP', 'WAPU', 'KB'], true),
+        ]));
+    }
+
+    /** Dipanggil hanya saat membuat Invoice baru; Invoice yang sudah ada tetap dapat dibuka. Quotation Personal tidak memakai Company. */
+    public static function requirePajak(array $source): void
+    {
+        if ($source['quotation']->id_customer && ($kurang = self::pajakKurang($source['company']))) {
+            throw ValidationException::withMessages(['invoice' => 'Company '.($source['company']?->name_customer ?? $source['quotation']->id_customer).' belum punya '.implode(' dan ', $kurang).'. Lengkapi di Master Data › Master Company sebelum membuat Invoice.']);
+        }
+    }
+
     public static function source(int $soId): array
     {
         $so = SalesOrder::row($soId);
@@ -196,6 +213,7 @@ class Invoice
                 return $existing->id;
             }
             $source = self::source($soId);
+            self::requirePajak($source);
             $q = $source['quotation'];
             if ($q->is_ppn && trim($input['no_faktur'] ?? '') === '') {
                 throw ValidationException::withMessages(['no_faktur' => 'Nomor Faktur wajib untuk quotation dengan PPN.']);

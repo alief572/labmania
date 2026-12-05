@@ -6,13 +6,14 @@ import MoneyInput from "../../components/MoneyInput.vue";
 import { computed, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
+import UbahJadwalDialog from '../../components/UbahJadwalDialog.vue';
 import CancelProgramDialog from '../../components/CancelProgramDialog.vue';
 import { calc, rupiah, rupiahInput, costQuantity } from '../../composables/costing';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 type Cost = { id_rate: number | null; tipe: 'fixed' | 'variable'; item: string; id_satuan: number; nama_satuan: string | null; harga: number | string; is_manual: number | boolean };
-type Program = { id: number | null; nomor: string; status: string; closed_date: string | null; jenis: string; id_master_program: number | ''; id_customer: string; id_trainer: number | ''; id_asisten: number | ''; tgl_mulai: string; tgl_selesai: string; waktu: string; lokasi: string; jam_pembelajaran: number | string; durasi_hari: number; target_peserta: number; harga_jual_peserta: number | string; target_profit: number | string; biaya: Cost[] };
+type Program = { ubah_jadwal?: boolean; reschedulable?: boolean; id: number | null; nomor: string; status: string; closed_date: string | null; jenis: string; id_master_program: number | ''; id_customer: string; id_trainer: number | ''; id_asisten: number | ''; tgl_mulai: string; tgl_selesai: string; waktu: string; lokasi: string; jam_pembelajaran: number | string; durasi_hari: number; target_peserta: number; harga_jual_peserta: number | string; target_profit: number | string; biaya: Cost[] };
 type Master = { id: number; nomor: string; judul: string; durasi_hari?: number; jam_pembelajaran: number; target_peserta: number; harga_jual_peserta: string; target_profit: string; biaya: Cost[] };
 // Satu Master Program dalam penjualan (PJ-FR-32): jadwal, tim, harga, dan biayanya sendiri.
 type Part = { id_master_program: number | ''; judul?: string; tgl_mulai: string; tgl_selesai: string; jam_pembelajaran: number | string; id_trainer: number | ''; id_asisten: number | ''; harga_jual_peserta: number | string; target_profit: number | string; biaya: Cost[] };
@@ -114,8 +115,17 @@ const STATUS_LABEL: Record<string, string> = { draft: 'Draft', final: 'Final', b
 const isNew = !props.program.id;
 const b2bProgram = computed(() => form.jenis === 'b2b');
 const lockText = computed(() => props.program.status === 'final'
-    ? 'Penjualan Program Final — terkunci. Buat Quotation dari menu Quotation (' + (b2bProgram.value ? 'ke Company penjualan' : 'ke Company atau Personal') + ') — persiapan invoice dengan peserta yang sudah fix.' + (props.program.closed_date ? ' Program sudah Closed.' : ' Jadwal, trainer, dan asisten masih dapat diubah lewat Reschedule.')
+    ? 'Penjualan Program Final — terkunci. Buat Quotation dari menu Quotation (' + (b2bProgram.value ? 'ke Company penjualan' : 'ke Company atau Personal') + ') — persiapan invoice dengan peserta yang sudah fix.' + scheduleText.value
     : props.program.status === 'batal' ? 'Penjualan Program dibatalkan dan tidak dapat diubah.' : '');
+// Kalimat jadwal mengikuti mockup lockInfo: Ubah jadwal sebelum ada quotation, Reschedule sampai H-7 setelahnya.
+const scheduleText = computed(() => {
+    const p = props.program;
+    if (p.closed_date) return ' Program sudah Closed, jadi jadwal tidak dapat di-reschedule.';
+    if (p.ubah_jadwal) return ' Belum ada quotation, jadi jadwal, trainer, dan asisten dapat diubah langsung lewat Ubah jadwal tanpa alasan dan evidence.';
+    if (p.reschedulable) return ' Jadwal, trainer, dan asisten masih dapat diubah lewat Reschedule sampai H-7 tanggal mulai, dengan alasan dan evidence.';
+    return ' Batas reschedule H-7 sudah lewat, jadi jadwal tidak dapat diubah lagi.';
+});
+const ubahJadwal = ref(false);
 const transition = useForm({});
 const cancelling = ref(false);
 function status(kind: 'finalkan') { return confirmation.form(transition, 'post', `/penjualan-program/${props.program.id}/${kind}`, { title: `Finalkan ${props.program.nomor}?`, text: 'Program terkunci setelah Final. Periksa jadwal, tim dan costing sebelum melanjutkan.', confirmLabel: 'Ya, finalkan' }, { preserveState: 'errors' }); }
@@ -274,13 +284,15 @@ function status(kind: 'finalkan') { return confirmation.form(transition, 'post',
                 <button v-if="program.id && (program.status === 'draft' || program.status === 'final') && !program.closed_date && can.cancel" type="button" class="danger" :disabled="confirming" @click="cancelling = true">Batalkan</button>
                 <button v-if="editable" class="save-draft" :disabled="form.processing || confirming">{{ form.processing ? 'Menyimpan…' : 'Simpan Draft' }}</button>
                 <button v-if="program.id && program.status === 'draft' && can.approve" type="button" class="primary" :disabled="confirming" @click="status('finalkan')">Finalkan → Quotation</button>
-                <Link v-if="program.status === 'final' && !program.closed_date" :href="appUrl('/penjualan-program/' + program.id + '/reschedule')">Reschedule</Link>
+                <button v-if="program.ubah_jadwal && can.edit" type="button" @click="ubahJadwal = true">Ubah jadwal</button>
+                <Link v-else-if="program.reschedulable && can.edit" :href="appUrl('/penjualan-program/' + program.id + '/reschedule')">Reschedule</Link>
                 <Link v-if="program.status === 'final'" :href="appUrl('/quotation/batch/' + program.id)">Quotation</Link>
                 <a v-if="program.status === 'final'" class="primary" :href="appUrl('/penjualan-program/' + program.id + '/pdf')" target="_blank" rel="noopener">Cetak Surat Penawaran</a>
             </div>
         </form>
         <section v-if="actual" class="panel"><h2>Rencana vs Aktual</h2><p>Aktual berdasarkan {{ actual.peserta }} peserta Deal dan harga Penjualan Program.</p><div class="table-wrap"><table><thead><tr><th>Perhitungan</th><th>Rencana</th><th>Aktual</th><th>Selisih</th></tr></thead><tbody><tr><th>Peserta</th><td class="money">{{ program.target_peserta }}</td><td class="money">{{ actual.peserta }}</td><td class="money">{{ actual.peserta - program.target_peserta }}</td></tr><tr v-for="[field, label] in ([['total_hpp', 'HPP'], ['pendapatan', 'Pendapatan'], ['profit', 'Profit']] as const)" :key="field"><th>{{ label }}</th><td class="money">{{ rupiah(actual.rencana[field]) }}</td><td class="money">{{ rupiah(actual.aktual[field]) }}</td><td class="money">{{ rupiah(actual.aktual[field] - actual.rencana[field]) }}</td></tr></tbody></table></div></section>
         <CancelProgramDialog v-if="cancelling && program.id" :id="program.id" :nomor="program.nomor" @close="cancelling = false" />
+        <UbahJadwalDialog v-if="ubahJadwal && program.id" :id="program.id" @close="ubahJadwal = false" />
     </AppLayout>
 </template>
 

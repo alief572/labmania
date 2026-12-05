@@ -1,6 +1,7 @@
 <?php
 
-// Registry route legacy dan template bootstrap UAT. Struktur sidebar berasal dari ms_menu.
+// Registry route legacy dan template bootstrap UAT. Struktur sidebar berasal dari ms_menu; 'group' di sini hanya mencerminkan
+// modul di mockup to-be (core.js MODULES), tidak dipakai menyusun sidebar.
 return [
     ['label' => 'Beranda', 'url' => '/', 'menu' => null, 'group' => null],
 
@@ -26,15 +27,19 @@ return [
     ['label' => 'Daftar Penjualan Program', 'url' => '/penjualan-program', 'menu' => 'penjualan_program', 'group' => 'Penjualan Program'],
     ['label' => 'Daftar Quotation', 'url' => '/quotation', 'menu' => 'quotation_program', 'group' => 'Quotation'],
     ['label' => 'Sales Order', 'url' => '/sales-order', 'menu' => 'sales_order', 'group' => 'Quotation'],
-    ['label' => 'Daftar Refund', 'url' => '/refund', 'menu' => 'refund_daftar', 'group' => 'Quotation'],
-    ['label' => 'Approval Refund', 'url' => '/refund/approval', 'menu' => 'refund_approval', 'group' => 'Quotation'],
+    ['label' => 'Daftar Refund', 'url' => '/refund', 'menu' => 'refund_daftar', 'group' => 'Refund'],
     ['label' => 'Invoicing', 'url' => '/invoicing', 'menu' => 'invoicing', 'group' => 'Invoice'],
     ['label' => 'Manage Peserta', 'url' => '/manage-peserta', 'menu' => 'manage_peserta', 'group' => 'Manage Peserta'],
     ['label' => 'Monitoring Peserta', 'url' => '/manage-peserta/monitoring', 'menu' => 'monitoring_peserta', 'group' => 'Manage Peserta'],
     ['label' => 'Pengajuan Biaya', 'url' => '/pengajuan-biaya', 'menu' => 'pengajuan_biaya', 'group' => 'Pengajuan Biaya'],
-    ['label' => 'Approval Pengajuan', 'url' => '/pengajuan-biaya/approval', 'menu' => 'approval_pengajuan_biaya', 'group' => 'Pengajuan Biaya'],
+    ['label' => 'Expense Report', 'url' => '/expense-report', 'menu' => 'expense_report', 'group' => 'Pengajuan Biaya'],
+    ['label' => 'Monitoring Budget', 'url' => '/pengajuan-biaya/monitoring', 'menu' => 'monitoring_budget', 'group' => 'Pengajuan Biaya'],
+    ['label' => 'Approval Pengajuan Biaya', 'url' => '/pengajuan-biaya/approval', 'menu' => 'approval_pengajuan_biaya', 'group' => 'Approval'],
+    ['label' => 'Approval Expense Report', 'url' => '/expense-report/approval', 'menu' => 'approval_expense_report', 'group' => 'Approval'],
+    ['label' => 'Verifikasi Pengembalian Kasbon', 'url' => '/expense-report/verifikasi', 'menu' => 'verifikasi_pengembalian_kasbon', 'group' => 'Approval'],
+    ['label' => 'Approval Refund', 'url' => '/refund/approval', 'menu' => 'refund_approval', 'group' => 'Approval'],
 
     ['label' => 'Role & Permission', 'url' => '/permissions', 'menu' => 'permission_group', 'group' => 'Master Data'],
     ['label' => 'Menu Sidebar', 'url' => '/pengaturan/menu', 'menu' => 'menu_labmania', 'group' => 'Pengaturan'],
-    ['label' => 'Activity Log', 'url' => '/activity-log', 'menu' => 'activity_log', 'group' => 'Pengaturan'],
+    ['label' => 'Activity Log', 'url' => '/activity-log', 'menu' => 'activity_log', 'group' => 'Activity Log'],
 ];

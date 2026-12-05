@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\CodeGenerator;
+use App\Support\Invoice;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -38,8 +39,10 @@ class CompanyController extends Controller
             $query = (clone $base)
                 ->when(($f['jenis'] ?? null) !== null, fn ($q) => $q->where('jenis_instansi', $f['jenis']));
 
-            return ServerDataTable::response($request, $base, $query, [null, 'id_customer', 'name_customer', 'jenis_instansi', 'kota', 'aktif', null], ['id_customer', 'name_customer', 'jenis_instansi', 'address_office', 'id_prov', 'provinsi', 'id_city', 'kota', 'telephone', 'email', 'pic_name', 'pic_jabatan', 'pic_hp', 'pic_email', 'npwp', 'perlakuan_ppn', 'aktif'], 'id_customer', ['id_customer', 'name_customer', 'jenis_instansi', 'kota', 'provinsi', 'pic_name'], function ($r) {
+            return ServerDataTable::response($request, $base, $query, [null, 'id_customer', 'name_customer', 'jenis_instansi', 'kota', 'aktif', null], ['id_customer', 'name_customer', 'jenis_instansi', 'address_office', 'id_prov', 'provinsi', 'id_city', 'kota', 'telephone', 'email', 'pic_name', 'pic_jabatan', 'pic_hp', 'pic_email', 'npwp', 'perlakuan_ppn', 'aktif', 'kurang'], 'id_customer', ['id_customer', 'name_customer', 'jenis_instansi', 'kota', 'provinsi', 'pic_name'], function ($r) {
                 $r->aktif = self::isActive($r->activation) ? 1 : 0;
+                // Belum lengkap = data pajak yang wajib sebelum Invoice (NPWP, Perlakuan PPN); dihitung, bukan kolom.
+                $r->kurang = Invoice::pajakKurang($r);
 
                 return $r;
             });
@@ -78,25 +81,30 @@ class CompanyController extends Controller
             'id_prov' => $opt('id_prov'), 'provinsi' => $opt('provinsi'), 'id_city' => $opt('id_kab'), 'kota' => $opt('kabupaten'),
             'telephone' => $opt('telp'), 'email' => $opt('email'),
             'pic_name' => $opt('picNama'), 'pic_jabatan' => $opt('picJabatan'), 'pic_hp' => $opt('picTelp'), 'pic_email' => $opt('picEmail'),
-            // Perlakuan PPN dikosongkan = PKP, supaya Invoice tidak terblokir untuk company baru.
-            'npwp' => $npwp !== '' ? $npwp : null, 'perlakuan_ppn' => $opt('perlakuan_ppn') ?? 'PKP',
+            // Keduanya tentatif di sini, tetapi wajib terisi sebelum Invoice dibuat (IVC-FR-04).
+            'npwp' => $npwp !== '' ? $npwp : null, 'perlakuan_ppn' => $opt('perlakuan_ppn'),
         ];
     }
 
     public function store(Request $request)
     {
         Gate::authorize('menu', [self::MENU, 'Add']);
-        $data = $this->data($request);
-        $kode = DB::transaction(function () use ($data) {
+        $kode = self::create($this->data($request));
+
+        return back()->with('success', 'Company '.$kode.' ditambahkan.');
+    }
+
+    /** Dipakai Master Company dan form quotation (+ Company baru, KRL-11); selalu aktif dan tercatat di Activity Log. */
+    public static function create(array $data, ?string $description = null): string
+    {
+        return DB::transaction(function () use ($data, $description) {
             $kode = CodeGenerator::next('master_customer', config('labmania.code_prefix.company'), 'id_customer');
             $row = ['id_customer' => $kode] + $data + ['activation' => 'aktif', 'created_by' => Auth::id(), 'created_on' => now()];
             DB::table('master_customer')->insert($row);
-            write_log('Master Company', 'Tambah', 'Tambah Company '.$kode, $row, 'master_customer', null, $kode);
+            write_log('Master Company', 'Tambah', $description ?? 'Tambah Company '.$kode, $row, 'master_customer', null, $kode);
 
             return $kode;
         });
-
-        return back()->with('success', 'Company '.$kode.' ditambahkan.');
     }
 
     public function update(Request $request, string $id)

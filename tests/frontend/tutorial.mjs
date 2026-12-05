@@ -5,7 +5,7 @@ import { tutorials, tutorialKey } from '../../resources/js/composables/tutorials
 
 const mockup = new URL('../../specs/ui-mockup/produk-to-be/', import.meta.url);
 const keys = new Set(readdirSync(mockup).filter(name => /^mod-.*\.js$/.test(name)).flatMap(name => [...readFileSync(new URL(name, mockup), 'utf8').matchAll(/TOUR\.(\w+)\s*=/g)].map(match => match[1])));
-assert.equal(keys.size, 38);
+assert.equal(keys.size, 43);
 assert.deepEqual(Object.keys(tutorials).sort(), [...keys].sort());
 assert.equal(tutorialKey('Dashboard', {}), undefined);
 assert.equal(tutorialKey('Public/Confirmation', {}), undefined);
@@ -93,4 +93,4 @@ await startTutorial('qtStart', trigger, startRoot);
 const continuation = options.steps.at(-1).popover;
 assert.equal(continuation.doneBtnText, 'Lanjut →', 'Last continuation must not be labelled Selesai');
 stopTutorial();
-console.log('Tutorial: 38 definisi mockup, resolver, target, lifecycle, pembatalan dan retry lulus.');
+console.log('Tutorial: 43 definisi mockup, resolver, target, lifecycle, pembatalan dan retry lulus.');

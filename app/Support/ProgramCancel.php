@@ -27,8 +27,7 @@ class ProgramCancel
             'invoice_bayar' => $paid->count(),
             'refund' => (string) $paid->reduce(fn ($sum, $i) => $sum->plus((string) $i->piutang), \Brick\Math\BigDecimal::zero()),
             'surat_tugas' => DB::table('surat_kerja_trainer')->where('id_penjualan', $p->id)->where('status', 'berlaku')->count(),
-            'pengajuan' => DB::table('pengajuan_biaya')->where('id_penjualan', $p->id)->where('status', 'menunggu')->count()
-                + DB::table('pengajuan_overbudget')->where('id_penjualan', $p->id)->where('status', 'menunggu')->count(),
+            'pengajuan' => DB::table('pengajuan_biaya')->where('id_penjualan', $p->id)->where('status', 'menunggu')->count(),
         ];
     }
 
@@ -80,11 +79,9 @@ class ProgramCancel
             DB::table('surat_kerja_trainer')->where('id', $letter->id)->update(['status' => 'batal', 'updated_by' => $by, 'updated_date' => $now]);
             write_log('Penjualan Program', 'Batal', 'Batal Surat Tugas '.$letter->nomor, ['sub_module' => 'Surat Kerja Trainer', 'old' => ['status' => 'berlaku'], 'new' => ['status' => 'batal'], 'alasan' => $reason], 'surat_kerja_trainer', $letter->id, $letter->nomor);
         }
-        foreach (['pengajuan_biaya', 'pengajuan_overbudget'] as $table) {
-            foreach (DB::table($table)->where('id_penjualan', $p->id)->where('status', 'menunggu')->get() as $request) {
-                DB::table($table)->where('id', $request->id)->update(['status' => 'batal', 'closed_by' => $by, 'closed_date' => $now, 'updated_by' => $by, 'updated_date' => $now]);
-                write_log('Pengajuan Biaya', 'Batal', 'Batal '.$request->nomor.': '.$text, ['old' => ['status' => 'menunggu'], 'new' => ['status' => 'batal'], 'alasan' => $text], $table, $request->id, $request->nomor);
-            }
+        foreach (DB::table('pengajuan_biaya')->where('id_penjualan', $p->id)->where('status', 'menunggu')->get() as $request) {
+            DB::table('pengajuan_biaya')->where('id', $request->id)->update(['status' => 'batal', 'closed_by' => $by, 'closed_date' => $now, 'updated_by' => $by, 'updated_date' => $now]);
+            write_log('Pengajuan Biaya', 'Batal', 'Batal '.$request->nomor.': '.$text, ['old' => ['status' => 'menunggu'], 'new' => ['status' => 'batal'], 'alasan' => $text], 'pengajuan_biaya', $request->id, $request->nomor);
         }
         $update = ['status' => 'batal', 'alasan_batal' => $reason, 'closed_by' => $by, 'closed_date' => $now, 'updated_by' => $by, 'updated_date' => $now];
         DB::table('penjualan_program')->where('id', $p->id)->update($update);

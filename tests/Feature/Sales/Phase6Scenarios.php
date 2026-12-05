@@ -71,22 +71,25 @@ trait Phase6Scenarios
     public function test_budget_reservation_and_migration_without_grants(): void
     {
         $this->assertSame('100000.00', Expenses::budget($this->program6, 'fixed')['sisa']);
-        $id = Expenses::save($this->program6, $this->input6(), false);
+        $id = Expenses::save($this->program6, $this->input6());
         $this->assertSame('50000.00', Expenses::budget($this->program6, 'fixed')['sisa']);
         $this->assertDatabaseHas('pengajuan_biaya', ['id' => $id, 'nomor' => 'LMI/KS/11/26-001', 'total' => 50000, 'status' => 'menunggu']);
         $this->assertSame(0, DB::table('ms_group_akses')->whereIn('id_group', DB::table('groups')->whereIn('nm_group', ['Admin', 'Direktur'])->pluck('id_group'))->count());
-        Expenses::transition($id, false, 'batal');
+        Expenses::transition($id, 'batal');
         $this->assertSame('100000.00', Expenses::budget($this->program6, 'fixed')['sisa']);
         $this->assertStringNotContainsString('00123456', DB::table('logs')->where('module', 'Pengajuan Biaya')->value('data'));
     }
 
     public function test_approval_paid_and_closed_existing_requests(): void
     {
-        $id = Expenses::save($this->program6, $this->input6(), false);
-        $this->post('/pengajuan-biaya/pengajuan/'.$id.'/setujui')->assertForbidden();
+        $id = Expenses::save($this->program6, $this->input6());
+        // Superadmin boleh memproses pengajuannya sendiri (05-12-2026); approver lain tetap tidak.
+        $this->assertTrue(Expenses::mayProcessOwn((int) $this->root6->id_user));
         $director = $this->user6('direktur6', 'Direktur');
         $this->grant6($director, 'approval_pengajuan_biaya', 'lihat', 'ubah');
         $this->login6($director);
+        $this->assertFalse(Expenses::mayProcessOwn((int) $director->id_user));
+        $this->assertTrue(Expenses::mayProcessOwn((int) $this->root6->id_user));
         $this->post('/pengajuan-biaya/pengajuan/'.$id.'/setujui')->assertForbidden();
         $this->grant6($director, 'approval_pengajuan_biaya', 'approve');
         $this->post('/pengajuan-biaya/pengajuan/'.$id.'/setujui')->assertSessionHasNoErrors();
@@ -101,25 +104,69 @@ trait Phase6Scenarios
         $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6())->assertSessionHasErrors('program');
     }
 
-    public function test_category_budget_overbudget_new_item_and_rejection_release(): void
+    public function test_overbudget_is_part_of_the_pengajuan_and_budget_grows_only_after_approval(): void
     {
-        $id = Expenses::save($this->program6, $this->input6(['items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => '100000']]]), false);
-        $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6())->assertSessionHasErrors('items');
-        $ob = Expenses::save($this->program6, ['tipe_biaya' => 'fixed', 'alasan' => 'Tambahan kegiatan', 'items' => [['key' => null, 'item' => 'Transport baru', 'qty' => '2', 'harga' => '25000']]], true);
+        // Sisa kategori 100.000 dipesan penuh oleh pengajuan A.
+        $a = Expenses::save($this->program6, $this->input6(['items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => '100000']]]));
+        $over = ['items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => '30000'], ['key' => '', 'item' => 'Transport baru', 'qty' => '2', 'harga' => '25000']]];
+        // Kelebihan tidak ditolak, tetapi alasan wajib (maks. 300 karakter) [OBM].
+        $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6($over))->assertSessionHasErrors('alasan_overbudget');
+        $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6($over + ['alasan_overbudget' => str_repeat('x', 301)]))->assertSessionHasErrors('alasan_overbudget');
+        $b = Expenses::save($this->program6, $this->input6($over + ['alasan_overbudget' => 'Tambahan kegiatan']));
+        $header = DB::table('pengajuan_biaya')->where('id', $b)->first();
+        $this->assertSame(['80000.00', '80000.00', 'Tambahan kegiatan'], [Expenses::money($header->total), Expenses::money($header->nominal_overbudget), $header->alasan_overbudget]);
+        $this->assertSame(['30000.00', '50000.00'], DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $b)->orderBy('id')->pluck('nominal_overbudget')->map(fn ($v) => Expenses::money($v))->all());
+        $this->assertStringStartsWith('LMI/KS/', $header->nomor, 'Tetap nomor Kasbon, bukan dokumen OB terpisah');
+
+        // Menunggu approval: bagian overbudget tidak dihitung Terpakai dan sisa tidak minus [SOL].
+        $waiting = Expenses::budget($this->program6, 'fixed');
+        $this->assertSame(['100000.00', '100000.00', '0.00', '0.00', '80000.00'], [$waiting['budget'], $waiting['aktual'], $waiting['sisa'], $waiting['overbudget_disetujui'], $waiting['overbudget_menunggu']]);
+
         $d = $this->user6('approver6', 'Direktur');
         $this->grant6($d, 'approval_pengajuan_biaya', 'approve');
         $this->login6($d);
-        Expenses::transition($ob, true, 'setujui');
-        Expenses::transition($id, false, 'tolak', ['alasan_tolak' => 'Ajukan ulang']);
-        $this->assertSame('150000.00', Expenses::budget($this->program6, 'fixed')['sisa']);
+        Expenses::transition($b, 'setujui');
+        $approved = Expenses::budget($this->program6, 'fixed');
+        $this->assertSame(['180000.00', '180000.00', '0.00', '80000.00', '0.00'], [$approved['budget'], $approved['aktual'], $approved['sisa'], $approved['overbudget_disetujui'], $approved['overbudget_menunggu']], 'Budget bertambah sebesar overbudget setelah disetujui [PB-FR-13]');
+        $outside = collect($approved['items'])->firstWhere('di_luar_costing', true);
+        $this->assertSame(['50000.00', '0.00'], [$outside['budget'], $outside['sisa']]);
+        $this->assertSame(100000, (int) DB::table('penjualan_program_biaya')->where('id', $this->cost6)->value('harga'), 'Costing Final tidak berubah');
+        $this->assertSame(1, DB::table('logs')->where('action', 'Setujui')->where('description', 'like', '%budget kategori bertambah 80000.00%')->count());
+
+        // Item di luar costing tidak dapat dipilih lagi; diinput ulang, ia kembali menjadi overbudget [ILU].
         $this->login6($this->root6);
-        Expenses::save($this->program6, $this->input6(['items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => '140000']]]), false);
-        $this->assertSame('10000.00', Expenses::budget($this->program6, 'fixed')['sisa']);
-        $extra = DB::table('pengajuan_overbudget_detail')->where('id_overbudget', $ob)->value('id');
-        Expenses::save($this->program6, $this->input6(['items' => [['key' => 'o'.$extra, 'qty' => '0.2', 'harga' => '25000']]]), false);
-        $this->assertSame('5000.00', Expenses::budget($this->program6, 'fixed')['sisa']);
-        $this->assertDatabaseHas('pengajuan_biaya_detail', ['id_overbudget_detail' => $extra, 'id_penjualan_biaya' => null, 'total' => 5000]);
-        $this->assertSame(100000, (int) DB::table('penjualan_program_biaya')->where('id', $this->cost6)->value('harga'));
+        $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6(['items' => [['key' => $outside['key'], 'qty' => '1', 'harga' => '1000']]]))->assertSessionHasErrors('items');
+        $again = Expenses::save($this->program6, $this->input6(['alasan_overbudget' => 'Dibutuhkan lagi', 'items' => [['key' => '', 'item' => 'Transport baru', 'qty' => '1', 'harga' => '25000']]]));
+        $this->assertSame('25000.00', Expenses::money(DB::table('pengajuan_biaya')->where('id', $again)->value('nominal_overbudget')));
+
+        // Ditolak: tidak menambah budget dan melepas Terpakai.
+        $this->login6($d);
+        Expenses::transition($again, 'tolak', ['alasan_tolak' => 'Ajukan ulang']);
+        $this->assertSame('180000.00', Expenses::budget($this->program6, 'fixed')['budget']);
+        $this->assertSame('0.00', Expenses::budget($this->program6, 'fixed')['overbudget_menunggu']);
+        $this->login6($this->root6);
+        Expenses::transition($a, 'batal');
+        $this->assertSame('80000.00', Expenses::budget($this->program6, 'fixed')['aktual'], 'Batal melepas Terpakai pengajuan A');
+    }
+
+    public function test_overbudget_distribution_is_per_category_and_assigned_in_order(): void
+    {
+        $budget = fn (array $sisa) => ['sisa' => (string) array_sum($sisa), 'items' => array_map(fn ($k, $v) => ['key' => $k, 'sisa' => (string) $v], array_keys($sisa), $sisa)];
+        $row = fn (string $key, int $total, bool $outside = false) => ['key' => $key, 'total' => (string) $total, 'outside' => $outside];
+        // Dalam sisa kategori: tidak ada overbudget walau satu item melewati sisa item-nya.
+        $this->assertSame(['0.00', '0.00', '0.00'], array_values([Expenses::overbudget([$row('c1', 80), $row('c2', 10)], $budget(['c1' => 50, 'c2' => 50]))['total'], ...Expenses::overbudget([$row('c1', 80), $row('c2', 10)], $budget(['c1' => 50, 'c2' => 50]))['rows']]));
+        // Melebihi sisa kategori: kelebihan dibagi ke baris yang melewati sisa item-nya, berurutan.
+        $r = Expenses::overbudget([$row('c1', 80), $row('c2', 10)], $budget(['c1' => 50, 'c2' => 20]));
+        $this->assertSame(['20.00', ['20.00', '0.00']], [$r['total'], $r['rows']]);
+        // Item di luar costing: seluruh nilainya overbudget, ditambah kelebihan costing.
+        $r = Expenses::overbudget([$row('c1', 60), $row('', 40, true)], $budget(['c1' => 50]));
+        $this->assertSame(['50.00', '10.00', '40.00', ['10.00', '40.00']], [$r['total'], $r['melebihi_sisa'], $r['di_luar_costing'], $r['rows']]);
+        // Sisa item minus (mis. lebih expense): sisa kategori ikut lebih kecil, kelebihan tetap habis terbagi.
+        $r = Expenses::overbudget([$row('c1', 5), $row('c2', 30)], ['sisa' => '20', 'items' => [['key' => 'c1', 'sisa' => '-10'], ['key' => 'c2', 'sisa' => '30']]]);
+        $this->assertSame(['15.00', ['5.00', '10.00']], [$r['total'], $r['rows']]);
+        // Sisa kategori sudah minus dianggap 0: seluruh costing menjadi overbudget.
+        $r = Expenses::overbudget([$row('c1', 40)], ['sisa' => '-5', 'items' => [['key' => 'c1', 'sisa' => '-5']]]);
+        $this->assertSame(['40.00', ['40.00']], [$r['total'], $r['rows']]);
     }
 
     public function test_data_scope_admin_is_not_superadmin_and_direct_payment_requires_evidence(): void
@@ -206,7 +253,7 @@ trait Phase6Scenarios
             DB::table('penjualan_program_biaya')->where('id', $this->cost6)->update(['id_satuan' => $id]);
             $this->assertSame($expected, Expenses::budget($this->program6, 'fixed')['budget']);
         }
-        $id = Expenses::save($this->program6, $this->input6(['items' => [['key' => 'c'.$this->cost6, 'qty' => '0.33', 'harga' => '101']]]), false);
+        $id = Expenses::save($this->program6, $this->input6(['items' => [['key' => 'c'.$this->cost6, 'qty' => '0.33', 'harga' => '101']]]));
         $this->assertSame('33.33', Expenses::money(DB::table('pengajuan_biaya')->where('id', $id)->value('total')));
     }
 
@@ -219,7 +266,7 @@ trait Phase6Scenarios
             }
         });
         try {
-            Expenses::save($this->program6, $this->input6(), false);
+            Expenses::save($this->program6, $this->input6());
             $this->fail('Audit gagal tetapi transaksi tetap sukses.');
         } catch (\RuntimeException $e) {
             $this->assertSame('Audit fixture gagal', $e->getMessage());
@@ -356,7 +403,7 @@ trait Phase6Scenarios
         $this->login6($this->root6);
         $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6(['bukti' => [UploadedFile::fake()->create('bad.exe', 10)]]))->assertSessionHasErrors('bukti.0');
         $before = count(File::allFiles(config('labmania.document_root')));
-        $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6(['bukti' => [UploadedFile::fake()->image('too-much.png')], 'items' => [['key' => 'c'.$this->cost6, 'qty' => '100', 'harga' => '100000']]]))->assertSessionHasErrors('items');
+        $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6(['bukti' => [UploadedFile::fake()->image('too-much.png')], 'items' => [['key' => 'c'.$this->cost6, 'qty' => '100', 'harga' => '100000']]]))->assertSessionHasErrors('alasan_overbudget');
         $this->assertSame($before, count(File::allFiles(config('labmania.document_root'))));
     }
 

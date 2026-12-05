@@ -8,6 +8,9 @@ let revision = 0;
 let observer: MutationObserver | undefined;
 let unsubscribe: (() => void) | undefined;
 
+/** Driver yang sedang berjalan, untuk kontrol tambahan di popover (mis. lompat menu di tutorial Dashboard). */
+export const activeTutorial = () => active;
+
 export function stopTutorial() {
     revision++;
     observer?.disconnect();
@@ -41,7 +44,8 @@ export function tutorialTarget(root: ParentNode, target: string): Element | unde
     });
 }
 
-export async function startTutorial(key: TutorialKey, trigger: HTMLElement, root: ParentNode = document.querySelector('#main') || document.body) {
+// custom: langkah yang dibangun dari DOM saat itu (tutorial Dashboard per menu sidebar); tanpa custom, langkah dari daftar tutorials.
+export async function startTutorial(key: TutorialKey, trigger: HTMLElement, root: ParentNode = document.querySelector('#main') || document.body, custom?: DriveStep[]) {
     stopTutorial();
     const current = revision;
     unsubscribe = router.on('start', () => stopTutorial());
@@ -51,8 +55,8 @@ export async function startTutorial(key: TutorialKey, trigger: HTMLElement, root
     if (revision !== current || !trigger.isConnected) return;
     await nextTick();
     if (revision !== current || !trigger.isConnected) return;
-    const steps: DriveStep[] = [];
-    for (const definition of tutorials[key]) {
+    const steps: DriveStep[] = custom ? [...custom] : [];
+    if (!custom) for (const definition of tutorials[key]) {
         const element = definition.target ? tutorialTarget(root, definition.target) : undefined;
         if (definition.target && !element) continue;
         const destination = definition.next ? root.querySelector<HTMLElement>(`[data-tour-next="${definition.next}"]`) : undefined;

@@ -56,6 +56,6 @@ function submit(){return confirmation.form(form,'post',`/konfirmasi/${props.toke
                 <button class="primary konf-kirim" :disabled="form.processing || confirming || (!b2b && !person)">Kirim jawaban</button>
             </template>
         </form>
-        <p v-if="canRegister" class="konf-lagi"><a :href="appUrl(`/konfirmasi/${token}?daftar_baru=1`)">Pendaftaran peserta baru</a> mengikuti batas H-14, masa berlaku, dan kuota.</p>
+        <p v-if="canRegister" class="konf-lagi"><a :href="appUrl(`/konfirmasi/${token}?daftar_baru=1`)">Pendaftaran peserta baru</a> terbuka sampai hari H selama kuota masih ada.</p>
     </template>
 </PublicLayout></template>

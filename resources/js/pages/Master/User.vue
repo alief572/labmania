@@ -3,7 +3,7 @@ import { appUrl } from '../../composables/appUrl';
 import { useConfirmedMutation } from "../../composables/confirmedMutation";
 import ServerTable from "../../components/ServerTable.vue";
 import ActionMenu from "../../components/ActionMenu.vue";
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
@@ -16,7 +16,7 @@ import StatusBadge from '../../components/StatusBadge.vue';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 
-type Row = { id: number; kode: string; nama: string; nik: string | null; tmp_lahir: string | null; tgl_lahir: string | null; id_group: number | null; nm_group: string | null; gender: string | null; agama: string | null; telp: string | null; email: string | null; alamat: string | null; npwp: string | null; tgl_masuk: string | null; tipe: string | null; jobdesc: string | null; aktif: number; id_user: number | null; username: string | null; n_override: number };
+type Row = { id: number; kode: string; nama: string; nik: string | null; tmp_lahir: string | null; tgl_lahir: string | null; id_group: number | null; nm_group: string | null; gender: string | null; agama: string | null; telp: string | null; email: string | null; alamat: string | null; npwp: string | null; tgl_masuk: string | null; tipe: string | null; jobdesc: string | null; ada_ttd?: number | boolean; aktif: number; id_user: number | null; username: string | null; n_override: number };
 const props = defineProps<{
     filters: { q: string; role: string | number; status: string }; roles: { id_group: number; nm_group: string }[]; superadmin: number; me: number;
     options: { gender: string[]; agama: string[]; tipe: string[] };
@@ -24,7 +24,7 @@ const props = defineProps<{
 }>();
 const filter = ref({ ...props.filters });
 watch(() => [filter.value.role, filter.value.status], () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
-const blank = () => ({ nama: '', id_group: '' as string | number, nik: '', tmp_lahir: '', tgl_lahir: '', gender: '', agama: '', telp: '', email: '', alamat: '', npwp: '', tgl_masuk: '', tipe: '', jobdesc: '', akun: false, username: '', password: '', password_confirmation: '' });
+const blank = () => ({ nama: '', id_group: '' as string | number, nik: '', tmp_lahir: '', tgl_lahir: '', gender: '', agama: '', telp: '', email: '', alamat: '', npwp: '', tgl_masuk: '', tipe: '', jobdesc: '', akun: false, username: '', password: '', password_confirmation: '', ttd: null as File | null, hapus_ttd: false });
 const form = useForm({ ...blank(), override: undefined as string[] | undefined });
 // Override Permission (FR-65): matriks dimuat dari /permissions/users/{id} (JSON) hanya untuk user ber-akun yang sedang diedit.
 type Ovr = { menus: Menu[]; selected: string[]; inherited: string[]; editable: boolean };
@@ -69,17 +69,34 @@ const mode = ref<'add' | 'edit' | null>(null);
 const current = ref<Row | null>(null);
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 const dateOnly = (v: unknown) => str(v).slice(0, 10);
-function openAdd() { form.reset(); form.clearErrors(); Object.assign(form, blank()); current.value = null; mode.value = 'add'; ovr.value = null; ovrError.value = ''; form.override = undefined; }
+function openAdd() { ttdError.value = ''; form.reset(); form.clearErrors(); Object.assign(form, blank()); current.value = null; mode.value = 'add'; ovr.value = null; ovrError.value = ''; form.override = undefined; }
 function openEdit(row: Row) {
-    form.clearErrors(); current.value = row; mode.value = 'edit'; loadOverride(row);
+    ttdError.value = ''; form.clearErrors(); current.value = row; mode.value = 'edit'; loadOverride(row);
     Object.assign(form, { ...blank(), nama: row.nama, id_group: row.id_group ?? '', nik: str(row.nik), tmp_lahir: str(row.tmp_lahir), tgl_lahir: dateOnly(row.tgl_lahir), gender: str(row.gender), agama: str(row.agama), telp: str(row.telp), email: str(row.email), alamat: str(row.alamat), npwp: str(row.npwp), tgl_masuk: dateOnly(row.tgl_masuk), tipe: str(row.tipe), jobdesc: str(row.jobdesc), akun: !!row.id_user, username: str(row.username) });
 }
 const close = () => { mode.value = null; };
 function save() {
     return confirmation.form(form, mode.value === 'edit' ? 'put' : 'post', mode.value === 'edit' ? `/master/user/${current.value!.id}` : '/master/user', { title: `${mode.value === 'edit' ? 'Simpan perubahan' : 'Tambahkan'} ${form.nama}${mode.value === 'edit' ? ` (${current.value!.kode})` : ''}?` }, {
-        preserveScroll: true, onSuccess: () => { close(); reload(); },
+        preserveScroll: true, forceFormData: true, onSuccess: () => { close(); reload(); },
     });
 }
+// Tanda tangan sales (KRL-9): PNG/JPG maks. 1 MB, diunggah sekali per user dan dipakai di PDF Penawaran.
+// Validasi tipe dan ukuran langsung saat dipilih, seperti mockup ([KRL-9], FR-37); server tetap memeriksa ulang.
+const ttdError = ref('');
+const ttdInput = ref<HTMLInputElement | null>(null);
+const ttdLocal = ref('');
+function pickTtd(event: Event) {
+    const input = event.target as HTMLInputElement, file = input.files?.[0] ?? null;
+    ttdError.value = ''; form.ttd = null;
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) { ttdError.value = 'Hanya PNG atau JPG'; input.value = ''; return; }
+    if (file.size > 1024 * 1024) { ttdError.value = 'Ukuran maksimal 1 MB'; input.value = ''; return; }
+    form.ttd = file; form.hapus_ttd = false;
+}
+// URL pratinjau berkas lokal dilepas saat diganti atau modal ditutup.
+watch(() => form.ttd, (file) => { if (ttdLocal.value) URL.revokeObjectURL(ttdLocal.value); ttdLocal.value = file ? URL.createObjectURL(file) : ''; });
+onBeforeUnmount(() => { if (ttdLocal.value) URL.revokeObjectURL(ttdLocal.value); });
+const ttdPreview = computed(() => ttdLocal.value || (current.value?.ada_ttd && !form.hapus_ttd ? appUrl(`/documents/ttd/${current.value.id}?preview=1`) : ''));
 const toggle = (row: Row) => confirmation.visit('post', `/master/user/${row.id}/toggle`, {}, {
     title: `${row.aktif ? 'Nonaktifkan' : 'Aktifkan'} ${row.nama} (${row.kode})?`,
     confirmLabel: row.aktif ? 'Ya, nonaktifkan' : 'Ya, aktifkan', danger: !!row.aktif,
@@ -125,7 +142,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Emp
                     </ActionMenu></template>
         </ServerTable>
 
-        <ConfirmDialog v-if="mode" :title="mode === 'edit' ? `Edit User ${current?.kode}` : 'Add New User'" :busy="form.processing || confirming" @confirm="save" @cancel="close">
+        <ConfirmDialog v-if="mode" :title="mode === 'edit' ? `Edit User ${current?.kode}` : 'Add New User'" size="wide" :busy="form.processing || confirming" @confirm="save" @cancel="close">
             <div class="grid2">
                 <div class="stack">
                     <FormField id="ukode" label="Employee ID" hint="Dibuat otomatis oleh sistem; tidak dapat diubah." :error="undefined" v-slot="{ describedBy, invalid }"><input id="ukode" :value="current?.kode ?? ''" placeholder="Dibuat otomatis saat disimpan" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
@@ -148,6 +165,17 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Emp
                     <div class="field"><span class="static-label">Status</span><p class="static" id="ustatus">{{ !current || current.aktif ? 'Active' : 'Non Active' }}</p><small>Ubah lewat menu Aktifkan / Nonaktifkan di kolom Action.</small></div>
                 </div>
             </div>
+            <div class="form-sec ttd-sec">Tanda Tangan <span class="muted">untuk PDF Penawaran</span></div>
+            <FormField id="uttd" label="Gambar tanda tangan" :error="ttdError || form.errors.ttd" v-slot="{ describedBy, invalid }">
+                <div class="ttd-box">
+                    <div class="ttd-prev"><img v-if="ttdPreview" :src="ttdPreview" width="190" height="64" :alt="form.ttd ? 'Pratinjau tanda tangan' : `Tanda tangan ${current?.nama ?? ''}`" /><span v-else class="muted">Belum ada tanda tangan</span></div>
+                    <div class="ttd-side">
+                        <input id="uttd" ref="ttdInput" type="file" accept="image/png,image/jpeg" :aria-invalid="invalid" :aria-describedby="describedBy" @change="pickTtd" />
+                        <small class="hint">PNG atau JPG, maks. 1 MB, latar putih atau transparan. Tercetak di PDF Penawaran bila user ini menjadi Sales quotation.</small>
+                        <label v-if="current?.ada_ttd" class="ttd-hapus"><input v-model="form.hapus_ttd" type="checkbox" :disabled="!!form.ttd" /> Hapus tanda tangan</label>
+                    </div>
+                </div>
+            </FormField>
             <fieldset class="stack"><legend>Akun Login <span class="muted">— tambahan di luar form acuan</span></legend>
                 <label><input v-model="form.akun" type="checkbox" :disabled="!!current?.id_user" /> User ini memiliki akun login</label>
                 <template v-if="form.akun">
@@ -179,3 +207,13 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Emp
         </ConfirmDialog>
     </AppLayout>
 </template>
+<style scoped>
+/* Port mockup style.css 1675-1680: kotak pratinjau tanda tangan. */
+.ttd-sec { margin: 16px 0 10px; }
+.ttd-box { display: grid; grid-template-columns: 210px 1fr; gap: 14px; align-items: start; }
+.ttd-prev { height: 76px; border: 1px dashed var(--line); border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #fff; padding: 6px; }
+.ttd-prev img { max-width: 100%; max-height: 64px; width: auto; height: auto; object-fit: contain; }
+.ttd-side { display: grid; gap: 6px; }
+.ttd-hapus { display: flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 400; }
+@media (max-width: 600px) { .ttd-box { grid-template-columns: 1fr; } }
+</style>

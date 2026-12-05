@@ -84,6 +84,8 @@ class InvoiceController extends Controller
             $r->tujuan = $q->tujuan;
             $r->jumlah_peserta = Quotation::count($q);
             $r->pending = Reconfirmation::pending($q);
+            $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first(['npwp', 'perlakuan_ppn']) : null;
+            $r->company_kurang = $q->id_customer && Invoice::pajakKurang($company) ? $q->id_customer : null;
             $r->total_tagihan = Quotation::calculate($q, $r->jumlah_peserta)['grand_total'];
             $state = Invoice::terminState($q, $r->id);
             $r->pembayaran = $state ? ['cara' => 'top', 'jumlah' => $state['total'], 'berikutnya' => $state['next'],
@@ -125,6 +127,7 @@ class InvoiceController extends Controller
         if ($source['invoice']) {
             return redirect('/invoicing/'.$source['invoice']->id);
         }
+        Invoice::requirePajak($source);
         $coa = $r->integer('coa_penjualan');
         $journal = [];
         $errors = [];
@@ -160,6 +163,7 @@ class InvoiceController extends Controller
             'journal' => DB::table('invoice_jurnal')->where('id_invoice', $id)->orderBy('jenis')->orderBy('urutan')->get(),
             'setor' => DB::table('invoice_bukti_setor')->where('id_invoice', $id)->first(),
             'canManage' => $i->status === 'invoiced' && ! Sales::program($i->id_penjualan)->closed_date && Gate::allows('menu', ['invoicing', 'Manage']), 'today' => today()->toDateString()];
+
         return $request->boolean('modal') ? response()->json($props) : Inertia::render('Invoice/Show', $props);
     }
 

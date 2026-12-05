@@ -215,6 +215,12 @@ class Sales
         }
     }
 
+    /** Hari H = tanggal mulai paling awal (KRL-3); hari H sendiri belum lewat. */
+    public static function lewatHariH(object $p): bool
+    {
+        return today('Asia/Jakarta')->toDateString() > substr((string) $p->tgl_mulai, 0, 10);
+    }
+
     public static function linkState(object $q, object $p): ?string
     {
         if ($p->closed_date) {
@@ -223,11 +229,8 @@ class Sales
         if (! in_array($q->status, ['draft', 'terkirim'], true)) {
             return 'Quotation sudah '.ucfirst($q->status).'.';
         }
-        if (Carbon::today()->gt(Carbon::parse($p->tgl_mulai)->subDays(14))) {
-            return 'Batas H-14 sebelum acara sudah lewat.';
-        }
-        if (Carbon::today()->gt(Carbon::parse($q->berlaku_sampai))) {
-            return 'Masa berlaku quotation berakhir.';
+        if (self::lewatHariH($p)) {
+            return 'Acara sudah dimulai ('.Carbon::parse($p->tgl_mulai)->format('d-m-Y').').';
         }
         if ($p->jenis === 'b2b') {
             return DB::table('quotation_konfirmasi_company')->where('id_quotation', $q->id)->where('revisi', $q->revisi)->exists() ? 'Daftar peserta sudah dikirim PIC company.' : null;

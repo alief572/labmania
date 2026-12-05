@@ -28,7 +28,7 @@ class Quotation
                 $p->revisi = $q->revisi;
                 $p->konfirmasi_ulang = DB::table('quotation_peserta_konfirmasi_ulang')->where('id_quotation_peserta', $p->id)->where('revisi', $q->revisi)->first(['keputusan', 'catatan', 'tgl_isi', 'diproses_date']);
                 $p->konfirmasi_deadline = $q->revisi ? Reconfirmation::deadline(Sales::program($q->id_penjualan))->format('d-m-Y H:i').' WIB' : null;
-                $p->konfirmasi_expired = $q->revisi && now('Asia/Jakarta')->gte(Reconfirmation::deadline(Sales::program($q->id_penjualan)));
+                $p->konfirmasi_expired = $q->revisi && today('Asia/Jakarta')->toDateString() >= substr((string) Sales::program($q->id_penjualan)->tgl_mulai, 0, 10);
                 $p->b2b = Sales::program($q->id_penjualan)->jenis === 'b2b';
                 $i = Reconfirmation::invoice($q);
                 $p->sudah_bayar = $i?->tanggal_bayar !== null;
@@ -154,7 +154,9 @@ class Quotation
         $match = self::matchParticipant($p);
         $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first() : null;
         $fields = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')->where('m.id', $program->id_master_program)->distinct()->pluck('p.id_jenis_bidang');
-        $data = ['nama' => $p['nama'], 'nik' => $p['nik'] ?? null, 'email' => $p['email'] ?? null, 'no_telp' => ($p['no_wa'] ?? null) ?: ($p['no_hp'] ?? null),
+        // Peserta di bawah Company memakai alamat Company [JAP]; selain itu Alamat dari isian link (kunci `alamat`).
+        $alamat = $company || $match?->id_customer ? null : (mb_substr(trim((string) ($p['alamat_instansi'] ?? '')), 0, 255) ?: null);
+        $data = ['nama' => $p['nama'], 'alamat' => $alamat, 'nik' => $p['nik'] ?? null, 'email' => $p['email'] ?? null, 'no_telp' => ($p['no_wa'] ?? null) ?: ($p['no_hp'] ?? null),
             'instansi' => $company?->name_customer ?? ($p['instansi'] ?? null), 'id_customer' => $company?->id_customer, 'npwp_instansi' => $company?->npwp,
             'id_jenis_bidang' => $fields->count() === 1 ? $fields->first() : null, 'id_prov' => $company?->id_prov, 'provinsi' => $company?->provinsi, 'id_kab' => $company?->id_city, 'kabupaten' => $company?->kota];
         if ($match) {
@@ -190,8 +192,8 @@ class Quotation
             if ($old->status !== 'terkirim' || (! $files && ! ($again && DB::table('quotation_dokumen')->where('id_quotation', $id)->exists()))) {
                 throw ValidationException::withMessages(['quotation' => 'Deal memerlukan quotation Terkirim dan dokumen customer.']);
             }
-            if ($again && today('Asia/Jakarta')->gte(Carbon::parse($program->tgl_mulai, 'Asia/Jakarta'))) {
-                throw ValidationException::withMessages(['quotation' => 'Deal ulang paling lambat H-1; batalkan quotation ini bila tidak jadi.']);
+            if ($again && Sales::lewatHariH($program)) {
+                throw ValidationException::withMessages(['quotation' => 'Deal ulang paling lambat hari H; batalkan quotation ini bila tidak jadi.']);
             }
             $rows = DB::table('quotation_peserta')->where('id_quotation', $id)->lockForUpdate()->get();
             $ids = array_values(array_unique(array_map('intval', $ids)));
@@ -202,10 +204,10 @@ class Quotation
                 if (array_diff($ids, $follow)) {
                     throw ValidationException::withMessages(['peserta' => 'Deal ulang hanya untuk peserta yang memilih Pindah jadwal.']);
                 }
-                // Boleh disimpan bila semua peserta sudah menjawab, atau mulai H-1 (yang belum menjawab dianggap batal).
-                $h1 = Carbon::parse($program->tgl_mulai, 'Asia/Jakarta')->subDay()->startOfDay();
-                if (Reconfirmation::targets($old)->whereNull('a.tgl_isi')->whereNull('a.diproses_date')->exists() && today('Asia/Jakarta')->lt($h1)) {
-                    throw ValidationException::withMessages(['peserta' => 'Masih ada peserta yang belum menjawab konfirmasi ulang; simpan setelah semua menjawab atau mulai H-1.']);
+                // Boleh disimpan bila semua peserta sudah menjawab, atau pada hari H (yang belum menjawab dianggap batal).
+                $hariH = Carbon::parse($program->tgl_mulai, 'Asia/Jakarta')->startOfDay();
+                if (Reconfirmation::targets($old)->whereNull('a.tgl_isi')->whereNull('a.diproses_date')->exists() && today('Asia/Jakarta')->lt($hariH)) {
+                    throw ValidationException::withMessages(['peserta' => 'Masih ada peserta yang belum menjawab konfirmasi ulang; simpan setelah semua menjawab atau pada hari H.']);
                 }
             } elseif (Reconfirmation::pending($old, $ids)) {
                 throw ValidationException::withMessages(['peserta' => 'Peserta harus menyelesaikan konfirmasi ulang sebelum Deal.']);
@@ -313,7 +315,7 @@ class Quotation
         $so = DB::table('sales_order')->where('id_quotation', $q->id)->orderByDesc('id')->first();
         foreach ($people as $person) {
             $answer = DB::table('quotation_peserta_konfirmasi_ulang')->where('id_quotation_peserta', $person->id)->where('revisi', $q->revisi)->first();
-            $reason = $answer && $answer->keputusan && $answer->keputusan !== 'pindah_jadwal' ? ($answer->catatan ?: 'Tidak ikut jadwal baru') : 'Tidak menjawab konfirmasi ulang sampai H-1';
+            $reason = $answer && $answer->keputusan && $answer->keputusan !== 'pindah_jadwal' ? ($answer->catatan ?: 'Tidak ikut jadwal baru') : 'Tidak menjawab konfirmasi ulang sampai hari H';
             $b2b = $program->jenis === 'b2b';
             $invoice = Reconfirmation::invoice($q, $b2b ? null : $person->id);
             $paid = $invoice?->tanggal_bayar !== null && $invoice !== null;

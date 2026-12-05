@@ -145,7 +145,8 @@ trait MultiMasterScenarios
         $this->assertNotNull(DB::table('penjualan_program_biaya')->where('id_penjualan', $id)->value('id_penjualan_master'));
     }
 
-    private function finalMulti(): array
+    /** Program Final multi Master Program; quotation dibuat bila $withQuote karena Reschedule baru berlaku setelah ada quotation (KRL-1). */
+    private function finalMulti(bool $withQuote = true): array
     {
         $second = $this->multiSecondMaster();
         $this->post('/penjualan-program', $this->multiPayload([
@@ -154,6 +155,9 @@ trait MultiMasterScenarios
         ]))->assertSessionHasNoErrors();
         $id = (int) DB::table('penjualan_program')->value('id');
         $this->post('/penjualan-program/'.$id.'/finalkan')->assertSessionHasNoErrors();
+        if ($withQuote) {
+            $this->quote($id);
+        }
 
         return [$id, $second];
     }
@@ -164,6 +168,53 @@ trait MultiMasterScenarios
 
         return $this->post('/penjualan-program/'.$id.'/reschedule', ['request_id' => (string) Str::uuid(), 'version' => Reschedule::version($p),
             'masters' => $masters, 'alasan' => $reason, 'evidence' => [UploadedFile::fake()->image('bukti.png')]]);
+    }
+
+    public function test_ubah_jadwal_tanpa_quotation_langsung_tanpa_revisi_dan_tercatat_di_log(): void
+    {
+        $this->login($this->admin());
+        [$id, $second] = $this->finalMulti(false);
+        $this->assertNotNull(Reschedule::reason(Sales::program($id)), 'Reschedule belum berlaku tanpa quotation');
+        $this->assertNull(Reschedule::directReason(Sales::program($id)));
+
+        // Mockup memakai modal: data lewat ?modal=1 (JSON); tanpa modal diarahkan ke detail program.
+        $this->get('/penjualan-program/'.$id.'/ubah-jadwal')->assertRedirect('/penjualan-program/'.$id);
+        $this->getJson('/penjualan-program/'.$id.'/ubah-jadwal?modal=1')->assertOk()->assertJsonPath('reason', null)->assertJsonPath('canManage', true)->assertJsonCount(2, 'rows')
+            ->assertJsonStructure(['program' => ['id', 'nomor'], 'rows' => [['id_master_program', 'nomor', 'judul', 'tgl_mulai', 'tgl_selesai', 'durasi_hari', 'id_trainer', 'id_asisten']], 'trainers' => [['id', 'nama', 'aktif']], 'assistants']);
+        $this->from('/penjualan-program')->post('/penjualan-program/'.$id.'/ubah-jadwal', ['masters' => [['id_master_program' => $second, 'tgl_mulai' => '2027-03-01', 'id_trainer' => $this->trainer, 'id_asisten' => $this->employee]]])
+            ->assertSessionHasNoErrors()->assertRedirect('/penjualan-program')->assertSessionHas('success', fn ($m) => str_starts_with($m, 'Jadwal ') && str_contains($m, 'diubah ke 20 Des 2026 – 3 Mar 2027'));
+
+        $rows = DB::table('penjualan_program_master')->where('id_penjualan', $id)->orderBy('urutan')->get();
+        $this->assertSame('2026-12-20', $rows[0]->tgl_mulai);
+        $this->assertSame(['2027-03-01', '2027-03-03'], [$rows[1]->tgl_mulai, $rows[1]->tgl_selesai]);
+        $p = Sales::program($id);
+        $this->assertSame(['2026-12-20', '2027-03-03'], [$p->tgl_mulai, $p->tgl_selesai]);
+        $this->assertSame(0, (int) $p->revisi, 'Tidak ada revisi karena belum ada dokumen');
+        $this->assertSame(0, DB::table('penjualan_program_reschedule')->count(), 'Bukan Reschedule: tanpa riwayat, alasan, atau evidence');
+        $this->assertSame(0, DB::table('penjualan_program_reschedule_detail')->count());
+        $this->assertSame(1, DB::table('logs')->where('action', 'Ubah jadwal')->where('ref_id', $id)->count());
+    }
+
+    public function test_ubah_jadwal_ditolak_bila_ada_quotation_dan_tanggal_lampau_atau_tanpa_perubahan(): void
+    {
+        $this->login($this->admin());
+        [$id, $second] = $this->finalMulti(false);
+        $row = ['id_master_program' => $second, 'id_trainer' => $this->trainer, 'id_asisten' => $this->employee];
+        $this->post('/penjualan-program/'.$id.'/ubah-jadwal', ['masters' => [$row + ['tgl_mulai' => '2020-01-01']]])->assertSessionHasErrors();
+        $this->post('/penjualan-program/'.$id.'/ubah-jadwal', ['masters' => [$row + ['tgl_mulai' => '2027-02-10']]])->assertSessionHasErrors('reschedule');
+        // Trainer nonaktif boleh dipertahankan bila tanggal saja yang diubah, tetapi tidak boleh dipilih sebagai pengganti.
+        DB::table('ms_trainer')->where('id', $this->trainer)->update(['aktif' => 0]);
+        $other = DB::table('ms_trainer')->insertGetId(['kode' => 'TR-NON', 'nama' => 'Trainer Nonaktif Lain', 'aktif' => 0]);
+        $this->post('/penjualan-program/'.$id.'/ubah-jadwal', ['masters' => [['tgl_mulai' => '2027-02-10', 'id_trainer' => $other] + $row]])->assertSessionHasErrors('reschedule');
+        $this->post('/penjualan-program/'.$id.'/ubah-jadwal', ['masters' => [['tgl_mulai' => '2027-02-12'] + $row]])->assertSessionHasNoErrors();
+        DB::table('penjualan_program_master')->where('id_penjualan', $id)->where('urutan', 2)->update(['tgl_mulai' => '2027-02-10', 'tgl_selesai' => '2027-02-12']);
+        DB::table('ms_trainer')->where('id', $this->trainer)->update(['aktif' => 1]);
+
+        $this->quote($id);
+        $this->post('/penjualan-program/'.$id.'/ubah-jadwal', ['masters' => [$row + ['tgl_mulai' => '2027-03-01']]])->assertSessionHasErrors('reschedule');
+        $this->assertSame('2027-02-10', DB::table('penjualan_program_master')->where('id_penjualan', $id)->where('urutan', 2)->value('tgl_mulai'));
+        $this->assertNull(Reschedule::reason(Sales::program($id)), 'Dengan quotation Reschedule berlaku');
+        $this->assertNotNull(Reschedule::directReason(Sales::program($id)));
     }
 
     public function test_reschedule_mengubah_satu_master_program_dan_menghitung_ulang_jadwal_program(): void

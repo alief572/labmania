@@ -184,7 +184,10 @@ trait Phase5Scenarios
         $this->assertSame($old['path'], DB::table('quotation_peserta_surat_riwayat')->value('surat_konfirmasi'));
         $this->assertNotNull(DB::table('quotation_peserta_konfirmasi_ulang')->where('id_quotation_peserta', $person)->value('diproses_date'));
         $this->post($url, $in)->assertSessionHasErrors('konfirmasi');
-        $this->travelTo(Carbon::parse('2027-01-09 00:00:00', 'Asia/Jakarta'));
+        // KRL-3: konfirmasi ulang tetap terbuka pada hari H, tertutup mulai hari berikutnya.
+        $this->travelTo(Carbon::parse('2027-01-10 08:00:00', 'Asia/Jakarta'));
+        $this->assertTrue(now('Asia/Jakarta')->lte(Reconfirmation::deadline(Sales::program($this->ids5['p']))));
+        $this->travelTo(Carbon::parse('2027-01-11 00:00:00', 'Asia/Jakarta'));
         $before = DB::table('quotation_peserta')->orderBy('id')->get()->toJson();
         $this->get($url)->assertOk();
         $this->assertSame($before, DB::table('quotation_peserta')->orderBy('id')->get()->toJson());
@@ -194,7 +197,7 @@ trait Phase5Scenarios
 
     private function b2b5(): array
     {
-        DB::table('master_customer')->insert(['id_customer' => 'C5', 'name_customer' => 'Company Lima', 'activation' => 'aktif', 'perlakuan_ppn' => 'PKP']);
+        DB::table('master_customer')->insert(['id_customer' => 'C5', 'name_customer' => 'Company Lima', 'activation' => 'aktif', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
         DB::table('penjualan_program')->where('id', $this->ids5['p'])->update(['jenis' => 'b2b', 'id_customer' => 'C5']);
         DB::table('quotation')->where('id', $this->ids5['q'])->update(['tujuan' => 'company', 'id_customer' => 'C5', 'skema_harga' => 'allin', 'harga_allin' => 10000000, 'kuota_peserta' => 11]);
         for ($i = 3; $i <= 11; $i++) {
@@ -283,7 +286,7 @@ trait Phase5Scenarios
 
     public function test_wapu_paid_allocation_excludes_withheld_tax_and_refunds_sum_to_paid_funds(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CW5', 'name_customer' => 'WAPU', 'activation' => 'aktif', 'perlakuan_ppn' => 'WAPU']);
+        DB::table('master_customer')->insert(['id_customer' => 'CW5', 'name_customer' => 'WAPU', 'activation' => 'aktif', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->where('id', $this->ids5['q'])->update(['id_customer' => 'CW5', 'tujuan' => 'company']);
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 904, 'labmania.invoice.coa.hutang_wapu.id' => 905]);
         $invoice = $this->invoice5(true);

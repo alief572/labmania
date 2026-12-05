@@ -4,7 +4,7 @@ import FileLink from '../../components/FileLink.vue';
 import TutorialButton from "../../components/TutorialButton.vue";
 import { appUrl } from '../../composables/appUrl';
 import MoneyInput from "../../components/MoneyInput.vue";
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
@@ -14,7 +14,7 @@ import { postPdf } from '../../composables/pdf';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
-type Program = { id: number; nomor: string; judul: string; jenis: string; id_customer: string | null; harga_jual_peserta: string; target_peserta: number; closed_date: string | null; id_jenis_produk?: number; bep_harga: number; tgl_mulai?: string; tgl_selesai?: string; waktu?: string; durasi_hari?: number; lokasi?: string };
+type Program = { id: number; nomor: string; judul: string; jenis: string; id_customer: string | null; harga_jual_peserta: string; target_peserta: number; closed_date: string | null; id_jenis_produk?: number; bep_harga: number; tgl_mulai?: string; tgl_selesai?: string; waktu?: string; durasi_hari?: number; lokasi?: string; lewat_hari_h?: boolean };
 type Detail = { kategori: string; teks: string };
 type Quote = { revisi?: number; id: number | null; nomor: string; status: string; id_penjualan: number | ''; tanggal: string; berlaku_sampai: string; id_sales: number | ''; sumber_info: string; tujuan: string; id_customer: string | null; kepada_nama: string | null; up_nama: string | null; alamat: string | null; kuota_peserta: number; harga_allin: string | number; diskon: string | number; biaya_lain: string | number; cara_bayar: 'full' | 'top'; termin: { persen: number | string; keterangan: string }[]; is_ppn: number | boolean; id_template_konfirmasi: number | ''; konfirmasi_isian: string[]; konfirmasi_pernyataan: string; kolom_peserta_b2b: string[]; keterangan: Detail[]; paket_maks_peserta?: number; tambahan_per_peserta?: string; dokumen_keterangan?: string | null };
 type Template = { id: number; nama: string; id_jenis_produk: number | null; isian: string[]; pernyataan: string };
@@ -24,6 +24,42 @@ const q = props.quotation;
 const form = useForm({ ...q, harga_allin: Math.round(Number(q.harga_allin)) as number | string, diskon: Math.round(Number(q.diskon)) as number | string, biaya_lain: Math.round(Number(q.biaya_lain)) as number | string, konfirmasi_isian: [...q.konfirmasi_isian], kolom_peserta_b2b: [...q.kolom_peserta_b2b], cara_bayar: q.cara_bayar ?? 'full', termin: (q.termin ?? []).map((t) => ({ ...t })), keterangan: q.keterangan.map((d) => ({ kategori: d.kategori, teks: d.teks })) });
 const selected = computed(() => props.programs.find((p) => p.id === Number(form.id_penjualan)));
 const b2b = computed(() => selected.value?.jenis === 'b2b');
+// + Company baru (KRL-11): hanya untuk Public; Company langsung masuk Master Company (Belum lengkap) dan terpilih di quotation ini.
+const companyList = ref(props.companies.slice());
+const newCompany = reactive({ open: false, nama: '', alamat: '', busy: false, error: '', saved: '', errors: { nama: '', alamat: '' } });
+const companySelect = ref<HTMLSelectElement | null>(null);
+const newCompanyName = ref<HTMLInputElement | null>(null);
+async function openNewCompany() {
+    Object.assign(newCompany, { open: true, nama: '', alamat: '', error: '', errors: { nama: '', alamat: '' } });
+    await nextTick(); newCompanyName.value?.focus();
+}
+async function cancelNewCompany() { newCompany.open = false; await nextTick(); companySelect.value?.focus(); }
+async function addCompany() {
+    if (newCompany.busy) return;
+    const nama = newCompany.nama.trim(), alamat = newCompany.alamat.trim();
+    // Validasi sama dengan mockup qtnCoNew; server tetap memeriksa ulang termasuk nama ganda.
+    newCompany.errors = { nama: !nama ? 'Nama Company wajib diisi'
+        : companyList.value.some(c => c.name_customer.trim().toLowerCase() === nama.toLowerCase()) ? 'Nama Company sudah ada di Master Company; pilih dari daftar' : '',
+        alamat: alamat ? '' : 'Alamat wajib diisi' };
+    if (newCompany.errors.nama || newCompany.errors.alamat) return;
+    newCompany.busy = true; newCompany.error = '';
+    try {
+        const csrf = document.cookie.split('; ').find(v => v.startsWith('XSRF-TOKEN='))?.slice(11);
+        const response = await fetch(appUrl('/quotation/company'), {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(csrf ?? '') },
+            body: JSON.stringify({ nama, alamat }),
+        });
+        if (!response.headers.get('Content-Type')?.includes('application/json')) throw new Error('Sesi berakhir. Muat ulang halaman dan masuk kembali.');
+        const result = await response.json();
+        if (response.status === 422 && result.errors) { newCompany.errors = { nama: result.errors.nama?.[0] ?? '', alamat: result.errors.alamat?.[0] ?? '' }; return; }
+        if (!response.ok) throw new Error(result.message || 'Company belum dapat ditambahkan.');
+        companyList.value.push(result.company);
+        form.id_customer = result.company.id_customer; company();
+        newCompany.open = false;
+        newCompany.saved = `Company ${result.company.name_customer} tersimpan di Master Company (Belum lengkap; NPWP wajib sebelum invoice).`;
+    } catch (e) { newCompany.error = e instanceof Error ? e.message : 'Company belum dapat ditambahkan.'; } finally { newCompany.busy = false; }
+}
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const tglPanjang = (iso?: string | null) => { if (!iso) return '—'; const [y, m, d] = iso.slice(0, 10).split('-'); return `${+d} ${BULAN[+m - 1]} ${y}`; };
 const rangePanjang = (a?: string | null, b?: string | null) => {
@@ -34,7 +70,7 @@ const rangePanjang = (a?: string | null, b?: string | null) => {
     return y1 === y2 ? `${+d1} ${BULAN[+m1 - 1]} – ${tglPanjang(b)}` : `${tglPanjang(a)} – ${tglPanjang(b)}`;
 };
 const PERLAKUAN: Record<string, string> = { PKP: 'PKP', WAPU: 'WAPU', KB: 'Kawasan Berikat', NON: 'Tanpa PPN' };
-const perlakuanPpn = computed(() => !q.is_ppn ? 'NON' : q.tujuan === 'company' ? (props.companies.find((c) => c.id_customer === q.id_customer)?.perlakuan_ppn || 'PKP') : 'PKP');
+const perlakuanPpn = computed(() => !q.is_ppn ? 'NON' : q.tujuan === 'company' ? (companyList.value.find((c) => c.id_customer === q.id_customer)?.perlakuan_ppn || 'PKP') : 'PKP');
 const bayarTxt = computed(() => q.cara_bayar === 'top' && q.termin.length > 1 ? `TOP ${q.termin.length} termin: ${q.termin.map((t, i) => `Termin ${i + 1} ${Math.round(Number(t.persen) * 100) / 100}% (${t.keterangan})`).join('; ')}` : 'Full payment');
 const isianLink = computed(() => [...new Set(['nama', ...q.konfirmasi_isian])].map((k) => [k, (props.fields[k] ?? k).replace('*', '')] as const));
 const copied = ref(false);
@@ -44,7 +80,7 @@ const editable = computed(() => q.status === 'draft' && props.can.edit && (!q.id
 const STATUS_LABEL: Record<string, string> = { draft: 'Draft', terkirim: 'Terkirim', deal: 'Deal', batal: 'Batal' };
 const LANGKAH: Record<string, string> = {
     draft: 'Periksa isi quotation, lalu kirim ke customer. Link Konfirmasi Kehadiran sudah bisa dibagikan.',
-    terkirim: props.needsRedeal ? 'Program di-reschedule: kirim ulang PDF dan link baru, tunggu konfirmasi ulang peserta, lalu Deal ulang paling lambat H-1.' : 'Tunggu calon peserta mengisi link. Setelah peserta pasti ikut, tandai Deal.',
+    terkirim: props.needsRedeal ? 'Program di-reschedule: kirim ulang PDF dan link baru, tunggu konfirmasi ulang peserta, lalu Deal ulang paling lambat hari H.' : 'Tunggu calon peserta mengisi link. Setelah peserta pasti ikut, tandai Deal.',
     deal: 'Peserta sudah Deal. Lanjutkan di menu Sales Order: cetak SO, lalu tandai siap dibuatkan invoice. Confirmation Letter ada di tab Data Peserta.',
     batal: 'Quotation dibatalkan dan link Konfirmasi Kehadiran ditutup.',
 };
@@ -56,7 +92,7 @@ const kuotaPct = computed(() => (kuotaTotal.value ? Math.min(100, terisi.value /
 const steps = computed(() => ['Penawaran', 'Keterangan', b2b.value ? 'Konfirmasi Company (link)' : 'Formulir Konfirmasi', 'Preview']); const step = ref(0);
 const dataTab = ref(!!q.id && new URLSearchParams(window.location.search).get('tab') === 'data');
 const error = ref(''); const busy = ref(false); const action = ref('');
-function company() { const c = props.companies.find((c) => c.id_customer === form.id_customer); if (c) { form.up_nama = c.pic_name; form.alamat = [c.address_office, c.kota].filter(Boolean).join(', '); } }
+function company() { const c = companyList.value.find((c) => c.id_customer === form.id_customer); if (c) { form.up_nama = c.pic_name; form.alamat = [c.address_office, c.kota].filter(Boolean).join(', '); } }
 function template() { const t = props.templates.find((t) => t.id === Number(form.id_template_konfirmasi)); if (t) { form.konfirmasi_isian = [...new Set(['nama', ...t.isian])]; form.konfirmasi_pernyataan = t.pernyataan; } }
 function program() {
     if (q.id) return;
@@ -217,15 +253,15 @@ const statement = computed(() => {
             <div v-if="!editable" class="qv-detail">
                 <div class="qtn-grid">
                     <section class="panel"><h2><span class="section-number">1</span> Data Quotation</h2><dl class="qv-kv"><dt>Nomor</dt><dd class="code">{{q.nomor}}</dd><dt>Tanggal</dt><dd>{{tglPanjang(q.tanggal)}}</dd><dt>Berlaku sampai</dt><dd>{{tglPanjang(q.berlaku_sampai)}}</dd><dt>Cara pembayaran</dt><dd>{{bayarTxt}}</dd><dt>Sales</dt><dd>{{sales.find(s=>s.id===Number(q.id_sales))?.nama || '—'}}</dd><dt>Sumber informasi</dt><dd>{{q.sumber_info || '—'}}</dd><dt>Kuota peserta</dt><dd>{{q.kuota_peserta}} peserta</dd><template v-if="b2b"><dt>Skema harga</dt><dd>All-in 1 company</dd></template></dl></section>
-                    <section class="panel"><h2><span class="section-number">2</span> Ditujukan Kepada</h2><dl class="qv-kv"><dt>Tujuan</dt><dd><span class="tag" :class="q.tujuan==='company' ? 'tag-b2b' : 'tag-public'">{{q.tujuan==='company'?'Company':'Personal'}}</span></dd><dt>Kepada</dt><dd>{{q.tujuan==='company' ? companies.find(c=>c.id_customer===q.id_customer)?.name_customer || q.kepada_nama || '—' : q.kepada_nama || '—'}}</dd><dt>u.p.</dt><dd>{{q.tujuan==='company' ? q.up_nama || '—' : q.kepada_nama || '—'}}</dd><dt>Alamat</dt><dd class="qv-address">{{q.alamat || '—'}}</dd><template v-if="q.tujuan==='company'"><dt>Perlakuan PPN</dt><dd>{{PERLAKUAN[perlakuanPpn]}}</dd></template></dl></section>
+                    <section class="panel"><h2><span class="section-number">2</span> Ditujukan Kepada</h2><dl class="qv-kv"><dt>Tujuan</dt><dd><span class="tag" :class="q.tujuan==='company' ? 'tag-b2b' : 'tag-public'">{{q.tujuan==='company'?'Company':'Personal'}}</span></dd><dt>Kepada</dt><dd>{{q.tujuan==='company' ? companyList.find(c=>c.id_customer===q.id_customer)?.name_customer || q.kepada_nama || '—' : q.kepada_nama || '—'}}</dd><dt>u.p.</dt><dd>{{q.tujuan==='company' ? q.up_nama || '—' : q.kepada_nama || '—'}}</dd><dt>Alamat</dt><dd class="qv-address">{{q.alamat || '—'}}</dd><template v-if="q.tujuan==='company'"><dt>Perlakuan PPN</dt><dd>{{PERLAKUAN[perlakuanPpn]}}</dd></template></dl></section>
                 </div>
                 <section class="panel"><h2><span class="section-number">3</span> Link Konfirmasi Kehadiran <button type="button" class="btn btn-ghost sm" @click="dataTab=true">Lihat Data Peserta ({{peserta.length}})</button></h2>
                     <template v-if="link"><p class="lk-lead">Calon peserta mengisi data dirinya sendiri lewat link ini. Link hanya berlaku untuk quotation {{ q.nomor }}.</p>
                     <div class="lk-copy"><label class="sr-only" for="link-url">Link Konfirmasi Kehadiran</label><input id="link-url" class="lk-url" :value="link" readonly /><button type="button" class="btn btn-primary" @click="copyLink">{{ copied ? 'Tersalin' : 'Salin link' }}</button><a data-tour="link" class="btn btn-outline" :href="link" target="_blank" rel="noopener noreferrer">Buka<span class="sr-only"> link di tab baru</span></a></div>
                     <p class="lk-state"><span class="badge" :class="linkClosed ? 'st-draft' : 'st-terkirim'">{{ linkClosed ? 'Link tertutup' : 'Link terbuka' }}</span> <span class="muted">{{ linkClosed || 'Link terbuka' }}</span></p>
                     <p class="lk-h">Isian yang diminta</p>
-                    <div class="lk-chips"><span v-for="[key, label] in isianLink" :key="key" class="lk-chip" :class="{ on: key === 'nama' }">{{ label }}{{ key === 'nama' ? ' (wajib)' : '' }}</span></div>
-                    <p class="lk-foot muted">Berlaku sampai {{ tglPanjang(q.berlaku_sampai) }} (mengikuti Berlaku sampai quotation)</p></template>
+                    <div class="lk-chips"><span v-for="[key, label] in isianLink" :key="key" class="lk-chip on">{{ label }} (wajib)</span></div>
+                    <p v-if="selected" class="lk-foot muted">Terbuka sampai {{ tglPanjang(selected.tgl_mulai) }} (hari H)</p></template>
                     <p v-else class="muted">Link konfirmasi belum tersedia.</p></section>
                 <section class="panel"><h2><span class="section-number">4</span> Harga <span class="muted">dihitung dari kuota{{ q.status === 'deal' ? '; Nilai Deal dari peserta Deal' : '' }}</span></h2><dl class="qv-totals"><template v-if="b2b"><dt>Harga all-in <span class="muted">paket s.d. {{ q.paket_maks_peserta ?? 25 }} peserta</span></dt><dd>{{rupiah(q.harga_allin)}}</dd><dt>Tambahan peserta <span class="muted">{{ b2bExtra > 0 ? `${b2bExtra} peserta di atas ${q.paket_maks_peserta ?? 25}` : 'tidak ada' }}</span></dt><dd>{{rupiah(b2bExtra * Number(q.tambahan_per_peserta ?? 300000))}}</dd><dt>Diskon <span class="muted">Rupiah total, dari harga paket</span></dt><dd>− {{rupiah(q.diskon)}}</dd></template><template v-else><dt>Subtotal <span class="muted">kuota {{ sum.count }} peserta × {{ rupiah(selected?.harga_jual_peserta ?? 0) }}</span></dt><dd>{{rupiah(sum.count * Number(selected?.harga_jual_peserta ?? 0))}}</dd><dt>Diskon <span class="muted">{{ sum.count }} × {{ rupiah(q.diskon) }}</span></dt><dd>− {{rupiah(sum.count * Number(q.diskon))}}</dd></template><dt>Setelah diskon</dt><dd>{{rupiah(sum.dpp)}}</dd><dt>PPN {{q.is_ppn?'11%':'(tidak dikenakan)'}}</dt><dd>{{rupiah(sum.tax)}}</dd><dt>Biaya lain-lain</dt><dd>{{rupiah(q.biaya_lain)}}</dd><dt class="grand">{{q.status==='deal'?'Grand total · Nilai Deal':'Grand total quotation'}}</dt><dd class="grand">{{rupiah(sum.total)}}</dd></dl></section>
             </div>
@@ -233,7 +269,7 @@ const statement = computed(() => {
             <form v-if="editable" class="stack" novalidate @submit.prevent="step < 3 ? step++ : save()"><fieldset v-show="step === 0" :disabled="form.processing" class="panel"><legend class="sr-only">Penawaran</legend><div class="qtn-form">
                 <p class="qtn-h">Data Quotation</p>
                 <div class="grid4 qtn-top">
-                    <label class="field span3">Penjualan Program <b class="req">*</b><select v-model="form.id_penjualan" required :disabled="!!q.id" @change="program"><option value="">— Pilih Penjualan Program Final —</option><option v-for="p in programs" :key="p.id" :value="p.id">{{ p.nomor }} · {{ p.judul }}</option></select><span class="hint">{{ selected ? `${b2b ? 'B2B' : 'Public'} · ${selected.lokasi || '—'} · harga ${rupiah(selected.harga_jual_peserta)} / peserta · target ${selected.target_peserta} peserta` : 'Hanya Penjualan Program berstatus Final.' }}</span></label>
+                    <label class="field span3">Penjualan Program <b class="req">*</b><select v-model="form.id_penjualan" required :disabled="!!q.id" @change="program"><option value="">— Pilih Penjualan Program Final —</option><option v-for="p in programs" :key="p.id" :value="p.id" :disabled="!q.id && p.lewat_hari_h">{{ p.nomor }} · {{ p.judul }}{{ !q.id && p.lewat_hari_h ? ' (hari H sudah lewat)' : '' }}</option></select><span class="hint">{{ selected ? `${b2b ? 'B2B' : 'Public'} · ${selected.lokasi || '—'} · harga ${rupiah(selected.harga_jual_peserta)} / peserta · target ${selected.target_peserta} peserta` : 'Hanya Penjualan Program berstatus Final.' }}</span></label>
                     <label class="field">Nomor Quotation<input :value="q.nomor || 'Dibuat otomatis'" readonly /><span class="hint">Otomatis oleh sistem saat Simpan</span></label>
                     <label class="field">Tanggal quotation <b class="req">*</b><input v-model="form.tanggal" type="date" required /></label>
                     <label class="field">Berlaku sampai<input v-model="form.berlaku_sampai" type="date" :min="form.tanggal" required /><span class="hint">Default 31 Desember tahun quotation</span></label>
@@ -245,7 +281,21 @@ const statement = computed(() => {
                         <p class="qtn-h">Ditujukan kepada</p>
                         <div class="field"><span class="lbl">Quotation ke <b class="req">*</b></span><div class="static seg"><label><input v-model="form.tujuan" type="radio" value="company" :disabled="b2b" /> Company</label><label :class="{ 'is-dis': b2b }"><input v-model="form.tujuan" type="radio" value="personal" :disabled="b2b" /> Personal</label></div><span class="hint">{{ b2b ? 'Penjualan B2B: quotation ke Company penjualan tersebut.' : 'Company = ditujukan ke perusahaan/instansi · Personal = ditujukan ke perorangan.' }}</span></div>
                         <div v-if="form.tujuan === 'company'" class="grid2">
-                            <label class="field span2">Company <b class="req">*</b><select v-model="form.id_customer" :disabled="b2b" required @change="company"><option value="">— Pilih Company —</option><option v-for="c in companies" :key="c.id_customer" :value="c.id_customer">{{ c.name_customer }}</option></select><span class="hint">{{ b2b ? 'Mengikuti Company Penjualan Program B2B' : 'Dari Master Company aktif' }}</span></label>
+                            <div class="field span2"><label class="lbl" for="qtn-company">Company <b class="req">*</b></label>
+                                <div class="co-pick"><select id="qtn-company" ref="companySelect" v-model="form.id_customer" class="input" :disabled="b2b" required @change="company(); newCompany.saved = ''"><option value="">— Pilih Company —</option><option v-for="c in companyList" :key="c.id_customer" :value="c.id_customer">{{ c.name_customer }}</option></select>
+                                    <button v-if="!b2b" type="button" class="btn btn-outline sm" :aria-expanded="newCompany.open" @click="openNewCompany">+ Company baru</button></div>
+                                <span v-if="newCompany.saved" class="hint co-ok" role="status">{{ newCompany.saved }}</span>
+                                <span v-else class="hint">{{ b2b ? 'Mengikuti Company Penjualan Program B2B' : 'Dari Master Company aktif, atau tambah Company baru di sini' }}</span></div>
+                            <div v-if="!b2b && newCompany.open" class="co-new span2" role="group" aria-label="Company baru">
+                                <p class="qtn-h">Company baru</p>
+                                <p class="hint">Tersimpan ke Master Company. Data lain dilengkapi nanti di Master Company; NPWP wajib sebelum invoice dibuat.</p>
+                                <div class="grid2">
+                                    <label class="field" :class="{ 'has-err': newCompany.errors.nama }">Nama Company <b class="req">*</b><input ref="newCompanyName" v-model="newCompany.nama" maxlength="150" :aria-invalid="!!newCompany.errors.nama" @input="newCompany.errors.nama = ''" @keydown.enter.prevent="addCompany" /><span v-if="newCompany.errors.nama" class="error">{{ newCompany.errors.nama }}</span></label>
+                                    <label class="field" :class="{ 'has-err': newCompany.errors.alamat }">Alamat Lengkap <b class="req">*</b><textarea v-model="newCompany.alamat" maxlength="255" rows="2" :aria-invalid="!!newCompany.errors.alamat" @input="newCompany.errors.alamat = ''"></textarea><span v-if="newCompany.errors.alamat" class="error">{{ newCompany.errors.alamat }}</span></label>
+                                </div>
+                                <p v-if="newCompany.error" class="error" role="alert">{{ newCompany.error }}</p>
+                                <div class="co-new-act"><button type="button" class="btn btn-ghost sm" :disabled="newCompany.busy" @click="cancelNewCompany">Batal</button><button type="button" class="btn btn-primary sm" :disabled="newCompany.busy" @click="addCompany">{{ newCompany.busy ? 'Menyimpan…' : 'Simpan Company' }}</button></div>
+                            </div>
                             <label class="field span2">u.p.<input v-model="form.up_nama" maxlength="100" placeholder="Nama yang dituju" /></label>
                         </div>
                         <label v-else class="field">Kepada <b class="req">*</b><input v-model="form.kepada_nama" maxlength="100" required placeholder="Nama orang yang dituju" /><span class="hint">Peserta belum ada saat quotation dibuat, jadi nama yang dituju diisi di sini.</span></label>
@@ -334,7 +384,7 @@ const statement = computed(() => {
                         <h3>Isian <span class="muted">({{ form.konfirmasi_isian.length }})</span></h3>
                         <div class="kf-isian"><label v-for="(label, key) in fields" :key="key" class="kf-chip" :class="{ on: form.konfirmasi_isian.includes(String(key)) }"><input v-model="form.konfirmasi_isian" type="checkbox" :value="key" :disabled="key === 'nama'" />{{ label }}</label><span v-for="x in form.konfirmasi_isian.filter(x => !fields[x])" :key="x" class="kf-chip on extra">{{ x }}<button type="button" :aria-label="`Hapus isian ${x}`" @click="form.konfirmasi_isian = form.konfirmasi_isian.filter(f => f !== x)">&times;</button></span></div>
                         <div class="ket-new"><input v-model="extra" maxlength="80" placeholder="+ Tambah isian lain, lalu Enter" aria-label="Tambah isian" @keydown.enter.prevent="addExtra" /><button type="button" class="btn btn-ghost sm" @click="addExtra">Tambah</button></div>
-                        <p class="hint-line">Semua isian diisi calon peserta sendiri di link; tidak diambil dari Master Peserta. Nama Lengkap selalu wajib.</p>
+                        <p class="hint-line">Semua isian diisi calon peserta sendiri di link; tidak diambil dari Master Peserta. Semua isian wajib diisi calon peserta.</p>
                     </div><div>
                         <label>Pernyataan 1<textarea v-model="form.konfirmasi_pernyataan" rows="4" maxlength="2000" required></textarea></label><p class="hint-line">Penanda: {judul} {tanggal} {waktu} {durasi} {lokasi} ? **teks** = tebal</p>
                         <div class="kf-prev"><span class="muted">Tampil di link dan Confirmation Letter: </span><template v-for="(part, i) in statement" :key="i"><strong v-if="part.startsWith('**') && part.endsWith('**')">{{ part.slice(2, -2) }}</strong><template v-else>{{ part }}</template></template></div>
@@ -369,7 +419,7 @@ const statement = computed(() => {
         <ConfirmDialog v-if="['deal', 'dokumen'].includes(action)" :title="action === 'deal' ? `${again ? 'Deal ulang' : 'Deal'}: ${q.nomor}` : `Tambah dokumen: ${q.nomor}`" size="wide" :confirm-label="action === 'deal' ? (again ? 'Simpan Deal ulang' : 'Tandai Deal') : 'Simpan dokumen'" :busy="deal.processing || confirming" @cancel="action = ''" @confirm="saveDocuments">
             <div class="deal-content">
                 <template v-if="action === 'deal'">
-                    <p class="deal-intro"><b>{{ q.tujuan === 'company' ? companies.find(c => c.id_customer === q.id_customer)?.name_customer : q.kepada_nama }}</b> ? {{ selected?.judul }} ({{ selected?.nomor }}).</p>
+                    <p class="deal-intro"><b>{{ q.tujuan === 'company' ? companyList.find(c => c.id_customer === q.id_customer)?.name_customer : q.kepada_nama }}</b> ? {{ selected?.judul }} ({{ selected?.nomor }}).</p>
                     <p v-if="again" class="deal-intro">Program di-reschedule ke <b>{{ rangePanjang(selected?.tgl_mulai, selected?.tgl_selesai) }}</b>. Centang peserta yang memilih <b>Pindah jadwal</b> lewat link konfirmasi baru. Peserta Deal lama yang tidak ikut diproses otomatis: <b>Refund</b> bila sudah bayar, invoice <b>dibatalkan</b> bila belum dibayar. Setelah Deal ulang terbit Sales Order <b>-rev{{ q.revisi }}</b>.</p>
                     <p v-else class="deal-intro">Peserta diambil dari <b>Data Peserta</b> quotation ini (isian link). Centang yang <b>deal</b>; yang tidak dicentang menjadi <b>Batal</b>. Setelah Deal, link Konfirmasi Kehadiran ditutup, <b>Sales Order</b> dibuat otomatis, dan peserta Deal disimpan ke <b>Master Peserta</b>.</p>
                     <p v-if="b2b" class="hint-line">Penjualan B2B: minimal 10 peserta deal.</p>
@@ -387,6 +437,15 @@ const statement = computed(() => {
 </template>
 
 <style scoped>
+/* Port mockup style.css 1682-1685: pilih Company + tombol Company baru, panel Company baru. */
+.co-pick { display: flex; gap: 8px; align-items: center; }
+.co-pick select { flex: 1; min-width: 0; }
+.co-pick .btn { flex: none; white-space: nowrap; }
+.co-new { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 12px; background: var(--bg); margin-bottom: 12px; }
+.co-new .qtn-h { margin-top: 0; }
+.co-new-act { display: flex; justify-content: flex-end; gap: 8px; }
+.co-ok { color: #1D6B3A; }
+@media (max-width: 600px) { .co-pick { flex-wrap: wrap; } }
 .deal-intro { margin: 0 0 12px; line-height: 1.6; }
 .ps-pick { border: 1px solid var(--line); border-radius: 8px; margin: 16px 0 20px; max-height: 280px; overflow-y: auto; }
 .ps-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }

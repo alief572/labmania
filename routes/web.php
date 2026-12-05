@@ -6,10 +6,12 @@ use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ConfirmationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\ExpenseReportController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\MasterAtributController;
 use App\Http\Controllers\MasterProgramController;
+use App\Http\Controllers\MonitoringBudgetController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PermissionController;
@@ -61,6 +63,10 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
     Route::get('/manage-peserta/{id}/data', [ParticipantController::class, 'show'])->defaults('datatable', true)->whereNumber('id');
     Route::get('/manage-peserta/monitoring/data', [ParticipantController::class, 'monitoring'])->defaults('datatable', true);
     Route::get('/pengajuan-biaya/approval/data', [ExpenseController::class, 'approval'])->defaults('datatable', true);
+    Route::get('/expense-report/data', [ExpenseReportController::class, 'index'])->defaults('datatable', true);
+    Route::get('/expense-report/create/data', [ExpenseReportController::class, 'create'])->defaults('datatable', true);
+    Route::get('/expense-report/approval/data', [ExpenseReportController::class, 'approval'])->defaults('datatable', true);
+    Route::get('/expense-report/verifikasi/data', [ExpenseReportController::class, 'verification'])->defaults('datatable', true);
 
     Route::get('/pengajuan-biaya/data', [ExpenseController::class, 'index'])->defaults('datatable', true);
 
@@ -90,14 +96,32 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}/survey/{action}', [SurveyController::class, 'toggle'])->whereNumber('id')->where('action', 'buka|tutup');
         Route::get('/{id}/survey/excel', [SurveyController::class, 'excel'])->whereNumber('id');
     });
+    Route::prefix('expense-report')->group(function () {
+        Route::get('/', [ExpenseReportController::class, 'index']);
+        Route::get('/create', [ExpenseReportController::class, 'create']);
+        Route::get('/program/{id}', [ExpenseReportController::class, 'program'])->whereNumber('id');
+        Route::get('/approval', [ExpenseReportController::class, 'approval']);
+        Route::get('/verifikasi', [ExpenseReportController::class, 'verification']);
+        Route::get('/kasbon/{kasbonId}/buat', [ExpenseReportController::class, 'form'])->whereNumber('kasbonId');
+        Route::post('/kasbon/{kasbonId}', [ExpenseReportController::class, 'store'])->whereNumber('kasbonId');
+        Route::get('/{id}', [ExpenseReportController::class, 'show'])->whereNumber('id');
+        Route::post('/{id}/{action}', [ExpenseReportController::class, 'decide'])->whereNumber('id')->where('action', 'setujui|tolak');
+        Route::get('/{id}/pengembalian', [ExpenseReportController::class, 'returnForm'])->whereNumber('id');
+        Route::post('/{id}/pengembalian', [ExpenseReportController::class, 'sendReturn'])->whereNumber('id');
+        Route::post('/{id}/verifikasi/{action}', [ExpenseReportController::class, 'verify'])->whereNumber('id')->where('action', 'verifikasi|tolak');
+        Route::post('/{id}/reimburse', [ExpenseReportController::class, 'reimburse'])->whereNumber('id');
+    });
     Route::prefix('pengajuan-biaya')->group(function () {
+        Route::get('/monitoring', [MonitoringBudgetController::class, 'index']);
+        Route::get('/monitoring/export', [MonitoringBudgetController::class, 'export']);
         Route::get('/', [ExpenseController::class, 'index']);
         Route::get('/approval', [ExpenseController::class, 'approval']);
         Route::get('/program/{id}/data', [ExpenseController::class, 'program'])->whereNumber('id')->defaults('datatable', true);
         Route::get('/program/{id}', [ExpenseController::class, 'program'])->whereNumber('id');
-        Route::post('/program/{id}/{kind}', [ExpenseController::class, 'store'])->whereNumber('id')->where('kind', 'pengajuan|overbudget');
-        Route::get('/{kind}/{id}', [ExpenseController::class, 'show'])->whereNumber('id')->where('kind', 'pengajuan|overbudget');
-        Route::post('/{kind}/{id}/{action}', [ExpenseController::class, 'process'])->whereNumber('id')->where('kind', 'pengajuan|overbudget')->where('action', 'setujui|tolak|batal|paid');
+        Route::post('/program/{id}/pengajuan', [ExpenseController::class, 'store'])->whereNumber('id');
+        Route::get('/pengajuan/{id}', [ExpenseController::class, 'show'])->whereNumber('id');
+        Route::get('/pengajuan/{id}/print', [ExpenseController::class, 'print'])->whereNumber('id');
+        Route::post('/pengajuan/{id}/{action}', [ExpenseController::class, 'process'])->whereNumber('id')->where('action', 'setujui|tolak|batal|paid');
     });
     Route::get('/', [DashboardController::class, 'index'])->name('home');
     Route::get('/dashboard/kpi/{kpi}/data', [DashboardController::class, 'data'])->where('kpi', 'final|pend|prof|draft')->defaults('datatable', true);
@@ -122,6 +146,8 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
     Route::prefix('penjualan-program')->group(function () {
         Route::get('/{id}/reschedule', [RescheduleController::class, 'show'])->whereNumber('id');
         Route::post('/{id}/reschedule', [RescheduleController::class, 'store'])->whereNumber('id');
+        Route::get('/{id}/ubah-jadwal', [RescheduleController::class, 'directShow'])->whereNumber('id');
+        Route::post('/{id}/ubah-jadwal', [RescheduleController::class, 'directStore'])->whereNumber('id');
         Route::get('/{id}/reschedule/{history}/pdf', [RescheduleController::class, 'historyPdf'])->whereNumber(['id', 'history']);
         Route::get('/', [SalesController::class, 'index']);
         Route::get('/mulai', [SalesController::class, 'start']);
@@ -139,6 +165,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/', [QuotationController::class, 'index']);
         Route::get('/create', [QuotationController::class, 'create']);
         Route::post('/preview', [QuotationController::class, 'preview']);
+        Route::post('/company', [QuotationController::class, 'storeCompany']);
         Route::post('/', [QuotationController::class, 'store']);
         Route::get('/batch/{id}', [QuotationController::class, 'batch'])->whereNumber('id');
         Route::get('/batch/{id}/pdf', [QuotationController::class, 'batchPdf'])->whereNumber('id');

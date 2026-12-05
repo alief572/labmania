@@ -346,6 +346,7 @@ CREATE TABLE `ms_peserta` (
   `id` int NOT NULL AUTO_INCREMENT,
   `kode` varchar(20) NOT NULL,
   `nama` varchar(100) NOT NULL,
+  `alamat` varchar(255) DEFAULT NULL,
   `gender` enum('L','P') DEFAULT NULL,
   `instansi` varchar(150) DEFAULT NULL,
   `id_jenis_bidang` int DEFAULT NULL,
@@ -533,6 +534,7 @@ CREATE TABLE `ms_user_karyawan` (
   `tgl_masuk` date DEFAULT NULL,
   `tipe` varchar(20) DEFAULT NULL,
   `jobdesc` varchar(500) DEFAULT NULL,
+  `ttd_file` varchar(100) DEFAULT NULL,
   `aktif` tinyint(1) NOT NULL DEFAULT '1',
   `id_user` int DEFAULT NULL,
   `created_by` int DEFAULT NULL,
@@ -603,6 +605,8 @@ CREATE TABLE `pengajuan_biaya` (
   `tanggal` date NOT NULL,
   `deskripsi` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `total` decimal(15,2) NOT NULL,
+  `nominal_overbudget` decimal(15,2) NOT NULL DEFAULT '0.00',
+  `alasan_overbudget` text COLLATE utf8mb4_unicode_ci,
   `status` enum('menunggu','disetujui','paid','ditolak','batal') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'menunggu',
   `request_by` int NOT NULL,
   `approved_by` int DEFAULT NULL,
@@ -624,24 +628,21 @@ CREATE TABLE `pengajuan_biaya` (
 CREATE TABLE `pengajuan_biaya_detail` (
   `id` int NOT NULL AUTO_INCREMENT,
   `id_pengajuan` int NOT NULL,
-  `id_overbudget_detail` int DEFAULT NULL,
   `id_penjualan_biaya` int DEFAULT NULL,
   `item` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `qty` decimal(10,2) NOT NULL,
   `harga` decimal(15,2) NOT NULL,
   `total` decimal(15,2) NOT NULL,
+  `nominal_overbudget` decimal(15,2) NOT NULL DEFAULT '0.00',
   `created_by` int DEFAULT NULL,
   `created_date` datetime DEFAULT NULL,
   `updated_by` int DEFAULT NULL,
   `updated_date` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `pengajuan_biaya_detail_id_pengajuan_foreign` (`id_pengajuan`),
-  KEY `pengajuan_biaya_detail_id_overbudget_detail_foreign` (`id_overbudget_detail`),
   KEY `pengajuan_biaya_detail_id_penjualan_biaya_foreign` (`id_penjualan_biaya`),
-  CONSTRAINT `pengajuan_biaya_detail_id_overbudget_detail_foreign` FOREIGN KEY (`id_overbudget_detail`) REFERENCES `pengajuan_overbudget_detail` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `pengajuan_biaya_detail_id_pengajuan_foreign` FOREIGN KEY (`id_pengajuan`) REFERENCES `pengajuan_biaya` (`id`) ON DELETE RESTRICT,
-  CONSTRAINT `pengajuan_biaya_detail_id_penjualan_biaya_foreign` FOREIGN KEY (`id_penjualan_biaya`) REFERENCES `penjualan_program_biaya` (`id`) ON DELETE RESTRICT,
-  CONSTRAINT `ck_pengajuan_sumber` CHECK (((`id_penjualan_biaya` is null) <> (`id_overbudget_detail` is null)))
+  CONSTRAINT `pengajuan_biaya_detail_id_penjualan_biaya_foreign` FOREIGN KEY (`id_penjualan_biaya`) REFERENCES `penjualan_program_biaya` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `pengajuan_biaya_lampiran` (

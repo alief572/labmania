@@ -14,15 +14,34 @@ class QuotationPdf
 {
     private $level = 0;
 
+    /** Ruang tanda tangan basah bergaris bawah (mockup .pdf-ttd 190 × 64 px), dipakai bila sales belum mengunggah tanda tangan. */
+    private const SIGN_LINE = '<div style="height:17mm;width:50mm;border-bottom:1px solid #111;margin-bottom:1mm;"></div>';
+
     private function extra(array $q): array
     {
         $p = Sales::program($q['id_penjualan']);
         $numbers = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')->where('m.id', $p->id_master_program)->pluck('p.nomor')->implode(', ');
-        $sales = DB::table('ms_user_karyawan')->where('id', $q['id_sales'])->first();
+        $sales = DB::table('ms_user_karyawan as u')->leftJoin('groups as g', 'g.id_group', '=', 'u.id_group')->where('u.id', $q['id_sales'])->first(['u.*', 'g.nm_group']);
 
         return [['nomor' => $numbers, 'judul' => Sales::title($p->id_master_program)],
-            ['nm_lengkap' => $sales?->nama, 'email' => $sales?->email, 'telp' => $sales?->telp, 'divisi' => $sales?->division ?: $sales?->department],
+            ['nm_lengkap' => $sales?->nama, 'email' => $sales?->email, 'telp' => $sales?->telp, 'divisi' => $sales?->nm_group ?: 'Sales', 'ttd' => self::signature($sales?->ttd_file ?? null)],
             $q['id_template_konfirmasi'] ? (array) DB::table('ms_template_konfirmasi')->where('id', $q['id_template_konfirmasi'])->first() : []];
+    }
+
+    /** Tanda tangan sales (KRL-9) sebagai data URI; null bila belum diunggah atau berkas tidak sah, sehingga blok tetap kosong untuk tanda tangan basah. */
+    private static function signature(?string $stored): ?string
+    {
+        if (! $stored) {
+            return null;
+        }
+        $base = realpath((string) config('labmania.document_root'));
+        $path = $base ? realpath($base.DIRECTORY_SEPARATOR.'uploads'.DIRECTORY_SEPARATOR.'user_ttd'.DIRECTORY_SEPARATOR.basename($stored)) : false;
+        if (! $path || ! str_starts_with($path, $base.DIRECTORY_SEPARATOR) || ! is_file($path)) {
+            return null;
+        }
+        $mime = strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'png' ? 'image/png' : 'image/jpeg';
+
+        return 'data:'.$mime.';base64,'.base64_encode((string) file_get_contents($path));
     }
 
     private static function enrich(object $q, object $p): array
@@ -415,8 +434,8 @@ class QuotationPdf
             .'<tr><td>PPN ('.rtrim(rtrim(number_format($c['ppn_persen'], 2, '.', ''), '0'), '.').'%)</td><td align="right">'.$this->rp($c['ppn_nominal']).'</td></tr>'
             .'<tr><td>Biaya Lain-lain</td><td align="right">'.$this->rp($c['biaya_lain']).'</td></tr>'
             .'<tr class="tot"><td>Total</td><td align="right">'.$this->rp($c['grand_total']).'</td></tr></table></td></tr></table><br><br>'
-            .'<table width="100%"><tr><td width="50%">'.$this->e($this->tgl($tglCetak)).'<br>'.$this->e($sales['divisi'] ?? 'Divisi').'<br><br><br><br><b>'.$this->e($sales['nm_lengkap'] ?? '—').'</b></td>'
-            .'<td>............., .................. 20.....<br>Disetujui oleh Pelanggan,<br><br><br><br>Nama :</td></tr></table>';
+            .'<table width="100%"><tr><td width="50%">'.$this->e($this->tgl($tglCetak)).'<br>'.$this->e($sales['divisi'] ?? 'Sales').'<br>'.(! empty($sales['ttd']) ? '<img src="'.$sales['ttd'].'" style="height:17mm;max-width:50mm;"><br>' : self::SIGN_LINE).'<b>'.$this->e($sales['nm_lengkap'] ?? '—').'</b></td>'
+            .'<td>............., .................. 20.....<br>Disetujui oleh Pelanggan,<br>'.self::SIGN_LINE.'Nama :</td></tr></table>';
     }
 
     private function snk()

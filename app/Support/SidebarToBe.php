@@ -43,9 +43,12 @@ class SidebarToBe
             'm_penjualan' => ['Penjualan Program', [1 => ['master_program' => 'Daftar Master Program', 'penjualan_program' => 'Daftar Penjualan Program']]],
             'm_quotation' => ['Quotation', [1 => ['quotation_program' => 'Daftar Quotation', 'sales_order' => 'Sales Order']]],
             'm_invoice' => ['Invoice', [1 => ['invoicing' => 'Invoicing']]],
-            'm_refund' => ['Refund', [1 => ['refund_daftar' => 'Daftar Refund', 'refund_approval' => 'Approval Refund']]],
+            'm_refund' => ['Refund', [1 => ['refund_daftar' => 'Daftar Refund']]],
             'm_manage_peserta' => ['Manage Peserta', [1 => ['manage_peserta' => 'Manage Peserta', 'monitoring_peserta' => 'Monitoring Peserta']]],
-            'm_pengajuan_biaya' => ['Pengajuan Biaya', [1 => ['pengajuan_biaya' => 'Pengajuan Biaya', 'approval_pengajuan_biaya' => 'Approval Pengajuan']]],
+            'm_pengajuan_biaya' => ['Pengajuan Biaya', [1 => ['pengajuan_biaya' => 'Pengajuan Biaya', 'expense_report' => 'Expense Report', 'monitoring_budget' => 'Monitoring Budget']]],
+            // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
+            'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',
+                'verifikasi_pengembalian_kasbon' => 'Verifikasi Pengembalian Kasbon', 'refund_approval' => 'Approval Refund']]],
             'm_activity_log' => ['Activity Log', [1 => ['activity_log' => 'Activity Log']]],
             'm_pengaturan' => ['Pengaturan', [1 => ['menu_labmania' => 'Menu Sidebar']]],
         ];

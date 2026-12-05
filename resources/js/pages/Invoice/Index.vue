@@ -50,7 +50,7 @@ const uninvoicedColumns=[{title:'No',orderable:false},{title:'No. Program',order
                 <template #cell-5="{row:p}">{{p.judul}}</template><template #cell-6="{row:p}">{{p.sales_nama}}</template>
                 <template #cell-7="{row:p}"><template v-if="p.pembayaran?.cara==='top'">TOP {{p.pembayaran.jumlah}} termin<small>Berikutnya: Termin {{p.pembayaran.berikutnya}} · {{p.pembayaran.persen}}%</small><small>{{p.pembayaran.keterangan}}</small></template><template v-else>Full payment<small>{{p.skema_harga==='allin'?'All-in company':'Per quotation'}}</small></template></template><template #cell-8="{row:p}">{{money(p.total_tagihan)}}</template>
                 <template #cell-9="{row:p}"><span class="badge">{{p.pending?'Menunggu konfirmasi ulang':p.closed_date?'Closed':'Uninvoiced'}}</span></template>
-                <template #cell-10="{row:p}"><ActionMenu v-if="canAdd && !p.closed_date && !p.pending"><Link :href="appUrl(`/invoicing/create?id_sales_order=${p.id}`)">Add Invoicing</Link></ActionMenu></template>
+                <template #cell-10="{row:p}"><ActionMenu v-if="canAdd && !p.closed_date && !p.pending"><Link :href="appUrl(`/invoicing/create?id_sales_order=${p.id}`)">Add Invoicing</Link><Link v-if="p.company_kurang" :href="appUrl(`/master/company?q=${p.company_kurang}`)">Edit Company (NPWP / PPN belum lengkap)</Link></ActionMenu></template>
             </ServerTable>
             <ServerTable v-else :url="appUrl('/invoicing/data')" label="Invoiced" :keyword="filters.q || ''" :columns="invoicedColumns" :filters="{...filters,tab}" refresh-on-visit @loaded="result=>{if(result.meta?.counts)tableCounts=result.meta.counts as typeof props.counts}">
                 <template #cell-0="{number}">{{number}}</template>

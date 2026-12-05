@@ -7,6 +7,7 @@ use App\Support\CodeGenerator;
 use App\Support\Permissions;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -32,13 +33,13 @@ class UserController extends Controller
             $base = DB::table('ms_user_karyawan as e')
                 ->leftJoin('users as u', fn ($j) => $j->on('u.id_user', '=', 'e.id_user')->whereRaw('IFNULL(u.deleted, 0) = 0'))
                 ->leftJoin('groups as g', 'g.id_group', '=', 'e.id_group')
-                ->orderBy('e.id')->select('e.*', 'u.username', 'g.nm_group', DB::raw('(SELECT COUNT(*) FROM ms_user_akses o WHERE o.id_user = e.id_user) AS n_override'));
+                ->orderBy('e.id')->select('e.*', 'u.username', 'g.nm_group', DB::raw('(SELECT COUNT(*) FROM ms_user_akses o WHERE o.id_user = e.id_user) AS n_override'), DB::raw("(e.ttd_file IS NOT NULL AND e.ttd_file <> '') AS ada_ttd"));
             $query = (clone $base)
                 ->when(($f['status'] ?? 'all') === 'on', fn ($q) => $q->where('e.aktif', 1))
                 ->when(($f['status'] ?? 'all') === 'off', fn ($q) => $q->where('e.aktif', 0))
                 ->when(($f['role'] ?? null) !== null, fn ($q) => $q->where('e.id_group', (int) $f['role']));
 
-            return ServerDataTable::response($request, $base, $query, [null, 'kode', 'nama', 'nm_group', 'username', 'aktif', null], ['id', 'kode', 'nama', 'nik', 'tmp_lahir', 'tgl_lahir', 'id_group', 'nm_group', 'gender', 'agama', 'telp', 'email', 'alamat', 'npwp', 'tgl_masuk', 'tipe', 'jobdesc', 'aktif', 'id_user', 'username', 'n_override'], 'id', ['kode', 'nama', 'nm_group', 'username', 'tipe'], null);
+            return ServerDataTable::response($request, $base, $query, [null, 'kode', 'nama', 'nm_group', 'username', 'aktif', null], ['id', 'kode', 'nama', 'nik', 'tmp_lahir', 'tgl_lahir', 'id_group', 'nm_group', 'gender', 'agama', 'telp', 'email', 'alamat', 'npwp', 'tgl_masuk', 'tipe', 'jobdesc', 'aktif', 'id_user', 'username', 'n_override', 'ada_ttd'], 'id', ['kode', 'nama', 'nm_group', 'username', 'tipe'], null);
         }
         $actor = $request->user();
 
@@ -61,7 +62,9 @@ class UserController extends Controller
             'email' => 'nullable|email|max:100', 'alamat' => 'nullable|string|max:255', 'npwp' => 'nullable|string|max:25', 'jobdesc' => 'nullable|string|max:500',
             'akun' => 'sometimes|boolean', 'username' => ['nullable', 'regex:/^[a-z0-9._]{3,45}$/'], 'password' => 'nullable|string|min:8|max:200|confirmed',
             'override' => 'sometimes|array|max:5000', 'override.*' => 'required|string|distinct|max:80',
+            'ttd' => 'nullable|file|mimes:png,jpg,jpeg|max:1024', 'hapus_ttd' => 'sometimes|boolean',
         ], [
+            'ttd.mimes' => 'Tanda tangan harus berkas PNG atau JPG.', 'ttd.max' => 'Tanda tangan maksimal 1 MB.', 'ttd.uploaded' => 'Tanda tangan gagal diunggah.',
             'nama.required' => 'Employee Name wajib diisi.', 'id_group.required' => 'Role wajib diisi.', 'nik.regex' => 'NIK 16 digit angka.', 'telp.regex' => 'Nomor telepon hanya angka (boleh diawali +), 9–15 digit.',
             'tgl_masuk.after_or_equal' => 'Join Date sebelum Birth Date.', 'username.regex' => 'Username: huruf kecil, angka, titik, atau garis bawah; 3–45 karakter.',
             'password.min' => 'Password minimal 8 karakter.', 'password.confirmed' => 'Konfirmasi password tidak sama.',
@@ -98,18 +101,68 @@ class UserController extends Controller
             }
         }
         $n = fn ($k) => ($in[$k] ?? '') !== '' ? trim((string) $in[$k]) : null;
+        // Tanda tangan sales (KRL-9): ganti bila ada berkas baru, kosongkan bila diminta; selain itu kolom tidak disentuh.
+        $ttd = [];
+        if ($request->hasFile('ttd')) {
+            $ttd = ['ttd_file' => $this->storeTtd($request->file('ttd'))];
+        } elseif (! empty($in['hapus_ttd'])) {
+            $ttd = ['ttd_file' => null];
+        }
 
         return [$in, $group, $withAccount, [
             'nama' => trim($in['nama']), 'nik' => $n('nik'), 'tmp_lahir' => $n('tmp_lahir'), 'tgl_lahir' => $n('tgl_lahir'), 'id_group' => $group, 'gender' => $n('gender'), 'agama' => $n('agama'),
             'telp' => $n('telp'), 'email' => $n('email'), 'alamat' => $n('alamat'), 'npwp' => $n('npwp'), 'tgl_masuk' => $n('tgl_masuk'), 'tipe' => $n('tipe'), 'jobdesc' => $n('jobdesc'),
-        ]];
+        ] + $ttd];
+    }
+
+    private function ttdDirectory(): string
+    {
+        $dir = rtrim((string) config('labmania.document_root'), '/\\').DIRECTORY_SEPARATOR.'uploads'.DIRECTORY_SEPARATOR.'user_ttd';
+        if (! is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+
+        return $dir;
+    }
+
+    private function storeTtd(UploadedFile $file): string
+    {
+        $name = bin2hex(random_bytes(16)).'.'.($file->guessExtension() === 'png' ? 'png' : 'jpg');
+        $file->move($this->ttdDirectory(), $name);
+
+        return $name;
+    }
+
+    /** Hanya berkas di root privat baru yang dihapus; root legacy CI3 tidak disentuh. */
+    private function discardTtd(array $names): void
+    {
+        foreach (array_filter($names) as $name) {
+            $path = $this->ttdDirectory().DIRECTORY_SEPARATOR.basename((string) $name);
+            if (is_file($path)) {
+                @unlink($path);
+            }
+        }
     }
 
     public function store(Request $request)
     {
         Gate::authorize('menu', [self::MENU, 'Add']);
-        $kode = DB::transaction(function () use ($request) {
+        $new = null;
+        try {
+            $kode = $this->create($request, $new);
+        } catch (\Throwable $e) {
+            $this->discardTtd([$new]);
+            throw $e;
+        }
+
+        return back()->with('success', 'User '.$kode.' ditambahkan.');
+    }
+
+    private function create(Request $request, ?string &$new): string
+    {
+        return DB::transaction(function () use ($request, &$new) {
             [$in, $group, $withAccount, $emp] = $this->data($request, null, null);
+            $new = $emp['ttd_file'] ?? null;
             $kode = CodeGenerator::next('ms_user_karyawan', 'USR');
             $row = ['kode' => $kode] + $emp + ['aktif' => 1, 'created_by' => Auth::id(), 'created_date' => now()];
             $id = DB::table('ms_user_karyawan')->insertGetId($row);
@@ -123,17 +176,32 @@ class UserController extends Controller
 
             return $kode;
         });
-
-        return back()->with('success', 'User '.$kode.' ditambahkan.');
     }
 
     public function update(Request $request, int $id)
     {
         Gate::authorize('menu', [self::MENU, 'Manage']);
-        DB::transaction(function () use ($request, $id) {
+        $new = null;
+        $replaced = null;
+        try {
+            $this->save($request, $id, $new, $replaced);
+        } catch (\Throwable $e) {
+            $this->discardTtd([$new]);
+            throw $e;
+        }
+        $this->discardTtd([$replaced]);
+
+        return back()->with('success', 'User diperbarui.');
+    }
+
+    private function save(Request $request, int $id, ?string &$new, ?string &$replaced): void
+    {
+        DB::transaction(function () use ($request, $id, &$new, &$replaced) {
             $old = DB::table('ms_user_karyawan')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
             $this->guardSuperadminTarget($old);
             [$in, $group, $withAccount, $emp] = $this->data($request, $old, $old->id_user ? (int) $old->id_user : null);
+            $new = $emp['ttd_file'] ?? null;
+            $replaced = array_key_exists('ttd_file', $emp) ? $old->ttd_file : null;
             $emp += ['updated_by' => Auth::id(), 'updated_date' => now()];
             DB::table('ms_user_karyawan')->where('id', $id)->update($emp);
             $log = [];
@@ -148,8 +216,6 @@ class UserController extends Controller
             $oldArr = (array) $old;
             write_log('Master User', 'Edit', 'Update User '.$old->kode, ['old' => $oldArr, 'new' => array_merge($oldArr, $emp, $log)], 'ms_user_karyawan', $id, $old->kode);
         });
-
-        return back()->with('success', 'User diperbarui.');
     }
 
     /**

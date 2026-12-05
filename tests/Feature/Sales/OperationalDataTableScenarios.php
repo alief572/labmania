@@ -9,17 +9,16 @@ trait OperationalDataTableScenarios
     public function test_expense_program_tables_follow_mockup_columns_and_scope_items(): void
     {
         foreach ([['Zebra', '10000'], ['Alpha', '20000']] as [$description, $price]) {
-            \App\Support\Expenses::save($this->program6, $this->input6(['deskripsi' => $description, 'items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => $price]]]), false);
+            \App\Support\Expenses::save($this->program6, $this->input6(['deskripsi' => $description, 'items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => $price]]]));
         }
-        $path = '/pengajuan-biaya/program/'.$this->program6.'/data?kategori=fixed&kind=';
-        $this->getJson($path.'pengajuan&order[0][column]=2&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.deskripsi', 'Alpha');
-        $this->getJson($path.'pengajuan&order[0][column]=3&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.deskripsi', 'Zebra');
-        foreach ([['Zebra item', '10000'], ['Alpha item', '20000']] as [$item, $price]) {
-            \App\Support\Expenses::save($this->program6, ['tipe_biaya' => 'fixed', 'alasan' => $item, 'items' => [['key' => '', 'item' => $item, 'qty' => '1', 'harga' => $price]]], true);
-        }
-        $this->getJson($path.'overbudget&order[0][column]=3&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.items', ['Zebra item'])->assertJsonPath('data.1.items', ['Alpha item']);
-        $this->getJson($path.'overbudget&start=1&length=10')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.items', ['Zebra item']);
-        $this->getJson('/pengajuan-biaya/program/'.$this->program6.'/data?kategori=variable&kind=overbudget')->assertOk()->assertJsonCount(0, 'data');
+        $path = '/pengajuan-biaya/program/'.$this->program6.'/data?kategori=fixed';
+        $this->getJson($path.'&order[0][column]=2&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.deskripsi', 'Alpha');
+        $this->getJson($path.'&order[0][column]=3&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.deskripsi', 'Zebra');
+        // Overbudget ikut di dalam pengajuan (bertanda), bukan tabel terpisah [OBM].
+        \App\Support\Expenses::save($this->program6, $this->input6(['deskripsi' => 'Lebih', 'alasan_overbudget' => 'Tambahan', 'items' => [['key' => '', 'item' => 'Transport', 'qty' => '1', 'harga' => '5000']]]));
+        $this->getJson($path.'&order[0][column]=2&order[0][dir]=asc')->assertOk()->assertJsonCount(3, 'data')->assertJsonPath('data.1.deskripsi', 'Lebih')->assertJsonPath('data.1.nominal_overbudget', 5000);
+        $this->getJson($path.'&start=1&length=10')->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson('/pengajuan-biaya/program/'.$this->program6.'/data?kategori=variable')->assertOk()->assertJsonCount(0, 'data');
     }
 
     public function test_quotation_participants_table_scopes_quotation_before_pagination(): void
@@ -91,9 +90,18 @@ trait OperationalDataTableScenarios
 
     public function test_approval_counts_ignore_search_and_self_approval_is_hidden(): void
     {
-        $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6())->assertSessionHasNoErrors();
+        $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6())->assertSessionHasNoErrors()
+            ->assertRedirect('/pengajuan-biaya/program/'.$this->program6.'?kategori=fixed');
+        // Lihat dari daftar membuka modal: data yang sama dengan halaman detail, dalam JSON.
+        $id = (int) DB::table('pengajuan_biaya')->value('id');
+        // Superadmin boleh memproses pengajuannya sendiri (05-12-2026), jadi Proses tampil di daftar dan modal.
+        $this->getJson('/pengajuan-biaya/pengajuan/'.$id.'?modal=1')->assertOk()->assertJsonPath('header.id', $id)->assertJsonPath('canApprove', true)
+            ->assertJsonStructure(['header' => ['nomor', 'status', 'jenis'], 'program' => ['nomor', 'judul'], 'details', 'files', 'budget', 'history' => [['action', 'created_date', 'oleh']], 'canApprove', 'canCancel', 'canPay', 'canPrint']);
+        // Gear baris: Batalkan hanya untuk pengaju saat Waiting Approval; request_by tidak dikirim ke tabel.
+        $this->getJson('/pengajuan-biaya/program/'.$this->program6.'/data?kategori=fixed')->assertOk()->assertJsonPath('data.0.canCancel', true)->assertJsonMissingPath('data.0.request_by');
+        $this->getJson('/pengajuan-biaya/data?tab=pengajuan')->assertOk()->assertJsonPath('data.0.canCancel', true);
         $this->getJson('/pengajuan-biaya/approval/data')->assertOk()->assertJsonPath('meta.counts.pengajuan', 1)
-            ->assertJsonPath('data.0.canApprove', false)->assertJsonStructure(['data' => [['nomor', 'request_by', 'jenis', 'judul', 'jenis_program', 'deskripsi']]]);
+            ->assertJsonPath('data.0.canApprove', true)->assertJsonStructure(['data' => [['nomor', 'request_by', 'jenis', 'judul', 'jenis_program', 'deskripsi']]]);
         $this->getJson('/pengajuan-biaya/approval/data?q=no-such-request')->assertOk()->assertJsonPath('recordsFiltered', 0)->assertJsonPath('meta.counts.pengajuan', 1);
         $this->get('/pengajuan-biaya/program/'.$this->program6)->assertOk()->assertInertia(fn ($p) => $p->has('budgets.fixed')->has('budgets.variable'));
     }

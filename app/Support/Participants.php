@@ -104,8 +104,8 @@ class Participants
         if (DB::table('quotation')->where('id_penjualan', $id)->whereIn('status', ['draft', 'terkirim'])->exists()) {
             $warnings[] = 'Masih ada quotation Draft/Terkirim; setelah Close tidak dapat diproses.';
         }
-        if (DB::table('pengajuan_biaya')->where('id_penjualan', $id)->where('status', 'menunggu')->exists() || DB::table('pengajuan_overbudget')->where('id_penjualan', $id)->where('status', 'menunggu')->exists()) {
-            $warnings[] = 'Masih ada biaya/overbudget Menunggu Approval; pengajuan existing tetap dapat diselesaikan setelah Close.';
+        if (DB::table('pengajuan_biaya')->where('id_penjualan', $id)->where('status', 'menunggu')->exists()) {
+            $warnings[] = 'Masih ada pengajuan biaya Menunggu Approval; pengajuan existing tetap dapat diselesaikan setelah Close.';
         }
         return $warnings;
     }

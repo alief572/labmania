@@ -15,7 +15,14 @@ async function start(event: MouseEvent) {
     loading.value = true;
     error.value = '';
     const button = event.currentTarget as HTMLElement;
-    try { await startTutorial(key.value, button, button.closest('.dialog') || document.querySelector('#main') || document.body); }
+    try {
+        if (key.value === 'dashboard') {
+            const { prepareSidebar, dashboardSteps } = await import('../composables/dashboardTour');
+            await prepareSidebar();
+            const p = page.props as { navigation?: { label: string; url: string; group: string | null }[]; auth?: { nm_lengkap?: string; username?: string } };
+            await startTutorial(key.value, button, document.body, dashboardSteps(p.navigation ?? [], p.auth?.nm_lengkap || p.auth?.username || '', '/'));
+        } else await startTutorial(key.value, button, button.closest('.dialog') || document.querySelector('#main') || document.body);
+    }
     catch { if (!disposed) error.value = 'Tutorial gagal dimuat. Tekan Tutorial untuk mencoba lagi.'; }
     finally { loading.value = false; }
 }

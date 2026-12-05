@@ -38,6 +38,10 @@ return [
         'quotation' => ['table' => 'quotation_dokumen', 'path' => 'path_file', 'name' => 'nama_file', 'menu' => 'quotation_program', 'prefix' => 'uploads/quotation_dokumen/'],
         'reschedule' => ['table' => 'penjualan_program_reschedule_evidence', 'path' => 'path_file', 'name' => 'nama_file', 'menu' => 'penjualan_program', 'prefix' => 'uploads/penjualan_program_reschedule/'],
         // Lampiran trainer: kolom file_path hanya menyimpan nama berkas acak ('bare'), folder = prefix.
+        // Bukti Expense Report (nota dan bukti pengembalian): hak lihat keluarga Expense Report dan hak data diperiksa di PrivateDocumentController.
+        'expense_report' => ['table' => 'expense_report_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'expense_report', 'prefix' => 'uploads/expense_report/'],
+        // Tanda tangan sales (KRL-9): satu berkas per user di ms_user_karyawan.ttd_file; hanya pemilik akun atau pemegang hak Master User.
+        'ttd' => ['table' => 'ms_user_karyawan', 'path' => 'ttd_file', 'name' => 'nama', 'menu' => 'master_data.users', 'prefix' => 'uploads/user_ttd/', 'bare' => true],
         'trainer' => ['table' => 'ms_trainer_lampiran', 'path' => 'file_path', 'name' => 'dokumen', 'menu' => 'master_trainer', 'prefix' => 'uploads/trainers/', 'bare' => true],
     ],
 
@@ -52,5 +56,12 @@ return [
     'lingkup' => ['max_items' => 20, 'max_length' => 200],
     // Pilihan Master User: daftar contoh (Q-25 belum final); isi final menyusul dari data Labmania.
     'user_options' => ['gender' => ['Laki-laki', 'Perempuan'], 'agama' => ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'], 'tipe' => ['Tetap', 'Kontrak', 'Magang', 'Freelance']],
+    // Jurnal Expense Report (ER-FR-12) hanya tampilan; nomor COA PLACEHOLDER sampai daftar COA Labmania ada (Q-ER-06, [ERS]).
+    'expense_coa' => ['company' => 'PT LabMania Indonesia Jaya',
+        'biaya_fixed' => ['coa' => 'COA-PLACEHOLDER-01', 'akun' => 'Biaya Program (Fixed Cost)'], 'biaya_variable' => ['coa' => 'COA-PLACEHOLDER-02', 'akun' => 'Biaya Program (Variable Cost)'],
+        'piutang_kasbon' => ['coa' => 'COA-PLACEHOLDER-03', 'akun' => 'Piutang Kelebihan Kasbon'], 'uang_muka_kasbon' => ['coa' => 'COA-PLACEHOLDER-04', 'akun' => 'Uang Muka Kasbon'],
+        'hutang_reimburse' => ['coa' => 'COA-PLACEHOLDER-05', 'akun' => 'Hutang Reimburse Expense'], 'bank' => ['coa' => 'COA-PLACEHOLDER-06', 'akun' => 'Bank']],
+    // Rekening perusahaan tujuan pengembalian kasbon (mockup ER_BANK, Q-ER-03): contoh BCA/Mandiri sampai daftar rekening Labmania tersedia.
+    'expense_bank' => [['coa' => 'COA-PLACEHOLDER-06', 'akun' => 'Bank BCA PT LabMania'], ['coa' => 'COA-PLACEHOLDER-07', 'akun' => 'Bank Mandiri PT LabMania']],
     'jenis_instansi' => ['Swasta', 'BUMN/BUMD', 'Pemerintah', 'Pendidikan', 'Lainnya'],
 ];

@@ -21,7 +21,7 @@ class TemplateController extends Controller
 
     /** Isian Formulir Konfirmasi: kunci => label (urutan tetap). */
     public const KF_FIELDS = [
-        'nama' => 'Nama Lengkap Peserta*', 'nik' => 'NIK', 'jabatan' => 'Jabatan', 'instansi' => 'Nama Instansi', 'alamat' => 'Alamat Instansi',
+        'nama' => 'Nama Lengkap Peserta*', 'nik' => 'NIK', 'jabatan' => 'Jabatan', 'instansi' => 'Nama Instansi', 'alamat' => 'Alamat',
         'hp' => 'Nomor Hp', 'wa' => 'Nomor WhatsApp', 'email' => 'Alamat Email Aktif', 'pengalaman' => 'Masa Pengalaman Bekerja Sesuai Skema',
         'lsp' => 'LSP', 'habis' => 'Tanggal Habis Sertifikat',
     ];

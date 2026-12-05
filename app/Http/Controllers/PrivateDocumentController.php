@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ExpenseReports;
 use App\Support\Expenses;
 use App\Support\Participants;
 use App\Support\SalesOrder;
@@ -15,13 +16,24 @@ class PrivateDocumentController extends Controller
     {
         $definition = config('labmania.documents.'.$source);
         abort_unless(is_array($definition), 404);
+        $reportFile = $source === 'expense_report';
         $approvalView = $source === 'expense' && ! Gate::allows('menu', ['pengajuan_biaya', 'View']);
-        Gate::authorize('menu', [$approvalView ? 'approval_pengajuan_biaya' : $definition['menu'], 'View']);
+        // Tanda tangan user: pemilik akun boleh membuka miliknya sendiri tanpa hak Master User; user lain wajib punya hak View.
+        $ownSignature = $source === 'ttd' && $request->user()?->id_user !== null
+            && DB::table($definition['table'])->where('id', $id)->where('id_user', $request->user()->id_user)->exists();
+        if ($reportFile) {
+            ExpenseReports::authorizeView();
+        } elseif (! $ownSignature) {
+            Gate::authorize('menu', [$approvalView ? 'approval_pengajuan_biaya' : $definition['menu'], 'View']);
+        }
         $document = DB::table($definition['table'])->where('id', $id)->first();
         abort_unless($document, 404);
         if ($source === 'expense') {
             $header = DB::table('pengajuan_biaya')->where('id', $document->id_pengajuan)->first() ?? abort(404);
             Expenses::access($header->id_penjualan, 'View', $approvalView);
+        }
+        if ($reportFile) {
+            ExpenseReports::find($document->id_expense_report);
         }
         if ($source === 'bnsp') {
             Participants::person($document->id_quotation_peserta);

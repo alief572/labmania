@@ -60,4 +60,102 @@ class Xlsx
             unlink($path);
         }
     }
+
+    /**
+     * Berkas XLSX multi-sheet (Monitoring Budget, MB-FR-07): sel int/float ditulis sebagai ANGKA, string tetap teks, baris pertama tiap sheet
+     * dicetak tebal, dan kolom di `money` / `percent` diberi format ribuan / persen. Tanpa pustaka tambahan.
+     *
+     * @param  array<string, array{rows: list<list<mixed>>, money?: list<int>, percent?: list<int>}>  $sheets  nama sheet (maks. 31 karakter) => isi
+     */
+    public static function workbook(string $name, array $sheets)
+    {
+        $bytes = self::build($sheets);
+
+        return response($bytes, 200, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition' => 'attachment; filename="'.preg_replace('/[^a-zA-Z0-9_-]/', '_', $name).'.xlsx"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /** @param  array<string, array{rows: list<list<mixed>>, money?: list<int>, percent?: list<int>}>  $sheets */
+    public static function build(array $sheets): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'lmi-xlsx-');
+        if ($path === false) {
+            throw new \RuntimeException('Berkas sementara tidak tersedia.');
+        }
+        try {
+            $zip = new \ZipArchive;
+            if ($zip->open($path, \ZipArchive::OVERWRITE) !== true) {
+                throw new \RuntimeException('XLSX tidak dapat dibuat.');
+            }
+            try {
+                $overrides = '';
+                $workbook = '';
+                $rels = '';
+                $n = 0;
+                foreach ($sheets as $title => $sheet) {
+                    $n++;
+                    $overrides .= '<Override PartName="/xl/worksheets/sheet'.$n.'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+                    $workbook .= '<sheet name="'.htmlspecialchars(mb_substr(preg_replace('/[\[\]:*?\/\\\\]/u', ' ', (string) $title), 0, 31), ENT_XML1).'" sheetId="'.$n.'" r:id="rId'.$n.'"/>';
+                    $rels .= '<Relationship Id="rId'.$n.'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'.$n.'.xml"/>';
+                    $zip->addFromString('xl/worksheets/sheet'.$n.'.xml', self::sheetXml($sheet));
+                }
+                $rels .= '<Relationship Id="rId'.($n + 1).'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>';
+                $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'.$overrides.'</Types>');
+                $zip->addFromString('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+                $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'.$workbook.'</sheets></workbook>');
+                $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.$rels.'</Relationships>');
+                // Gaya: 0 biasa, 1 ribuan (#,##0), 2 tebal, 3 persen (0.00%).
+                $zip->addFromString('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>');
+            } finally {
+                $zip->close();
+            }
+            $bytes = file_get_contents($path);
+            if ($bytes === false) {
+                throw new \RuntimeException('XLSX gagal dibaca.');
+            }
+
+            return $bytes;
+        } finally {
+            unlink($path);
+        }
+    }
+
+    /** @param  array{rows: list<list<mixed>>, money?: list<int>, percent?: list<int>}  $sheet */
+    private static function sheetXml(array $sheet): string
+    {
+        $money = $sheet['money'] ?? [];
+        $percent = $sheet['percent'] ?? [];
+        $xml = new \XMLWriter;
+        $xml->openMemory();
+        $xml->startDocument('1.0', 'UTF-8');
+        $xml->startElementNS(null, 'worksheet', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+        $xml->startElement('sheetData');
+        foreach ($sheet['rows'] as $r => $row) {
+            $xml->startElement('row');
+            foreach (array_values($row) as $c => $value) {
+                $xml->startElement('c');
+                if ((is_int($value) || is_float($value)) && is_finite((float) $value)) {
+                    $xml->writeAttribute('s', (string) (in_array($c, $percent, true) ? 3 : (in_array($c, $money, true) ? 1 : 0)));
+                    $xml->writeElement('v', (string) $value);
+                } else {
+                    if ($r === 0) {
+                        $xml->writeAttribute('s', '2');
+                    }
+                    $xml->writeAttribute('t', 'inlineStr');
+                    $xml->startElement('is');
+                    $xml->startElement('t');
+                    $xml->writeAttribute('xml:space', 'preserve');
+                    $xml->text(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u', '', (string) ($value ?? '')));
+                    $xml->endElement();
+                    $xml->endElement();
+                }
+                $xml->endElement();
+            }
+            $xml->endElement();
+        }
+        $xml->endElement();
+        $xml->endElement();
+        $xml->endDocument();
+
+        return $xml->outputMemory();
+    }
 }

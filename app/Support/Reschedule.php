@@ -9,7 +9,8 @@ use Illuminate\Validation\ValidationException;
 
 class Reschedule
 {
-    public static function reason(object $p): ?string
+    /** $quoted: hasil hasQuotation yang sudah dihitung (daftar) supaya tidak satu query per baris. */
+    public static function reason(object $p, ?bool $quoted = null): ?string
     {
         if ($p->closed_date) {
             return 'Program sudah Closed.';
@@ -17,12 +18,76 @@ class Reschedule
         if ($p->status !== 'final') {
             return 'Reschedule hanya untuk program Final.';
         }
+        if (! ($quoted ?? self::hasQuotation((int) $p->id))) {
+            return 'Belum ada quotation; ubah jadwal langsung lewat aksi Ubah jadwal.';
+        }
         $open = array_filter(Sales::masters($p), fn ($m) => self::openRow($m));
         if (! $p->tgl_mulai || ! $open) {
             return 'Batas H-7 dari jadwal lama sudah lewat.';
         }
 
         return null;
+    }
+
+    /** Quotation selain Batal mengunci jadwal (KRL-1): sejak itu perubahan wajib lewat Reschedule. */
+    public static function hasQuotation(int $program): bool
+    {
+        return DB::table('quotation')->where('id_penjualan', $program)->where('status', '!=', 'batal')->exists();
+    }
+
+    /** Alasan Ubah jadwal langsung ditolak (PJ-FR-36); null bila boleh. */
+    public static function directReason(object $p, ?bool $quoted = null): ?string
+    {
+        if ($p->closed_date) {
+            return 'Program sudah Closed.';
+        }
+        if ($p->status !== 'final') {
+            return 'Ubah jadwal hanya untuk program Final.';
+        }
+        if ($quoted ?? self::hasQuotation((int) $p->id)) {
+            return 'Program sudah punya quotation; gunakan Reschedule dengan alasan dan evidence.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Ubah jadwal sebelum ada quotation (KRL-1, PJ-FR-36): tanggal mulai, trainer, asisten per Master Program. Tanpa H-7, alasan, evidence,
+     * riwayat Reschedule, atau revisi; cukup tercatat di Activity Log.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public static function direct(int $id, array $input): void
+    {
+        Sales::transaction(function () use ($id, $input) {
+            $p = Sales::program($id, true);
+            Sales::open($p);
+            if ($why = self::directReason($p)) {
+                throw ValidationException::withMessages(['reschedule' => $why]);
+            }
+            $masters = Sales::masters($p);
+            $changes = self::changes($masters, $input, false);
+            if (! $changes) {
+                throw ValidationException::withMessages(['reschedule' => 'Minimal tanggal, trainer atau asisten harus berubah.']);
+            }
+            // Petugas nonaktif boleh tetap dipertahankan, tetapi penggantinya harus aktif.
+            foreach ($changes as $c) {
+                if ($c['id_trainer_baru'] !== (int) $c['id_trainer_lama'] && ! DB::table('ms_trainer')->where('id', $c['id_trainer_baru'])->where('aktif', 1)->exists()) {
+                    throw ValidationException::withMessages(['reschedule' => 'Trainer pengganti harus aktif.']);
+                }
+                if ($c['id_asisten_baru'] !== (int) $c['id_asisten_lama'] && ! DB::table('ms_user_karyawan')->where('id', $c['id_asisten_baru'])->where('aktif', 1)->exists()) {
+                    throw ValidationException::withMessages(['reschedule' => 'Asisten pengganti harus aktif.']);
+                }
+            }
+            $aggregate = Sales::aggregate(self::apply($masters, $changes));
+            $update = ['tgl_mulai' => $aggregate['tgl_mulai'], 'tgl_selesai' => $aggregate['tgl_selesai'], 'durasi_hari' => $aggregate['durasi_hari'],
+                'id_trainer' => $aggregate['id_trainer'], 'id_asisten' => $aggregate['id_asisten'], 'updated_by' => Auth::id(), 'updated_date' => now()];
+            self::writeMasters($id, null, $changes);
+            DB::table('penjualan_program')->where('id', $id)->update($update);
+            write_log('Penjualan Program', 'Ubah jadwal', 'Ubah jadwal '.$p->nomor, ['old' => (array) $p, 'new' => array_merge((array) $p, $update),
+                'detail_changes' => array_values(array_map(fn ($c) => array_intersect_key($c, array_flip(['id_master_program', 'tgl_mulai_lama', 'tgl_mulai_baru', 'id_trainer_lama', 'id_trainer_baru', 'id_asisten_lama', 'id_asisten_baru'])), $changes))],
+                'penjualan_program', $id, $p->nomor);
+        });
     }
 
     /** Batas H-7 per Master Program: yang mulainya kurang dari 7 hari lagi terkunci (PJ-FR-34). */
@@ -38,7 +103,7 @@ class Reschedule
      * @param  array<int, array<string, mixed>>  $masters
      * @return array<int, array<string, mixed>>
      */
-    private static function changes(array $masters, array $input): array
+    private static function changes(array $masters, array $input, bool $strict = true): array
     {
         $given = $input['masters'] ?? [['id_master_program' => $masters[0]['id_master_program'], 'tgl_mulai' => $input['tgl_mulai'], 'id_trainer' => $input['id_trainer'], 'id_asisten' => $input['id_asisten']]];
         $out = [];
@@ -51,11 +116,11 @@ class Reschedule
             if (! $changed) {
                 continue;
             }
-            if (! self::openRow($row)) {
+            if ($strict && ! self::openRow($row)) {
                 throw ValidationException::withMessages(['reschedule' => 'Master Program '.$row['id_master_program'].' sudah lewat H-7 dan tidak dapat diubah.']);
             }
-            if ($row['tgl_mulai'] !== $g['tgl_mulai'] && Carbon::parse($g['tgl_mulai'])->lt(today()->addDays(7))) {
-                throw ValidationException::withMessages(['tgl_mulai' => 'Tanggal mulai baru paling cepat hari ini + 7 hari.']);
+            if ($row['tgl_mulai'] !== $g['tgl_mulai'] && Carbon::parse($g['tgl_mulai'])->lt($strict ? today()->addDays(7) : today())) {
+                throw ValidationException::withMessages(['tgl_mulai' => $strict ? 'Tanggal mulai baru paling cepat hari ini + 7 hari.' : 'Tanggal mulai baru tidak boleh sebelum hari ini.']);
             }
             $end = Carbon::parse($g['tgl_mulai'])->addDays(((int) $row['durasi_hari']) - 1)->toDateString();
             $out[(int) $row['id_master_program']] = ['id_master_program' => (int) $row['id_master_program'], 'urutan' => (int) $row['urutan'], 'id_penjualan_master' => $row['id'],
@@ -76,7 +141,7 @@ class Reschedule
         }, $masters);
     }
 
-    private static function writeMasters(int $program, int $reschedule, array $changes): void
+    private static function writeMasters(int $program, ?int $reschedule, array $changes): void
     {
         $now = now();
         foreach ($changes as $c) {
@@ -89,6 +154,9 @@ class Reschedule
                 $c['id_penjualan_master'] = DB::table('penjualan_program_master')->insertGetId(['id_penjualan' => $program, 'id_master_program' => $c['id_master_program'], 'urutan' => 1, 'durasi_hari' => $header->durasi_hari,
                     'jam_pembelajaran' => $header->jam_pembelajaran, 'harga_jual_peserta' => $header->harga_jual_peserta ?? 0, 'target_profit' => $header->target_profit ?? 0, 'created_by' => Auth::id(), 'created_date' => $now] + $new);
                 DB::table('penjualan_program_biaya')->where('id_penjualan', $program)->whereNull('id_penjualan_master')->update(['id_penjualan_master' => $c['id_penjualan_master']]);
+            }
+            if ($reschedule === null) {
+                continue;
             }
             DB::table('penjualan_program_reschedule_detail')->insert(['id_reschedule' => $reschedule, 'id_penjualan_master' => $c['id_penjualan_master'], 'id_master_program' => $c['id_master_program'], 'urutan' => $c['urutan'],
                 'tgl_mulai_lama' => $c['tgl_mulai_lama'], 'tgl_selesai_lama' => $c['tgl_selesai_lama'], 'tgl_mulai_baru' => $c['tgl_mulai_baru'], 'tgl_selesai_baru' => $c['tgl_selesai_baru'],

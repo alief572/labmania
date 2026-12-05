@@ -6,6 +6,7 @@ use App\Support\QuotationFiles;
 use App\Support\QuotationPdf;
 use App\Support\Reschedule;
 use App\Support\Sales;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -75,6 +76,45 @@ class RescheduleController extends Controller
         QuotationFiles::discard(array_values(array_filter($files, fn ($f) => ! in_array($f['path'], $used, true))));
 
         return redirect('/penjualan-program/'.$id.'/reschedule')->with('success', 'Reschedule dan seluruh dokumen terkait tersimpan. Kirim ulang PDF dan link kepada customer.');
+    }
+
+    /**
+     * Ubah jadwal langsung sebelum ada quotation (KRL-1, PJ-FR-36). Mockup memakai modal (qtUbahJadwal), jadi data dikirim sebagai JSON
+     * lewat ?modal=1; tanpa modal diarahkan ke detail program yang punya tombol Ubah jadwal.
+     */
+    public function directShow(Request $r, int $id)
+    {
+        Gate::authorize('menu', ['penjualan_program', 'View']);
+        if (! $r->boolean('modal')) {
+            return redirect('/penjualan-program/'.$id);
+        }
+        $p = Sales::program($id);
+        $masters = Sales::masters($p);
+        $rows = array_map(fn ($m) => ['id_master_program' => (int) $m['id_master_program'], 'nomor' => DB::table('master_program')->where('id', $m['id_master_program'])->value('nomor'),
+            'judul' => Sales::title((int) $m['id_master_program']), 'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'], 'durasi_hari' => (int) $m['durasi_hari'],
+            'id_trainer' => (int) $m['id_trainer'], 'id_asisten' => (int) $m['id_asisten']], $masters);
+        // Pilihan: yang aktif, ditambah petugas saat ini walau sudah nonaktif (mockup: x.aktif || x.id === nilai sekarang).
+        $trainerIds = array_column($rows, 'id_trainer');
+        $assistantIds = array_column($rows, 'id_asisten');
+
+        return response()->json(['program' => ['id' => $p->id, 'nomor' => Sales::display($p)], 'rows' => $rows, 'reason' => Reschedule::directReason($p),
+            'canManage' => Gate::allows('menu', ['penjualan_program', 'Manage']), 'minimum' => today()->toDateString(),
+            'trainers' => DB::table('ms_trainer')->where(fn ($w) => $w->where('aktif', 1)->orWhereIn('id', $trainerIds))->orderBy('nama')->get(['id', 'nama', 'aktif']),
+            'assistants' => DB::table('ms_user_karyawan')->where(fn ($w) => $w->where('aktif', 1)->orWhereIn('id', $assistantIds))->orderBy('nama')->get(['id', 'nama', 'aktif'])]);
+    }
+
+    public function directStore(Request $r, int $id)
+    {
+        Gate::authorize('menu', ['penjualan_program', 'Manage']);
+        // Tanggal lampau dan petugas nonaktif hanya ditolak bila memang diubah (dicek di Reschedule::direct), seperti mockup.
+        $input = $r->validate(['masters' => 'required|array|min:1|max:50', 'masters.*.id_master_program' => 'required|integer', 'masters.*.tgl_mulai' => 'required|date_format:Y-m-d',
+            'masters.*.id_trainer' => 'required|integer|exists:ms_trainer,id', 'masters.*.id_asisten' => 'required|integer|exists:ms_user_karyawan,id']);
+        Reschedule::direct($id, $input);
+        $p = Sales::program($id);
+        $tgl = fn (?string $d) => $d ? Carbon::parse($d)->locale('id')->translatedFormat('j M Y') : '—';
+        $range = $p->tgl_mulai === $p->tgl_selesai || ! $p->tgl_selesai ? $tgl($p->tgl_mulai) : $tgl($p->tgl_mulai).' – '.$tgl($p->tgl_selesai);
+
+        return back()->with('success', 'Jadwal '.Sales::display($p).' diubah ke '.$range.'.');
     }
 
     public function historyPdf(int $id, int $history)

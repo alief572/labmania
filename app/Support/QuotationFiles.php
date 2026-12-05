@@ -43,7 +43,7 @@ class QuotationFiles
             }
         }
         $prefix ??= $customer ? 'uploads/quotation_dokumen/' : 'uploads/konfirmasi_kehadiran/';
-        abort_unless(in_array($prefix, ['uploads/quotation_dokumen/', 'uploads/konfirmasi_kehadiran/', 'uploads/penjualan_program_reschedule/', 'uploads/refund/', 'uploads/pengajuan_biaya/', 'uploads/sertifikat/'], true), 500);
+        abort_unless(in_array($prefix, ['uploads/quotation_dokumen/', 'uploads/konfirmasi_kehadiran/', 'uploads/penjualan_program_reschedule/', 'uploads/refund/', 'uploads/pengajuan_biaya/', 'uploads/sertifikat/', 'uploads/expense_report/'], true), 500);
         $path = $prefix.bin2hex(random_bytes(16)).'.'.$ext;
         Storage::build(['driver' => 'local', 'root' => config('labmania.document_root'), 'throw' => true])->put($path, file_get_contents($file->getRealPath()));
 
@@ -80,7 +80,7 @@ class QuotationFiles
 
     public static function storedPath(string $relative): string
     {
-        abort_if(str_contains($relative, "\0") || str_contains($relative, '\\') || in_array('..', explode('/', $relative), true) || ! preg_match('#^uploads/(konfirmasi_kehadiran|quotation_dokumen|penjualan_program_reschedule|refund|pengajuan_biaya|sertifikat)/#', $relative), 404);
+        abort_if(str_contains($relative, "\0") || str_contains($relative, '\\') || in_array('..', explode('/', $relative), true) || ! preg_match('#^uploads/(konfirmasi_kehadiran|quotation_dokumen|penjualan_program_reschedule|refund|pengajuan_biaya|sertifikat|expense_report)/#', $relative), 404);
         foreach (array_filter([config('labmania.document_root'), config('labmania.legacy_document_root')]) as $root) {
             $base = realpath($root);
             $path = $base ? realpath($base.DIRECTORY_SEPARATOR.$relative) : false;
