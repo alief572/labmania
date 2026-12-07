@@ -60,7 +60,14 @@ const options: Options = {
         paginate: { first: 'Pertama', last: 'Terakhir', next: 'Berikutnya', previous: 'Sebelumnya' },
     },
 };
-async function reload(reset = false) { await nextTick(); instance.value?.dt?.ajax.reload(undefined, reset); }
+async function reload(reset = false) {
+    await nextTick();
+    const api = instance.value?.dt;
+    if (!api) return;
+    // Setelah kunjungan halaman dari kotak cari, kata kunci baru langsung dipakai reload ini, sehingga watcher keyword tidak mengirim request kedua.
+    if (props.keyword !== undefined && api.search() !== props.keyword) api.search(props.keyword);
+    api.ajax.reload(undefined, reset);
+}
 watch(() => JSON.stringify(props.filters), () => { if (props.refreshOnVisit) reload(true); });
 // Kotak cari milik halaman (toolbar mockup) memakai search[value] bawaan DataTables; kotak "Cari:" bawaan disembunyikan lewat CSS.
 let keywordTimer: ReturnType<typeof setTimeout> | undefined;

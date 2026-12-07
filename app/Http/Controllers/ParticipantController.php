@@ -27,28 +27,40 @@ class ParticipantController extends Controller
         $q = DB::table('penjualan_program as p')->where('p.status', 'final');
         $counts = ['ongoing' => (clone $q)->whereNull('p.closed_date')->count(), 'selesai' => (clone $q)->whereNotNull('p.closed_date')->count()];
         ($f['tab'] ?? 'ongoing') === 'selesai' ? $q->whereNotNull('p.closed_date') : $q->whereNull('p.closed_date');
+        $canManage = Gate::allows('menu', ['manage_peserta', 'Manage']);
+        $props = ['filters' => $f, 'counts' => $counts, 'canManage' => $canManage];
+        // Halaman hanya butuh filter dan jumlah tab; baris tabel dimuat ServerTable lewat /manage-peserta/data. Dulu baris ikut dihitung di sini
+        // (puluhan query per baris ke DB remote) padahal tidak dipakai, sehingga tiap ketikan pencarian mengerjakan tabel dua kali.
+        if (! $r->route('datatable')) {
+            return Inertia::render('Participants/Index', $props);
+        }
         ServerDataTable::scope($r, $q);
         Sales::filter($q, $f);
         $this->searchProgram($q, $f['q'] ?? '');
-        $rows = $q->orderBy('p.tgl_mulai')->pipe(fn ($builder) => ServerDataTable::page($r, $builder, [null, 'p.nomor', null, 'p.jenis', 'p.tgl_mulai', null, 'p.target_peserta', null, null], 'p.id'))->through(function ($p) {
+        $rows = $q->orderBy('p.tgl_mulai')->pipe(fn ($builder) => ServerDataTable::page($r, $builder, [null, 'p.nomor', null, 'p.jenis', 'p.tgl_mulai', null, 'p.target_peserta', null, null], 'p.id'));
+        // Data pendukung diambil sekali untuk satu halaman tabel, bukan per baris.
+        $page = $rows->getCollection();
+        $ids = $page->pluck('id')->all();
+        $titles = Sales::titles($page->pluck('id_master_program')->unique()->all());
+        $trainers = DB::table('ms_trainer')->whereIn('id', $page->pluck('id_trainer')->filter()->unique()->all())->pluck('nama', 'id');
+        $companies = DB::table('master_customer')->whereIn('id_customer', $page->pluck('id_customer')->filter()->unique()->all())->pluck('name_customer', 'id_customer');
+        $peserta = $ids ? Participants::query()->whereIn('p.id', $ids)->select('p.id as pid')->selectRaw('COUNT(DISTINCT x.id) as n')->groupBy('p.id')->pluck('n', 'pid') : collect();
+        $rows->through(function ($p) use ($titles, $trainers, $companies, $peserta, $canManage) {
             $p->nomor = Sales::display($p);
-            $p->judul = Sales::title($p->id_master_program);
-            $p->trainer = DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama');
-            $p->company = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('name_customer') : 'Public';
-            $p->peserta = Participants::query($p->id)->count();
-            $p->blockers = $p->closed_date ? [] : Participants::blockers($p);
-            $p->warnings = $p->closed_date ? [] : Participants::warnings($p->id);
+            $p->judul = $titles[$p->id_master_program] ?? '';
+            $p->trainer = $trainers[$p->id_trainer] ?? null;
+            $p->company = $p->id_customer ? ($companies[$p->id_customer] ?? null) : 'Public';
+            $p->peserta = (int) ($peserta[$p->id] ?? 0);
+            // Syarat dan peringatan Close Program hanya dipakai tombol Close (hak Manage); server tetap memeriksa ulang saat Close.
+            $open = $canManage && ! $p->closed_date;
+            $p->blockers = $open ? Participants::blockers($p) : [];
+            $p->warnings = $open ? Participants::warnings($p->id) : [];
             $p->operational_status = $p->closed_date ? 'Closed' : ($p->tgl_selesai < today()->toDateString() ? 'Acara selesai' : 'On going');
 
             return $p;
         });
 
-        $props = ['rows' => $rows, 'filters' => $f, 'counts' => $counts, 'canManage' => Gate::allows('menu', ['manage_peserta', 'Manage'])];
-        if ($r->route('datatable')) {
-            return ServerDataTable::result($r, $props['rows'], collect($props)->except('rows')->all());
-        }
-
-        return Inertia::render('Participants/Index', $props);
+        return ServerDataTable::result($r, $rows, $props);
     }
 
     private function searchProgram($query, string $term): void

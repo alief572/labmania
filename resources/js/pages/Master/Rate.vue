@@ -20,7 +20,7 @@ const { pending: confirming } = confirmation;
 type Row = { id: number; kode: string; item: string; keterangan: string | null; id_satuan: number; nama_satuan: string | null; default_cost: string | number; coa: string; aktif: number };
 const props = defineProps<{
     tipe: 'fixed' | 'variable'; title: string; filters: { q: string; status: string }; counts: { fixed: number; variable: number };
-    satuans: { id: number; nama: string }[]; coa: { no_perkiraan: string; nama: string }[]; can: { add: boolean; manage: boolean };
+    satuans: { id: number; nama: string }[]; coa: { no_perkiraan: string; nama: string }[]; coaError?: string | null; can: { add: boolean; manage: boolean };
 }>();
 const filter = ref({ ...props.filters });
 watch(() => filter.value.status, () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
@@ -53,6 +53,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: `Kod
     <Head :title="`Master Rate · ${title}`" />
     <AppLayout title="Master Rate" full-width>
         <PageHead title="Master Rate"><button v-if="can.add" type="button" class="primary" @click="open(null)" :disabled="confirming">+ Tambah {{ title }}</button></PageHead>
+        <p v-if="coaError" class="notice" role="alert"><span>{{ coaError }}</span></p>
         <div class="rate-notice">
             <p><strong>{{ title }}</strong> memakai satuan <strong>{{ tipe === 'fixed' ? 'Event atau Day' : 'Peserta/Event atau Peserta/Day' }}</strong>.<template v-if="tipe === 'fixed'"> Biaya per jam dicatat sebagai Event.</template></p>
             <p>Satu item memiliki satu Default Cost. Nilainya dapat disesuaikan di Master Program dan Penjualan Program tanpa mengubah master. Item tidak dapat dihapus; gunakan <strong>Nonaktifkan</strong>.</p>

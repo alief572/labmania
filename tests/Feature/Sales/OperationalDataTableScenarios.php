@@ -84,6 +84,10 @@ trait OperationalDataTableScenarios
         $this->getJson('/manage-peserta/'.$this->program6.'/data')->assertOk()->assertJsonStructure(['data' => [['kode', 'nama']]]);
         $this->get('/manage-peserta/'.$this->program6.'?q=not-a-participant')->assertOk()->assertInertia(fn ($p) => $p->where('program.peserta', 1)->where('program.operational_status', 'Acara selesai')->where('rows.total', 0));
         $this->getJson('/manage-peserta/monitoring/data')->assertOk()->assertJsonStructure(['meta' => ['years']]);
+        $nomor = DB::table('penjualan_program')->where('id', $this->program6)->value('nomor');
+        $this->getJson('/manage-peserta/data?q='.urlencode($nomor).'&search%5Bvalue%5D='.urlencode($nomor))->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/manage-peserta/data?q=tidak-ada&search%5Bvalue%5D=tidak-ada')->assertOk()->assertJsonCount(0, 'data');
+        $this->get('/manage-peserta?q='.urlencode($nomor))->assertOk();
         DB::table('penjualan_program')->where('id', $this->program6)->update(['closed_date' => now()]);
         $this->getJson('/manage-peserta/data?tab=selesai')->assertOk()->assertJsonPath('meta.counts.ongoing', 0)->assertJsonPath('meta.counts.selesai', 1)->assertJsonCount(1, 'data');
     }

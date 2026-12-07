@@ -60,6 +60,19 @@ class CoaSourceTest extends MasterTestCase
         $this->assertSame(1, Coa::query()->count());
     }
 
+    public function test_rate_page_stays_open_when_gl_connection_fails(): void
+    {
+        // Simulasi koneksi GL bermasalah (mis. COA_DB_* belum diisi): tabel coa_master tidak bisa dibaca.
+        DB::connection('gl_test')->statement('DROP TABLE coa_master');
+        $this->login($this->admin());
+        DB::table('ms_satuan')->insert(['id' => 91, 'nama' => 'Event', 'code' => 'event', 'category' => 'rate_fixed']);
+        $this->get('/master/rate/fixed')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Master/Rate')->has('coa', 0)->where('coaError', fn ($v) => str_contains((string) $v, 'tidak dapat diakses')));
+        $this->post('/master/rate/fixed', ['item' => 'Biaya GL', 'id_satuan' => 91, 'default_cost' => 100, 'coa' => '1102-01-01'])
+            ->assertSessionHasErrors(['coa' => 'Master COA (database GL) tidak dapat diakses, jadi COA belum bisa dipilih. Hubungi admin untuk memeriksa koneksi database COA.']);
+        $this->assertSame(0, DB::table('ms_rate')->count());
+    }
+
     public function test_invoice_rejects_non_level_five_even_by_direct_id(): void
     {
         $this->assertSame([24], Coa::query()->pluck('id')->all());

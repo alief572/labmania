@@ -13,11 +13,10 @@ import {onBeforeUnmount,reactive,watch} from 'vue';
 
 import AppLayout from '../../layouts/AppLayout.vue';
 
-import type {PageRows} from '../../types/salesOrder';
-
 import type {OpsProgram} from '../../types/operations';
 
-const props=defineProps<{rows:PageRows<OpsProgram>;filters:Record<string,string>;canManage:boolean;counts:Record<string,number>}>();
+// Baris tabel dimuat ServerTable dari /manage-peserta/data; halaman hanya membawa filter, jumlah tab, dan hak Manage.
+const props=defineProps<{filters:Record<string,string>;canManage:boolean;counts:Record<string,number>}>();
 
 const f=reactive({q:'',jenis:'',tab:'ongoing',...props.filters});
 
