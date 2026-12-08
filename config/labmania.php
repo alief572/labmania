@@ -52,6 +52,11 @@ return [
         'jenis-bidang' => ['table' => 'ms_jenis_bidang', 'prefix' => 'JB', 'label' => 'Jenis Bidang', 'menu' => 'master_data.jenis_bidang'],
         'varian-pelaksanaan' => ['table' => 'ms_varian_pelaksanaan', 'prefix' => 'VP', 'label' => 'Varian Pelaksanaan', 'menu' => 'master_data.varian_pelaksanaan'],
     ],
+    // Master Unit / Unit Packing (spec unit): satu tabel ms_satuan, kategori unit dan packing. Kategori rate_* milik Master Rate.
+    'satuan' => [
+        'unit' => ['category' => 'unit', 'label' => 'Master Unit', 'noun' => 'satuan', 'menu' => 'master_data.unit', 'contoh_kode' => 'PCS, KG, LTR', 'contoh_nama' => 'Pieces, Kilogram'],
+        'unit-packing' => ['category' => 'packing', 'label' => 'Master Unit Packing', 'noun' => 'kemasan', 'menu' => 'master_data.unit_packing', 'contoh_kode' => 'BOX, PACK, DUS', 'contoh_nama' => 'Box, Pack, Dus'],
+    ],
     'code_prefix' => ['product' => 'PC', 'peserta' => 'PS', 'company' => 'CO', 'rate_fixed' => 'FC', 'rate_variable' => 'VC', 'template_keterangan' => 'TK', 'template_konfirmasi' => 'KF', 'trainer' => 'TR'],
     'lingkup' => ['max_items' => 20, 'max_length' => 200],
     // Pilihan Master User: daftar contoh (Q-25 belum final); isi final menyusul dari data Labmania.

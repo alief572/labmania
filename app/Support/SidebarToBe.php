@@ -40,6 +40,8 @@ class SidebarToBe
         }
         $modules = [
             'm_master_data' => ['Master Data', self::GROUPS],
+            // Master Unit dan Unit Packing (spec unit): header sendiri, bukan bagian Master Data.
+            'm_master_data_non_op' => ['Master Data Non Op', [1 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing']]],
             'm_penjualan' => ['Penjualan Program', [1 => ['master_program' => 'Daftar Master Program', 'penjualan_program' => 'Daftar Penjualan Program']]],
             'm_quotation' => ['Quotation', [1 => ['quotation_program' => 'Daftar Quotation', 'sales_order' => 'Sales Order']]],
             'm_invoice' => ['Invoice', [1 => ['invoicing' => 'Invoicing']]],

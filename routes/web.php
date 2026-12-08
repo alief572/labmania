@@ -20,6 +20,7 @@ use App\Http\Controllers\PrivateDocumentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\RateController;
+use App\Http\Controllers\SatuanController;
 use App\Http\Controllers\ReconfirmationController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\RescheduleController;
@@ -234,6 +235,13 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{atribut}', [MasterAtributController::class, 'store'])->where('atribut', $atribut);
         Route::put('/{atribut}/{id}', [MasterAtributController::class, 'update'])->where('atribut', $atribut)->whereNumber('id');
         Route::post('/{atribut}/{id}/toggle', [MasterAtributController::class, 'toggle'])->where('atribut', $atribut)->whereNumber('id');
+
+        $satuan = 'unit|unit-packing';
+        Route::get('/{jenis}/data', [SatuanController::class, 'index'])->where('jenis', $satuan)->defaults('datatable', true);
+        Route::get('/{jenis}', [SatuanController::class, 'index'])->where('jenis', $satuan);
+        Route::post('/{jenis}', [SatuanController::class, 'store'])->where('jenis', $satuan);
+        Route::put('/{jenis}/{id}', [SatuanController::class, 'update'])->where('jenis', $satuan)->whereNumber('id');
+        Route::delete('/{jenis}/{id}', [SatuanController::class, 'destroy'])->where('jenis', $satuan)->whereNumber('id');
 
         Route::get('/product/data', [ProductController::class, 'index'])->defaults('datatable', true);
         Route::get('/product', [ProductController::class, 'index']);

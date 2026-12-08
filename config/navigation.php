@@ -20,6 +20,9 @@ return [
     ['label' => 'Master Peserta', 'url' => '/master/peserta', 'menu' => 'master_data.peserta', 'group' => 'Master Data'],
     ['label' => 'Master Company', 'url' => '/master/company', 'menu' => 'master_data.company', 'group' => 'Master Data'],
 
+    ['label' => 'Master Unit', 'url' => '/master/unit', 'menu' => 'master_data.unit', 'group' => 'Master Data'],
+    ['label' => 'Master Unit Packing', 'url' => '/master/unit-packing', 'menu' => 'master_data.unit_packing', 'group' => 'Master Data'],
+
     ['label' => 'Master User', 'url' => '/master/user', 'menu' => 'master_data.users', 'group' => 'Master Data'],
     ['label' => 'Master Role', 'url' => '/master/role', 'menu' => 'master_data.role', 'group' => 'Master Data'],
 
