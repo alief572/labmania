@@ -21,6 +21,8 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\RateController;
 use App\Http\Controllers\SatuanController;
+use App\Http\Controllers\StockCategoryController;
+use App\Http\Controllers\StockMasterController;
 use App\Http\Controllers\ReconfirmationController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\RescheduleController;
@@ -235,6 +237,23 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{atribut}', [MasterAtributController::class, 'store'])->where('atribut', $atribut);
         Route::put('/{atribut}/{id}', [MasterAtributController::class, 'update'])->where('atribut', $atribut)->whereNumber('id');
         Route::post('/{atribut}/{id}/toggle', [MasterAtributController::class, 'toggle'])->where('atribut', $atribut)->whereNumber('id');
+
+        Route::get('/stock-category/data', [StockCategoryController::class, 'index'])->defaults('datatable', true);
+        Route::get('/stock-category', [StockCategoryController::class, 'index']);
+        Route::post('/stock-category', [StockCategoryController::class, 'store']);
+        Route::put('/stock-category/{id}', [StockCategoryController::class, 'update'])->whereNumber('id');
+        Route::delete('/stock-category/{id}', [StockCategoryController::class, 'destroy'])->whereNumber('id');
+
+        Route::get('/stock-master/data', [StockMasterController::class, 'index'])->defaults('datatable', true);
+        Route::get('/stock-master/export', [StockMasterController::class, 'export']);
+        Route::get('/stock-master/coa', [StockMasterController::class, 'coa']);
+        Route::get('/stock-master/create', [StockMasterController::class, 'create']);
+        Route::get('/stock-master', [StockMasterController::class, 'index']);
+        Route::post('/stock-master', [StockMasterController::class, 'store']);
+        Route::get('/stock-master/{id}', [StockMasterController::class, 'show'])->whereNumber('id');
+        Route::get('/stock-master/{id}/edit', [StockMasterController::class, 'edit'])->whereNumber('id');
+        Route::put('/stock-master/{id}', [StockMasterController::class, 'update'])->whereNumber('id');
+        Route::delete('/stock-master/{id}', [StockMasterController::class, 'destroy'])->whereNumber('id');
 
         $satuan = 'unit|unit-packing';
         Route::get('/{jenis}/data', [SatuanController::class, 'index'])->where('jenis', $satuan)->defaults('datatable', true);
