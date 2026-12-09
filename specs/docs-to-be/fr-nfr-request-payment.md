@@ -1,10 +1,10 @@
 # Kebutuhan Fungsional & Non-Fungsional — Request Payment Labmania · TO BE
 
-- **Versi:** **TO BE** draf 1 — 09-12-2026
+- **Versi:** **TO BE** draf 2 — 09-12-2026 (draf 1: tanpa transfer; draf 2: **mode transfer Sendigs** ditambahkan atas permintaan pengguna: halaman Atur Pembayaran, rekening tujuan, admin, gabung transfer)
 - **Sumber:** hasil reverse engineering modul `request_payment` (menu *Request Payment*), `approval_request_payment` dan `record_request_payment` aplikasi Sendigs Finance `[RE]` (BR-RP-01 – BR-RP-16, temuan F-RP-xx, keputusan D-RP-xx). Bukan permintaan BA Labmania.
 - **Catatan sumber:** spec RE `request_payment` ada di folder kerja analis `specs_non_operation_cloning/docs/modules/request_payment/` pada repository `sendigs_finance` dan **belum di-commit di repository ini**; sesuai aturan `CLAUDE.md`, sumbernya dinamai lewat stub `context/files/request_payment-re.txt`. Spec itu baru membahas layar Request (menu 293); perilaku **Approval** dan **Record** dibaca dari kode (`Approval_request_payment.php`, `Record_request_payment.php`) dan ditandai `[RE-K]` (dibaca dari kode, belum dibuktikan di runtime).
 - **Status:** **DRAF USULAN, menunggu pengesahan BA Labmania.** Nama tabel, kolom, menu, rumus pajak, dan status di bawah belum disahkan. Perilaku mengikuti Sendigs bila tidak dinyatakan lain di bagian 7.
-- **Cakupan irisan pertama (keputusan pengguna 09-12-2026):** sumber dokumen **hanya Pengajuan Biaya** (jenis Kasbon dan Direct Payment yang berstatus **Waiting Payment**). Alur: **Request → Approval → Record**. Tanpa transfer per rekening, voucher BBK, jurnal, dan modul pembayaran.
+- **Cakupan irisan pertama (keputusan pengguna 09-12-2026):** sumber dokumen **hanya Pengajuan Biaya** (jenis Kasbon dan Direct Payment yang berstatus **Waiting Payment**). Alur: **Request → Atur Pembayaran (transfer) → Approval → Record**. **Mode transfer ikut** (keputusan pengguna 09-12-2026, meniru Sendigs); **voucher BBK, jurnal, dan modul pembayaran** di luar cakupan.
 - **Paket:** Pembayaran (usulan header sidebar baru). Menu: **Request Payment**, **Approval Request Payment**, **Record Request Payment**.
 - **Modul terkait:** `fr-nfr-pengajuan-biaya.md` (PB-FR-16, PB-FR-23, PB-FR-24, Q-PB-11, Q-PB-17), `fr-nfr-monitoring-budget.md` (kolom Dibayar membaca status Paid), `fr-nfr-expense-report.md` (ER-FR-11, ditunda), Role & Permission `docs/fr-nfr.md` FR-54 – FR-58, Activity Log.
 - **Mockup:** tidak ada di `ui-mockup/produk-to-be/`; UI mengikuti komponen Pengajuan Biaya dan PR Departemen. Mockup RE `request_payment/mockup/index.html` hanya acuan susunan kolom dan label.
@@ -23,10 +23,10 @@ Penomoran memakai awalan **RP-**.
 
 ## 1. Ringkasan
 
-Pengajuan Biaya (Kasbon / Direct Payment) yang sudah **disetujui** menunggu pembayaran. **Finance** memilih beberapa pengajuan sekaligus, menentukan pajak, lalu **mengajukannya sebagai satu batch** bernomor `PGJ…`. Seorang **approver** memutuskan **setuju atau tolak per pengajuan** dalam batch. Yang disetujui dicatat **Paid** (tanggal bayar dan keterangan) dan masuk **Record**; yang ditolak kembali ke daftar Request dengan alasannya dan boleh diajukan lagi. Record menampilkan riwayat batch dan hasil keputusan.
+Pengajuan Biaya (Kasbon / Direct Payment) yang sudah **disetujui** menunggu pembayaran. **Finance** memilih beberapa pengajuan sekaligus, menentukan pajak, lalu di halaman **Atur Pembayaran** menyusun **transfer** (1 pengajuan = 1 transfer, atau beberapa digabung ke satu rekening tujuan, dengan nominal admin dan penanggungnya) dan **mengajukannya sebagai satu batch** bernomor `PGJ…`. Seorang **approver** memutuskan **setuju atau tolak per pengajuan** dalam batch. Yang disetujui dicatat **Paid** (tanggal bayar dan keterangan) dan masuk **Record**; yang ditolak kembali ke daftar Request dengan alasannya dan boleh diajukan lagi. Record menampilkan riwayat batch dan hasil keputusan.
 
 ```
-Pengajuan Biaya Waiting Payment ─► [Request] pilih + pajak ─► Batch PGJ Menunggu
+Pengajuan Biaya Waiting Payment ─► [Request] pilih + pajak ─► [Atur Pembayaran] transfer + rekening + admin ─► Batch PGJ Menunggu
                                                                    │ approver memutuskan semua dokumen
                               ┌────────────────────────────────────┴──────────────┐
                     Setuju ─► Pengajuan Biaya Paid ─► Record                  Tolak ─► kembali ke daftar Request
@@ -46,8 +46,8 @@ Pengajuan Biaya Waiting Payment ─► [Request] pilih + pajak ─► Batch PGJ 
 
 | Kode | Nama Use Case | User | Deskripsi | Output | FR |
 |---|---|---|---|---|---|
-| UC-90 `[USULAN]` | Memilih dan Mengajukan Pembayaran | Finance | Request Payment → filter → centang pengajuan Waiting Payment → atur pajak, keterangan, lampiran → Ajukan | Batch `PGJ…` Menunggu | RP-FR-01 – RP-FR-06 |
-| UC-91 `[USULAN]` | Memutuskan Batch Pembayaran | Approver | Approval Request Payment → buka batch → Setuju/Tolak tiap pengajuan (alasan wajib untuk Tolak; tanggal bayar untuk Setuju) → Simpan keputusan | Pengajuan Paid atau kembali ke daftar Request; batch Selesai | RP-FR-07 – RP-FR-10 |
+| UC-90 `[USULAN]` | Memilih dan Mengajukan Pembayaran | Finance | Request Payment → filter → centang pengajuan Waiting Payment (+ pajak di tabel) → **Atur Pembayaran** (halaman: transfer, rekening tujuan, admin, keterangan, lampiran) → Ajukan untuk Approval | Batch `PGJ…` Menunggu dengan transfer | RP-FR-01 – RP-FR-06, RP-FR-16 – RP-FR-20 |
+| UC-91 `[USULAN]` | Memutuskan Batch Pembayaran | Approver | Approval Request Payment → buka batch → Setuju/Tolak tiap pengajuan (alasan wajib untuk Tolak; tanggal bayar untuk Setuju; rekening transfer boleh dikoreksi) → Simpan keputusan | Pengajuan Paid atau kembali ke daftar Request; batch Selesai | RP-FR-07 – RP-FR-10 |
 | UC-92 `[USULAN]` | Melihat Riwayat Penolakan | Finance, Approver | Request Payment → riwayat penolakan pada satu pengajuan | Daftar alasan, pemutus, waktu | RP-FR-11 |
 | UC-93 `[USULAN]` | Melihat Record Pembayaran | Pembaca | Record Request Payment → daftar batch dan dokumen → detail batch | Tampilan riwayat | RP-FR-12, RP-FR-13 |
 
@@ -60,7 +60,7 @@ Pengajuan Biaya Waiting Payment ─► [Request] pilih + pajak ─► Batch PGJ 
 | RP-FR-03 | **Ajukan**: 1 – 200 pengajuan dalam satu batch. Server memeriksa tiap pengajuan: ada, berstatus Waiting Payment, belum terkunci, tidak kembar. Satu transaksi dengan penguncian; gagal sebagian = batal seluruhnya, nomor batch tidak terpakai | `[RE]` BR-RP-11, BR-RP-13, BR-RP-14 |
 | RP-FR-04 | Nomor batch `PGJ` + yymm + 3 digit, urut per bulan, dibuat saat Ajukan; di atas 999 per bulan **ditolak** | `[RE]` BR-RP-11 (format `PGJ-XXXX`) `[USULAN]` format dan batas |
 | RP-FR-05 | **Pajak per pengajuan** (opsional): PPN 11% ditambahkan; PPh 21 2,5% atau PPh 23 2% dipotong; bila keduanya dipilih, PPh 21 yang dipakai. Dihitung **server** dari DPP (= total pengajuan), dibulatkan **ke atas ke rupiah penuh**; **dibayarkan = DPP + PPN − PPh**. Nilai dari browser tidak dipercaya | `[RE]` BR-RP-12; `Rp_transfer::taxes` `[USULAN]` berlaku untuk Labmania (Q-RP-01) |
-| RP-FR-06 | Keterangan Finance (opsional, dipangkas) dan lampiran banyak berkas per pengajuan: PDF, JPG, PNG, XLSX, DOCX, maksimal 5 MB per berkas, disimpan privat; satu berkas gagal membatalkan seluruh Ajukan. Rekening tujuan dibaca dari pengajuan (bank, nomor, nama pemilik), tidak diisi ulang | `[RE]` BR-RP-12, BR-RP-14 `[STD]` berkas privat |
+| RP-FR-06 | Keterangan Finance (opsional, dipangkas) dan lampiran banyak berkas per pengajuan: PDF, JPG, PNG, XLSX, DOCX, maksimal 5 MB per berkas, disimpan privat; satu berkas gagal membatalkan seluruh Ajukan. Rekening tujuan diatur per transfer (RP-FR-16) | `[RE]` BR-RP-12, BR-RP-14 `[STD]` berkas privat |
 | RP-FR-07 | Antrean Approval menampilkan batch **Menunggu**: nomor batch, tanggal diajukan, pengaju, jumlah pengajuan, total dibayarkan. Detail batch menampilkan tiap pengajuan (nomor, program, jenis, pemohon, DPP, PPN, PPh, dibayarkan, keterangan Finance, lampiran, rekening tujuan) | `[RE-K]` `Approval_request_payment::index/detail` |
 | RP-FR-08 | **Simpan keputusan** satu kali untuk **seluruh** pengajuan dalam batch: tiap pengajuan Setuju atau Tolak. Alasan **wajib** untuk Tolak. Keputusan yang tidak mencakup semua pengajuan, atau batch yang sudah Selesai, ditolak server | `[RE-K]` `save_decision` / `decide_batch` |
 | RP-FR-09 | **Setuju** → Pengajuan Biaya menjadi **Paid** dengan pembayar = approver, **tanggal bayar** (satu tanggal untuk seluruh pengajuan yang disetujui dalam batch; wajib, tidak sebelum tanggal tiap pengajuan dan tidak di masa depan) dan keterangan (opsional, maksimal 150 karakter) yang diisi di layar keputusan. Dampak ke Monitoring Budget dan Expense Report sama dengan Tandai Paid (PB-FR-23) | `[USULAN]` (Q-RP-03) |
@@ -70,6 +70,11 @@ Pengajuan Biaya Waiting Payment ─► [Request] pilih + pajak ─► Batch PGJ 
 | RP-FR-13 | Detail batch di Record: nilai DPP, PPN, PPh, dibayarkan, keputusan, alasan tolak, lampiran. Nilai yang tampil adalah **nilai saat diajukan**, bukan nilai pengajuan hari ini | `[RE-K]` (Sendigs: snapshot `tr_rp_record`) |
 | RP-FR-14 | Setiap Ajukan, keputusan Setuju/Tolak, dan unduh lampiran dicatat di Activity Log | `[STD]` `write_log()` |
 | RP-FR-15 | Sejak modul ini aktif, **Tandai Paid manual** (PB-FR-23) ditutup: tombol disembunyikan dan server menolak; hanya keputusan Setuju di Approval yang menandai Paid | `[USULAN]` (Q-RP-04) |
+| RP-FR-16 | **Atur Pembayaran**: tombol pada daftar Request membuka **halaman penuh** (bukan dialog) berisi pengajuan yang dicentang dengan pajak yang sudah dipilih di tabel, tautan kembali ke Request Payment, dan ringkasan **Jumlah dokumen**, **Jumlah transfer**, **Total keluar bank**. Pilihan pengajuan dan pajak dibawa lewat alamat halaman sehingga tahan muat ulang; pengajuan yang sudah tidak tersedia ditolak server | `[RE]` BR-RP-10; `request-payment-transfer.js` `[RE-K]` |
+| RP-FR-17 | **Transfer**: bawaan **1 pengajuan = 1 transfer**. Pengajuan yang dicentang (minimal 2) dapat **digabung jadi 1 transfer** dan **dipisah** kembali. Setiap pengajuan wajib tepat satu transfer; transfer tanpa pengajuan, pengajuan ganda, atau pengajuan di luar batch ditolak server. Satu transfer dapat memuat Kasbon dan Direct Payment sekaligus | `[RE]` BR-RP-10, BR-RP-11, BR-RP-13, BR-RP-16 |
+| RP-FR-18 | **Rekening tujuan** per transfer: bank (maks. 100, saran dari Master Bank bila ada), no. rekening (maks. 80; hanya angka, titik, spasi, strip), nama penerima (maks. 160); semuanya wajib dan tanpa karakter kontrol. Transfer 1 pengajuan terisi dari rekening pada Pengajuan Biaya dan boleh diedit; transfer gabungan dikosongkan dan diisi ulang | `[RE]` `Rp_transfer::account`, `resolve_bank_info` |
+| RP-FR-19 | **Admin bank** per transfer: nominal admin (satu kali per transfer, bawaan kosong = tanpa admin) dan **penanggung** Penerima atau Perusahaan (bawaan Penerima; pilihan nonaktif bila admin kosong). Rumus: **total dibayarkan** = Σ dibayarkan pengajuan; **jumlah transfer ke penerima** = total dibayarkan − (admin bila ditanggung Penerima); **total keluar bank** = jumlah ke penerima + admin. Admin yang ditanggung Penerima tidak boleh melebihi total dibayarkan; nilai di luar batas penyimpanan ditolak. Dihitung server dengan presisi desimal | `[RE]` `Rp_transfer::totals`, BR-RP-12, BR-RP-13 |
+| RP-FR-20 | Approval: approver **dapat mengoreksi rekening tujuan** tiap transfer. Setelah keputusan, total dibayarkan transfer dihitung ulang **hanya dari pengajuan yang disetujui**; transfer tanpa pengajuan disetujui menjadi **Dibatalkan**, transfer lain **Disetujui**; aturan admin Penerima (RP-FR-19) diperiksa ulang pada total baru dan pelanggarannya menggagalkan seluruh simpan. Record menampilkan transfer (penerima, bank, rekening, jumlah, admin, penanggung, status) | `[RE-K]` `save_decision` / `decide_batch` |
 
 ## 5. Kebutuhan Non-Fungsional (NFR)
 
@@ -82,15 +87,17 @@ Pengajuan Biaya Waiting Payment ─► [Request] pilih + pajak ─► Batch PGJ 
 | RP-NFR-05 | Menu baru **tidak** memberi hak otomatis ke role mana pun; administrator mengatur lewat Role & Permission `[STD]` |
 | RP-NFR-06 | Berkas lampiran tidak diterbitkan lewat folder publik; unduhan memeriksa hak dan batas path `[STD]` |
 | RP-NFR-07 | Nomor rekening tidak ditulis ke Activity Log `[STD]` |
+| RP-NFR-08 | Susunan transfer divalidasi di server dalam transaksi yang sama dengan penerbitan batch; kegagalan membatalkan seluruh pengajuan, nomor batch, dan lampiran `[STD]` |
 
 ## 6. Rancangan database `[USULAN]`
 
 | Tabel | Isi |
 |---|---|
 | `rp_pengajuan` | batch: `nomor` (unik), `status` (menunggu / selesai), `jumlah_dokumen`, `total_dibayarkan`, `submitted_by/date`, `decided_by/date`, audit |
-| `rp_pengajuan_detail` | `id_rp_pengajuan` (FK), `id_pengajuan_biaya` (FK `pengajuan_biaya`, RESTRICT), `dpp`, `flag_ppn`, `flag_pph21`, `flag_pph23`, `nilai_ppn`, `nilai_pph`, `dibayarkan`, `keterangan_finance`, `keputusan` (menunggu / disetujui / ditolak), `alasan_tolak`. Nilai pajak adalah snapshot saat diajukan; menjadi sumber Record |
+| `rp_pengajuan_detail` | `id_rp_pengajuan` (FK), `id_pengajuan_biaya` (FK `pengajuan_biaya`, RESTRICT), `dpp`, `flag_ppn`, `flag_pph21`, `flag_pph23`, `nilai_ppn`, `nilai_pph`, `dibayarkan`, `keterangan_finance`, `keputusan` (menunggu / disetujui / ditolak), `alasan_tolak`, `id_rp_transfer` (FK `rp_transfer`, RESTRICT; wajib untuk pengajuan baru). Nilai pajak adalah snapshot saat diajukan; menjadi sumber Record |
 | `rp_reject_log` | `id_pengajuan_biaya`, `id_rp_pengajuan`, `alasan`, `oleh`, `tanggal`; hanya tambah, tidak diubah |
 | `rp_pengajuan_lampiran` | `id_rp_pengajuan_detail`, `nama_file`, `file_path` |
+| `rp_transfer` | `id_rp_pengajuan` (FK), `urutan` (unik per batch), `bank`, `no_rek`, `nama`, `admin`, `bearer` (company / recipient), `status` (menunggu / disetujui / dibatalkan), audit. Total dibayarkan, jumlah ke penerima, dan total keluar bank tidak disimpan; dihitung dari detail dan `admin` |
 
 Kunci pengajuan: satu `id_pengajuan_biaya` hanya boleh punya **satu detail aktif** (batch Menunggu, atau batch Selesai dengan keputusan Disetujui); ditegakkan di server dalam transaksi dengan `lockForUpdate`.
 
@@ -106,7 +113,7 @@ Perubahan tabel yang sudah ada: tidak ada kolom baru di `pengajuan_biaya`; statu
 | 2 | Sumber: view `v_request_payment` dari 8 kategori | Hanya Pengajuan Biaya (Kasbon, Direct Payment) |
 | 3 | Satu batch hanya satu company; company diturunkan dari username lewat HRIS/DB konsultan, dengan override hardcode untuk dokumen tertentu | Satu entitas; tidak ada company-lock atau override |
 | 4 | Mode legacy (tanpa izin, tanpa AJAX, tanpa penguncian) hidup berdampingan | Tidak ada mode legacy |
-| 5 | Transfer per rekening, admin bank, bearer, lampiran per transfer | Tidak ada (rekening dibaca dari pengajuan) |
+| 5 | Transfer per rekening, admin bank, penanggung, gabung transfer; lampiran transfer disimpan sebagai BLOB; status transfer termasuk `paid` dengan voucher (`id_payment`) dan `actual_bearer` | Transfer, rekening, admin, penanggung, dan gabung/pisah ditiru; lampiran per pengajuan sebagai berkas privat; status transfer hanya menunggu / disetujui / dibatalkan; **tanpa voucher dan pembayaran** |
 | 6 | Setuju memasukkan dokumen ke `payment_approve` untuk modul pembayaran lain; Paid terjadi di sana | Setuju langsung menandai Paid (Q-RP-03); tanpa `payment_approve` |
 | 7 | Snapshot di tabel terpisah `tr_rp_record` | Snapshot disimpan di `rp_pengajuan_detail` |
 | 8 | Nomor batch `PGJ-XXXX` dari penghitung `ms_generate` | `PGJ` + yymm + 3 digit, dengan penguncian dan unique index |
@@ -118,7 +125,7 @@ Perubahan tabel yang sudah ada: tidak ada kolom baru di `pengajuan_biaya`; statu
 ## 8. Di luar cakupan irisan ini
 
 - **Sumber lain:** Expense Report lebih-expense (ER-FR-11), PR Departemen, Transport, Periodik, Petty Cash, Pengembalian PPh. Ditambahkan sebagai sumber setelah modulnya siap.
-- **Mode transfer, voucher BBK, jurnal, modul pembayaran** (di Sendigs: `pembayaran_material`, `jurnal_all`).
+- **Voucher BBK, jurnal, dan modul pembayaran** (di Sendigs: `pembayaran_material`, `jurnal_all`); kolom `id_payment` dan `actual_bearer`, serta status transfer `paid`, tidak dibuat.
 - **Alur lama Sendigs** (checker, management, `save_payment`, Payment List, Pengembalian Expense), `request_payment_backup`, dan folder root `approval_request_payment`: kode mati atau usang, tidak ditiru.
 - **Ekspor Excel dan cetak** dari Record: ditunda.
 
@@ -130,6 +137,6 @@ Perubahan tabel yang sudah ada: tidak ada kolom baru di `pengajuan_biaya`; statu
 | Q-RP-02 | Siapa yang mengajukan (Finance) dan siapa yang memutuskan; satu tingkat approver cukup, atau perlu dua tingkat? Apakah Finance boleh mengajukan pengajuan miliknya sendiri? |
 | Q-RP-03 | Apakah pengajuan menjadi **Paid** saat batch disetujui (usulan: ya, dengan tanggal bayar dan keterangan dari layar keputusan), atau perlu status antara "Diproses" sampai pembayaran sungguhan dilakukan? Bila perlu status baru, label progres di Pengajuan Biaya dan Monitoring Budget ikut berubah. |
 | Q-RP-04 | Setelah modul ini hidup, apakah **Tandai Paid** manual (PB-FR-23, Q-PB-17) dihapus seluruhnya, atau tetap ada untuk koreksi oleh Superadmin? |
-| Q-RP-05 | Kapan voucher BBK, transfer per rekening, dan jurnal pembayaran dibutuhkan, dan dengan aturan COA apa (`ms_bank.coa_bank`)? Mode transfer Sendigs aktif di server berjalan (D-RP-02). |
+| Q-RP-05 | Kapan voucher BBK dan jurnal pembayaran dibutuhkan, dan dengan aturan COA apa (`ms_bank.coa_bank`)? Mode transfer sudah ditiru (D-RP-02: aktif di Sendigs); pertanyaan tersisa hanya sesudah transfer disetujui. Apakah nominal admin dan penanggung admin berlaku untuk Labmania, dan apakah approver boleh mengoreksi rekening (RP-FR-20)? |
 | Q-RP-06 | Nama header sidebar dan penempatan tiga menu (Pembayaran › Request Payment, Approval Request Payment, Record Request Payment), atau Approval masuk ke menu utama **Approval** seperti approval lain? |
 | Q-RP-07 | Print Pengajuan (PB-FR-24) tetap tersedia dari Pengajuan Biaya setelah modul ini ada, atau pindah ke Request Payment? |
