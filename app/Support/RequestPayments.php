@@ -8,6 +8,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -219,6 +220,41 @@ class RequestPayments
         }
 
         return $plan;
+    }
+
+    /**
+     * Pengajuan untuk halaman Atur Pembayaran (RP-FR-16), urutan mengikuti $ids. Null bila ada yang sudah tidak tersedia
+     * (bukan Waiting Payment atau sudah terkunci di batch lain).
+     *
+     * @param  list<int>  $ids
+     * @return list<object>|null
+     */
+    public static function atur(array $ids): ?array
+    {
+        $rows = self::available()->join('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')->leftJoin('users as u', 'u.id_user', '=', 'h.request_by')->whereIn('h.id', $ids)
+            ->get(['h.id', 'h.nomor', 'h.jenis', 'h.tanggal', 'h.deskripsi', 'h.total', 'h.bank', 'h.no_rekening', 'h.nama_rekening', 'p.nomor as program_nomor', 'p.revisi as program_revisi', 'u.nm_lengkap as pemohon'])
+            ->keyBy('id');
+        $out = [];
+        foreach ($ids as $id) {
+            $row = $rows->get($id);
+            if (! $row) {
+                return null;
+            }
+            $row->program = Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]);
+            $out[] = $row;
+        }
+
+        return $out;
+    }
+
+    /** Saran nama bank untuk rekening tujuan: Master Bank (list_bank); kosong bila belum diisi. */
+    public static function banks(): array
+    {
+        if (! Schema::hasTable('list_bank')) {
+            return [];
+        }
+
+        return DB::table('list_bank')->whereNotNull('nama_bank')->orderBy('nama_bank')->limit(300)->pluck('nama_bank')->map(fn ($v) => trim((string) $v))->filter()->unique()->values()->all();
     }
 
     // ---- ajukan ----------------------------------------------------------------------------------------------------------------

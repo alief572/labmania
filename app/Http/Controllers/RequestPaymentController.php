@@ -46,6 +46,29 @@ class RequestPaymentController extends Controller
         return Inertia::render('RequestPayment/Index', ['filters' => $f, 'jenis' => RequestPayments::JENIS, 'canAdd' => Gate::allows('menu', ['request_payment', 'Add'])]);
     }
 
+    /** Halaman Atur Pembayaran (RP-FR-16): pengajuan yang dicentang beserta pajaknya dibawa lewat alamat, jadi tahan muat ulang. */
+    public function atur(Request $r)
+    {
+        Gate::authorize('menu', ['request_payment', 'Add']);
+        $list = ['nullable', 'string', 'max:2500', 'regex:/^\d+(,\d+)*$/'];
+        $f = $r->validate(['ids' => ['required', 'string', 'max:2500', 'regex:/^\d+(,\d+)*$/'], 'ppn' => $list, 'pph21' => $list, 'pph23' => $list]);
+        $ids = array_values(array_unique(array_map('intval', explode(',', $f['ids']))));
+        abort_if(count($ids) > RequestPayments::MAX_DOCS, 422, 'Maksimal '.RequestPayments::MAX_DOCS.' pengajuan per batch.');
+        $docs = RequestPayments::atur($ids);
+        if ($docs === null) {
+            return redirect('/request-payment')->withErrors(['items' => 'Sebagian pengajuan sudah tidak tersedia (sudah diajukan atau bukan Waiting Payment). Muat ulang daftar.']);
+        }
+        $flag = fn (string $key) => array_map('intval', array_filter(explode(',', (string) ($f[$key] ?? '')), 'strlen'));
+        [$ppn, $pph21, $pph23] = [$flag('ppn'), $flag('pph21'), $flag('pph23')];
+        foreach ($docs as $doc) {
+            $doc->ppn = in_array((int) $doc->id, $ppn, true);
+            $doc->pph21 = in_array((int) $doc->id, $pph21, true);
+            $doc->pph23 = ! $doc->pph21 && in_array((int) $doc->id, $pph23, true);
+        }
+
+        return Inertia::render('RequestPayment/Atur', ['documents' => $docs, 'banks' => RequestPayments::banks(), 'jenis' => RequestPayments::JENIS]);
+    }
+
     public function store(Request $r)
     {
         Gate::authorize('menu', ['request_payment', 'Add']);

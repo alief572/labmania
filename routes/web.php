@@ -152,6 +152,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/', [RequestPaymentController::class, 'index']);
         Route::post('/', [RequestPaymentController::class, 'store']);
         Route::get('/riwayat/{id}', [RequestPaymentController::class, 'history'])->whereNumber('id');
+        Route::get('/atur', [RequestPaymentController::class, 'atur']);
     });
     Route::prefix('pengajuan-biaya')->group(function () {
         Route::get('/monitoring', [MonitoringBudgetController::class, 'index']);

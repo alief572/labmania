@@ -176,4 +176,45 @@ class RequestPaymentTransferTest extends RequestPaymentTestCase
     {
         $this->assertSame([$expectNet, $expectTransfer, $expectBank], array_values(RequestPayments::totals($net, $admin, $bearer)));
     }
+
+    public function test_atur_page_carries_the_selection_and_tax_flags_in_the_address(): void
+    {
+        $a = $this->doc(['total' => '1000000.00', 'bank' => 'Mandiri', 'no_rekening' => '111', 'nama_rekening' => 'Vendor Satu']);
+        $b = $this->doc(['jenis' => 'direct_payment', 'total' => '500000.00']);
+        $url = '/request-payment/atur?ids='.$b.','.$a.'&ppn='.$a.'&pph21='.$b.'&pph23='.$a.','.$b;
+        $this->login($this->finance)->get($url)->assertOk()->assertInertia(fn ($page) => $page->component('RequestPayment/Atur')->has('documents', 2)
+            ->where('documents.0.id', $b)->where('documents.0.jenis', 'direct_payment')->where('documents.0.pph21', true)->where('documents.0.pph23', false)->where('documents.0.ppn', false)
+            ->where('documents.1.id', $a)->where('documents.1.ppn', true)->where('documents.1.pph23', true)->where('documents.1.pph21', false)
+            ->where('documents.1.bank', 'Mandiri')->where('documents.1.nama_rekening', 'Vendor Satu')->where('documents.1.program', 'PJP-2611-001')->where('banks', []));
+    }
+
+    public function test_atur_page_suggests_banks_from_master_bank(): void
+    {
+        Schema::create('list_bank', function ($t) {
+            $t->increments('id');
+            $t->text('nama_bank')->nullable();
+        });
+        DB::table('list_bank')->insert([['nama_bank' => 'Mandiri'], ['nama_bank' => ' BCA '], ['nama_bank' => 'BCA'], ['nama_bank' => null], ['nama_bank' => '']]);
+        $a = $this->doc();
+        $this->login($this->finance)->get('/request-payment/atur?ids='.$a)->assertOk()->assertInertia(fn ($page) => $page->where('banks', ['BCA', 'Mandiri']));
+    }
+
+    public function test_atur_page_rejects_unavailable_documents_bad_input_and_missing_rights(): void
+    {
+        $open = $this->doc();
+        $paid = $this->doc(['status' => 'paid']);
+        $locked = $this->doc();
+        $this->submit([$this->item($locked)])->assertSessionHasNoErrors();
+        foreach ([$paid, $locked, 999999] as $id) {
+            $this->login($this->finance)->get('/request-payment/atur?ids='.$open.','.$id)->assertRedirect('/request-payment')->assertSessionHasErrors('items');
+        }
+        foreach (['', 'ids=', 'ids=abc', 'ids=1,,2', 'ids='.$open.'&ppn=x'] as $query) {
+            $this->login($this->finance)->get('/request-payment/atur?'.$query)->assertSessionHasErrors();
+        }
+        $this->login($this->finance)->get('/request-payment/atur?ids='.implode(',', range(1, RequestPayments::MAX_DOCS + 1)))->assertStatus(422);
+        $this->login($this->viewer)->get('/request-payment/atur?ids='.$open)->assertForbidden();
+        $this->login($this->staf)->get('/request-payment/atur?ids='.$open)->assertForbidden();
+        $this->login($this->finance)->get('/request-payment/atur?ids='.$open)->assertOk();
+        $this->login($this->finance)->get('/request-payment')->assertOk();
+    }
 }

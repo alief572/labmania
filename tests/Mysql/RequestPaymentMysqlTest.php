@@ -238,6 +238,7 @@ PHP;
     public function test_transfer_constraints_and_merged_submit_on_the_real_schema(): void
     {
         [$a, $b] = $this->docs(2);
+        $this->loginAs($this->finance)->get('/request-payment/atur?ids='.$a.','.$b.'&ppn='.$a)->assertOk();
         $this->loginAs($this->finance)->post('/request-payment', ['items' => [['id' => $a], ['id' => $b]], 'transfers' => [
             ['docs' => [$a, $b], 'bank' => 'BCA', 'no_rek' => '123456', 'nama' => 'PT Vendor', 'admin' => '2500', 'bearer' => 'recipient']]])->assertSessionHasNoErrors();
         $transfer = DB::table('rp_transfer')->first();

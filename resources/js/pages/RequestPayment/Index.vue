@@ -2,11 +2,10 @@
 // Request Payment (RP-FR-01 – RP-FR-06, RP-FR-11): Pengajuan Biaya Waiting Payment dipilih, diberi pajak, lalu diajukan sebagai batch PGJ.
 import { appUrl } from '../../composables/appUrl';
 import { rupiah } from '../../composables/costing';
-import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { tanggal } from '../../types/prDepartemen';
@@ -67,34 +66,13 @@ function pickPage(on: boolean) {
 }
 function clearAll() { selected.value = {}; document.querySelectorAll<HTMLInputElement>('input.rp-pick').forEach(box => { box.checked = false; }); }
 
-// Dialog Atur & Ajukan
-const confirmation = useConfirmedMutation();
-const form = useForm({ items: [] as { id: number; ppn: boolean; pph21: boolean; pph23: boolean; keterangan_finance: string; lampiran: File[] }[] });
-const arranging = ref(false);
+// Atur Pembayaran: pengajuan yang dicentang dan pajaknya dibawa ke halaman penuh lewat alamat (daftar id per flag).
 function arrange() {
-    form.items = chosen.value.map(r => ({ id: r.id, ...flags(r.id), keterangan_finance: '', lampiran: [] }));
-    form.clearErrors();
-    arranging.value = true;
+    const ids = chosen.value.map(r => r.id);
+    const flagged = (key: keyof TaxFlags) => ids.filter(id => flags(id)[key]).join(',');
+    router.get(appUrl('/request-payment/atur'), { ids: ids.join(','), ppn: flagged('ppn') || undefined, pph21: flagged('pph21') || undefined, pph23: flagged('pph23') || undefined });
 }
-const fileErrors = reactive<Record<number, string>>({});
-function pickFiles(item: { id: number; lampiran: File[] }, event: Event) {
-    const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
-    fileErrors[item.id] = '';
-    const bad = files.find(file => !/\.(pdf|jpe?g|png|docx|xlsx)$/i.test(file.name) || !file.size || file.size > 5 * 1024 * 1024);
-    if (bad) fileErrors[item.id] = `${bad.name}: gunakan PDF, JPG, PNG, DOCX atau XLSX, maksimal 5 MB.`;
-    else if (files.length > 5) fileErrors[item.id] = 'Maksimal 5 lampiran per pengajuan.';
-    if (fileErrors[item.id]) { input.value = ''; item.lampiran = []; return; }
-    item.lampiran = files;
-}
-function calc(item: { id: number; ppn: boolean; pph21: boolean; pph23: boolean }) { return previewTax(selected.value[item.id].total, item.ppn, item.pph21, item.pph23); }
-const grandTotal = computed(() => form.items.reduce((sum, i) => sum + calc(i).dibayarkan, 0));
-const errorText = computed(() => Object.values(form.errors).flat().join(' '));
-function submit() {
-    return confirmation.form(form, 'post', '/request-payment', { title: `Ajukan ${form.items.length} pengajuan?`,
-        text: 'Pengajuan akan terkunci dalam satu batch sampai approver memutuskan.', confirmLabel: 'Ya, ajukan' },
-    { forceFormData: true, preserveScroll: true, onSuccess: () => { arranging.value = false; clearAll(); tax.value = {}; } });
-}
+const pageErrors = computed(() => Object.values(usePage().props.errors ?? {}).flat().join(' '));
 
 // Riwayat penolakan
 const history = ref<{ row: RpRow; items: RpHistory[] } | null>(null);
@@ -120,6 +98,7 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
             <div><span>Total DPP</span><strong>{{ rupiah(Number(summary.total)) }}</strong></div>
             <div v-for="(label, key) in jenis" :key="key"><span>{{ label }}</span><strong>{{ summary.per_jenis[key]?.jumlah ?? 0 }}</strong><small>{{ rupiah(Number(summary.per_jenis[key]?.total ?? 0)) }}</small></div>
         </div>
+        <p v-if="pageErrors" class="error" role="alert">{{ pageErrors }}</p>
         <div class="batch-card">
             <form class="toolbar rp-toolbar" role="search" @submit.prevent>
                 <label class="search"><span class="sr-only">Cari pengajuan</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
@@ -139,7 +118,7 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
                 <span class="rp-bar-actions">
                     <button type="button" class="btn btn-outline sm" @click="pickPage(true)">Pilih semua di halaman ini</button>
                     <button v-if="chosen.length" type="button" class="btn btn-outline sm" @click="clearAll">Kosongkan</button>
-                    <button type="button" class="btn btn-accent" :disabled="!chosen.length" @click="arrange">Atur &amp; Ajukan</button>
+                    <button type="button" class="btn btn-accent" :disabled="!chosen.length" @click="arrange">Atur Pembayaran</button>
                 </span>
                 <span v-if="notice" class="error" role="alert">{{ notice }}</span>
             </div>
@@ -164,28 +143,6 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
             <p v-if="summary && !summary.jumlah" class="rp-empty">{{ hasFilter ? 'Tidak ada pengajuan yang cocok dengan filter ini.' : 'Belum ada Pengajuan Biaya yang menunggu pembayaran. Pengajuan muncul di sini setelah disetujui di menu Pengajuan Biaya (status Waiting Payment).' }}</p>
         </div>
 
-        <ConfirmDialog v-if="arranging" title="Atur Pembayaran" size="xwide" confirm-label="Ajukan" :busy="form.processing || confirmation.pending.value" @cancel="arranging = false" @confirm="submit">
-            <p class="muted">Pajak diatur di tabel Request Payment (kolom PPN, PPh 23, PPh 21) dan dihitung ulang oleh server, dibulatkan ke atas ke rupiah penuh. Di sini lengkapi keterangan dan lampiran.</p>
-            <div class="rp-table">
-                <table>
-                    <thead><tr><th>Pengajuan</th><th>Rekening tujuan</th><th class="r">DPP</th><th>PPN 11%</th><th>Potongan PPh</th><th class="r">Dibayarkan</th><th>Keterangan Finance</th><th>Lampiran</th></tr></thead>
-                    <tbody>
-                        <tr v-for="(item, i) in form.items" :key="item.id">
-                            <td><b>{{ selected[item.id].nomor }}</b><small class="muted">{{ JENIS_LABEL[selected[item.id].jenis] }} · {{ selected[item.id].pemohon || '—' }}</small></td>
-                            <td><small>{{ selected[item.id].bank }} · {{ selected[item.id].no_rekening }}<br />{{ selected[item.id].nama_rekening }}</small></td>
-                            <td class="r">{{ rupiah(Number(selected[item.id].total)) }}</td>
-                            <td>{{ item.ppn ? rupiah(calc(item).ppn) : '—' }}</td>
-                            <td>{{ item.pph21 ? `PPh 21 · ${rupiah(calc(item).pph)}` : item.pph23 ? `PPh 23 · ${rupiah(calc(item).pph)}` : '—' }}</td>
-                            <td class="r"><b>{{ rupiah(calc(item).dibayarkan) }}</b></td>
-                            <td><input v-model="item.keterangan_finance" type="text" maxlength="500" :aria-label="`Keterangan ${selected[item.id].nomor}`" placeholder="Opsional" /></td>
-                            <td><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" :aria-label="`Lampiran ${selected[item.id].nomor}`" @change="pickFiles(item, $event)" /><small v-if="item.lampiran.length" class="muted">{{ item.lampiran.length }} berkas</small><small v-if="fileErrors[item.id]" class="error" role="alert">{{ fileErrors[item.id] }}</small><small v-if="form.errors[`items.${i}.lampiran`]" class="error" role="alert">{{ form.errors[`items.${i}.lampiran`] }}</small></td>
-                        </tr>
-                    </tbody>
-                    <tfoot><tr><th colspan="5" class="r">Total dibayarkan</th><th class="r">{{ rupiah(grandTotal) }}</th><th colspan="2"></th></tr></tfoot>
-                </table>
-            </div>
-            <p v-if="errorText" class="error" role="alert">{{ errorText }}</p>
-        </ConfirmDialog>
 
         <ConfirmDialog v-if="history" :title="`Riwayat penolakan ${history.row.nomor}`" info @cancel="history = null">
             <p v-if="historyError" class="error" role="alert">{{ historyError }}</p>
@@ -205,14 +162,6 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
 .rp-bar.on { background: var(--orange-50); }
 .rp-bar-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .rp-empty { margin: 0; padding: 18px 16px 22px; text-align: center; color: var(--ink-70); }
-.rp-table { overflow-x: auto; }
-.rp-table table { width: 100%; border-collapse: collapse; }
-.rp-table th, .rp-table td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.rp-table th { white-space: nowrap; font-size: 12px; color: var(--ink-70); }
-.rp-table input[type='text'] { width: 100%; min-width: 170px; margin: 0; }
-.rp-table input[type='file'] { max-width: 210px; font-size: 12px; }
-.rp-table .r { text-align: right; font-variant-numeric: tabular-nums; }
-.rp-table small { display: block; }
 .rp-tax, .rp-pick { width: 18px; height: 18px; cursor: pointer; }
 .rp-net { white-space: nowrap; }
 .rp-reject { color: #9C2636; }

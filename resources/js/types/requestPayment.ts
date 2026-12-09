@@ -31,3 +31,18 @@ export type RpItem = {
     pemohon: string | null; lampiran: { id: number; nama_file: string }[];
 };
 export const KEPUTUSAN_LABEL: Record<string, string> = { menunggu: 'Menunggu', disetujui: 'Disetujui (Paid)', ditolak: 'Ditolak' };
+
+// ---- halaman Atur Pembayaran ---------------------------------------------------------------------------------------------------
+export type RpAturDoc = {
+    id: number; nomor: string; jenis: 'kasbon' | 'direct_payment'; tanggal: string; deskripsi: string; total: string; bank: string; no_rekening: string;
+    nama_rekening: string; program: string; pemohon: string | null; ppn: boolean; pph21: boolean; pph23: boolean;
+};
+/** Digit polos dari isian bernominal ("16.500" -> "16500"); bagian setelah koma dibuang. */
+export const digits = (v: string): string => String(v).split(',')[0].replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+export const thousands = (v: string): string => digits(v).replace(/\B(?=(\d{3})+$)/g, '.');
+export type RpBearer = 'recipient' | 'company';
+/** Angka satu transfer (RP-FR-19): ke penerima = total dibayarkan - admin bila ditanggung Penerima; keluar bank = ke penerima + admin. */
+export function transferTotals(net: number, admin: number, bearer: RpBearer): { net: number; transfer: number; bank: number; valid: boolean } {
+    const transfer = net - (bearer === 'recipient' ? admin : 0);
+    return { net, transfer, bank: transfer + admin, valid: transfer >= 0 };
+}
