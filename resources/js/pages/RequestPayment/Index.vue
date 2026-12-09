@@ -19,7 +19,9 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 watch(f, () => { clearTimeout(timer); timer = setTimeout(() => router.get(appUrl('/request-payment'), { ...f }, { preserveState: true, preserveScroll: true, replace: true }), 300); });
 onBeforeUnmount(() => clearTimeout(timer));
 
-const columns = ['', '#', 'Nomor Pengajuan', 'Program', 'Jenis', 'Pemohon', 'Tanggal', 'Deskripsi', 'Total (DPP)', 'Disetujui', 'Penolakan Terakhir', 'Action'].map(title => ({ title, orderable: false }));
+const columns = ['Pilih', '#', 'Nomor Pengajuan', 'Program', 'Jenis', 'Pemohon', 'Tanggal', 'Deskripsi', 'Total (DPP)', 'Disetujui', 'Penolakan Terakhir', 'Action'].map(title => ({ title, orderable: false }));
+const hasFilter = computed(() => !!(f.q || f.jenis || f.dari || f.sampai));
+function resetFilter() { f.q = ''; f.jenis = ''; f.dari = ''; f.sampai = ''; }
 const summary = ref<RpSummary | null>(null);
 const rowsOnPage = ref<RpRow[]>([]);
 function loaded(result: { data?: unknown[]; meta?: Record<string, unknown> }) {
@@ -98,17 +100,26 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
             <div v-for="(label, key) in jenis" :key="key"><span>{{ label }}</span><strong>{{ summary.per_jenis[key]?.jumlah ?? 0 }}</strong><small>{{ rupiah(Number(summary.per_jenis[key]?.total ?? 0)) }}</small></div>
         </div>
         <div class="batch-card">
-            <form class="toolbar" role="search" @submit.prevent>
-                <label class="search"><span class="sr-only">Cari pengajuan</span><input v-model="f.q" type="search" maxlength="100" placeholder="Cari nomor, program, pemohon, deskripsi…" /></label>
-                <label>Jenis<select v-model="f.jenis"><option value="">Semua</option><option v-for="(label, key) in jenis" :key="key" :value="key">{{ label }}</option></select></label>
-                <label>Dari<input v-model="f.dari" type="date" /></label>
-                <label>Sampai<input v-model="f.sampai" type="date" /></label>
+            <form class="toolbar rp-toolbar" role="search" @submit.prevent>
+                <label class="search"><span class="sr-only">Cari pengajuan</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
+                    <input v-model="f.q" class="input" type="search" maxlength="100" placeholder="Cari nomor, program, pemohon, deskripsi…" /></label>
+                <label><span class="sr-only">Filter jenis</span><select v-model="f.jenis" class="input sm"><option value="">Semua jenis</option><option v-for="(label, key) in jenis" :key="key" :value="key">{{ label }}</option></select></label>
+                <div class="rp-range" role="group" aria-label="Tanggal pengajuan">
+                    <span>Tanggal pengajuan</span>
+                    <input v-model="f.dari" class="input sm" type="date" aria-label="Dari tanggal" :max="f.sampai || undefined" />
+                    <span aria-hidden="true">–</span>
+                    <input v-model="f.sampai" class="input sm" type="date" aria-label="Sampai tanggal" :min="f.dari || undefined" />
+                    <button v-if="hasFilter" type="button" class="btn btn-outline sm" @click="resetFilter">Reset</button>
+                </div>
             </form>
-            <div v-if="canAdd" class="rp-bar" role="status">
-                <span><b>{{ chosen.length }}</b> dipilih · {{ rupiah(chosenTotal) }}</span>
-                <button type="button" @click="pickPage(true)">Pilih semua di halaman ini</button>
-                <button type="button" :disabled="!chosen.length" @click="clearAll">Kosongkan pilihan</button>
-                <button type="button" class="primary" :disabled="!chosen.length" @click="arrange">Atur &amp; Ajukan</button>
+            <div v-if="canAdd" class="rp-bar" :class="{ on: chosen.length }" role="status">
+                <span v-if="chosen.length"><b>{{ chosen.length }}</b> pengajuan dipilih · DPP {{ rupiah(chosenTotal) }}</span>
+                <span v-else class="muted">Centang pengajuan di tabel untuk mengajukan pembayaran.</span>
+                <span class="rp-bar-actions">
+                    <button type="button" class="btn btn-outline sm" @click="pickPage(true)">Pilih semua di halaman ini</button>
+                    <button v-if="chosen.length" type="button" class="btn btn-outline sm" @click="clearAll">Kosongkan</button>
+                    <button type="button" class="btn btn-accent" :disabled="!chosen.length" @click="arrange">Atur &amp; Ajukan</button>
+                </span>
                 <span v-if="notice" class="error" role="alert">{{ notice }}</span>
             </div>
             <ServerTable :url="appUrl('/request-payment/data')" label="Pengajuan Biaya siap bayar" :keyword="filters.q || ''" :filters="filters" :columns="columns" refresh-on-visit @loaded="loaded">
@@ -125,6 +136,7 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
                 <template #cell-10="{ row }"><span v-if="row.alasan_tolak_terakhir" class="rp-reject">{{ row.alasan_tolak_terakhir }}</span><span v-else class="muted">—</span></template>
                 <template #cell-11="{ row }"><button type="button" class="btn btn-outline sm" @click="openHistory(row)">Riwayat</button></template>
             </ServerTable>
+            <p v-if="summary && !summary.jumlah" class="rp-empty">{{ hasFilter ? 'Tidak ada pengajuan yang cocok dengan filter ini.' : 'Belum ada Pengajuan Biaya yang menunggu pembayaran. Pengajuan muncul di sini setelah disetujui di menu Pengajuan Biaya (status Waiting Payment).' }}</p>
         </div>
 
         <ConfirmDialog v-if="arranging" title="Atur Pembayaran" size="xwide" confirm-label="Ajukan" :busy="form.processing || confirmation.pending.value" @cancel="arranging = false" @confirm="submit">
@@ -160,15 +172,21 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
 </template>
 
 <style scoped>
-.rp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 12px; }
-.rp-cards > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.rp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.rp-cards > div { display: grid; gap: 1px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .rp-cards span { color: var(--ink-70); font-size: 12px; }
-.rp-cards strong { color: var(--navy); font-size: 18px; font-variant-numeric: tabular-nums; }
-.rp-cards small { color: var(--ink-70); font-variant-numeric: tabular-nums; }
-.rp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 16px 8px; }
+.rp-cards strong { color: var(--navy); font-size: 17px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.rp-cards small { color: var(--ink-70); font-size: 12px; font-variant-numeric: tabular-nums; }
+.rp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.rp-bar.on { background: var(--orange-50); }
+.rp-bar-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.rp-empty { margin: 0; padding: 18px 16px 22px; text-align: center; color: var(--ink-70); }
 .rp-table { overflow-x: auto; }
 .rp-table table { width: 100%; border-collapse: collapse; }
 .rp-table th, .rp-table td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.rp-table th { white-space: nowrap; font-size: 12px; color: var(--ink-70); }
+.rp-table input[type='text'] { width: 100%; min-width: 170px; margin: 0; }
+.rp-table input[type='file'] { max-width: 210px; font-size: 12px; }
 .rp-table .r { text-align: right; font-variant-numeric: tabular-nums; }
 .rp-table small { display: block; }
 .chk { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

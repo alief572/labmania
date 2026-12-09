@@ -633,6 +633,12 @@ tr.is-off > td { color: var(--ink-50); }
 .search { position: relative; flex: 1; min-width: 200px; max-width: 380px; }
 .search svg { position: absolute; left: 11px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--ink-50); pointer-events: none; }
 .search input { padding-left: 34px; margin: 0; }
+/* Request Payment: toolbar dengan select kompak dan rentang tanggal (dipakai Request dan Record). */
+.rp-toolbar { align-items: center; }
+.rp-toolbar .search { flex: 1 1 280px; max-width: 360px; }
+.rp-toolbar select { width: auto; min-width: 150px; margin: 0; }
+.rp-range { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink-70); font-size: 13px; }
+.rp-range input { width: auto; margin: 0; }
 .card.pad { padding: 20px; }
 
 .server-table .dt-paging { display: flex; flex-wrap: wrap; gap: 4px; }

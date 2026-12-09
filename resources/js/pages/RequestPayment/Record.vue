@@ -30,11 +30,16 @@ const itemColumns = ['#', 'Nomor Pengajuan', 'Batch', 'Jenis', 'Pemohon', 'Deskr
                 <button type="button" :class="{ active: f.tab === 'batch' }" :aria-current="f.tab === 'batch' ? 'page' : undefined" @click="pick('batch')">Per Batch</button>
                 <button type="button" :class="{ active: f.tab === 'pengajuan' }" :aria-current="f.tab === 'pengajuan' ? 'page' : undefined" @click="pick('pengajuan')">Per Pengajuan</button>
             </nav>
-            <form class="toolbar" role="search" @submit.prevent>
-                <label class="search"><span class="sr-only">Cari</span><input v-model="f.q" type="search" maxlength="100" placeholder="Cari nomor, pemohon, deskripsi…" /></label>
-                <label v-if="f.tab === 'pengajuan'">Keputusan<select v-model="f.keputusan"><option value="">Semua</option><option value="disetujui">Disetujui</option><option value="ditolak">Ditolak</option></select></label>
-                <label>Diputuskan dari<input v-model="f.dari" type="date" /></label>
-                <label>Sampai<input v-model="f.sampai" type="date" /></label>
+            <form class="toolbar rp-toolbar" role="search" @submit.prevent>
+                <label class="search"><span class="sr-only">Cari</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
+                    <input v-model="f.q" class="input" type="search" maxlength="100" placeholder="Cari nomor, pemohon, deskripsi…" /></label>
+                <label v-if="f.tab === 'pengajuan'"><span class="sr-only">Filter keputusan</span><select v-model="f.keputusan" class="input sm"><option value="">Semua keputusan</option><option value="disetujui">Disetujui</option><option value="ditolak">Ditolak</option></select></label>
+                <div class="rp-range" role="group" aria-label="Tanggal diputuskan">
+                    <span>Tanggal diputuskan</span>
+                    <input v-model="f.dari" class="input sm" type="date" aria-label="Dari tanggal" :max="f.sampai || undefined" />
+                    <span aria-hidden="true">–</span>
+                    <input v-model="f.sampai" class="input sm" type="date" aria-label="Sampai tanggal" :min="f.dari || undefined" />
+                </div>
             </form>
             <ServerTable v-if="f.tab === 'batch'" key="batch" :url="appUrl('/record-request-payment/data')" label="Record per batch" :keyword="filters.q || ''" :filters="filters" :columns="batchColumns" refresh-on-visit>
                 <template #cell-0="{ number }">{{ number }}</template>

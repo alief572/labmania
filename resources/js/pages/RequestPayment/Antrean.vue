@@ -22,7 +22,10 @@ const columns = ['#', 'Nomor Batch', 'Diajukan', 'Pengaju', 'Jumlah Pengajuan', 
         <PageHead title="Approval Request Payment" />
         <div v-if="!canApprove" class="notice"><span>Anda dapat melihat antrean, tetapi tidak punya hak <b>Approve</b> pada menu ini (Role &amp; Permission).</span></div>
         <div class="batch-card">
-            <form class="toolbar" role="search" @submit.prevent><label class="search"><span class="sr-only">Cari batch</span><input v-model="f.q" type="search" maxlength="100" placeholder="Cari nomor batch atau pengaju…" /></label></form>
+            <form class="toolbar" role="search" @submit.prevent>
+                <label class="search"><span class="sr-only">Cari batch</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
+                    <input v-model="f.q" class="input" type="search" maxlength="100" placeholder="Cari nomor batch atau pengaju…" /></label>
+            </form>
             <ServerTable :url="appUrl('/approval/request-payment/data')" label="Batch Request Payment menunggu" :keyword="filters.q || ''" :filters="filters" :columns="columns" refresh-on-visit>
                 <template #cell-0="{ number }">{{ number }}</template>
                 <template #cell-1="{ row }"><span class="code"><b>{{ row.nomor }}</b></span></template>
