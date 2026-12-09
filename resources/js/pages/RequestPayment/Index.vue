@@ -19,7 +19,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 watch(f, () => { clearTimeout(timer); timer = setTimeout(() => router.get(appUrl('/request-payment'), { ...f }, { preserveState: true, preserveScroll: true, replace: true }), 300); });
 onBeforeUnmount(() => clearTimeout(timer));
 
-const columns = ['Pilih', '#', 'Nomor Pengajuan', 'Program', 'Jenis', 'Pemohon', 'Tanggal', 'Deskripsi', 'Total (DPP)', 'Disetujui', 'Penolakan Terakhir', 'Action'].map(title => ({ title, orderable: false }));
+const columns = ['Pilih', '#', 'Nomor Pengajuan', 'Program', 'Jenis', 'Pemohon', 'Tanggal', 'Deskripsi', 'Total (DPP)', 'PPN 11%', 'PPh 23 2%', 'PPh 21 2,5%', 'Dibayarkan', 'Disetujui', 'Penolakan Terakhir', 'Action'].map(title => ({ title, orderable: false }));
 const hasFilter = computed(() => !!(f.q || f.jenis || f.dari || f.sampai));
 function resetFilter() { f.q = ''; f.jenis = ''; f.dari = ''; f.sampai = ''; }
 const summary = ref<RpSummary | null>(null);
@@ -33,6 +33,27 @@ function loaded(result: { data?: unknown[]; meta?: Record<string, unknown> }) {
 const selected = ref<Record<number, RpRow>>({});
 const chosen = computed(() => Object.values(selected.value));
 const chosenTotal = computed(() => chosen.value.reduce((sum, r) => sum + Number(r.total), 0));
+
+// Pajak per pengajuan diatur langsung di tabel (seperti Sendigs). Kotak centang dalam sel DataTables tidak reaktif, jadi sel Dibayarkan dan kotak
+// lawan (PPh 21 / PPh 23 saling meniadakan) diperbarui lewat DOM; nilai disimpan di sini dan dibaca lagi saat sel digambar ulang.
+type TaxFlags = { ppn: boolean; pph21: boolean; pph23: boolean };
+const tax = ref<Record<number, TaxFlags>>({});
+const flags = (id: number): TaxFlags => tax.value[id] ?? { ppn: false, pph21: false, pph23: false };
+const net = (row: RpRow) => previewTax(row.total, flags(row.id).ppn, flags(row.id).pph21, flags(row.id).pph23);
+const chosenNet = computed(() => chosen.value.reduce((sum, r) => sum + net(r).dibayarkan, 0));
+function setTax(row: RpRow, key: keyof TaxFlags, event: Event) {
+    const on = (event.target as HTMLInputElement).checked;
+    const next: TaxFlags = { ...flags(row.id), [key]: on };
+    if (on && key === 'pph21') next.pph23 = false;
+    if (on && key === 'pph23') next.pph21 = false;
+    tax.value[row.id] = next;
+    for (const k of ['ppn', 'pph21', 'pph23'] as const) {
+        const box = document.querySelector<HTMLInputElement>(`input.rp-tax[data-id="${row.id}"][data-k="${k}"]`);
+        if (box) box.checked = next[k];
+    }
+    const cell = document.querySelector<HTMLElement>(`.rp-net[data-id="${row.id}"]`);
+    if (cell) cell.textContent = rupiah(net(row).dibayarkan);
+}
 const notice = ref('');
 function toggle(row: RpRow, on: boolean) {
     notice.value = '';
@@ -51,7 +72,7 @@ const confirmation = useConfirmedMutation();
 const form = useForm({ items: [] as { id: number; ppn: boolean; pph21: boolean; pph23: boolean; keterangan_finance: string; lampiran: File[] }[] });
 const arranging = ref(false);
 function arrange() {
-    form.items = chosen.value.map(r => ({ id: r.id, ppn: false, pph21: false, pph23: false, keterangan_finance: '', lampiran: [] }));
+    form.items = chosen.value.map(r => ({ id: r.id, ...flags(r.id), keterangan_finance: '', lampiran: [] }));
     form.clearErrors();
     arranging.value = true;
 }
@@ -72,7 +93,7 @@ const errorText = computed(() => Object.values(form.errors).flat().join(' '));
 function submit() {
     return confirmation.form(form, 'post', '/request-payment', { title: `Ajukan ${form.items.length} pengajuan?`,
         text: 'Pengajuan akan terkunci dalam satu batch sampai approver memutuskan.', confirmLabel: 'Ya, ajukan' },
-    { forceFormData: true, preserveScroll: true, onSuccess: () => { arranging.value = false; clearAll(); } });
+    { forceFormData: true, preserveScroll: true, onSuccess: () => { arranging.value = false; clearAll(); tax.value = {}; } });
 }
 
 // Riwayat penolakan
@@ -113,7 +134,7 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
                 </div>
             </form>
             <div v-if="canAdd" class="rp-bar" :class="{ on: chosen.length }" role="status">
-                <span v-if="chosen.length"><b>{{ chosen.length }}</b> pengajuan dipilih · DPP {{ rupiah(chosenTotal) }}</span>
+                <span v-if="chosen.length"><b>{{ chosen.length }}</b> pengajuan dipilih · DPP {{ rupiah(chosenTotal) }} · Dibayarkan <b>{{ rupiah(chosenNet) }}</b></span>
                 <span v-else class="muted">Centang pengajuan di tabel untuk mengajukan pembayaran.</span>
                 <span class="rp-bar-actions">
                     <button type="button" class="btn btn-outline sm" @click="pickPage(true)">Pilih semua di halaman ini</button>
@@ -132,32 +153,35 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
                 <template #cell-6="{ row }">{{ tanggal(row.tanggal) }}</template>
                 <template #cell-7="{ row }">{{ row.deskripsi }}</template>
                 <template #cell-8="{ row }"><span class="num">{{ rupiah(Number(row.total)) }}</span></template>
-                <template #cell-9="{ row }">{{ tanggal(row.approved_date) }}</template>
-                <template #cell-10="{ row }"><span v-if="row.alasan_tolak_terakhir" class="rp-reject">{{ row.alasan_tolak_terakhir }}</span><span v-else class="muted">—</span></template>
-                <template #cell-11="{ row }"><button type="button" class="btn btn-outline sm" @click="openHistory(row)">Riwayat</button></template>
+                <template #cell-9="{ row }"><input v-if="canAdd" class="rp-tax" type="checkbox" :data-id="row.id" data-k="ppn" :checked="flags(row.id).ppn" :aria-label="`PPN ${row.nomor}`" @change="setTax(row, 'ppn', $event)" /></template>
+                <template #cell-10="{ row }"><input v-if="canAdd" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph23" :checked="flags(row.id).pph23" :aria-label="`PPh 23 ${row.nomor}`" @change="setTax(row, 'pph23', $event)" /></template>
+                <template #cell-11="{ row }"><input v-if="canAdd" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph21" :checked="flags(row.id).pph21" :aria-label="`PPh 21 ${row.nomor}`" @change="setTax(row, 'pph21', $event)" /></template>
+                <template #cell-12="{ row }"><b class="num rp-net" :data-id="row.id">{{ rupiah(net(row).dibayarkan) }}</b></template>
+                <template #cell-13="{ row }">{{ tanggal(row.approved_date) }}</template>
+                <template #cell-14="{ row }"><span v-if="row.alasan_tolak_terakhir" class="rp-reject">{{ row.alasan_tolak_terakhir }}</span><span v-else class="muted">—</span></template>
+                <template #cell-15="{ row }"><button type="button" class="btn btn-outline sm" @click="openHistory(row)">Riwayat</button></template>
             </ServerTable>
             <p v-if="summary && !summary.jumlah" class="rp-empty">{{ hasFilter ? 'Tidak ada pengajuan yang cocok dengan filter ini.' : 'Belum ada Pengajuan Biaya yang menunggu pembayaran. Pengajuan muncul di sini setelah disetujui di menu Pengajuan Biaya (status Waiting Payment).' }}</p>
         </div>
 
         <ConfirmDialog v-if="arranging" title="Atur Pembayaran" size="xwide" confirm-label="Ajukan" :busy="form.processing || confirmation.pending.value" @cancel="arranging = false" @confirm="submit">
-            <p class="muted">Pajak dihitung ulang oleh server dan dibulatkan ke atas ke rupiah penuh. PPh 21 dipakai bila PPh 21 dan PPh 23 sama-sama dipilih.</p>
+            <p class="muted">Pajak diatur di tabel Request Payment (kolom PPN, PPh 23, PPh 21) dan dihitung ulang oleh server, dibulatkan ke atas ke rupiah penuh. Di sini lengkapi keterangan dan lampiran.</p>
             <div class="rp-table">
                 <table>
-                    <thead><tr><th>Pengajuan</th><th>Rekening tujuan</th><th class="r">DPP</th><th>PPN 11%</th><th>PPh 21</th><th>PPh 23</th><th class="r">Dibayarkan</th><th>Keterangan Finance</th><th>Lampiran</th></tr></thead>
+                    <thead><tr><th>Pengajuan</th><th>Rekening tujuan</th><th class="r">DPP</th><th>PPN 11%</th><th>Potongan PPh</th><th class="r">Dibayarkan</th><th>Keterangan Finance</th><th>Lampiran</th></tr></thead>
                     <tbody>
                         <tr v-for="(item, i) in form.items" :key="item.id">
                             <td><b>{{ selected[item.id].nomor }}</b><small class="muted">{{ JENIS_LABEL[selected[item.id].jenis] }} · {{ selected[item.id].pemohon || '—' }}</small></td>
                             <td><small>{{ selected[item.id].bank }} · {{ selected[item.id].no_rekening }}<br />{{ selected[item.id].nama_rekening }}</small></td>
                             <td class="r">{{ rupiah(Number(selected[item.id].total)) }}</td>
-                            <td><label class="chk"><input v-model="item.ppn" type="checkbox" /> {{ rupiah(calc(item).ppn) }}</label></td>
-                            <td><label class="chk"><input v-model="item.pph21" type="checkbox" /> 2,5%</label></td>
-                            <td><label class="chk"><input v-model="item.pph23" type="checkbox" /> 2%</label><small v-if="calc(item).pph" class="muted">Potong {{ rupiah(calc(item).pph) }}</small></td>
+                            <td>{{ item.ppn ? rupiah(calc(item).ppn) : '—' }}</td>
+                            <td>{{ item.pph21 ? `PPh 21 · ${rupiah(calc(item).pph)}` : item.pph23 ? `PPh 23 · ${rupiah(calc(item).pph)}` : '—' }}</td>
                             <td class="r"><b>{{ rupiah(calc(item).dibayarkan) }}</b></td>
                             <td><input v-model="item.keterangan_finance" type="text" maxlength="500" :aria-label="`Keterangan ${selected[item.id].nomor}`" placeholder="Opsional" /></td>
                             <td><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" :aria-label="`Lampiran ${selected[item.id].nomor}`" @change="pickFiles(item, $event)" /><small v-if="item.lampiran.length" class="muted">{{ item.lampiran.length }} berkas</small><small v-if="fileErrors[item.id]" class="error" role="alert">{{ fileErrors[item.id] }}</small><small v-if="form.errors[`items.${i}.lampiran`]" class="error" role="alert">{{ form.errors[`items.${i}.lampiran`] }}</small></td>
                         </tr>
                     </tbody>
-                    <tfoot><tr><th colspan="6" class="r">Total dibayarkan</th><th class="r">{{ rupiah(grandTotal) }}</th><th colspan="2"></th></tr></tfoot>
+                    <tfoot><tr><th colspan="5" class="r">Total dibayarkan</th><th class="r">{{ rupiah(grandTotal) }}</th><th colspan="2"></th></tr></tfoot>
                 </table>
             </div>
             <p v-if="errorText" class="error" role="alert">{{ errorText }}</p>
@@ -189,7 +213,8 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
 .rp-table input[type='file'] { max-width: 210px; font-size: 12px; }
 .rp-table .r { text-align: right; font-variant-numeric: tabular-nums; }
 .rp-table small { display: block; }
-.chk { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.rp-tax, .rp-pick { width: 18px; height: 18px; cursor: pointer; }
+.rp-net { white-space: nowrap; }
 .rp-reject { color: #9C2636; }
 .rp-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .rp-history p { margin: 4px 0 0; }

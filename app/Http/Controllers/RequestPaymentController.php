@@ -33,7 +33,7 @@ class RequestPaymentController extends Controller
             RequestPayments::filter($q, $f);
             $summary = RequestPayments::summary($q);
             $q->orderByDesc('h.tanggal')->orderByDesc('h.id');
-            $page = ServerDataTable::page($r, $q, array_fill(0, 12, null), 'h.id');
+            $page = ServerDataTable::page($r, $q, array_fill(0, 16, null), 'h.id');
             $page->through(function ($row) {
                 $row->program = Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]);
 
