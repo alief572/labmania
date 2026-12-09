@@ -366,3 +366,23 @@ Query dasar daftar (kolom `h.*` dan `selectSub`) yang dipakai ulang untuk ringka
 
 **Why:** tes Feature memakai SQLite `:memory:`, yang tidak menegakkan `ONLY_FULL_GROUP_BY`; hanya suite `tests/Mysql` yang melihatnya.
 **How to apply:** untuk agregat dari query dasar yang sudah punya select, pakai `->reorder()->select('kolom_kelompok')->selectRaw('agregat')` (`select()` mengganti kolom dan binding select), jangan `selectRaw` saja. Jalankan suite MySQL lokal untuk setiap query agregat baru.
+
+## Inertia: props filter yang bernilai `null` dikirim ServerTable sebagai teks "null" dan ditolak validasi 422
+
+- **type:** tooling
+- **date:** 2026-12-09
+
+`$r->validate([... 'keputusan' => ['nullable', Rule::in([...])]])` mengembalikan `null` untuk filter yang dikosongkan; bila `$f` itu langsung diteruskan sebagai props `filters`, `ServerTable` menambahkannya ke alamat data sebagai `keputusan=null`, dan validasi `Rule::in` menolak (422, tabel menampilkan "Filter atau permintaan tabel tidak valid"). Terjadi di Record, Request, dan Antrean Request Payment; query datanya sendiri sehat sehingga tes data lolos.
+
+**Why:** tes data memakai parameter yang dibuat tangan, bukan alamat yang dibangun komponen dari props halaman.
+**How to apply:** buang nilai null/kosong dari props (`array_filter($f, fn ($v) => $v !== null && $v !== '')`) dan tambahkan tes `assertInertia(where('filters', [...]))` untuk setiap halaman bertabel dengan filter.
+
+## Request Payment: status Paid Pengajuan Biaya ditandai saat Payment disimpan, bukan saat approval
+
+- **type:** decision
+- **date:** 2026-12-09
+
+Keputusan pengguna saat clone `payment_list`/`record_payment` Sendigs: approval Request Payment hanya menetapkan keputusan (transfer `disetujui`, dokumen tetap Waiting Payment); `Payments::pay` menandai dokumen `paid` (`paid_date` = tanggal bayar), transfer `dibayar`, dan menyimpan jurnal staging `sts=0` serta nomor BBK dalam satu transaksi. Alternatif yang ditolak: tetap Paid saat approval.
+
+**Why:** di Sendigs uang baru keluar di modul Payment; Paid saat approval mendahului pembayaran nyata.
+**How to apply:** jangan menambah penulisan `status='paid'` di `RequestPayments::decide`; tes yang mengharapkan `paid` setelah approval sudah disesuaikan.
