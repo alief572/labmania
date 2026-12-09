@@ -1,0 +1,32 @@
+# Stub — file not committed
+
+**Document:** Reverse engineering modul `request_payment` (menu Request Payment), aplikasi Sendigs Finance
+**Version:** 2026-12-09 (spesifikasi clone identik untuk layar hidup, keputusan D-RP-01; 17 kasus golden-master, 0 selisih)
+**Author:** analis proyek (kerja internal, bukan dokumen terbitan pihak ketiga)
+**Expected location:** `specs_non_operation_cloning/docs/modules/request_payment/` pada repository `sendigs_finance`
+(`C:\xampp\htdocs\sendigs_finance\specs_non_operation_cloning\`), beserta
+`docs/database/request_payment.schema.sql` dan `docs/diagrams/erd-request-payment.drawio`
+
+**Isi yang dirujuk:**
+
+- `README.md` — status, keputusan pemilik D-RP-01 sampai D-RP-04, cakupan layar hidup
+- `M0-foundation.md` — probe 66 endpoint tiga modul, skema, flag mode transfer
+- `M1-request.md` — layar Request: BR-RP-01 sampai BR-RP-16, temuan F-RP-01 sampai F-RP-10, Q-RP-02
+- `M2-approval-lama.md`, `M3-M5-alur-lama.md` — alur lama (tidak ditiru), F-RP-11 sampai F-RP-16
+- `golden/` — uji runtime (17 kasus), `mockup/` — mockup interaktif dan smoke test
+
+**Tidak tercakup spec itu:** modul `approval_request_payment` dan `record_request_payment` (hanya peta endpoint di
+`M0-foundation.md`). Perilakunya dibaca dari kode `application/modules/approval_request_payment/controllers/Approval_request_payment.php`
+(`save_decision`, `decide_batch`) dan `application/modules/record_request_payment/controllers/Record_request_payment.php`
+pada repository yang sama; ditandai `[RE-K]` di dokumen turunan.
+
+**Where to obtain:** folder tersebut ada di working tree repository `sendigs_finance` pada mesin analis dan belum
+di-commit di repository ini. Pemilik repository memutuskan apakah disalin atau di-commit.
+
+**Cited by:**
+
+- `docs-to-be/fr-nfr-request-payment.md` — sumber perilaku `[RE]` / `[RE-K]` (BR-RP-xx, F-RP-xx, D-RP-xx).
+
+**Why this stub exists.** `CLAUDE.md` melarang mengutip sumber yang tidak ada di `input/` atau `context/files/`, dan
+`context/files/README.md` mewajibkan stub bagi dokumen yang dikutip tetapi tidak di-commit: kutipan yang tidak bisa dibuka
+adalah klaim, bukan kutipan. Stub ini menamai sumbernya dan tempatnya supaya pembaca dapat memeriksanya.
