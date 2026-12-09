@@ -1,0 +1,360 @@
+<?php
+
+namespace App\Support;
+
+use Brick\Math\BigDecimal;
+use DateTimeImmutable;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Payment (specs/docs-to-be/fr-nfr-payment.md, USULAN menunggu BA; asal perilaku: RE Rp_transfer_payment, Payment_journal_validator, Bbk_voucher Sendigs).
+ * Satu transfer Request Payment yang disetujui = satu payment. Simpan menulis payment, jurnal staging (sts=0), nomor BBK, bukti, status transfer Dibayar,
+ * dan menandai Pengajuan Biaya Paid dalam satu transaksi. Semua nominal BigDecimal dengan 2 desimal.
+ */
+class Payments
+{
+    public const FILE_PREFIX = 'uploads/payment/';
+
+    public const FILE_TYPES = ['pdf', 'jpg', 'png', 'docx', 'xlsx'];
+
+    public const MAX_FILES = 10;
+
+    public const BEARERS = ['company' => 'Perusahaan', 'recipient' => 'Penerima', 'free' => 'Gratis (bank tidak memotong)'];
+
+    private const ROMAN = [1 => 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+
+    private static function fail(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
+    }
+
+    // ---- antrean dan rencana ---------------------------------------------------------------------------------------------------
+
+    /** Transfer yang sudah disetujui dan belum dibayar (PAY-FR-01), beserta jumlah dokumen dan total dibayarkan yang disetujui. */
+    public static function queue(): Builder
+    {
+        return DB::table('rp_transfer as t')->join('rp_pengajuan as b', 'b.id', '=', 't.id_rp_pengajuan')
+            ->where('t.status', 'disetujui')->where('b.status', 'selesai');
+    }
+
+    /** Kolom antrean; net dan jumlah dokumen dihitung dari pengajuan yang disetujui di transfer itu. */
+    public static function queueColumns(): array
+    {
+        return ['t.id', 't.urutan', 't.bank', 't.no_rek', 't.nama', 't.admin', 't.bearer', 'b.id as id_batch', 'b.nomor as batch', 'b.decided_date',
+            DB::raw("(select count(*) from rp_pengajuan_detail d where d.id_rp_transfer = t.id and d.keputusan = 'disetujui') as jumlah_dokumen"),
+            DB::raw("(select coalesce(sum(d.dibayarkan), 0) from rp_pengajuan_detail d where d.id_rp_transfer = t.id and d.keputusan = 'disetujui') as net")];
+    }
+
+    /**
+     * Transfer beserta dokumen yang disetujui dan rencananya (PAY-FR-05). Aturan admin penerima sudah lolos saat approval.
+     *
+     * @return array{transfer:object,docs:list<object>,plan:array{net:string,transfer:string,bank:string}}
+     */
+    public static function transfer(int $id): array
+    {
+        $transfer = DB::table('rp_transfer as t')->join('rp_pengajuan as b', 'b.id', '=', 't.id_rp_pengajuan')->where('t.id', $id)
+            ->first(['t.*', 'b.nomor as batch', 'b.status as status_batch']) ?? abort(404);
+        $docs = DB::table('rp_pengajuan_detail as d')->join('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')->leftJoin('users as u', 'u.id_user', '=', 'h.request_by')
+            ->where('d.id_rp_transfer', $id)->where('d.keputusan', 'disetujui')->orderBy('d.id')
+            ->get(['d.id', 'd.id_pengajuan_biaya', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.flag_pph21', 'd.flag_pph23', 'd.dibayarkan', 'h.nomor', 'h.jenis', 'h.deskripsi', 'h.tanggal',
+                'h.status as status_pengajuan', 'u.nm_lengkap as pemohon'])->all();
+        $net = array_reduce($docs, fn ($sum, $d) => $sum->plus((string) $d->dibayarkan), BigDecimal::zero());
+
+        return ['transfer' => $transfer, 'docs' => $docs, 'plan' => RequestPayments::totals($net, (string) $transfer->admin, $transfer->bearer)];
+    }
+
+    /** Akun beban yang boleh dipilih untuk jenis Pengajuan Biaya itu (Master COA Expense, Q-PAY-01): nomor => nama. */
+    public static function coaOptions(string $jenis): array
+    {
+        $numbers = CoaExpense::numbers((string) (config('labmania.payment.coa_jenis')[$jenis] ?? ''));
+        if ($numbers === []) {
+            return [];
+        }
+
+        return Coa::query()->whereIn('no_perkiraan', $numbers)->orderBy('no_perkiraan')->pluck('nama', 'no_perkiraan')->all();
+    }
+
+    /** Rekening perusahaan aktif yang boleh dipakai membayar dan sudah punya COA bank. */
+    public static function banks(): array
+    {
+        return array_values(array_filter(MasterBank::active(), fn ($b) => trim((string) $b['coa_bank']) !== ''));
+    }
+
+    // ---- aktual ----------------------------------------------------------------------------------------------------------------
+
+    private static function money(mixed $value, string $field, string $label, bool $positive): BigDecimal
+    {
+        $s = is_scalar($value) && ! is_bool($value) ? trim(str_replace(',', '', (string) $value)) : '';
+        if ($s === '' && ! $positive) {
+            return BigDecimal::zero()->toScale(2);
+        }
+        if (! preg_match('/^\d{1,15}(\.\d{1,2})?$/', $s)) {
+            self::fail($field, $label.' tidak valid.');
+        }
+        $amount = BigDecimal::of($s)->toScale(2);
+        if ($positive && ! $amount->isPositive()) {
+            self::fail($field, $label.' harus lebih dari 0.');
+        }
+
+        return $amount;
+    }
+
+    /**
+     * Angka aktual dan perbedaannya dari rencana (PAY-FR-03, PAY-FR-05, PAY-FR-06).
+     *
+     * @param  array{net:string,transfer:string,bank:string}  $plan
+     * @return array{mode:string,received:BigDecimal,charge:BigDecimal,bank:BigDecimal,adjustment:BigDecimal,difference:bool,note:string}
+     */
+    public static function actual(object $transfer, array $plan, array $in): array
+    {
+        $mode = $in['actual_bearer'] ?? '';
+        if (! is_string($mode) || ! isset(self::BEARERS[$mode])) {
+            self::fail('actual_bearer', 'Penanggung biaya bank harus Perusahaan, Penerima, atau Gratis.');
+        }
+        $received = self::money($in['payment_bank'] ?? null, 'payment_bank', 'Nominal diterima', true);
+        $charge = self::money($in['bank_charge'] ?? null, 'bank_charge', 'Biaya bank', false);
+        if ($mode === 'free' && ! $charge->isZero()) {
+            self::fail('bank_charge', 'Biaya bank harus 0 bila penanggung Gratis.');
+        }
+        $bank = $received->plus($charge);
+        if ($bank->isGreaterThan(RequestPayments::MAX_AMOUNT)) {
+            self::fail('payment_bank', 'Total keluar bank melebihi batas penyimpanan nominal.');
+        }
+        $admin = BigDecimal::of((string) $transfer->admin);
+        $noCharge = $charge->isZero() && $admin->isZero();
+        $difference = ! $charge->isEqualTo($admin) || ! $received->isEqualTo($plan['transfer']) || (! $noCharge && $mode !== $transfer->bearer);
+        $note = is_string($in['keterangan'] ?? null) ? trim($in['keterangan']) : '';
+        if (mb_strlen($note) > 2000 || preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', $note)) {
+            self::fail('keterangan', 'Keterangan pembayaran tidak valid atau lebih dari 2000 karakter.');
+        }
+        if ($difference && $note === '') {
+            self::fail('keterangan', 'Keterangan pembayaran wajib diisi karena pembayaran berbeda dari rencana.');
+        }
+
+        return ['mode' => $mode, 'received' => $received, 'charge' => $charge, 'bank' => $bank, 'adjustment' => $bank->minus($plan['net']), 'difference' => $difference, 'note' => $note];
+    }
+
+    // ---- jurnal ----------------------------------------------------------------------------------------------------------------
+
+    /**
+     * Susun dan validasi jurnal (PAY-FR-08, PAY-FR-09): Dr akun beban = DPP per dokumen; Dr PPN; Cr PPh 21/23; Dr/Cr Biaya Transfer = selisih;
+     * Cr bank untuk transfer dan biaya transfer. Seimbang secara aritmetika: Dr = Cr = keluar bank + PPh.
+     *
+     * @param  list<object>  $docs
+     * @param  array<int|string,string>  $coa  id detail => akun beban
+     * @return list<array{coa:string,nm_coa:string,keterangan:string,debit:string,kredit:string}>
+     */
+    public static function journal(object $transfer, array $docs, array $actual, array $coa, object $bank): array
+    {
+        $config = config('labmania.payment.coa');
+        $rows = [];
+        $add = function (string $code, string $label, BigDecimal $debit, BigDecimal $credit) use (&$rows) {
+            if ($debit->isZero() && $credit->isZero()) {
+                return;
+            }
+            $rows[] = ['coa' => $code, 'nm_coa' => '', 'keterangan' => mb_substr($label, 0, 255), 'debit' => (string) $debit->toScale(2), 'kredit' => (string) $credit->toScale(2)];
+        };
+        $zero = BigDecimal::zero();
+        foreach ($docs as $doc) {
+            $code = trim((string) ($coa[$doc->id] ?? $coa[(string) $doc->id] ?? ''));
+            if ($code === '' || ! array_key_exists($code, self::coaOptions($doc->jenis))) {
+                self::fail('coa', 'Akun beban untuk '.$doc->nomor.' belum dipilih atau tidak termasuk Master COA Expense.');
+            }
+            $add($code, 'Biaya '.$doc->nomor, BigDecimal::of((string) $doc->dpp), $zero);
+            $add($config['ppn'], 'PPN - '.$doc->nomor, BigDecimal::of((string) $doc->nilai_ppn), $zero);
+            $add($doc->flag_pph21 ? $config['pph21'] : $config['pph23'], 'PPh '.($doc->flag_pph21 ? '21' : '23').' - '.$doc->nomor, $zero, BigDecimal::of((string) $doc->nilai_pph));
+        }
+        $refs = implode(', ', array_map(fn ($d) => $d->nomor, $docs));
+        $adjustment = $actual['adjustment'];
+        $add($config['biaya_transfer'], $adjustment->isNegative() ? 'Admin dipotong dari transfer, bank tidak memotong biaya - '.$refs : 'Biaya Transfer - '.$refs,
+            $adjustment->isPositive() ? $adjustment : $zero, $adjustment->isNegative() ? $adjustment->negated() : $zero);
+        $name = trim((string) $bank->nama_bank) !== '' ? $bank->nama_bank : 'Bank';
+        $add($bank->coa_bank, $name.' - TRF ke '.$transfer->nama, $zero, $actual['received']);
+        $add($bank->coa_bank, $name.' - BIAYA TRANSFER ke '.$transfer->nama, $zero, $actual['charge']);
+
+        $names = Coa::query()->whereIn('no_perkiraan', array_values(array_unique(array_column($rows, 'coa'))))->pluck('nama', 'no_perkiraan')->all();
+        $debit = BigDecimal::zero();
+        $credit = BigDecimal::zero();
+        foreach ($rows as &$row) {
+            $row['nm_coa'] = (string) ($names[$row['coa']] ?? '');
+            if ($row['nm_coa'] === '') {
+                self::fail('coa', 'COA '.$row['coa'].' belum tersedia di Master COA GL.');
+            }
+            $debit = $debit->plus($row['debit']);
+            $credit = $credit->plus($row['kredit']);
+        }
+        unset($row);
+        if ($rows === [] || ! $debit->isEqualTo($credit) || ! $debit->isPositive()) {
+            self::fail('coa', 'Jurnal pembayaran tidak seimbang atau kosong.');
+        }
+
+        return $rows;
+    }
+
+    /** Rekening pembayar yang dipilih: aktif dan punya COA bank. */
+    private static function bank(mixed $id): object
+    {
+        $row = is_scalar($id) && ctype_digit((string) $id)
+            ? DB::table('ms_bank as b')->leftJoin('list_bank as l', 'l.id', '=', 'b.bank')->where('b.id', (int) $id)->where('b.deleted', '0')->first(['b.id', 'b.rekening', 'b.nama', 'b.coa_bank', 'l.nama_bank'])
+            : null;
+        if (! $row || trim((string) $row->coa_bank) === '') {
+            self::fail('bank', 'Bank pembayar belum dipilih atau belum punya COA bank.');
+        }
+
+        return $row;
+    }
+
+    private static function date(mixed $value, array $docs): string
+    {
+        $parsed = is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
+        if (! $parsed || $parsed->format('Y-m-d') !== $value) {
+            self::fail('tgl_bayar', 'Tanggal bayar tidak valid.');
+        }
+        $earliest = max(array_map(fn ($d) => substr((string) $d->tanggal, 0, 10), $docs));
+        if ($value > today()->toDateString() || $value < $earliest) {
+            self::fail('tgl_bayar', 'Tanggal bayar di luar rentang tanggal pengajuan sampai hari ini.');
+        }
+
+        return $value;
+    }
+
+    private static function ensurePayable(array $data): void
+    {
+        $transfer = $data['transfer'];
+        if ($transfer->status !== 'disetujui' || $transfer->status_batch !== 'selesai') {
+            self::fail('status', 'Transfer ini tidak berstatus Disetujui atau sudah dibayar.');
+        }
+        if ($data['docs'] === []) {
+            self::fail('status', 'Transfer tidak memiliki dokumen yang disetujui.');
+        }
+        foreach ($data['docs'] as $doc) {
+            if ($doc->status_pengajuan !== 'disetujui') {
+                self::fail('status', 'Pengajuan '.$doc->nomor.' sudah tidak berstatus Waiting Payment.');
+            }
+        }
+    }
+
+    /**
+     * Pratinjau jurnal tanpa menulis apa pun (PAY-FR-08).
+     *
+     * @return array{rows:list<array<string,string>>,actual:array<string,mixed>,plan:array<string,string>}
+     */
+    public static function preview(int $id, array $in): array
+    {
+        $data = self::transfer($id);
+        self::ensurePayable($data);
+        self::date($in['tgl_bayar'] ?? null, $data['docs']);
+        $actual = self::actual($data['transfer'], $data['plan'], $in);
+        $rows = self::journal($data['transfer'], $data['docs'], $actual, (array) ($in['coa'] ?? []), self::bank($in['bank'] ?? null));
+
+        return ['rows' => $rows, 'actual' => self::present($actual), 'plan' => $data['plan']];
+    }
+
+    private static function present(array $actual): array
+    {
+        return ['mode' => $actual['mode'], 'received' => (string) $actual['received'], 'charge' => (string) $actual['charge'], 'bank' => (string) $actual['bank'],
+            'adjustment' => (string) $actual['adjustment'], 'difference' => $actual['difference']];
+    }
+
+    // ---- nomor -----------------------------------------------------------------------------------------------------------------
+
+    /** BK-MMYY-NNNN; panggil di dalam transaksi. Melebihi 9999 per bulan ditolak, bukan terpotong. */
+    private static function nextPayment(): string
+    {
+        $stem = 'BK-'.now()->format('my').'-';
+        $max = 0;
+        foreach (DB::table('rp_payment')->where('no_payment', 'like', $stem.'%')->lockForUpdate()->pluck('no_payment') as $code) {
+            if (preg_match('/^'.preg_quote($stem, '/').'(\d{4})$/', (string) $code, $m)) {
+                $max = max($max, (int) $m[1]);
+            }
+        }
+        if ($max + 1 > 9999) {
+            self::fail('nomor', 'Nomor payment bulan ini sudah mencapai batas 9999.');
+        }
+
+        return $stem.str_pad((string) ($max + 1), 4, '0', STR_PAD_LEFT);
+    }
+
+    /** @return array{no:string,periode:string,urut:int} YYYY/BBK/romawi/NN per bulan, maks 99 (PAY-FR-11). */
+    private static function nextBbk(): array
+    {
+        $periode = now()->format('Y-m');
+        $max = (int) DB::table('rp_payment')->where('bbk_periode', $periode)->lockForUpdate()->max('bbk_urut');
+        if ($max + 1 > 99) {
+            self::fail('nomor', 'Nomor BBK bulan ini sudah mencapai batas 99.');
+        }
+
+        return ['no' => now()->format('Y').'/BBK/'.self::ROMAN[(int) now()->format('n')].'/'.str_pad((string) ($max + 1), 2, '0', STR_PAD_LEFT), 'periode' => $periode, 'urut' => $max + 1];
+    }
+
+    // ---- simpan ----------------------------------------------------------------------------------------------------------------
+
+    /**
+     * Simpan payment (PAY-FR-10), satu transaksi: gagal di mana pun membatalkan seluruhnya dan berkas bukti dihapus.
+     *
+     * @param  list<UploadedFile>  $files  bukti bayar (wajib, maks MAX_FILES)
+     */
+    public static function pay(int $id, array $in, array $files): object
+    {
+        if ($files === [] || count($files) > self::MAX_FILES) {
+            self::fail('bukti', 'Unggah 1 sampai '.self::MAX_FILES.' bukti pembayaran.');
+        }
+        $stored = [];
+        try {
+            foreach ($files as $file) {
+                $stored[] = QuotationFiles::store($file, false, self::FILE_PREFIX, self::FILE_TYPES);
+            }
+
+            return DB::transaction(function () use ($id, $in, $stored) {
+                $transferRow = DB::table('rp_transfer')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
+                DB::table('rp_pengajuan_detail')->where('id_rp_transfer', $id)->orderBy('id')->lockForUpdate()->get();
+                DB::table('pengajuan_biaya')->whereIn('id', DB::table('rp_pengajuan_detail')->where('id_rp_transfer', $id)->pluck('id_pengajuan_biaya'))->orderBy('id')->lockForUpdate()->get();
+                $data = self::transfer($id);
+                self::ensurePayable($data);
+                $docs = $data['docs'];
+                $date = self::date($in['tgl_bayar'] ?? null, $docs);
+                $bank = self::bank($in['bank'] ?? null);
+                $actual = self::actual($data['transfer'], $data['plan'], $in);
+                $coa = (array) ($in['coa'] ?? []);
+                $rows = self::journal($data['transfer'], $docs, $actual, $coa, $bank);
+                $number = self::nextPayment();
+                $bbk = self::nextBbk();
+                $now = now();
+                $paymentId = DB::table('rp_payment')->insertGetId(['no_payment' => $number, 'id_rp_transfer' => $id, 'id_bank' => $bank->id, 'tgl_bayar' => $date,
+                    'payment_bank' => (string) $actual['received'], 'bank_charge' => (string) $actual['charge'], 'actual_bearer' => $actual['mode'], 'selisih' => (string) $actual['adjustment'],
+                    'ada_perbedaan' => $actual['difference'] ? 1 : 0, 'keterangan' => $actual['note'] === '' ? null : $actual['note'], 'bbk_no' => $bbk['no'], 'bbk_periode' => $bbk['periode'],
+                    'bbk_urut' => $bbk['urut'], 'created_by' => Auth::id(), 'created_date' => $now]);
+                foreach ($docs as $doc) {
+                    DB::table('rp_payment_dokumen')->insert(['id_payment' => $paymentId, 'id_rp_pengajuan_detail' => $doc->id, 'coa_beban' => trim((string) ($coa[$doc->id] ?? $coa[(string) $doc->id]))]);
+                }
+                foreach ($rows as $order => $row) {
+                    DB::table('rp_payment_jurnal')->insert(['id_payment' => $paymentId, 'urutan' => $order + 1, 'coa' => $row['coa'], 'nm_coa' => mb_substr($row['nm_coa'], 0, 150),
+                        'keterangan' => $row['keterangan'], 'debit' => $row['debit'], 'kredit' => $row['kredit'], 'sts' => 0]);
+                }
+                foreach ($stored as $file) {
+                    DB::table('rp_payment_file')->insert(['id_payment' => $paymentId, 'nama_file' => $file['name'], 'file_path' => $file['path'], 'created_by' => Auth::id(), 'created_date' => $now]);
+                }
+                DB::table('rp_transfer')->where('id', $id)->update(['status' => 'dibayar', 'updated_by' => Auth::id(), 'updated_date' => $now]);
+                foreach ($docs as $doc) {
+                    $new = ['status' => 'paid', 'paid_by' => Auth::id(), 'paid_date' => $date, 'paid_keterangan' => mb_substr($number, 0, 150), 'updated_by' => Auth::id(), 'updated_date' => $now];
+                    $old = (array) DB::table('pengajuan_biaya')->where('id', $doc->id_pengajuan_biaya)->first();
+                    DB::table('pengajuan_biaya')->where('id', $doc->id_pengajuan_biaya)->update($new);
+                    unset($old['no_rekening']);
+                    write_log('Pengajuan Biaya', 'Tandai Paid', 'Tandai Paid '.$doc->nomor.' (Payment '.$number.')', ['sub_module' => 'Pengajuan', 'old' => $old, 'new' => array_merge($old, $new)], 'pengajuan_biaya', $doc->id_pengajuan_biaya, $doc->nomor);
+                }
+                $payment = DB::table('rp_payment')->where('id', $paymentId)->first();
+                write_log('Payment', 'Bayar', 'Bayar '.$number.' (Transfer '.$transferRow->urutan.' batch '.$data['transfer']->batch.', '.count($docs).' dokumen)', ['old' => [], 'new' => (array) $payment,
+                    'detail_changes' => ['Jurnal' => ['old' => [], 'new' => array_map(fn ($r) => $r['coa'].' | D '.$r['debit'].' | K '.$r['kredit'], $rows)]]], 'rp_payment', $paymentId, $number);
+
+                return $payment;
+            }, RequestPayments::ATTEMPTS);
+        } catch (\Throwable $e) {
+            QuotationFiles::discard($stored);
+            throw $e;
+        }
+    }
+}

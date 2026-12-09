@@ -77,4 +77,11 @@ return [
     // Rekening perusahaan tujuan pengembalian kasbon (mockup ER_BANK, Q-ER-03): contoh BCA/Mandiri sampai daftar rekening Labmania tersedia.
     'expense_bank' => [['coa' => 'COA-PLACEHOLDER-06', 'akun' => 'Bank BCA PT LabMania'], ['coa' => 'COA-PLACEHOLDER-07', 'akun' => 'Bank Mandiri PT LabMania']],
     'jenis_instansi' => ['Swasta', 'BUMN/BUMD', 'Pemerintah', 'Pendidikan', 'Lainnya'],
+
+    // Payment (fr-nfr-payment.md, USULAN menunggu BA, Q-PAY-02/05): akun jurnal tetap diwarisi dari Sendigs dan jenis COA Expense per jenis Pengajuan Biaya; penandatangan voucher.
+    'payment' => [
+        'coa' => ['ppn' => '1106-01-06', 'pph21' => '2104-01-02', 'pph23' => '2104-01-03', 'biaya_transfer' => '7201-01-04'],
+        'coa_jenis' => ['kasbon' => 'Kasbon', 'direct_payment' => 'Expense'],
+        'penandatangan' => ['disetujui' => '', 'kasir' => ''],
+    ],
 ];

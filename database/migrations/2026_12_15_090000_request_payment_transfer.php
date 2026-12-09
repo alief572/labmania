@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  * Tabel baru rp_transfer (transfer ke satu rekening tujuan: 1 pengajuan atau gabungan) dan kolom rp_pengajuan_detail.id_rp_transfer.
  * Kolom nullable di database (baris lama tanpa transfer tetap valid); semua pengajuan baru wajib punya transfer (divalidasi di RequestPayments).
  * Total dibayarkan, jumlah ke penerima, dan total keluar bank tidak disimpan: dihitung dari detail dan kolom admin.
- * Tanpa id_payment/actual_bearer/status paid (voucher dan modul pembayaran di luar cakupan).
+ * Status dibayar dipakai modul Payment (fr-nfr-payment.md); di db_labmania nilainya ditambahkan oleh migrasi 2026_12_16_090000_payment.
  */
 return new class extends Migration
 {
@@ -29,7 +29,7 @@ return new class extends Migration
                 $t->string('nama', 160);
                 $t->decimal('admin', 20, 2)->default(0);
                 $t->enum('bearer', ['company', 'recipient'])->default('recipient');
-                $t->enum('status', ['menunggu', 'disetujui', 'dibatalkan'])->default('menunggu');
+                $t->enum('status', ['menunggu', 'disetujui', 'dibatalkan', 'dibayar'])->default('menunggu');
                 $t->integer('created_by')->nullable();
                 $t->dateTime('created_date')->nullable();
                 $t->integer('updated_by')->nullable();
