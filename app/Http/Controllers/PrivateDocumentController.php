@@ -28,6 +28,8 @@ class PrivateDocumentController extends Controller
         if ($source === 'request_payment') {
             // Lampiran Request Payment dapat dibuka pengaju, approver, dan pembaca Record.
             abort_unless(Gate::allows('menu', ['request_payment', 'View']) || Gate::allows('menu', ['approval_request_payment', 'View']) || Gate::allows('menu', ['record_request_payment', 'View']), 403);
+        } elseif ($source === 'payment') {
+            abort_unless(Gate::allows('menu', ['payment', 'View']) || Gate::allows('menu', ['record_payment', 'View']), 403);
         } elseif ($prFile) {
             abort_unless(Gate::allows('menu', ['pr_departemen', 'View']) || PrDepartemen::approver(), 403);
         } elseif ($reportFile) {

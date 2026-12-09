@@ -46,6 +46,8 @@ return [
         'pr_departemen' => ['table' => 'pr_departemen_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'pr_departemen', 'prefix' => 'uploads/pr_departemen/'],
         // Lampiran Request Payment: hak View menu request_payment; hak menu approval/record ditambahkan di PrivateDocumentController saat menunya ada.
         'request_payment' => ['table' => 'rp_pengajuan_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'request_payment', 'prefix' => 'uploads/request_payment/'],
+        // Bukti bayar Payment: hak View menu payment atau record_payment (diperiksa di PrivateDocumentController).
+        'payment' => ['table' => 'rp_payment_file', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'payment', 'prefix' => 'uploads/payment/'],
         // Tanda tangan sales (KRL-9): satu berkas per user di ms_user_karyawan.ttd_file; hanya pemilik akun atau pemegang hak Master User.
         'ttd' => ['table' => 'ms_user_karyawan', 'path' => 'ttd_file', 'name' => 'nama', 'menu' => 'master_data.users', 'prefix' => 'uploads/user_ttd/', 'bare' => true],
         'trainer' => ['table' => 'ms_trainer_lampiran', 'path' => 'file_path', 'name' => 'dokumen', 'menu' => 'master_trainer', 'prefix' => 'uploads/trainers/', 'bare' => true],

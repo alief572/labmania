@@ -20,6 +20,7 @@ abstract class PaymentTestCase extends RequestPaymentTestCase
         (require base_path('database/migrations/2026_12_13_090000_master_bank.php'))->up();
         (require base_path('database/migrations/2026_12_11_090000_coa_expense.php'))->up();
         (require base_path('database/migrations/2026_12_16_090000_payment.php'))->up();
+        (require base_path('database/migrations/2026_12_16_100000_menu_payment.php'))->up();
         config(['database.connections.gl_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''], 'labmania.coa_connection' => 'gl_test']);
         DB::connection('gl_test')->statement('CREATE TABLE coa_master (id INTEGER PRIMARY KEY, no_perkiraan TEXT, nama TEXT, kdcab TEXT, level TEXT)');
         foreach (['1101-02-01' => 'Bank BCA', '1106-01-06' => 'PPN Masukan', '2104-01-02' => 'Hutang PPh 21', '2104-01-03' => 'Hutang PPh 23', '7201-01-04' => 'Biaya Transfer',
