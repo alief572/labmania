@@ -26,7 +26,7 @@ export type RpBatch = {
 };
 export type RpItem = {
     id: number; id_pengajuan_biaya: number; dpp: string; flag_ppn: number; flag_pph21: number; flag_pph23: number; nilai_ppn: string; nilai_pph: string; dibayarkan: string;
-    keterangan_finance: string | null; keputusan: 'menunggu' | 'disetujui' | 'ditolak'; alasan_tolak: string | null; nomor: string; jenis: 'kasbon' | 'direct_payment';
+    id_rp_transfer: number | null; keterangan_finance: string | null; keputusan: 'menunggu' | 'disetujui' | 'ditolak'; alasan_tolak: string | null; nomor: string; jenis: 'kasbon' | 'direct_payment';
     tanggal: string; deskripsi: string; status_pengajuan: string; bank: string; no_rekening: string; nama_rekening: string; request_by: number; program: string;
     pemohon: string | null; lampiran: { id: number; nama_file: string }[];
 };
@@ -46,3 +46,10 @@ export function transferTotals(net: number, admin: number, bearer: RpBearer): { 
     const transfer = net - (bearer === 'recipient' ? admin : 0);
     return { net, transfer, bank: transfer + admin, valid: transfer >= 0 };
 }
+
+export type RpTransfer = {
+    id: number; id_rp_pengajuan: number; urutan: number; bank: string; no_rek: string; nama: string; admin: string; bearer: 'recipient' | 'company';
+    status: 'menunggu' | 'disetujui' | 'dibatalkan'; net: string; transfer: string; bank_total?: string;
+};
+export const TRANSFER_STATUS: Record<string, string> = { menunggu: 'Menunggu', disetujui: 'Disetujui', dibatalkan: 'Dibatalkan' };
+export const BEARER_LABEL: Record<string, string> = { recipient: 'Penerima', company: 'Perusahaan' };

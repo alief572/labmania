@@ -263,4 +263,28 @@ PHP;
         $this->assertSame(1265, $code(fn () => DB::table('rp_transfer')->where('id', $transfer->id)->update(['status' => 'paid'])), 'Status paid tidak ada di irisan ini');
         $this->assertSame(1264, $code(fn () => DB::table('rp_transfer')->where('id', $transfer->id)->update(['admin' => '1e30'])), 'Nilai di luar decimal ditolak, bukan dipotong');
     }
+
+    public function test_approval_updates_transfers_corrects_accounts_and_rechecks_admin_on_the_real_schema(): void
+    {
+        [$a, $b, $c] = $this->docs(3);
+        $this->loginAs($this->finance)->post('/request-payment', ['items' => [['id' => $a], ['id' => $b], ['id' => $c]], 'transfers' => [
+            ['docs' => [$a, $b], 'bank' => 'BCA', 'no_rek' => '123', 'nama' => 'PT Satu', 'admin' => '5000', 'bearer' => 'recipient'],
+            ['docs' => [$c], 'bank' => 'BNI', 'no_rek' => '456', 'nama' => 'PT Dua', 'admin' => '', 'bearer' => 'company']]])->assertSessionHasNoErrors();
+        $batch = DB::table('rp_pengajuan')->first();
+        $details = DB::table('rp_pengajuan_detail')->orderBy('id')->get();
+        $transfers = DB::table('rp_transfer')->orderBy('urutan')->get();
+        DB::table('rp_pengajuan_detail')->where('id', $details[1]->id)->update(['dibayarkan' => '3000.00']); // total gabungan 1.003.000: admin 5.000 masih muat
+        $date = now()->toDateString();
+        $post = fn (array $verdicts, array $extra = []) => $this->loginAs($this->approver)->post('/approval/request-payment/'.$batch->id, ['tanggal_bayar' => $date, 'keputusan' => $verdicts] + $extra);
+        $post([$details[0]->id => ['keputusan' => 'tolak', 'alasan' => 'Salah'], $details[1]->id => ['keputusan' => 'setuju'], $details[2]->id => ['keputusan' => 'tolak', 'alasan' => 'Salah']])
+            ->assertSessionHasErrors('transfers'); // 3.000 - admin 5.000 penerima < 0
+        $this->assertSame('menunggu', DB::table('rp_pengajuan')->where('id', $batch->id)->value('status'));
+        $post([$details[0]->id => ['keputusan' => 'setuju'], $details[1]->id => ['keputusan' => 'tolak', 'alasan' => 'Salah'], $details[2]->id => ['keputusan' => 'tolak', 'alasan' => 'Salah']],
+            ['transfer_accounts' => [$transfers[0]->id => ['bank' => 'Mandiri', 'no_rek' => '999', 'nama' => 'PT Koreksi']]])->assertSessionHasNoErrors();
+        $rows = DB::table('rp_transfer')->orderBy('urutan')->get();
+        $this->assertSame(['Mandiri', '999', 'PT Koreksi', 'disetujui'], [$rows[0]->bank, $rows[0]->no_rek, $rows[0]->nama, $rows[0]->status]);
+        $this->assertSame(['BNI', 'dibatalkan'], [$rows[1]->bank, $rows[1]->status]);
+        $this->assertSame('paid', DB::table('pengajuan_biaya')->where('id', $a)->value('status'));
+        $this->loginAs($this->approver)->get('/record-request-payment/'.$batch->id)->assertOk()->assertInertia(fn ($page) => $page->has('transfers', 2)->where('transfers.0.status', 'disetujui'));
+    }
 }
