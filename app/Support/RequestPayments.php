@@ -423,7 +423,7 @@ class RequestPayments
             $transfer = $recipient ? $total->minus((string) $row->admin) : $total;
             $row->net = (string) $total->toScale(2);
             $row->transfer = (string) $transfer->toScale(2);
-            $row->bank = (string) $transfer->plus((string) $row->admin)->toScale(2);
+            $row->bank_total = (string) $transfer->plus((string) $row->admin)->toScale(2);
         }
 
         return $rows->all();

@@ -138,7 +138,7 @@ class ApprovalRequestPaymentTransferTest extends RequestPaymentTestCase
         [$batch, $details, $transfers] = $this->batch([['id' => $a], ['id' => $b, 'pph23' => true]], [$this->trf([$a, $b], ['admin' => '2500', 'bearer' => 'recipient'])]);
         $this->login($this->approver)->get('/approval/request-payment/'.$batch->id)->assertOk()->assertInertia(fn ($page) => $page->where('canDecide', true)->has('transfers', 1)
             ->where('transfers.0.id', $transfers[0]->id)->where('transfers.0.nama', 'PT Vendor '.$a.'-'.$b)->where('transfers.0.status', 'menunggu')
-            ->where('transfers.0.net', '1490000.00')->where('transfers.0.transfer', '1487500.00')->where('transfers.0.bank', '1490000.00')
+            ->where('transfers.0.net', '1490000.00')->where('transfers.0.transfer', '1487500.00')->where('transfers.0.bank_total', '1490000.00')->where('transfers.0.bank', 'BCA')->where('transfers.0.no_rek', '9988776655')
             ->where('items.0.id_rp_transfer', $transfers[0]->id)->where('items.1.id_rp_transfer', $transfers[0]->id));
     }
 

@@ -71,17 +71,17 @@ const heading = (g: { transfer: RpTransfer | null; items: RpItem[] }) => (g.tran
 <template>
     <Head :title="`Request Payment ${batch.nomor}`" /><AppLayout :title="`Request Payment ${batch.nomor}`" full-width>
         <PageHead :title="`Request Payment ${batch.nomor}`"><Link class="btn btn-outline" :href="appUrl(back?.url ?? '/approval/request-payment')">{{ back?.label ?? 'Kembali ke antrean' }}</Link></PageHead>
-        <dl class="rp-meta">
-            <div><dt>Status</dt><dd><span class="badge" :class="batch.status === 'menunggu' ? 'st-menunggu' : 'st-disetujui'">{{ batch.status === 'menunggu' ? 'Menunggu keputusan' : 'Selesai' }}</span></dd></div>
-            <div><dt>Diajukan</dt><dd>{{ tanggal(batch.submitted_date) }} · {{ batch.pengaju || '—' }}</dd></div>
-            <div v-if="batch.decided_date"><dt>Diputuskan</dt><dd>{{ tanggal(batch.decided_date) }} · {{ batch.pemutus || '—' }}</dd></div>
-            <div><dt>Total dibayarkan (saat diajukan)</dt><dd><b>{{ rupiah(Number(batch.total_dibayarkan)) }}</b> · {{ batch.jumlah_dokumen }} pengajuan · {{ transfers.length }} transfer</dd></div>
-        </dl>
+        <div class="rp-meta">
+            <div><span class="k">Status</span><span class="v"><span class="badge" :class="batch.status === 'menunggu' ? 'st-menunggu' : 'st-disetujui'">{{ batch.status === 'menunggu' ? 'Menunggu keputusan' : 'Selesai' }}</span></span></div>
+            <div><span class="k">Diajukan</span><span class="v">{{ tanggal(batch.submitted_date) }} · {{ batch.pengaju || '—' }}</span></div>
+            <div v-if="batch.decided_date"><span class="k">Diputuskan</span><span class="v">{{ tanggal(batch.decided_date) }} · {{ batch.pemutus || '—' }}</span></div>
+            <div><span class="k">Total dibayarkan (saat diajukan)</span><span class="v"><b>{{ rupiah(Number(batch.total_dibayarkan)) }}</b> · {{ batch.jumlah_dokumen }} pengajuan · {{ transfers.length }} transfer</span></div>
+        </div>
         <p v-if="batch.status === 'menunggu' && !canDecide" class="notice">Anda tidak dapat memutuskan batch ini: tidak punya hak <b>Approve</b>, atau batch diajukan oleh Anda / memuat pengajuan Anda sendiri.</p>
         <div v-if="canDecide" class="rp-bar">
-            <button type="button" class="btn btn-outline sm" @click="all('setuju')">Setujui semua</button><button type="button" class="btn btn-outline sm" @click="all('tolak')">Tolak semua</button>
-            <label>Tanggal bayar <span class="req">*</span><input v-model="form.tanggal_bayar" type="date" :max="today" /></label>
-            <label class="grow">Keterangan bayar<input v-model="form.keterangan_bayar" type="text" maxlength="150" placeholder="Opsional, mis. bukti transfer" /></label>
+            <span class="rp-quick"><button type="button" class="btn btn-outline sm" @click="all('setuju')">Setujui semua</button><button type="button" class="btn btn-outline sm" @click="all('tolak')">Tolak semua</button></span>
+            <label class="rp-f"><span>Tanggal bayar <span class="req">*</span></span><input v-model="form.tanggal_bayar" type="date" :max="today" /></label>
+            <label class="rp-f grow"><span>Keterangan bayar</span><input v-model="form.keterangan_bayar" type="text" maxlength="150" placeholder="Opsional, mis. bukti transfer" /></label>
         </div>
         <section v-for="(g, n) in groups" :key="g.transfer?.id ?? `x${n}`" class="rp-trf">
             <header class="rp-trf-head">
@@ -113,17 +113,17 @@ const heading = (g: { transfer: RpTransfer | null; items: RpItem[] }) => (g.tran
             <template v-if="g.transfer">
                 <div class="rp-rek">
                     <template v-if="canDecide">
-                        <label>Bank tujuan<input v-model="form.transfer_accounts[g.transfer.id].bank" maxlength="100" /></label>
-                        <label>No. rekening<input v-model="form.transfer_accounts[g.transfer.id].no_rek" inputmode="numeric" maxlength="80" /></label>
-                        <label>Nama penerima (a/n rekening)<input v-model="form.transfer_accounts[g.transfer.id].nama" maxlength="160" /></label>
-                        <small class="muted rp-hint">Rekening tujuan boleh dikoreksi sebelum menyimpan keputusan.</small>
+                        <label><span>Bank tujuan</span><input v-model="form.transfer_accounts[g.transfer.id].bank" maxlength="100" /></label>
+                        <label><span>No. rekening</span><input v-model="form.transfer_accounts[g.transfer.id].no_rek" inputmode="numeric" maxlength="80" /></label>
+                        <label><span>Nama penerima (a/n rekening)</span><input v-model="form.transfer_accounts[g.transfer.id].nama" maxlength="160" /></label>
                     </template>
                     <template v-else>
-                        <div><small>Bank tujuan</small><b>{{ g.transfer.bank }}</b></div>
-                        <div><small>No. rekening</small><b>{{ g.transfer.no_rek }}</b></div>
-                        <div><small>Nama penerima</small><b>{{ g.transfer.nama }}</b></div>
+                        <div class="rp-kv"><span class="k">Bank tujuan</span><b>{{ g.transfer.bank }}</b></div>
+                        <div class="rp-kv"><span class="k">No. rekening</span><b>{{ g.transfer.no_rek }}</b></div>
+                        <div class="rp-kv"><span class="k">Nama penerima</span><b>{{ g.transfer.nama }}</b></div>
                     </template>
-                    <div><small>Admin bank</small><b>{{ Number(g.transfer.admin) ? rupiah(Number(g.transfer.admin)) : 'Tanpa admin' }}</b><small v-if="Number(g.transfer.admin)">Ditanggung {{ BEARER_LABEL[g.transfer.bearer] }}</small></div>
+                    <div class="rp-kv"><span class="k">Admin bank</span><b>{{ Number(g.transfer.admin) ? rupiah(Number(g.transfer.admin)) : 'Tanpa admin' }}</b><span v-if="Number(g.transfer.admin)" class="sub">Ditanggung {{ BEARER_LABEL[g.transfer.bearer] }}</span></div>
+                    <p v-if="canDecide" class="rp-hint">Rekening tujuan boleh dikoreksi sebelum menyimpan keputusan.</p>
                 </div>
                 <div v-if="figures(g)" class="rp-tot" :class="{ bad: !figures(g)!.valid }">
                     <div><small>Total dibayarkan{{ canDecide ? ' (yang disetujui)' : batch.status === 'selesai' ? ' (yang disetujui)' : '' }}</small>{{ rupiah(figures(g)!.net) }}</div>
@@ -135,9 +135,9 @@ const heading = (g: { transfer: RpTransfer | null; items: RpItem[] }) => (g.tran
         </section>
         <template v-if="canDecide">
             <p v-if="errorText" class="error" role="alert">{{ errorText }}</p>
-            <div class="form-actions">
+            <div class="rp-foot">
                 <span class="muted">{{ approved.length }} disetujui · {{ rejected.length }} ditolak · Paid {{ rupiah(sumApproved) }}</span>
-                <button type="button" class="primary" :disabled="form.processing || confirmation.pending.value" @click="save">Simpan Keputusan</button>
+                <button type="button" class="btn btn-accent" :disabled="form.processing || confirmation.pending.value" @click="save">Simpan Keputusan</button>
             </div>
         </template>
     </AppLayout>
@@ -145,12 +145,15 @@ const heading = (g: { transfer: RpTransfer | null; items: RpItem[] }) => (g.tran
 
 <style scoped>
 .rp-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 12px; }
-.rp-meta > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.rp-meta dt { color: var(--ink-70); font-size: 12px; }
-.rp-meta dd { margin: 2px 0 0; }
-.rp-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 0 0 12px; }
-.rp-bar label { display: grid; gap: 4px; font-weight: 600; }
-.rp-bar .grow { flex: 1 1 260px; }
+.rp-meta > div { display: grid; gap: 4px; align-content: start; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.rp-meta .k { color: var(--ink-70); font-size: 12px; }
+.rp-meta .v { color: var(--ink); }
+.rp-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.rp-quick { display: inline-flex; gap: 8px; }
+.rp-f { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
+.rp-f input { margin: 0; }
+.rp-f input[type='date'] { width: 180px; }
+.rp-f.grow { flex: 1 1 260px; }
 .rp-trf { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 0 0 14px; overflow: hidden; }
 .rp-trf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: var(--orange-50); border-bottom: 1px solid var(--line); }
 .rp-table { overflow-x: auto; padding: 0 6px; }
@@ -164,15 +167,17 @@ const heading = (g: { transfer: RpTransfer | null; items: RpItem[] }) => (g.tran
 .rp-decide input[type='radio'] { width: 16px; height: 16px; min-height: 16px; margin: 0; padding: 0; accent-color: var(--navy); }
 .rp-files { list-style: none; margin: 0; padding: 0; }
 .rp-reject { color: #9C2636; }
-.rp-rek { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 12px 14px 0; padding: 12px; border: 1px solid #F0DFB2; border-radius: 8px; background: #FFF8E8; }
+.rp-rek { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 16px; margin: 12px 14px 0; padding: 12px; border: 1px solid #F0DFB2; border-radius: 8px; background: #FFF8E8; }
 .rp-rek label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
 .rp-rek input { margin: 0; }
-.rp-rek small { display: block; color: var(--ink-70); font-size: 11px; font-weight: 600; text-transform: uppercase; }
-.rp-rek b { display: block; margin-top: 2px; }
-.rp-hint { grid-column: 1 / -1; text-transform: none !important; font-weight: 400 !important; }
+.rp-kv { display: grid; gap: 2px; align-content: start; }
+.rp-kv .k { color: var(--ink-70); font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.rp-kv .sub { color: var(--ink-70); font-size: 12px; }
+.rp-hint { grid-column: 1 / -1; margin: 0; color: var(--ink-70); font-size: 12px; }
 .rp-tot { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 14px 14px; padding: 10px 12px; border-radius: 8px; background: #F2F6FA; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rp-tot.bad { background: #FBEAEC; }
 .rp-tot small { display: block; color: var(--ink-70); font-size: 11px; font-weight: 600; text-transform: uppercase; }
 .rp-tot .ok { color: #1B6B3A; }
 .rp-trf .error { margin: 0 14px 12px; }
+.rp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 4px; border-top: 1px solid var(--line); }
 </style>
