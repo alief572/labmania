@@ -11,6 +11,7 @@ use App\Http\Controllers\ExpenseReportController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\MasterAtributController;
+use App\Http\Controllers\MasterBankController;
 use App\Http\Controllers\MasterProgramController;
 use App\Http\Controllers\MonitoringBudgetController;
 use App\Http\Controllers\MenuController;
@@ -270,6 +271,14 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/stock-master/{id}/edit', [StockMasterController::class, 'edit'])->whereNumber('id');
         Route::put('/stock-master/{id}', [StockMasterController::class, 'update'])->whereNumber('id');
         Route::delete('/stock-master/{id}', [StockMasterController::class, 'destroy'])->whereNumber('id');
+
+        Route::get('/bank/data', [MasterBankController::class, 'index'])->defaults('datatable', true);
+        Route::get('/bank', [MasterBankController::class, 'index']);
+        Route::post('/bank', [MasterBankController::class, 'store']);
+        Route::put('/bank/{id}', [MasterBankController::class, 'update'])->whereNumber('id');
+        Route::delete('/bank/{id}', [MasterBankController::class, 'destroy'])->whereNumber('id');
+        Route::post('/bank/list', [MasterBankController::class, 'storeBank']);
+        Route::put('/bank/list/{id}', [MasterBankController::class, 'updateBank'])->whereNumber('id');
 
         Route::get('/price-sup/data', [PriceSupController::class, 'index'])->defaults('datatable', true);
         Route::get('/price-sup/history', [PriceSupController::class, 'history']);

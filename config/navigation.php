@@ -26,6 +26,7 @@ return [
     ['label' => 'Stock Master', 'url' => '/master/stock-master', 'menu' => 'master_data.stock_master', 'group' => 'Master Data'],
     ['label' => 'Master COA', 'url' => '/master/coa-expense', 'menu' => 'master_data.coa_expense', 'group' => 'Master Data'],
     ['label' => 'Price Supplier Barang Stok', 'url' => '/master/price-sup', 'menu' => 'master_data.price_sup', 'group' => 'Master Data'],
+    ['label' => 'Master Bank', 'url' => '/master/bank', 'menu' => 'master_data.bank', 'group' => 'Master Data'],
 
     ['label' => 'Master User', 'url' => '/master/user', 'menu' => 'master_data.users', 'group' => 'Master Data'],
     ['label' => 'Master Role', 'url' => '/master/role', 'menu' => 'master_data.role', 'group' => 'Master Data'],
