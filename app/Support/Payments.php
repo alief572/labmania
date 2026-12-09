@@ -291,6 +291,69 @@ class Payments
         return ['no' => now()->format('Y').'/BBK/'.self::ROMAN[(int) now()->format('n')].'/'.str_pad((string) ($max + 1), 2, '0', STR_PAD_LEFT), 'periode' => $periode, 'urut' => $max + 1];
     }
 
+    // ---- baca (Record Payment) -------------------------------------------------------------------------------------------------
+
+    /** Dasar daftar Record Payment: satu baris per payment beserta rencana transfer (net dari dokumen yang disetujui). */
+    public static function recordQuery(): Builder
+    {
+        return DB::table('rp_payment as p')->join('rp_transfer as t', 't.id', '=', 'p.id_rp_transfer')->join('rp_pengajuan as b', 'b.id', '=', 't.id_rp_pengajuan')
+            ->select(['p.id', 'p.no_payment', 'p.tgl_bayar', 'p.payment_bank', 'p.bank_charge', 'p.actual_bearer', 'p.selisih', 'p.ada_perbedaan', 'p.keterangan', 'p.bbk_no',
+                'b.id as id_batch', 'b.nomor as batch', 't.urutan', 't.nama', 't.bank as bank_tujuan', 't.no_rek', 't.admin', 't.bearer',
+                DB::raw('(select count(*) from rp_payment_dokumen x where x.id_payment = p.id) as jumlah_dokumen'),
+                DB::raw("(select coalesce(sum(d.dibayarkan), 0) from rp_pengajuan_detail d where d.id_rp_transfer = t.id and d.keputusan = 'disetujui') as net")]);
+    }
+
+    /**
+     * Perbandingan rencana dan aktual (PAY-FR-06, PAY-FR-14): penanggung admin, biaya bank, nominal diterima, total keluar bank.
+     *
+     * @param  array{net:string,transfer:string,bank:string}  $plan
+     * @return list<array{label:string,rencana:string,aktual:string,beda:bool}>
+     */
+    public static function differences(object $payment, array $plan): array
+    {
+        $admin = BigDecimal::of((string) $payment->admin);
+        $charge = BigDecimal::of((string) $payment->bank_charge);
+        $received = BigDecimal::of((string) $payment->payment_bank);
+        $bank = $received->plus($charge);
+        $noCharge = $charge->isZero() && $admin->isZero();
+
+        return [
+            ['label' => 'Penanggung biaya bank', 'rencana' => self::BEARERS[$payment->bearer] ?? (string) $payment->bearer, 'aktual' => self::BEARERS[$payment->actual_bearer] ?? (string) $payment->actual_bearer,
+                'beda' => ! $noCharge && $payment->actual_bearer !== $payment->bearer],
+            ['label' => 'Biaya bank', 'rencana' => (string) $admin->toScale(2), 'aktual' => (string) $charge->toScale(2), 'beda' => ! $charge->isEqualTo($admin)],
+            ['label' => 'Transfer diterima penerima', 'rencana' => $plan['transfer'], 'aktual' => (string) $received->toScale(2), 'beda' => ! $received->isEqualTo($plan['transfer'])],
+            ['label' => 'Total keluar bank', 'rencana' => $plan['bank'], 'aktual' => (string) $bank->toScale(2), 'beda' => ! $bank->isEqualTo($plan['bank'])],
+        ];
+    }
+
+    /** Rencana satu baris daftar; net dari kueri, angka lain dari totals(). */
+    public static function planOf(object $row): array
+    {
+        $net = BigDecimal::of((string) $row->net);
+        $transfer = $row->bearer === 'recipient' ? $net->minus((string) $row->admin) : $net;
+
+        return ['net' => (string) $net->toScale(2), 'transfer' => (string) $transfer->toScale(2), 'bank' => (string) $transfer->plus((string) $row->admin)->toScale(2)];
+    }
+
+    /**
+     * Payment lengkap untuk halaman detail dan voucher (PAY-FR-14, PAY-FR-15).
+     *
+     * @return array{payment:object,docs:list<object>,jurnal:list<object>,files:list<object>,plan:array<string,string>,differences:list<array<string,mixed>>}
+     */
+    public static function find(int $id): array
+    {
+        $payment = self::recordQuery()->leftJoin('ms_bank as mb', 'mb.id', '=', 'p.id_bank')->leftJoin('list_bank as lb', 'lb.id', '=', 'mb.bank')->where('p.id', $id)
+            ->addSelect(['p.id_bank', 'p.bbk_periode', 'p.created_date', 'p.created_by', 'mb.rekening as rek_pembayar', 'mb.nama as nama_pembayar', 'mb.coa_bank', 'lb.nama_bank as bank_pembayar'])->first() ?? abort(404);
+        $docs = DB::table('rp_payment_dokumen as x')->join('rp_pengajuan_detail as d', 'd.id', '=', 'x.id_rp_pengajuan_detail')->join('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')
+            ->leftJoin('users as u', 'u.id_user', '=', 'h.request_by')->where('x.id_payment', $id)->orderBy('d.id')
+            ->get(['d.id', 'h.nomor', 'h.jenis', 'h.deskripsi', 'u.nm_lengkap as pemohon', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan', 'x.coa_beban'])->all();
+        $plan = self::planOf($payment);
+
+        return ['payment' => $payment, 'docs' => $docs, 'plan' => $plan, 'differences' => self::differences($payment, $plan),
+            'jurnal' => DB::table('rp_payment_jurnal')->where('id_payment', $id)->orderBy('urutan')->get()->all(),
+            'files' => DB::table('rp_payment_file')->where('id_payment', $id)->orderBy('id')->get(['id', 'nama_file'])->all()];
+    }
+
     // ---- simpan ----------------------------------------------------------------------------------------------------------------
 
     /**

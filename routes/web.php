@@ -28,6 +28,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\RateController;
 use App\Http\Controllers\ReconfirmationController;
+use App\Http\Controllers\RecordPaymentController;
 use App\Http\Controllers\RecordRequestPaymentController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\RequestPaymentController;
@@ -149,6 +150,13 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/bayar/{id}', [PaymentController::class, 'bayar'])->whereNumber('id');
         Route::post('/bayar/{id}/preview', [PaymentController::class, 'preview'])->whereNumber('id');
         Route::post('/bayar/{id}', [PaymentController::class, 'store'])->whereNumber('id');
+    });
+    Route::prefix('record-payment')->group(function () {
+        Route::get('/data', [RecordPaymentController::class, 'index'])->defaults('datatable', true);
+        Route::get('/export', [RecordPaymentController::class, 'export']);
+        Route::get('/', [RecordPaymentController::class, 'index']);
+        Route::get('/{id}', [RecordPaymentController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/voucher', [RecordPaymentController::class, 'voucher'])->whereNumber('id');
     });
     Route::prefix('record-request-payment')->group(function () {
         Route::get('/data', [RecordRequestPaymentController::class, 'index'])->defaults('datatable', true);
