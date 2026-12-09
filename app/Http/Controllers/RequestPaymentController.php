@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\RequestPayments;
+use App\Support\Sales;
+use App\Support\ServerDataTable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+
+/** Request Payment (RP-FR-01 – RP-FR-06, RP-FR-11): daftar Pengajuan Biaya siap bayar, ajukan batch PGJ, riwayat penolakan. */
+class RequestPaymentController extends Controller
+{
+    private function base()
+    {
+        return RequestPayments::available()->join('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')->leftJoin('users as u', 'u.id_user', '=', 'h.request_by')
+            ->select(['h.id', 'h.nomor', 'h.jenis', 'h.tanggal', 'h.deskripsi', 'h.total', 'h.approved_date', 'h.bank', 'h.no_rekening', 'h.nama_rekening',
+                'p.nomor as program_nomor', 'p.revisi as program_revisi', 'u.nm_lengkap as pemohon'])
+            ->selectSub(fn ($q) => $q->from('rp_reject_log as l')->whereColumn('l.id_pengajuan_biaya', 'h.id')->orderByDesc('l.id')->limit(1)->select('l.alasan'), 'alasan_tolak_terakhir');
+    }
+
+    public function index(Request $r)
+    {
+        Gate::authorize('menu', ['request_payment', 'View']);
+        ServerDataTable::prepare($r);
+        $f = $r->validate(['q' => 'nullable|string|max:100', 'jenis' => ['nullable', Rule::in(array_keys(RequestPayments::JENIS))], 'dari' => 'nullable|date', 'sampai' => 'nullable|date']);
+        if ($r->route('datatable')) {
+            $q = $this->base();
+            ServerDataTable::scope($r, $q);
+            RequestPayments::filter($q, $f);
+            $summary = RequestPayments::summary($q);
+            $q->orderByDesc('h.tanggal')->orderByDesc('h.id');
+            $page = ServerDataTable::page($r, $q, array_fill(0, 12, null), 'h.id');
+            $page->through(function ($row) {
+                $row->program = Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]);
+
+                return $row;
+            });
+
+            return ServerDataTable::result($r, $page, ['summary' => $summary]);
+        }
+
+        return Inertia::render('RequestPayment/Index', ['filters' => $f, 'jenis' => RequestPayments::JENIS, 'canAdd' => Gate::allows('menu', ['request_payment', 'Add'])]);
+    }
+
+    public function store(Request $r)
+    {
+        Gate::authorize('menu', ['request_payment', 'Add']);
+        $data = $r->validate([
+            'items' => 'required|array|min:1|max:'.RequestPayments::MAX_DOCS, 'items.*.id' => 'required|integer', 'items.*.ppn' => 'nullable|boolean',
+            'items.*.pph21' => 'nullable|boolean', 'items.*.pph23' => 'nullable|boolean', 'items.*.keterangan_finance' => 'nullable|string|max:500',
+            'items.*.lampiran' => 'nullable|array|max:'.RequestPayments::MAX_FILES, 'items.*.lampiran.*' => 'file',
+        ], ['items.required' => 'Pilih minimal 1 pengajuan.', 'items.min' => 'Pilih minimal 1 pengajuan.']);
+        $files = [];
+        foreach (array_keys($data['items']) as $position => $key) {
+            $list = $r->file('items.'.$key.'.lampiran');
+            if ($list) {
+                $files[$position] = array_values((array) $list);
+            }
+        }
+        $batch = RequestPayments::submit($data['items'], $files);
+
+        return redirect('/request-payment')->with('success', 'Request Payment '.$batch->nomor.' diajukan ('.$batch->jumlah_dokumen.' pengajuan) dan menunggu keputusan approver.');
+    }
+
+    /** Riwayat penolakan satu pengajuan biaya (JSON untuk dialog). */
+    public function history(int $id)
+    {
+        Gate::authorize('menu', ['request_payment', 'View']);
+        abort_unless(DB::table('pengajuan_biaya')->where('id', $id)->exists(), 404);
+
+        return response()->json(['data' => RequestPayments::history($id)]);
+    }
+}

@@ -1,0 +1,155 @@
+<?php
+
+namespace Tests\Mysql;
+
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\Process\Process;
+
+/**
+ * Request Payment pada MySQL/MariaDB sesungguhnya (skema Pengajuan Biaya asli, sesi strict): nomor PGJ antar proses, kunci satu pengajuan antar proses,
+ * unique (id_pengajuan_biaya, kunci), dan batasan foreign key. Hal yang tidak bisa dibuktikan SQLite. Lihat tests/Mysql/README.md.
+ */
+class RequestPaymentMysqlTest extends MysqlTestCase
+{
+    private User $finance;
+
+    private int $program;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        (require base_path('database/migrations/2026_12_14_090000_request_payment.php'))->up();
+        config(['labmania.document_root' => storage_path('framework/testing-rp-mysql-'.getmypid())]);
+        $this->finance = User::forceCreate(['username' => 'finance_rp', 'nm_lengkap' => 'finance_rp', 'password' => password_hash('x', PASSWORD_BCRYPT, ['cost' => 4]), 'st_aktif' => 1, 'deleted' => 0, 'ga_secret' => 'JBSWY3DPEHPK3PXP']);
+        foreach (['lihat', 'tambah'] as $a) {
+            DB::table('ms_user_akses')->insert(['id_user' => $this->finance->id_user, 'id_menu' => DB::table('ms_menu')->where('kode', 'request_payment')->value('id'), 'aksi' => $a]);
+        }
+        // Induk (master program, trainer, dst.) tidak relevan untuk modul ini; satu baris penjualan_program dibuat tanpa memeriksa FK induknya.
+        DB::statement('SET FOREIGN_KEY_CHECKS=0');
+        $this->program = DB::table('penjualan_program')->insertGetId(['nomor' => 'PJP-2612-001', 'id_master_program' => 1, 'jenis' => 'public', 'status' => 'final']);
+        DB::statement('SET FOREIGN_KEY_CHECKS=1');
+    }
+
+    private function docs(int $count): array
+    {
+        $ids = [];
+        for ($i = 1; $i <= $count; $i++) {
+            $ids[] = DB::table('pengajuan_biaya')->insertGetId(['nomor' => 'KS-2612-'.str_pad((string) (DB::table('pengajuan_biaya')->count() + 1), 3, '0', STR_PAD_LEFT), 'id_penjualan' => $this->program, 'tipe_biaya' => 'fixed',
+                'jenis' => 'kasbon', 'tanggal' => '2026-12-10', 'deskripsi' => 'Uji '.$i, 'bank' => 'BCA', 'no_rekening' => '123', 'nama_rekening' => 'Vendor', 'total' => '1000000.00', 'status' => 'disetujui', 'request_by' => $this->finance->id_user]);
+        }
+
+        return $ids;
+    }
+
+    /** Proses terpisah dengan koneksi sendiri; tiap proses mengajukan satu batch per id, mulai bersamaan pada waktu $at. */
+    private function worker(array $ids, float $at): Process
+    {
+        $code = <<<'PHP'
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$in = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
+config(['database.default' => 'mysql', 'database.connections.mysql' => $in['database']]);
+Illuminate\Support\Facades\DB::purge('mysql');
+if (Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== 'labmania_laravel_test') exit(2);
+Illuminate\Support\Facades\Auth::loginUsingId($in['actor']);
+while (microtime(true) < $in['at']) usleep(1000);
+$ok = []; $errors = [];
+foreach ($in['ids'] as $id) {
+    try { $ok[] = App\Support\RequestPayments::submit([['id' => $id]])->nomor; }
+    catch (Throwable $e) { $errors[] = get_class($e).': '.substr($e->getMessage(), 0, 120); }
+}
+echo "\nRESULT ".json_encode(['ok' => $ok, 'errors' => $errors]);
+PHP;
+        $worker = new Process([PHP_BINARY, '-r', $code], base_path(), ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'mysql', 'DB_DATABASE' => 'labmania_laravel_test', 'DB_URL' => '', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array']);
+        $worker->setInput(json_encode(['database' => config('database.connections.mysql'), 'actor' => $this->finance->id_user, 'ids' => $ids, 'at' => $at], JSON_THROW_ON_ERROR));
+        $worker->setTimeout(120);
+        $worker->start();
+
+        return $worker;
+    }
+
+    private function outcome(Process $worker): array
+    {
+        $worker->wait();
+        $this->assertStringContainsString('RESULT', $worker->getOutput(), $worker->getErrorOutput());
+
+        return json_decode(trim(substr($worker->getOutput(), strrpos($worker->getOutput(), 'RESULT ') + 7)), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public function test_concurrent_processes_receive_distinct_consecutive_pgj_numbers(): void
+    {
+        $ids = $this->docs(30);
+        $at = microtime(true) + 4;
+        $workers = [$this->worker(array_slice($ids, 0, 10), $at), $this->worker(array_slice($ids, 10, 10), $at), $this->worker(array_slice($ids, 20, 10), $at)];
+        $numbers = [];
+        foreach ($workers as $worker) {
+            $result = $this->outcome($worker);
+            $this->assertSame([], $result['errors'], 'Tanpa galat (deadlock dicoba ulang oleh RequestPayments::ATTEMPTS)');
+            $numbers = array_merge($numbers, $result['ok']);
+        }
+        $this->assertCount(30, array_unique($numbers), 'Tidak ada nomor ganda');
+        $suffixes = array_map(fn ($n) => (int) substr($n, 7), $numbers);
+        sort($suffixes);
+        $this->assertSame(range(1, 30), $suffixes, 'Nomor berurutan tanpa lubang');
+        $this->assertSame(30, DB::table('rp_pengajuan_detail')->where('kunci', 1)->count());
+    }
+
+    public function test_the_same_document_submitted_by_concurrent_processes_is_locked_once(): void
+    {
+        [$id] = $this->docs(1);
+        $at = microtime(true) + 4;
+        $workers = [$this->worker([$id], $at), $this->worker([$id], $at), $this->worker([$id], $at)];
+        $ok = 0;
+        $errors = 0;
+        foreach ($workers as $worker) {
+            $result = $this->outcome($worker);
+            $ok += count($result['ok']);
+            $errors += count($result['errors']);
+        }
+        $this->assertSame(1, $ok, 'Hanya satu proses yang berhasil mengunci pengajuan');
+        $this->assertSame(2, $errors);
+        $this->assertSame(1, DB::table('rp_pengajuan_detail')->where('id_pengajuan_biaya', $id)->count());
+        $this->assertSame(1, DB::table('rp_pengajuan')->count(), 'Batch milik proses yang gagal dibatalkan');
+    }
+
+    public function test_database_constraints_hold_under_strict_mode(): void
+    {
+        [$id] = $this->docs(1);
+        $batch = DB::table('rp_pengajuan')->insertGetId(['nomor' => 'PGJ2612001']);
+        $code = function (callable $run): int {
+            try {
+                $run();
+            } catch (QueryException $e) {
+                return (int) $e->errorInfo[1];
+            }
+
+            return 0;
+        };
+        $row = ['id_rp_pengajuan' => $batch, 'id_pengajuan_biaya' => $id, 'dpp' => 1, 'dibayarkan' => 1];
+        $this->assertSame(1062, $code(fn () => DB::table('rp_pengajuan')->insert(['nomor' => 'PGJ2612001'])), 'Nomor batch ganda');
+        $this->assertSame(0, $code(fn () => DB::table('rp_pengajuan_detail')->insert($row + ['kunci' => 1])));
+        $this->assertSame(1062, $code(fn () => DB::table('rp_pengajuan_detail')->insert($row + ['kunci' => 1])), 'Dua detail aktif untuk satu pengajuan');
+        $this->assertSame(0, $code(fn () => DB::table('rp_pengajuan_detail')->insert($row + ['kunci' => null])));
+        $this->assertSame(0, $code(fn () => DB::table('rp_pengajuan_detail')->insert($row + ['kunci' => null])), 'Detail tidak aktif boleh banyak');
+        $this->assertSame(1452, $code(fn () => DB::table('rp_pengajuan_detail')->insert(['id_rp_pengajuan' => $batch, 'id_pengajuan_biaya' => 999999, 'dpp' => 1, 'dibayarkan' => 1])), 'Pengajuan biaya harus ada');
+        $this->assertSame(1451, $code(fn () => DB::table('pengajuan_biaya')->where('id', $id)->delete()), 'Pengajuan yang sudah di batch tidak dapat dihapus');
+        $this->assertSame(1451, $code(fn () => DB::table('rp_pengajuan')->where('id', $batch)->delete()), 'Batch yang punya detail tidak dapat dihapus');
+        $this->assertSame(1265, $code(fn () => DB::table('rp_pengajuan')->where('id', $batch)->update(['status' => 'batal'])), 'Enum status tidak valid ditolak');
+        $this->assertSame(1264, $code(fn () => DB::table('rp_pengajuan_detail')->where('id_pengajuan_biaya', $id)->limit(1)->update(['dpp' => '1e30'])), 'Nilai di luar decimal ditolak, bukan dipotong');
+    }
+
+    public function test_submit_through_http_locks_the_document_and_writes_the_log(): void
+    {
+        [$id] = $this->docs(1);
+        $this->loginAs($this->finance)->post('/request-payment', ['items' => [['id' => $id, 'ppn' => true]]])->assertSessionHasNoErrors()->assertRedirect('/request-payment');
+        $detail = DB::table('rp_pengajuan_detail')->first();
+        $this->assertSame('110000.00', (string) $detail->nilai_ppn);
+        $this->assertSame('1110000.00', (string) $detail->dibayarkan);
+        $this->assertSame(1, (int) $detail->kunci);
+        $this->loginAs($this->finance)->getJson('/request-payment/data?draw=1&start=0&length=25')->assertOk()->assertJsonPath('recordsFiltered', 0);
+        $this->assertSame(['Ajukan'], DB::table('logs')->where('module', 'Request Payment')->pluck('action')->all());
+    }
+}

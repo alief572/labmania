@@ -356,3 +356,13 @@ Tutorial Dashboard mockup (`ui-mockup/produk-to-be/mod-dashboard.js`) perlu menu
 
 **Why:** baseline lokal 06-12-2026: 43 dari 158 tes lama lulus (GD tidak terpasang, `ms_menu` sumber kosong), sedangkan `PrDepartemenMysqlTest` lulus karena tidak bergantung pada seed lama.
 **How to apply:** ikuti `tests/Mysql/README.md`. Lokal adalah MariaDB 10.11, bukan MySQL 8; jangan menyimpulkan perilaku gap lock MySQL 8 dari hasil lokal.
+
+## Laravel: `selectRaw` menambah kolom ke select yang sudah ada, agregat `GROUP BY` gagal di MySQL strict tetapi lolos di SQLite
+
+- **type:** tooling
+- **date:** 2026-12-09
+
+Query dasar daftar (kolom `h.*` dan `selectSub`) yang dipakai ulang untuk ringkasan lalu diberi `->selectRaw('h.jenis, count(*) ...')->groupBy('h.jenis')` tetap membawa kolom lama, sehingga MySQL dengan `ONLY_FULL_GROUP_BY` menolak (1055 `h.id isn't in GROUP BY`) sedangkan SQLite diam saja. Ditemukan oleh `tests/Mysql/RequestPaymentMysqlTest` pada `RequestPayments::summary`.
+
+**Why:** tes Feature memakai SQLite `:memory:`, yang tidak menegakkan `ONLY_FULL_GROUP_BY`; hanya suite `tests/Mysql` yang melihatnya.
+**How to apply:** untuk agregat dari query dasar yang sudah punya select, pakai `->reorder()->select('kolom_kelompok')->selectRaw('agregat')` (`select()` mengganti kolom dan binding select), jangan `selectRaw` saja. Jalankan suite MySQL lokal untuk setiap query agregat baru.

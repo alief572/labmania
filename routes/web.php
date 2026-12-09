@@ -30,6 +30,7 @@ use App\Http\Controllers\StockCategoryController;
 use App\Http\Controllers\StockMasterController;
 use App\Http\Controllers\ReconfirmationController;
 use App\Http\Controllers\RefundController;
+use App\Http\Controllers\RequestPaymentController;
 use App\Http\Controllers\RescheduleController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SalesController;
@@ -132,6 +133,12 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}', [PrDepartemenController::class, 'update'])->whereNumber('id');
         Route::post('/{id}/close', [PrDepartemenController::class, 'close'])->whereNumber('id');
         Route::post('/{id}/{tahap}/{aksi}', [PrDepartemenController::class, 'decide'])->whereNumber('id')->where(['tahap' => 'finance|management', 'aksi' => 'setuju|tolak']);
+    });
+    Route::prefix('request-payment')->group(function () {
+        Route::get('/data', [RequestPaymentController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [RequestPaymentController::class, 'index']);
+        Route::post('/', [RequestPaymentController::class, 'store']);
+        Route::get('/riwayat/{id}', [RequestPaymentController::class, 'history'])->whereNumber('id');
     });
     Route::prefix('pengajuan-biaya')->group(function () {
         Route::get('/monitoring', [MonitoringBudgetController::class, 'index']);

@@ -55,6 +55,8 @@ class SidebarToBe
             'm_pengajuan_biaya' => ['Pengajuan Biaya', [1 => ['pengajuan_biaya' => 'Pengajuan Biaya', 'expense_report' => 'Expense Report', 'monitoring_budget' => 'Monitoring Budget']]],
             // PR Departemen (fr-nfr-pr-departemen.md, USULAN menunggu BA): modul Procurement.
             'm_procurement' => ['Procurement', [1 => ['pr_departemen' => 'PR Departemen']]],
+            // Request Payment (fr-nfr-request-payment.md, USULAN menunggu BA): header Pembayaran.
+            'm_pembayaran' => ['Pembayaran', [1 => ['request_payment' => 'Request Payment']]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',
                 'verifikasi_pengembalian_kasbon' => 'Verifikasi Pengembalian Kasbon', 'refund_approval' => 'Approval Refund', 'approval_price_barang_stok' => 'Approval Harga Barang Stok',
