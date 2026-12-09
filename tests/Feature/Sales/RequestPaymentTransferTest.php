@@ -217,4 +217,11 @@ class RequestPaymentTransferTest extends RequestPaymentTestCase
         $this->login($this->finance)->get('/request-payment/atur?ids='.$open)->assertOk();
         $this->login($this->finance)->get('/request-payment')->assertOk();
     }
+
+    public function test_cleared_request_and_queue_filters_are_not_passed_to_the_table_as_null_text(): void
+    {
+        $this->login($this->finance)->get('/request-payment?q=&jenis=&dari=&sampai=')->assertOk()->assertInertia(fn ($page) => $page->where('filters', []));
+        $this->login($this->finance)->get('/request-payment?jenis=kasbon&dari=')->assertOk()->assertInertia(fn ($page) => $page->where('filters', ['jenis' => 'kasbon']));
+        $this->login($this->approver)->get('/approval/request-payment?q=')->assertOk()->assertInertia(fn ($page) => $page->where('filters', []));
+    }
 }

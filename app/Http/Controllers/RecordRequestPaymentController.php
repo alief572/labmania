@@ -132,7 +132,8 @@ class RecordRequestPaymentController extends Controller
             return ServerDataTable::result($r, $page);
         }
 
-        return Inertia::render('RequestPayment/Record', ['filters' => $f + ['tab' => $tab]]);
+        // Filter kosong divalidasi menjadi null; jangan diteruskan ke tabel, karena ServerTable mengirimnya sebagai teks "null" dan ditolak validasi.
+        return Inertia::render('RequestPayment/Record', ['filters' => array_filter($f, fn ($v) => $v !== null && $v !== '') + ['tab' => $tab]]);
     }
 
     public function show(int $id)

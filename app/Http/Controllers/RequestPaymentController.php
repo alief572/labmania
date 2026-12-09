@@ -43,7 +43,7 @@ class RequestPaymentController extends Controller
             return ServerDataTable::result($r, $page, ['summary' => $summary]);
         }
 
-        return Inertia::render('RequestPayment/Index', ['filters' => $f, 'jenis' => RequestPayments::JENIS, 'canAdd' => Gate::allows('menu', ['request_payment', 'Add'])]);
+        return Inertia::render('RequestPayment/Index', ['filters' => array_filter($f, fn ($v) => $v !== null && $v !== ''), 'jenis' => RequestPayments::JENIS, 'canAdd' => Gate::allows('menu', ['request_payment', 'Add'])]);
     }
 
     /** Halaman Atur Pembayaran (RP-FR-16): pengajuan yang dicentang beserta pajaknya dibawa lewat alamat, jadi tahan muat ulang. */

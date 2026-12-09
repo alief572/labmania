@@ -147,4 +147,13 @@ class RecordRequestPaymentTest extends RequestPaymentTestCase
         $this->assertSame(['Penerima', 'Perusahaan'], [$rows[0]['bearer'] === 'recipient' ? 'Penerima' : 'x', $rows[1]['bearer'] === 'company' ? 'Perusahaan' : 'x']);
         $this->assertEquals(1706500, $this->data('tab=batch')->json('data.0.total_keluar_bank'));
     }
+
+    public function test_cleared_filters_are_not_passed_to_the_table_as_null_text(): void
+    {
+        $this->login($this->reader)->get('/record-request-payment?tab=transfer&q=&keputusan=&status=&dari=&sampai=')->assertOk()
+            ->assertInertia(fn ($page) => $page->where('filters', ['tab' => 'transfer']));
+        $this->login($this->reader)->get('/record-request-payment?tab=pengajuan&keputusan=ditolak&dari=')->assertOk()
+            ->assertInertia(fn ($page) => $page->where('filters', ['tab' => 'pengajuan', 'keputusan' => 'ditolak']));
+        $this->login($this->reader)->get('/record-request-payment')->assertInertia(fn ($page) => $page->where('filters', ['tab' => 'batch']));
+    }
 }

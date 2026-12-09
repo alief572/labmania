@@ -28,7 +28,7 @@ class ApprovalRequestPaymentController extends Controller
             return ServerDataTable::result($r, ServerDataTable::page($r, $q, array_fill(0, 7, null), 'b.id'));
         }
 
-        return Inertia::render('RequestPayment/Antrean', ['filters' => $f, 'canApprove' => Gate::allows('menu', ['approval_request_payment', 'Approve'])]);
+        return Inertia::render('RequestPayment/Antrean', ['filters' => array_filter($f, fn ($v) => $v !== null && $v !== ''), 'canApprove' => Gate::allows('menu', ['approval_request_payment', 'Approve'])]);
     }
 
     public function show(int $id)
