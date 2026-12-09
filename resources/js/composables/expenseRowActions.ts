@@ -12,7 +12,8 @@ export function useExpenseRowActions() {
     // Modal Lihat / Proses / Tandai Paid (ExpenseDetailDialog).
     const viewing = ref<number | null>(null), mode = ref<ExpenseDialogMode>('lihat');
     const open = (id: number, as: ExpenseDialogMode = 'lihat') => { mode.value = as; viewing.value = id; };
-    const canPay = computed(() => ((page.props.permissions as Record<string, string[]>)?.pengajuan_biaya ?? []).includes('Manage'));
+    // Tandai Paid manual ditutup setelah Approval Request Payment ada (RP-FR-15): Paid hanya lewat keputusan Setuju di sana.
+    const canPay = computed(() => ((page.props.permissions as Record<string, string[]>)?.pengajuan_biaya ?? []).includes('Manage') && !page.props.paidViaRequestPayment);
     const canLog = computed(() => ((page.props.permissions as Record<string, string[]>)?.activity_log ?? []).includes('View'));
     const historyUrl = (id: number) => appUrl(`/activity-log?ref_table=pengajuan_biaya&ref_id=${id}`);
     const cancel = (row: { id: number; nomor: string; total: string | number }) => confirmation.visit('post', `/pengajuan-biaya/pengajuan/${row.id}/batal`, {}, {

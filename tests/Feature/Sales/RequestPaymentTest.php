@@ -2,114 +2,20 @@
 
 namespace Tests\Feature\Sales;
 
-use App\Models\User;
 use App\Support\RequestPayments;
 use Illuminate\Database\QueryException;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Feature\Master\MasterTestCase;
 
 /**
  * Request Payment (fr-nfr-request-payment.md RP-FR-01 – RP-FR-06, RP-FR-11), irisan Request: sumber hanya Pengajuan Biaya berstatus disetujui.
  * Aturan pajak dan penguncian mengikuti RE modul request_payment Sendigs (BR-RP-11 – BR-RP-14); izin dan status dicek di server.
  */
-class RequestPaymentTest extends MasterTestCase
+class RequestPaymentTest extends RequestPaymentTestCase
 {
-    private User $finance;
-
-    private User $viewer;
-
-    private User $staf;
-
-    private string $docRoot;
-
-    private int $program;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        // Tabel sumber dibuat minimal (hanya kolom yang dibaca modul ini); skema asli diuji di tests/Mysql/RequestPaymentMysqlTest.
-        Schema::dropIfExists('penjualan_program');
-        Schema::create('penjualan_program', function (Blueprint $t) {
-            $t->integer('id', true);
-            $t->string('nomor', 30);
-            $t->integer('revisi')->nullable();
-        });
-        Schema::create('pengajuan_biaya', function (Blueprint $t) {
-            $t->integer('id', true);
-            $t->string('nomor', 30)->unique();
-            $t->integer('id_penjualan');
-            $t->enum('jenis', ['kasbon', 'direct_payment']);
-            $t->string('bank', 50);
-            $t->string('no_rekening', 30);
-            $t->string('nama_rekening', 100);
-            $t->date('tanggal');
-            $t->text('deskripsi');
-            $t->decimal('total', 15, 2);
-            $t->enum('status', ['menunggu', 'disetujui', 'paid', 'ditolak', 'batal'])->default('menunggu');
-            $t->integer('request_by');
-            $t->integer('approved_by')->nullable();
-            $t->dateTime('approved_date')->nullable();
-        });
-        (require base_path('database/migrations/2026_12_14_090000_request_payment.php'))->up();
-        $this->program = DB::table('penjualan_program')->insertGetId(['nomor' => 'PJP-2611-001']);
-        $this->travelTo(now()->setDate(2026, 12, 14)->startOfDay());
-        $this->docRoot = storage_path('framework/testing-rp-'.getmypid());
-        config(['labmania.document_root' => $this->docRoot, 'labmania.legacy_document_root' => null]);
-        $this->staf = $this->account('staf_rp');
-        $this->finance = $this->account('finance_rp');
-        $this->viewer = $this->account('viewer_rp');
-        $this->grant($this->finance, 'request_payment', 'lihat', 'tambah');
-        $this->grant($this->viewer, 'request_payment', 'lihat');
-    }
-
-    protected function tearDown(): void
-    {
-        File::deleteDirectory($this->docRoot);
-        parent::tearDown();
-    }
-
-    private function grant(User $u, string $menu, string ...$actions): void
-    {
-        foreach ($actions as $a) {
-            DB::table('ms_user_akses')->insert(['id_user' => $u->id_user, 'id_menu' => DB::table('ms_menu')->where('kode', $menu)->value('id'), 'aksi' => $a]);
-        }
-    }
-
-    private function doc(array $over = []): int
-    {
-        static $n = 0;
-        $n++;
-
-        return DB::table('pengajuan_biaya')->insertGetId($over + ['nomor' => 'KS-2612-'.str_pad((string) $n, 3, '0', STR_PAD_LEFT), 'id_penjualan' => $this->program, 'jenis' => 'kasbon',
-            'bank' => 'BCA', 'no_rekening' => '1234567890', 'nama_rekening' => 'Vendor A', 'tanggal' => '2026-12-10', 'deskripsi' => 'Biaya trainer '.$n, 'total' => '1000000.00',
-            'status' => 'disetujui', 'request_by' => $this->staf->id_user, 'approved_by' => 1, 'approved_date' => '2026-12-11 09:00:00']);
-    }
-
-    private function item(int $id, array $over = []): array
-    {
-        return ['id' => $id] + $over;
-    }
-
-    private function submit(array $items, ?User $by = null)
-    {
-        return $this->login($by ?? $this->finance)->post('/request-payment', ['items' => $items]);
-    }
-
-    private function pdf(string $name = 'bukti.pdf'): UploadedFile
-    {
-        return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
-    }
-
-    private function listing(array $query = [], ?User $by = null)
-    {
-        return $this->login($by ?? $this->finance)->getJson('/request-payment/data?'.http_build_query(['draw' => 1, 'start' => 0, 'length' => 25] + $query))->assertOk();
-    }
-
     public function test_migration_creates_tables_and_menu_without_granting_access(): void
     {
         foreach (['rp_pengajuan', 'rp_pengajuan_detail', 'rp_reject_log', 'rp_pengajuan_lampiran'] as $table) {

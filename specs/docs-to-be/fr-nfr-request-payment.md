@@ -38,7 +38,7 @@ Pengajuan Biaya Waiting Payment ─► [Request] pilih + pajak ─► Batch PGJ 
 | Aktor | Peran |
 |---|---|
 | Finance (pengaju) | Memilih pengajuan, mengatur pajak dan keterangan, melampirkan berkas, mengajukan batch (hak Ajukan pada menu Request Payment) |
-| Approver | Memutuskan setuju/tolak per pengajuan dalam batch (hak Approve pada menu Approval Request Payment); tidak boleh memutuskan pengajuan miliknya sendiri, kecuali Superadmin `[USULAN]` |
+| Approver | Memutuskan setuju/tolak per pengajuan dalam batch (hak Approve pada menu Approval Request Payment); tidak boleh memutuskan batch yang ia ajukan sendiri atau yang memuat Pengajuan Biaya miliknya, kecuali Superadmin `[USULAN]` |
 | Pembaca | Melihat riwayat (hak Lihat pada menu Record Request Payment) |
 | Superadmin | Dikecualikan dari larangan memproses miliknya sendiri |
 
@@ -63,7 +63,7 @@ Pengajuan Biaya Waiting Payment ─► [Request] pilih + pajak ─► Batch PGJ 
 | RP-FR-06 | Keterangan Finance (opsional, dipangkas) dan lampiran banyak berkas per pengajuan: PDF, JPG, PNG, XLSX, DOCX, maksimal 5 MB per berkas, disimpan privat; satu berkas gagal membatalkan seluruh Ajukan. Rekening tujuan dibaca dari pengajuan (bank, nomor, nama pemilik), tidak diisi ulang | `[RE]` BR-RP-12, BR-RP-14 `[STD]` berkas privat |
 | RP-FR-07 | Antrean Approval menampilkan batch **Menunggu**: nomor batch, tanggal diajukan, pengaju, jumlah pengajuan, total dibayarkan. Detail batch menampilkan tiap pengajuan (nomor, program, jenis, pemohon, DPP, PPN, PPh, dibayarkan, keterangan Finance, lampiran, rekening tujuan) | `[RE-K]` `Approval_request_payment::index/detail` |
 | RP-FR-08 | **Simpan keputusan** satu kali untuk **seluruh** pengajuan dalam batch: tiap pengajuan Setuju atau Tolak. Alasan **wajib** untuk Tolak. Keputusan yang tidak mencakup semua pengajuan, atau batch yang sudah Selesai, ditolak server | `[RE-K]` `save_decision` / `decide_batch` |
-| RP-FR-09 | **Setuju** → Pengajuan Biaya menjadi **Paid** dengan pembayar = approver, **tanggal bayar** (wajib, tidak sebelum tanggal pengajuan dan tidak di masa depan) dan keterangan (opsional) yang diisi di layar keputusan. Dampak ke Monitoring Budget dan Expense Report sama dengan Tandai Paid (PB-FR-23) | `[USULAN]` (Q-RP-03) |
+| RP-FR-09 | **Setuju** → Pengajuan Biaya menjadi **Paid** dengan pembayar = approver, **tanggal bayar** (satu tanggal untuk seluruh pengajuan yang disetujui dalam batch; wajib, tidak sebelum tanggal tiap pengajuan dan tidak di masa depan) dan keterangan (opsional, maksimal 150 karakter) yang diisi di layar keputusan. Dampak ke Monitoring Budget dan Expense Report sama dengan Tandai Paid (PB-FR-23) | `[USULAN]` (Q-RP-03) |
 | RP-FR-10 | **Tolak** → pengajuan kembali ke daftar Request (kunci terbuka) dan boleh diajukan ulang; alasan masuk riwayat penolakan yang **tidak pernah diubah atau dihapus**. Setelah semua pengajuan diputuskan, batch menjadi **Selesai** dengan pemutus dan waktu | `[RE-K]` `decide_batch`, `tr_rp_reject_log` append-only |
 | RP-FR-11 | Riwayat penolakan per pengajuan (alasan, pemutus, waktu, nomor batch); alasan terakhir tampil di kolom daftar Request | `[RE]` BR-RP-09 |
 | RP-FR-12 | Record: daftar batch (nomor, tanggal diajukan, tanggal diputuskan, jumlah pengajuan, total dibayarkan, status) dan daftar per pengajuan (nomor, jenis, pemohon, deskripsi, tanggal bayar, jumlah, keputusan). Server-side, pencarian dan filter di SQL | `[RE-K]` `Record_request_payment` |
@@ -113,7 +113,7 @@ Perubahan tabel yang sudah ada: tidak ada kolom baru di `pengajuan_biaya`; statu
 | 9 | Pemutus dan pengaju disimpan sebagai username teks | Disimpan sebagai id user |
 | 10 | Lampiran di BLOB database | Berkas privat di storage dokumen |
 | 11 | Cetak (kasbon, direct payment, cash) tersedia dari daftar | Tidak ada di irisan ini (PB-FR-24 tetap berlaku) |
-| 12 | Approver bisa memutuskan dokumen miliknya sendiri | Dilarang, kecuali Superadmin |
+| 12 | Approver bisa memutuskan dokumen miliknya sendiri | Dilarang untuk batch yang ia ajukan atau yang memuat pengajuannya, kecuali Superadmin |
 
 ## 8. Di luar cakupan irisan ini
 

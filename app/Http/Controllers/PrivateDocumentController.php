@@ -25,7 +25,10 @@ class PrivateDocumentController extends Controller
         $ownSignature = $source === 'ttd' && $request->user()?->id_user !== null
             && DB::table($definition['table'])->where('id', $id)->where('id_user', $request->user()->id_user)->exists();
         $prFile = $source === 'pr_departemen';
-        if ($prFile) {
+        if ($source === 'request_payment') {
+            // Lampiran Request Payment dapat dibuka pengaju dan approver batch.
+            abort_unless(Gate::allows('menu', ['request_payment', 'View']) || Gate::allows('menu', ['approval_request_payment', 'View']), 403);
+        } elseif ($prFile) {
             abort_unless(Gate::allows('menu', ['pr_departemen', 'View']) || PrDepartemen::approver(), 403);
         } elseif ($reportFile) {
             ExpenseReports::authorizeView();

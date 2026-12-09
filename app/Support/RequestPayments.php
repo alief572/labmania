@@ -197,6 +197,133 @@ class RequestPayments
         }
     }
 
+    // ---- approval --------------------------------------------------------------------------------------------------------------
+
+    /** Batch beserta pengaju dan pemutus; menolak id yang tidak ada. */
+    public static function batch(int $id): object
+    {
+        return DB::table('rp_pengajuan as b')->leftJoin('users as s', 's.id_user', '=', 'b.submitted_by')->leftJoin('users as d', 'd.id_user', '=', 'b.decided_by')
+            ->where('b.id', $id)->first(['b.*', 's.nm_lengkap as pengaju', 'd.nm_lengkap as pemutus']) ?? abort(404);
+    }
+
+    /**
+     * Pengajuan di dalam batch beserta data pengajuan biaya, rekening tujuan, dan lampiran (RP-FR-07).
+     *
+     * @return list<object>
+     */
+    public static function items(int $batchId): array
+    {
+        $rows = DB::table('rp_pengajuan_detail as d')->join('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')->join('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')
+            ->leftJoin('users as u', 'u.id_user', '=', 'h.request_by')->where('d.id_rp_pengajuan', $batchId)->orderBy('d.id')
+            ->get(['d.id', 'd.id_pengajuan_biaya', 'd.dpp', 'd.flag_ppn', 'd.flag_pph21', 'd.flag_pph23', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan', 'd.keterangan_finance',
+                'd.keputusan', 'd.alasan_tolak', 'h.nomor', 'h.jenis', 'h.tanggal', 'h.deskripsi', 'h.status as status_pengajuan', 'h.bank', 'h.no_rekening', 'h.nama_rekening',
+                'h.request_by', 'p.nomor as program_nomor', 'p.revisi as program_revisi', 'u.nm_lengkap as pemohon']);
+        $files = DB::table('rp_pengajuan_lampiran')->whereIn('id_rp_pengajuan_detail', $rows->pluck('id'))->orderBy('id')->get(['id', 'id_rp_pengajuan_detail', 'nama_file'])->groupBy('id_rp_pengajuan_detail');
+        foreach ($rows as $row) {
+            $row->program = Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]);
+            $row->lampiran = ($files[$row->id] ?? collect())->map(fn ($f) => ['id' => $f->id, 'nama_file' => $f->nama_file])->all();
+        }
+
+        return $rows->all();
+    }
+
+    /** Pengaju batch dan pemilik pengajuan tidak boleh memutuskan batch itu, kecuali Superadmin (RP-FR-08 aturan pemroses sendiri, USULAN). */
+    public static function mayDecide(object $batch, iterable $requesters): bool
+    {
+        $user = Auth::user();
+        if ($user && Permissions::superadmin($user)) {
+            return true;
+        }
+        if ((int) $batch->submitted_by === (int) Auth::id()) {
+            return false;
+        }
+        foreach ($requesters as $id) {
+            if ((int) $id === (int) Auth::id()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Simpan keputusan seluruh pengajuan dalam batch (RP-FR-08 – RP-FR-10), satu transaksi.
+     * Setuju: Pengajuan Biaya menjadi Paid (pembayar = pemutus, tanggal dan keterangan bayar dari layar keputusan). Tolak: alasan wajib, kunci dibuka,
+     * alasan masuk rp_reject_log; pengajuan biaya tetap Waiting Payment dan muncul lagi di daftar Request.
+     *
+     * @param  array{keputusan:array<int|string,array{keputusan:string,alasan?:?string}>,tanggal_bayar?:?string,keterangan_bayar?:?string}  $in
+     * @return array{batch:object,setuju:int,tolak:int}
+     */
+    public static function decide(int $id, array $in): array
+    {
+        return DB::transaction(function () use ($id, $in) {
+            $old = DB::table('rp_pengajuan')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
+            if ($old->status !== 'menunggu') {
+                self::fail('status', 'Batch '.$old->nomor.' sudah diputuskan.');
+            }
+            $details = DB::table('rp_pengajuan_detail')->where('id_rp_pengajuan', $id)->orderBy('id')->lockForUpdate()->get();
+            $docs = DB::table('pengajuan_biaya')->whereIn('id', $details->pluck('id_pengajuan_biaya'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if (! self::mayDecide($old, $docs->pluck('request_by'))) {
+                self::fail('pembuat', 'Anda tidak dapat memutuskan batch yang Anda ajukan atau yang memuat pengajuan Anda sendiri.');
+            }
+            $given = array_map('intval', array_keys($in['keputusan'] ?? []));
+            $expected = $details->pluck('id')->map(fn ($v) => (int) $v)->all();
+            if ($details->isEmpty() || array_diff($expected, $given) || array_diff($given, $expected)) {
+                self::fail('keputusan', 'Keputusan harus mencakup seluruh pengajuan dalam batch.');
+            }
+            $date = trim((string) ($in['tanggal_bayar'] ?? ''));
+            $note = trim((string) ($in['keterangan_bayar'] ?? ''));
+            $plan = [];
+            foreach ($details as $detail) {
+                $choice = $in['keputusan'][$detail->id] ?? $in['keputusan'][(string) $detail->id];
+                $doc = $docs->get($detail->id_pengajuan_biaya);
+                $verdict = $choice['keputusan'] ?? '';
+                if (! in_array($verdict, ['setuju', 'tolak'], true)) {
+                    self::fail('keputusan', 'Keputusan pengajuan '.$doc->nomor.' harus Setuju atau Tolak.');
+                }
+                if ($verdict === 'tolak' && trim((string) ($choice['alasan'] ?? '')) === '') {
+                    self::fail('keputusan', 'Alasan tolak wajib diisi untuk pengajuan '.$doc->nomor.'.');
+                }
+                if ($verdict === 'setuju') {
+                    if ($doc->status !== 'disetujui') {
+                        self::fail('keputusan', 'Pengajuan '.$doc->nomor.' sudah tidak berstatus Waiting Payment.');
+                    }
+                    if ($date === '') {
+                        self::fail('tanggal_bayar', 'Tanggal bayar wajib diisi untuk pengajuan yang disetujui.');
+                    }
+                    if ($date < substr((string) $doc->tanggal, 0, 10) || $date > today()->toDateString()) {
+                        self::fail('tanggal_bayar', 'Tanggal bayar pengajuan '.$doc->nomor.' di luar rentang tanggal pengajuan sampai hari ini.');
+                    }
+                }
+                $plan[] = [$detail, $doc, $verdict, trim((string) ($choice['alasan'] ?? ''))];
+            }
+            $now = now();
+            $paid = 0;
+            $rejected = 0;
+            foreach ($plan as [$detail, $doc, $verdict, $reason]) {
+                if ($verdict === 'setuju') {
+                    $paid++;
+                    $new = ['status' => 'paid', 'paid_by' => Auth::id(), 'paid_date' => $date, 'paid_keterangan' => $note === '' ? null : mb_substr($note, 0, 150), 'updated_by' => Auth::id(), 'updated_date' => $now];
+                    DB::table('pengajuan_biaya')->where('id', $doc->id)->update($new);
+                    DB::table('rp_pengajuan_detail')->where('id', $detail->id)->update(['keputusan' => 'disetujui', 'updated_by' => Auth::id(), 'updated_date' => $now]);
+                    $safe = (array) $doc;
+                    unset($safe['no_rekening']);
+                    write_log('Pengajuan Biaya', 'Tandai Paid', 'Tandai Paid '.$doc->nomor.' (Request Payment '.$old->nomor.')', ['sub_module' => 'Pengajuan', 'old' => $safe, 'new' => array_merge($safe, $new)], 'pengajuan_biaya', $doc->id, $doc->nomor);
+                } else {
+                    $rejected++;
+                    DB::table('rp_pengajuan_detail')->where('id', $detail->id)->update(['keputusan' => 'ditolak', 'alasan_tolak' => mb_substr($reason, 0, 1000), 'kunci' => null, 'updated_by' => Auth::id(), 'updated_date' => $now]);
+                    DB::table('rp_reject_log')->insert(['id_pengajuan_biaya' => $doc->id, 'id_rp_pengajuan' => $id, 'alasan' => mb_substr($reason, 0, 1000), 'oleh' => Auth::id(), 'tanggal' => $now]);
+                }
+            }
+            DB::table('rp_pengajuan')->where('id', $id)->update(['status' => 'selesai', 'decided_by' => Auth::id(), 'decided_date' => $now, 'updated_by' => Auth::id(), 'updated_date' => $now]);
+            $fresh = DB::table('rp_pengajuan')->where('id', $id)->first();
+            write_log('Request Payment', $rejected && ! $paid ? 'Reject' : 'Approve', 'Putuskan Request Payment '.$old->nomor.' ('.$paid.' disetujui, '.$rejected.' ditolak)',
+                ['old' => (array) $old, 'new' => (array) $fresh], 'rp_pengajuan', $id, $old->nomor);
+
+            return ['batch' => $fresh, 'setuju' => $paid, 'tolak' => $rejected];
+        }, self::ATTEMPTS);
+    }
+
     public static function discardPaths(array $paths): void
     {
         $disk = Storage::build(['driver' => 'local', 'root' => config('labmania.document_root')]);

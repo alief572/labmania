@@ -171,7 +171,7 @@ class ExpenseController extends Controller
             'history' => DB::table('logs as l')->leftJoin('users as u', 'u.id_user', '=', 'l.created_by')->where('l.ref_table', 'pengajuan_biaya')->where('l.ref_id', $id)
                 ->orderBy('l.id')->get(['l.action', 'l.description', 'l.created_date', 'u.nm_lengkap as oleh']),
             'canApprove' => (Permissions::superadmin(Auth::user()) || Expenses::role('Direktur')) && Gate::allows('menu', ['approval_pengajuan_biaya', 'Approve']) && Expenses::mayProcessOwn((int) $h->request_by),
-            'canCancel' => (int) $h->request_by === (int) Auth::id() && Gate::allows('menu', ['pengajuan_biaya', 'Add']), 'canPay' => Gate::allows('menu', ['pengajuan_biaya', 'Manage']),
+            'canCancel' => (int) $h->request_by === (int) Auth::id() && Gate::allows('menu', ['pengajuan_biaya', 'Add']), 'canPay' => Gate::allows('menu', ['pengajuan_biaya', 'Manage']) && ! Expenses::paidViaRequestPayment(),
             'canPrint' => in_array($h->status, ['disetujui', 'paid'], true) && Gate::allows('menu', ['pengajuan_biaya', 'View'])];
 
         return $r->boolean('modal') ? response()->json($props) : Inertia::render('Expenses/Show', $props);

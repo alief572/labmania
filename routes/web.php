@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\ApprovalRequestPaymentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CoaExpenseController;
 use App\Http\Controllers\CompanyController;
@@ -133,6 +134,12 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}', [PrDepartemenController::class, 'update'])->whereNumber('id');
         Route::post('/{id}/close', [PrDepartemenController::class, 'close'])->whereNumber('id');
         Route::post('/{id}/{tahap}/{aksi}', [PrDepartemenController::class, 'decide'])->whereNumber('id')->where(['tahap' => 'finance|management', 'aksi' => 'setuju|tolak']);
+    });
+    Route::prefix('approval/request-payment')->group(function () {
+        Route::get('/data', [ApprovalRequestPaymentController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [ApprovalRequestPaymentController::class, 'index']);
+        Route::get('/{id}', [ApprovalRequestPaymentController::class, 'show'])->whereNumber('id');
+        Route::post('/{id}', [ApprovalRequestPaymentController::class, 'decide'])->whereNumber('id');
     });
     Route::prefix('request-payment')->group(function () {
         Route::get('/data', [RequestPaymentController::class, 'index'])->defaults('datatable', true);

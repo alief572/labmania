@@ -19,3 +19,15 @@ export function previewTax(dpp: string | number, ppn: boolean, pph21: boolean, p
 }
 
 export const JENIS_LABEL: Record<string, string> = { kasbon: 'Kasbon', direct_payment: 'Direct Payment' };
+
+export type RpBatch = {
+    id: number; nomor: string; status: 'menunggu' | 'selesai'; jumlah_dokumen: number; total_dibayarkan: string;
+    submitted_date: string | null; decided_date: string | null; pengaju: string | null; pemutus: string | null;
+};
+export type RpItem = {
+    id: number; id_pengajuan_biaya: number; dpp: string; flag_ppn: number; flag_pph21: number; flag_pph23: number; nilai_ppn: string; nilai_pph: string; dibayarkan: string;
+    keterangan_finance: string | null; keputusan: 'menunggu' | 'disetujui' | 'ditolak'; alasan_tolak: string | null; nomor: string; jenis: 'kasbon' | 'direct_payment';
+    tanggal: string; deskripsi: string; status_pengajuan: string; bank: string; no_rekening: string; nama_rekening: string; request_by: number; program: string;
+    pemohon: string | null; lampiran: { id: number; nama_file: string }[];
+};
+export const KEPUTUSAN_LABEL: Record<string, string> = { menunggu: 'Menunggu', disetujui: 'Disetujui (Paid)', ditolak: 'Ditolak' };

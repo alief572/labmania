@@ -15,16 +15,23 @@ class RequestPaymentMysqlTest extends MysqlTestCase
 {
     private User $finance;
 
+    private User $approver;
+
     private int $program;
 
     protected function setUp(): void
     {
         parent::setUp();
         (require base_path('database/migrations/2026_12_14_090000_request_payment.php'))->up();
+        (require base_path('database/migrations/2026_12_14_100000_menu_approval_request_payment.php'))->up();
         config(['labmania.document_root' => storage_path('framework/testing-rp-mysql-'.getmypid())]);
         $this->finance = User::forceCreate(['username' => 'finance_rp', 'nm_lengkap' => 'finance_rp', 'password' => password_hash('x', PASSWORD_BCRYPT, ['cost' => 4]), 'st_aktif' => 1, 'deleted' => 0, 'ga_secret' => 'JBSWY3DPEHPK3PXP']);
         foreach (['lihat', 'tambah'] as $a) {
             DB::table('ms_user_akses')->insert(['id_user' => $this->finance->id_user, 'id_menu' => DB::table('ms_menu')->where('kode', 'request_payment')->value('id'), 'aksi' => $a]);
+        }
+        $this->approver = User::forceCreate(['username' => 'approver_rp', 'nm_lengkap' => 'approver_rp', 'password' => password_hash('x', PASSWORD_BCRYPT, ['cost' => 4]), 'st_aktif' => 1, 'deleted' => 0, 'ga_secret' => 'JBSWY3DPEHPK3PXP']);
+        foreach (['lihat', 'approve'] as $a) {
+            DB::table('ms_user_akses')->insert(['id_user' => $this->approver->id_user, 'id_menu' => DB::table('ms_menu')->where('kode', 'approval_request_payment')->value('id'), 'aksi' => $a]);
         }
         // Induk (master program, trainer, dst.) tidak relevan untuk modul ini; satu baris penjualan_program dibuat tanpa memeriksa FK induknya.
         DB::statement('SET FOREIGN_KEY_CHECKS=0');
@@ -37,7 +44,7 @@ class RequestPaymentMysqlTest extends MysqlTestCase
         $ids = [];
         for ($i = 1; $i <= $count; $i++) {
             $ids[] = DB::table('pengajuan_biaya')->insertGetId(['nomor' => 'KS-2612-'.str_pad((string) (DB::table('pengajuan_biaya')->count() + 1), 3, '0', STR_PAD_LEFT), 'id_penjualan' => $this->program, 'tipe_biaya' => 'fixed',
-                'jenis' => 'kasbon', 'tanggal' => '2026-12-10', 'deskripsi' => 'Uji '.$i, 'bank' => 'BCA', 'no_rekening' => '123', 'nama_rekening' => 'Vendor', 'total' => '1000000.00', 'status' => 'disetujui', 'request_by' => $this->finance->id_user]);
+                'jenis' => 'kasbon', 'tanggal' => now()->toDateString(), 'deskripsi' => 'Uji '.$i, 'bank' => 'BCA', 'no_rekening' => '123', 'nama_rekening' => 'Vendor', 'total' => '1000000.00', 'status' => 'disetujui', 'request_by' => $this->finance->id_user]);
         }
 
         return $ids;
@@ -151,5 +158,62 @@ PHP;
         $this->assertSame(1, (int) $detail->kunci);
         $this->loginAs($this->finance)->getJson('/request-payment/data?draw=1&start=0&length=25')->assertOk()->assertJsonPath('recordsFiltered', 0);
         $this->assertSame(['Ajukan'], DB::table('logs')->where('module', 'Request Payment')->pluck('action')->all());
+    }
+
+    public function test_approval_through_http_marks_paid_on_the_real_schema_and_logs_rejections(): void
+    {
+        [$a, $b] = $this->docs(2);
+        $this->loginAs($this->finance)->post('/request-payment', ['items' => [['id' => $a], ['id' => $b, 'pph23' => true]]])->assertSessionHasNoErrors();
+        $batch = DB::table('rp_pengajuan')->first();
+        $details = DB::table('rp_pengajuan_detail')->orderBy('id')->get();
+        $this->loginAs($this->approver)->post('/approval/request-payment/'.$batch->id, ['tanggal_bayar' => now()->toDateString(), 'keterangan_bayar' => 'TRF-1', 'keputusan' => [
+            $details[0]->id => ['keputusan' => 'setuju'], $details[1]->id => ['keputusan' => 'tolak', 'alasan' => 'Rekening salah']]])->assertSessionHasNoErrors();
+        $paid = DB::table('pengajuan_biaya')->where('id', $a)->first();
+        $this->assertSame(['paid', $this->approver->id_user, 'TRF-1'], [$paid->status, (int) $paid->paid_by, $paid->paid_keterangan]);
+        $this->assertSame('disetujui', DB::table('pengajuan_biaya')->where('id', $b)->value('status'));
+        $this->assertSame('selesai', DB::table('rp_pengajuan')->where('id', $batch->id)->value('status'));
+        $this->assertSame([null], DB::table('rp_pengajuan_detail')->where('id', $details[1]->id)->pluck('kunci')->all());
+        $this->assertSame(1, DB::table('rp_reject_log')->where('id_pengajuan_biaya', $b)->count());
+        $this->loginAs($this->finance)->getJson('/request-payment/data?draw=1&start=0&length=25')->assertOk()->assertJsonPath('recordsFiltered', 1);
+    }
+
+    public function test_the_same_batch_decided_by_concurrent_processes_is_applied_once(): void
+    {
+        [$id] = $this->docs(1);
+        $this->loginAs($this->finance)->post('/request-payment', ['items' => [['id' => $id]]])->assertSessionHasNoErrors();
+        $batch = DB::table('rp_pengajuan')->first();
+        $detail = DB::table('rp_pengajuan_detail')->first();
+        $code = <<<'PHP'
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$in = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
+config(['database.default' => 'mysql', 'database.connections.mysql' => $in['database']]);
+Illuminate\Support\Facades\DB::purge('mysql');
+if (Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== 'labmania_laravel_test') exit(2);
+Illuminate\Support\Facades\Auth::loginUsingId($in['actor']);
+while (microtime(true) < $in['at']) usleep(1000);
+$ok = []; $errors = [];
+try { App\Support\RequestPayments::decide($in['batch'], ['keputusan' => [$in['detail'] => ['keputusan' => 'setuju']], 'tanggal_bayar' => $in['date']]); $ok[] = 1; }
+catch (Throwable $e) { $errors[] = get_class($e).': '.substr($e->getMessage(), 0, 120); }
+echo "
+RESULT ".json_encode(['ok' => $ok, 'errors' => $errors]);
+PHP;
+        $at = microtime(true) + 4;
+        $workers = [];
+        for ($i = 0; $i < 3; $i++) {
+            $worker = new Process([PHP_BINARY, '-r', $code], base_path(), ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'mysql', 'DB_DATABASE' => 'labmania_laravel_test', 'DB_URL' => '', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array']);
+            $worker->setInput(json_encode(['database' => config('database.connections.mysql'), 'actor' => $this->approver->id_user, 'batch' => $batch->id, 'detail' => $detail->id, 'date' => now()->toDateString(), 'at' => $at], JSON_THROW_ON_ERROR));
+            $worker->setTimeout(120);
+            $worker->start();
+            $workers[] = $worker;
+        }
+        $ok = 0;
+        foreach ($workers as $worker) {
+            $ok += count($this->outcome($worker)['ok']);
+        }
+        $this->assertSame(1, $ok, 'Hanya satu proses yang menyimpan keputusan');
+        $this->assertSame('paid', DB::table('pengajuan_biaya')->where('id', $id)->value('status'));
+        $this->assertSame(1, DB::table('logs')->where('module', 'Pengajuan Biaya')->where('action', 'Tandai Paid')->count());
     }
 }

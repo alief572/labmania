@@ -271,8 +271,20 @@ class Expenses
         return $requestBy !== (int) Auth::id() || Permissions::superadmin(Auth::user());
     }
 
+    /**
+     * Request Payment (RP-FR-15, USULAN): setelah menu approval_request_payment ada, Paid hanya ditandai oleh keputusan Setuju di Approval Request Payment;
+     * jalur Tandai Paid manual (PB-FR-23) ditutup supaya tidak ada dua pintu tulis ke status paid.
+     */
+    public static function paidViaRequestPayment(): bool
+    {
+        return DB::table('ms_menu')->where('kode', 'approval_request_payment')->where('aktif', 1)->exists();
+    }
+
     public static function transition(int $id, string $action, array $input = [], array $files = []): void
     {
+        if ($action === 'paid' && self::paidViaRequestPayment()) {
+            throw ValidationException::withMessages(['pengajuan' => 'Pembayaran dicatat lewat Approval Request Payment; Tandai Paid manual sudah ditutup.']);
+        }
         Sales::transaction(function () use ($id, $action, $input, $files) {
             $read = DB::table('pengajuan_biaya')->where('id', $id)->first() ?? abort(404);
             $approval = in_array($action, ['setujui', 'tolak'], true);

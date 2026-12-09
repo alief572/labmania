@@ -50,6 +50,7 @@ return [
     ['label' => 'Approval Harga Barang Stok', 'url' => '/approval/price-sup', 'menu' => 'approval_price_barang_stok', 'group' => 'Approval'],
     ['label' => 'PR Departemen', 'url' => '/pr-departemen', 'menu' => 'pr_departemen', 'group' => 'Procurement'],
     ['label' => 'Request Payment', 'url' => '/request-payment', 'menu' => 'request_payment', 'group' => 'Pembayaran'],
+    ['label' => 'Approval Request Payment', 'url' => '/approval/request-payment', 'menu' => 'approval_request_payment', 'group' => 'Pembayaran'],
     ['label' => 'Approval PR Dept Finance', 'url' => '/pr-departemen/approval/finance', 'menu' => 'approval_pr_dept_finance', 'group' => 'Approval'],
     ['label' => 'Approval PR Dept Management', 'url' => '/pr-departemen/approval/management', 'menu' => 'approval_pr_dept_management', 'group' => 'Approval'],
 
