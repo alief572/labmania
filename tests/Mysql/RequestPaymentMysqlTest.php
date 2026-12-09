@@ -23,6 +23,7 @@ class RequestPaymentMysqlTest extends MysqlTestCase
     {
         parent::setUp();
         (require base_path('database/migrations/2026_12_14_090000_request_payment.php'))->up();
+        (require base_path('database/migrations/2026_12_15_090000_request_payment_transfer.php'))->up();
         (require base_path('database/migrations/2026_12_14_100000_menu_approval_request_payment.php'))->up();
         (require base_path('database/migrations/2026_12_14_110000_menu_record_request_payment.php'))->up();
         config(['labmania.document_root' => storage_path('framework/testing-rp-mysql-'.getmypid())]);
@@ -232,5 +233,33 @@ PHP;
         $this->assertSame([2, 1, 1], [(int) $rows[0]['jumlah_dokumen'], (int) $rows[0]['jumlah_setuju'], (int) $rows[0]['jumlah_tolak']]);
         $this->loginAs($this->approver)->getJson('/record-request-payment/data?tab=pengajuan&keputusan=ditolak&draw=1&start=0&length=25')->assertOk()->assertJsonPath('recordsFiltered', 1)->assertJsonPath('data.0.alasan_tolak', 'Tidak sesuai');
         $this->loginAs($this->approver)->get('/record-request-payment/'.$batch->id)->assertOk();
+    }
+
+    public function test_transfer_constraints_and_merged_submit_on_the_real_schema(): void
+    {
+        [$a, $b] = $this->docs(2);
+        $this->loginAs($this->finance)->post('/request-payment', ['items' => [['id' => $a], ['id' => $b]], 'transfers' => [
+            ['docs' => [$a, $b], 'bank' => 'BCA', 'no_rek' => '123456', 'nama' => 'PT Vendor', 'admin' => '2500', 'bearer' => 'recipient']]])->assertSessionHasNoErrors();
+        $transfer = DB::table('rp_transfer')->first();
+        $this->assertSame(['2500.00', 'recipient', 'menunggu'], [(string) $transfer->admin, $transfer->bearer, $transfer->status]);
+        $this->assertSame(2, DB::table('rp_pengajuan_detail')->where('id_rp_transfer', $transfer->id)->count());
+        $code = function (callable $run): int {
+            try {
+                $run();
+            } catch (QueryException $e) {
+                return (int) $e->errorInfo[1];
+            }
+
+            return 0;
+        };
+        $row = ['id_rp_pengajuan' => $transfer->id_rp_pengajuan, 'urutan' => 2, 'bank' => 'BNI', 'no_rek' => '1', 'nama' => 'X'];
+        $this->assertSame(0, $code(fn () => DB::table('rp_transfer')->insert($row)));
+        $this->assertSame(1062, $code(fn () => DB::table('rp_transfer')->insert($row)), 'Urutan transfer ganda dalam satu batch');
+        $this->assertSame(1452, $code(fn () => DB::table('rp_transfer')->insert(['id_rp_pengajuan' => 999999] + $row)), 'Batch harus ada');
+        $this->assertSame(1452, $code(fn () => DB::table('rp_pengajuan_detail')->where('id_pengajuan_biaya', $a)->update(['id_rp_transfer' => 999999])), 'Transfer harus ada');
+        $this->assertSame(1451, $code(fn () => DB::table('rp_transfer')->where('id', $transfer->id)->delete()), 'Transfer yang dipakai pengajuan tidak dapat dihapus');
+        $this->assertSame(1265, $code(fn () => DB::table('rp_transfer')->where('id', $transfer->id)->update(['bearer' => 'bank'])), 'Enum penanggung tidak valid ditolak');
+        $this->assertSame(1265, $code(fn () => DB::table('rp_transfer')->where('id', $transfer->id)->update(['status' => 'paid'])), 'Status paid tidak ada di irisan ini');
+        $this->assertSame(1264, $code(fn () => DB::table('rp_transfer')->where('id', $transfer->id)->update(['admin' => '1e30'])), 'Nilai di luar decimal ditolak, bukan dipotong');
     }
 }

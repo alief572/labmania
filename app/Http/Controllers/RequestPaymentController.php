@@ -53,6 +53,7 @@ class RequestPaymentController extends Controller
             'items' => 'required|array|min:1|max:'.RequestPayments::MAX_DOCS, 'items.*.id' => 'required|integer', 'items.*.ppn' => 'nullable|boolean',
             'items.*.pph21' => 'nullable|boolean', 'items.*.pph23' => 'nullable|boolean', 'items.*.keterangan_finance' => 'nullable|string|max:500',
             'items.*.lampiran' => 'nullable|array|max:'.RequestPayments::MAX_FILES, 'items.*.lampiran.*' => 'file',
+            'transfers' => 'nullable|array|max:'.RequestPayments::MAX_DOCS,
         ], ['items.required' => 'Pilih minimal 1 pengajuan.', 'items.min' => 'Pilih minimal 1 pengajuan.']);
         $files = [];
         foreach (array_keys($data['items']) as $position => $key) {
@@ -61,7 +62,7 @@ class RequestPaymentController extends Controller
                 $files[$position] = array_values((array) $list);
             }
         }
-        $batch = RequestPayments::submit($data['items'], $files);
+        $batch = RequestPayments::submit($data['items'], $files, $data['transfers'] ?? null);
 
         return redirect('/request-payment')->with('success', 'Request Payment '.$batch->nomor.' diajukan ('.$batch->jumlah_dokumen.' pengajuan) dan menunggu keputusan approver.');
     }

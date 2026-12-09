@@ -59,6 +59,7 @@ abstract class RequestPaymentTestCase extends MasterTestCase
             $t->dateTime('updated_date')->nullable();
         });
         (require base_path('database/migrations/2026_12_14_090000_request_payment.php'))->up();
+        (require base_path('database/migrations/2026_12_15_090000_request_payment_transfer.php'))->up();
         (require base_path('database/migrations/2026_12_14_100000_menu_approval_request_payment.php'))->up();
         $this->program = DB::table('penjualan_program')->insertGetId(['nomor' => 'PJP-2611-001']);
         $this->travelTo(now()->setDate(2026, 12, 14)->startOfDay());

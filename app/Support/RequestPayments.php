@@ -104,6 +104,123 @@ class RequestPayments
             'dibayarkan' => (string) $dpp->plus($vat)->minus($withholding)->toScale(2, RoundingMode::HalfUp), 'flag_pph21' => (int) $pph21, 'flag_pph23' => (int) (! $pph21 && $pph23)];
     }
 
+    // ---- transfer --------------------------------------------------------------------------------------------------------------
+
+    /** Batas nilai yang masih muat di decimal(20,2) (RP-FR-19). */
+    public const MAX_AMOUNT = '999999999999999.99';
+
+    public const BEARERS = ['company' => 'Perusahaan', 'recipient' => 'Penerima'];
+
+    /** Rekening tujuan (RP-FR-18): bank maks. 100, no. rekening maks. 80 (angka, titik, spasi, strip), nama maks. 160; semuanya wajib dan tanpa karakter kontrol. */
+    public static function account(mixed $in): array
+    {
+        if (! is_array($in)) {
+            self::fail('transfers', 'Rekening tujuan belum lengkap.');
+        }
+        $out = [];
+        foreach (['bank' => 100, 'no_rek' => 80, 'nama' => 160] as $key => $limit) {
+            $value = $in[$key] ?? null;
+            if (! is_string($value) || trim($value) === '' || mb_strlen(trim($value)) > $limit || preg_match('/[\x00-\x1f\x7f]/', $value)) {
+                self::fail('transfers', 'Bank, No. Rekening dan Nama Penerima wajib diisi.');
+            }
+            $out[$key] = trim($value);
+        }
+        if (! ctype_digit(str_replace(['.', ' ', '-'], '', $out['no_rek']))) {
+            self::fail('transfers', 'No. Rekening harus berisi angka.');
+        }
+
+        return $out;
+    }
+
+    /** Nominal admin (RP-FR-19): kosong = 0; angka tidak negatif dengan maksimal 2 desimal. */
+    public static function adminAmount(mixed $value): BigDecimal
+    {
+        $s = trim((string) ($value ?? ''));
+        if ($s === '') {
+            return BigDecimal::zero()->toScale(2);
+        }
+        if (! preg_match('/^\d{1,15}(\.\d{1,2})?$/', $s)) {
+            self::fail('transfers', 'Nominal admin tidak valid.');
+        }
+
+        return BigDecimal::of($s)->toScale(2);
+    }
+
+    /**
+     * Angka satu transfer (RP-FR-19): jumlah ke penerima = total dibayarkan − admin bila ditanggung Penerima; total keluar bank = jumlah ke penerima + admin.
+     *
+     * @return array{net:string,transfer:string,bank:string}
+     */
+    public static function totals(string|BigDecimal $net, string|BigDecimal $admin, string $bearer): array
+    {
+        $net = BigDecimal::of((string) $net);
+        $admin = BigDecimal::of((string) $admin);
+        $transfer = $bearer === 'recipient' ? $net->minus($admin) : $net;
+        if ($transfer->isNegative()) {
+            self::fail('transfers', 'Admin penerima melebihi nominal transfer.');
+        }
+        $bank = $transfer->plus($admin);
+        if ($bank->isGreaterThan(self::MAX_AMOUNT)) {
+            self::fail('transfers', 'Total transfer melebihi batas penyimpanan nominal.');
+        }
+
+        return ['net' => (string) $net->toScale(2), 'transfer' => (string) $transfer->toScale(2), 'bank' => (string) $bank->toScale(2)];
+    }
+
+    /**
+     * Susunan transfer dari klien (RP-FR-17): tiap pengajuan tepat satu transfer, tanpa transfer kosong, tanpa pengajuan ganda atau di luar batch.
+     *
+     * @param  list<int>  $ids  id pengajuan biaya di batch
+     * @return list<array{docs:list<int>,bank:string,no_rek:string,nama:string,admin:string,bearer:string}>
+     */
+    public static function transfers(mixed $groups, array $ids): array
+    {
+        if (! is_array($groups) || $groups === [] || count($groups) > count($ids)) {
+            self::fail('transfers', 'Susunan transfer tidak valid.');
+        }
+        $plan = [];
+        $used = [];
+        foreach (array_values($groups) as $group) {
+            if (! is_array($group) || empty($group['docs']) || ! is_array($group['docs'])) {
+                self::fail('transfers', 'Setiap transfer harus memuat minimal 1 pengajuan.');
+            }
+            $bearer = $group['bearer'] ?? 'recipient';
+            if (! is_string($bearer) || ! array_key_exists($bearer, self::BEARERS)) {
+                self::fail('transfers', 'Penanggung admin harus Penerima atau Perusahaan.');
+            }
+            $docs = [];
+            foreach ($group['docs'] as $doc) {
+                $doc = is_int($doc) || (is_string($doc) && ctype_digit($doc)) ? (int) $doc : 0;
+                if (! in_array($doc, $ids, true) || isset($used[$doc])) {
+                    self::fail('transfers', 'Pengajuan pada transfer tidak sesuai dengan batch.');
+                }
+                $used[$doc] = true;
+                $docs[] = $doc;
+            }
+            $plan[] = self::account($group) + ['docs' => $docs, 'admin' => (string) self::adminAmount($group['admin'] ?? ''), 'bearer' => $bearer];
+        }
+        if (count($used) !== count($ids)) {
+            self::fail('transfers', 'Setiap pengajuan wajib masuk dalam satu transfer.');
+        }
+
+        return $plan;
+    }
+
+    /**
+     * Susunan bawaan bila klien tidak mengirim transfer (API, tes): 1 pengajuan = 1 transfer dengan rekening dari Pengajuan Biaya, admin kosong.
+     *
+     * @param  iterable<object>  $rows  baris pengajuan_biaya
+     */
+    public static function defaultTransfers(iterable $rows): array
+    {
+        $plan = [];
+        foreach ($rows as $row) {
+            $plan[] = self::account(['bank' => $row->bank, 'no_rek' => $row->no_rekening, 'nama' => $row->nama_rekening]) + ['docs' => [(int) $row->id], 'admin' => '0.00', 'bearer' => 'recipient'];
+        }
+
+        return $plan;
+    }
+
     // ---- ajukan ----------------------------------------------------------------------------------------------------------------
 
     /** Nomor bulanan PGJ + yymm + 3 digit; panggil di dalam transaksi. Melebihi 999 per bulan ditolak, bukan terpotong (RP-FR-04). */
@@ -124,12 +241,13 @@ class RequestPayments
     }
 
     /**
-     * Ajukan batch (RP-FR-03). Satu transaksi: gagal sebagian membatalkan seluruhnya dan berkas yang sudah tersimpan dihapus.
+     * Ajukan batch (RP-FR-03, RP-FR-17). Satu transaksi: gagal sebagian membatalkan seluruhnya dan berkas yang sudah tersimpan dihapus.
      *
      * @param  list<array{id:int,ppn?:mixed,pph21?:mixed,pph23?:mixed,keterangan_finance?:?string}>  $items
      * @param  array<int,list<UploadedFile>>  $files  lampiran per indeks item
+     * @param  list<array<string,mixed>>|null  $transfers  susunan transfer dari klien; null = 1 pengajuan 1 transfer dengan rekening dari Pengajuan Biaya
      */
-    public static function submit(array $items, array $files = []): object
+    public static function submit(array $items, array $files = [], ?array $transfers = null): object
     {
         $items = array_values($items);
         if ($items === []) {
@@ -142,6 +260,7 @@ class RequestPayments
         if (in_array(0, $ids, true) || count(array_unique($ids)) !== count($ids)) {
             self::fail('items', 'Daftar pengajuan tidak valid atau ada pengajuan yang dipilih dua kali.');
         }
+        $plan = $transfers === null ? null : self::transfers($transfers, $ids);
         $stored = [];
         try {
             foreach ($files as $index => $list) {
@@ -153,16 +272,11 @@ class RequestPayments
                 }
             }
 
-            return DB::transaction(function () use ($items, $ids, $stored) {
+            return DB::transaction(function () use ($items, $ids, $stored, $plan) {
                 // Baris dikunci berurutan menurut id agar dua batch yang beririsan tidak saling menunggu (deadlock).
                 $rows = DB::table('pengajuan_biaya')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
                 $locked = DB::table('rp_pengajuan_detail')->whereIn('id_pengajuan_biaya', $ids)->where('kunci', 1)->pluck('id_pengajuan_biaya')->map(fn ($v) => (int) $v)->all();
-                $number = self::nextNumber();
-                $now = now();
-                $batch = DB::table('rp_pengajuan')->insertGetId(['nomor' => $number, 'status' => 'menunggu', 'jumlah_dokumen' => count($items), 'total_dibayarkan' => 0,
-                    'submitted_by' => Auth::id(), 'submitted_date' => $now, 'created_by' => Auth::id(), 'created_date' => $now]);
-                $total = BigDecimal::zero();
-                $logged = [];
+                $calc = [];
                 foreach ($items as $index => $item) {
                     $row = $rows->get($ids[$index]) ?? self::fail('items', 'Pengajuan #'.$ids[$index].' tidak ditemukan.');
                     if ($row->status !== 'disetujui') {
@@ -172,12 +286,41 @@ class RequestPayments
                         self::fail('items', 'Pengajuan '.$row->nomor.' sudah berada di batch Request Payment lain.');
                     }
                     $ppn = filter_var($item['ppn'] ?? false, FILTER_VALIDATE_BOOLEAN);
-                    $tax = self::taxes((string) $row->total, $ppn, filter_var($item['pph21'] ?? false, FILTER_VALIDATE_BOOLEAN), filter_var($item['pph23'] ?? false, FILTER_VALIDATE_BOOLEAN));
+                    $calc[$index] = ['row' => $row, 'ppn' => $ppn, 'tax' => self::taxes((string) $row->total, $ppn, filter_var($item['pph21'] ?? false, FILTER_VALIDATE_BOOLEAN), filter_var($item['pph23'] ?? false, FILTER_VALIDATE_BOOLEAN))];
+                }
+                $plan ??= self::defaultTransfers(array_map(fn ($c) => $c['row'], $calc));
+                $netOf = [];
+                foreach ($calc as $c) {
+                    $netOf[(int) $c['row']->id] = $c['tax']['dibayarkan'];
+                }
+                $number = self::nextNumber();
+                $now = now();
+                $batch = DB::table('rp_pengajuan')->insertGetId(['nomor' => $number, 'status' => 'menunggu', 'jumlah_dokumen' => count($items), 'total_dibayarkan' => 0,
+                    'submitted_by' => Auth::id(), 'submitted_date' => $now, 'created_by' => Auth::id(), 'created_date' => $now]);
+                $transferOf = [];
+                $loggedTransfers = [];
+                foreach ($plan as $order => $transfer) {
+                    $net = BigDecimal::zero();
+                    foreach ($transfer['docs'] as $doc) {
+                        $net = $net->plus($netOf[$doc]);
+                    }
+                    $sum = self::totals($net, $transfer['admin'], $transfer['bearer']);
+                    $transferId = DB::table('rp_transfer')->insertGetId(['id_rp_pengajuan' => $batch, 'urutan' => $order + 1, 'bank' => $transfer['bank'], 'no_rek' => $transfer['no_rek'], 'nama' => $transfer['nama'],
+                        'admin' => $transfer['admin'], 'bearer' => $transfer['bearer'], 'status' => 'menunggu', 'created_by' => Auth::id(), 'created_date' => $now]);
+                    foreach ($transfer['docs'] as $doc) {
+                        $transferOf[$doc] = $transferId;
+                    }
+                    $loggedTransfers[] = 'Transfer '.($order + 1).' ke '.$transfer['nama'].' ('.$transfer['bank'].') | '.count($transfer['docs']).' pengajuan | dibayarkan '.$sum['net'].' | admin '.$transfer['admin'].' ditanggung '.self::BEARERS[$transfer['bearer']].' | keluar bank '.$sum['bank'];
+                }
+                $total = BigDecimal::zero();
+                $logged = [];
+                foreach ($items as $index => $item) {
+                    ['row' => $row, 'ppn' => $ppn, 'tax' => $tax] = $calc[$index];
                     $note = trim((string) ($item['keterangan_finance'] ?? ''));
-                    $detail = DB::table('rp_pengajuan_detail')->insertGetId(['id_rp_pengajuan' => $batch, 'id_pengajuan_biaya' => $row->id, 'dpp' => (string) BigDecimal::of((string) $row->total)->toScale(2),
-                        'flag_ppn' => (int) $ppn, 'flag_pph21' => $tax['flag_pph21'], 'flag_pph23' => $tax['flag_pph23'], 'nilai_ppn' => $tax['nilai_ppn'], 'nilai_pph' => $tax['nilai_pph'],
-                        'dibayarkan' => $tax['dibayarkan'], 'keterangan_finance' => $note === '' ? null : mb_substr($note, 0, 500), 'keputusan' => 'menunggu', 'kunci' => 1,
-                        'created_by' => Auth::id(), 'created_date' => $now]);
+                    $detail = DB::table('rp_pengajuan_detail')->insertGetId(['id_rp_pengajuan' => $batch, 'id_pengajuan_biaya' => $row->id, 'id_rp_transfer' => $transferOf[(int) $row->id],
+                        'dpp' => (string) BigDecimal::of((string) $row->total)->toScale(2), 'flag_ppn' => (int) $ppn, 'flag_pph21' => $tax['flag_pph21'], 'flag_pph23' => $tax['flag_pph23'],
+                        'nilai_ppn' => $tax['nilai_ppn'], 'nilai_pph' => $tax['nilai_pph'], 'dibayarkan' => $tax['dibayarkan'], 'keterangan_finance' => $note === '' ? null : mb_substr($note, 0, 500),
+                        'keputusan' => 'menunggu', 'kunci' => 1, 'created_by' => Auth::id(), 'created_date' => $now]);
                     foreach ($stored[$index] ?? [] as $file) {
                         DB::table('rp_pengajuan_lampiran')->insert(['id_rp_pengajuan_detail' => $detail, 'nama_file' => $file['name'], 'file_path' => $file['path'], 'created_by' => Auth::id(), 'created_date' => $now]);
                     }
@@ -186,8 +329,8 @@ class RequestPayments
                 }
                 DB::table('rp_pengajuan')->where('id', $batch)->update(['total_dibayarkan' => (string) $total->toScale(2, RoundingMode::HalfUp)]);
                 $new = DB::table('rp_pengajuan')->where('id', $batch)->first();
-                write_log('Request Payment', 'Ajukan', 'Ajukan Request Payment '.$number.' ('.count($items).' pengajuan)', ['old' => [], 'new' => (array) $new,
-                    'detail_changes' => ['Pengajuan' => ['old' => [], 'new' => $logged]]], 'rp_pengajuan', $batch, $number);
+                write_log('Request Payment', 'Ajukan', 'Ajukan Request Payment '.$number.' ('.count($items).' pengajuan, '.count($plan).' transfer)', ['old' => [], 'new' => (array) $new,
+                    'detail_changes' => ['Pengajuan' => ['old' => [], 'new' => $logged], 'Transfer' => ['old' => [], 'new' => $loggedTransfers]]], 'rp_pengajuan', $batch, $number);
 
                 return $new;
             }, self::ATTEMPTS);
