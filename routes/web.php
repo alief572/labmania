@@ -26,6 +26,7 @@ use App\Http\Controllers\PriceSupController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\RateController;
+use App\Http\Controllers\RecordRequestPaymentController;
 use App\Http\Controllers\SatuanController;
 use App\Http\Controllers\StockCategoryController;
 use App\Http\Controllers\StockMasterController;
@@ -140,6 +141,11 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/', [ApprovalRequestPaymentController::class, 'index']);
         Route::get('/{id}', [ApprovalRequestPaymentController::class, 'show'])->whereNumber('id');
         Route::post('/{id}', [ApprovalRequestPaymentController::class, 'decide'])->whereNumber('id');
+    });
+    Route::prefix('record-request-payment')->group(function () {
+        Route::get('/data', [RecordRequestPaymentController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [RecordRequestPaymentController::class, 'index']);
+        Route::get('/{id}', [RecordRequestPaymentController::class, 'show'])->whereNumber('id');
     });
     Route::prefix('request-payment')->group(function () {
         Route::get('/data', [RequestPaymentController::class, 'index'])->defaults('datatable', true);

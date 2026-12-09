@@ -24,12 +24,14 @@ class RequestPaymentMysqlTest extends MysqlTestCase
         parent::setUp();
         (require base_path('database/migrations/2026_12_14_090000_request_payment.php'))->up();
         (require base_path('database/migrations/2026_12_14_100000_menu_approval_request_payment.php'))->up();
+        (require base_path('database/migrations/2026_12_14_110000_menu_record_request_payment.php'))->up();
         config(['labmania.document_root' => storage_path('framework/testing-rp-mysql-'.getmypid())]);
         $this->finance = User::forceCreate(['username' => 'finance_rp', 'nm_lengkap' => 'finance_rp', 'password' => password_hash('x', PASSWORD_BCRYPT, ['cost' => 4]), 'st_aktif' => 1, 'deleted' => 0, 'ga_secret' => 'JBSWY3DPEHPK3PXP']);
         foreach (['lihat', 'tambah'] as $a) {
             DB::table('ms_user_akses')->insert(['id_user' => $this->finance->id_user, 'id_menu' => DB::table('ms_menu')->where('kode', 'request_payment')->value('id'), 'aksi' => $a]);
         }
         $this->approver = User::forceCreate(['username' => 'approver_rp', 'nm_lengkap' => 'approver_rp', 'password' => password_hash('x', PASSWORD_BCRYPT, ['cost' => 4]), 'st_aktif' => 1, 'deleted' => 0, 'ga_secret' => 'JBSWY3DPEHPK3PXP']);
+        DB::table('ms_user_akses')->insert(['id_user' => $this->approver->id_user, 'id_menu' => DB::table('ms_menu')->where('kode', 'record_request_payment')->value('id'), 'aksi' => 'lihat']);
         foreach (['lihat', 'approve'] as $a) {
             DB::table('ms_user_akses')->insert(['id_user' => $this->approver->id_user, 'id_menu' => DB::table('ms_menu')->where('kode', 'approval_request_payment')->value('id'), 'aksi' => $a]);
         }
@@ -215,5 +217,20 @@ PHP;
         $this->assertSame(1, $ok, 'Hanya satu proses yang menyimpan keputusan');
         $this->assertSame('paid', DB::table('pengajuan_biaya')->where('id', $id)->value('status'));
         $this->assertSame(1, DB::table('logs')->where('module', 'Pengajuan Biaya')->where('action', 'Tandai Paid')->count());
+    }
+
+    public function test_record_tabs_and_queue_run_under_strict_mode(): void
+    {
+        [$a, $b] = $this->docs(2);
+        $this->loginAs($this->finance)->post('/request-payment', ['items' => [['id' => $a], ['id' => $b]]])->assertSessionHasNoErrors();
+        $batch = DB::table('rp_pengajuan')->first();
+        $this->loginAs($this->approver)->getJson('/approval/request-payment/data?draw=1&start=0&length=25&q=PGJ')->assertOk()->assertJsonPath('recordsFiltered', 1);
+        $details = DB::table('rp_pengajuan_detail')->orderBy('id')->get();
+        $this->loginAs($this->approver)->post('/approval/request-payment/'.$batch->id, ['tanggal_bayar' => now()->toDateString(), 'keputusan' => [
+            $details[0]->id => ['keputusan' => 'setuju'], $details[1]->id => ['keputusan' => 'tolak', 'alasan' => 'Tidak sesuai']]])->assertSessionHasNoErrors();
+        $rows = $this->loginAs($this->approver)->getJson('/record-request-payment/data?tab=batch&draw=1&start=0&length=25&q=approver')->assertOk()->json('data');
+        $this->assertSame([2, 1, 1], [(int) $rows[0]['jumlah_dokumen'], (int) $rows[0]['jumlah_setuju'], (int) $rows[0]['jumlah_tolak']]);
+        $this->loginAs($this->approver)->getJson('/record-request-payment/data?tab=pengajuan&keputusan=ditolak&draw=1&start=0&length=25')->assertOk()->assertJsonPath('recordsFiltered', 1)->assertJsonPath('data.0.alasan_tolak', 'Tidak sesuai');
+        $this->loginAs($this->approver)->get('/record-request-payment/'.$batch->id)->assertOk();
     }
 }

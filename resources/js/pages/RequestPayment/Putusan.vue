@@ -10,7 +10,7 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import { tanggal } from '../../types/prDepartemen';
 import { JENIS_LABEL, KEPUTUSAN_LABEL, type RpBatch, type RpItem } from '../../types/requestPayment';
 
-const props = defineProps<{ batch: RpBatch; items: RpItem[]; today: string; canDecide: boolean }>();
+const props = defineProps<{ batch: RpBatch; items: RpItem[]; today: string; canDecide: boolean; back?: { url: string; label: string } }>();
 const confirmation = useConfirmedMutation();
 const form = useForm({
     keputusan: Object.fromEntries(props.items.map(i => [i.id, { keputusan: 'setuju', alasan: '' }])) as Record<number, { keputusan: 'setuju' | 'tolak'; alasan: string }>,
@@ -35,7 +35,7 @@ const pajak = (i: RpItem) => [i.flag_ppn ? 'PPN 11%' : '', i.flag_pph21 ? 'PPh 2
 
 <template>
     <Head :title="`Request Payment ${batch.nomor}`" /><AppLayout :title="`Request Payment ${batch.nomor}`" full-width>
-        <PageHead :title="`Request Payment ${batch.nomor}`"><Link class="btn btn-outline" :href="appUrl('/approval/request-payment')">Kembali ke antrean</Link></PageHead>
+        <PageHead :title="`Request Payment ${batch.nomor}`"><Link class="btn btn-outline" :href="appUrl(back?.url ?? '/approval/request-payment')">{{ back?.label ?? 'Kembali ke antrean' }}</Link></PageHead>
         <dl class="rp-meta">
             <div><dt>Status</dt><dd><span class="badge" :class="batch.status === 'menunggu' ? 'st-menunggu' : 'st-disetujui'">{{ batch.status === 'menunggu' ? 'Menunggu keputusan' : 'Selesai' }}</span></dd></div>
             <div><dt>Diajukan</dt><dd>{{ tanggal(batch.submitted_date) }} · {{ batch.pengaju || '—' }}</dd></div>
