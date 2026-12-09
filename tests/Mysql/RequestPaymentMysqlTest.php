@@ -286,5 +286,12 @@ PHP;
         $this->assertSame(['BNI', 'dibatalkan'], [$rows[1]->bank, $rows[1]->status]);
         $this->assertSame('paid', DB::table('pengajuan_biaya')->where('id', $a)->value('status'));
         $this->loginAs($this->approver)->get('/record-request-payment/'.$batch->id)->assertOk()->assertInertia(fn ($page) => $page->has('transfers', 2)->where('transfers.0.status', 'disetujui'));
+        $rowsBatch = $this->loginAs($this->approver)->getJson('/record-request-payment/data?tab=batch&draw=1&start=0&length=25')->assertOk()->json('data');
+        $this->assertSame([2, 1], [(int) $rowsBatch[0]['jumlah_transfer'], (int) $rowsBatch[0]['transfer_setuju']]);
+        $this->assertEquals(1000000, $rowsBatch[0]['total_keluar_bank']);
+        $rowsTransfer = $this->loginAs($this->approver)->getJson('/record-request-payment/data?tab=transfer&draw=1&start=0&length=25')->assertOk()->json('data');
+        $this->assertSame(['disetujui', 'dibatalkan'], array_column($rowsTransfer, 'status'));
+        $this->assertEquals([1000000, 995000, 1000000], [$rowsTransfer[0]['net_disetujui'], $rowsTransfer[0]['transfer'], $rowsTransfer[0]['bank_total']]);
+        $this->assertEquals([0, 0, 0], [$rowsTransfer[1]['net_disetujui'], $rowsTransfer[1]['transfer'], $rowsTransfer[1]['bank_total']]);
     }
 }
