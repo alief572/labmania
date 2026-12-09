@@ -188,8 +188,8 @@ const money = (v: number) => (v ? rupiah(v) : '-');
 .rp-trf-body { padding: 12px 14px 14px; display: grid; gap: 12px; }
 .rp-scroll { overflow-x: auto; }
 .rp-scroll table { width: 100%; border-collapse: collapse; }
-.rp-scroll th, .rp-scroll td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.rp-scroll th { white-space: nowrap; font-size: 12px; color: var(--ink-70); }
+.rp-scroll th, .rp-scroll td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.rp-scroll th { white-space: nowrap; font-size: 12px; letter-spacing: .03em; text-transform: uppercase; background: var(--navy); color: #fff; }
 .rp-scroll .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rp-scroll .c { text-align: center; }
 .rp-scroll .block { display: block; margin-top: 4px; }

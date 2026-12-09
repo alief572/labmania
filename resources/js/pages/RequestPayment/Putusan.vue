@@ -204,9 +204,9 @@ const lists = computed(() => [
 .rp-count.no { background: #F6DDE0; color: #9C2636; }
 .rp-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .rp-tbl { width: 100%; border-collapse: collapse; }
-.rp-tbl th { padding: 9px 10px; background: #E9EFF7; color: var(--navy); font-size: 12px; text-transform: uppercase; white-space: nowrap; text-align: left; }
+.rp-tbl th { padding: 10px; background: var(--navy); color: #fff; font-size: 12px; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; text-align: left; }
 .rp-tbl td { padding: 10px; border-top: 1px solid var(--line); vertical-align: top; }
-.rp-tbl tfoot th { border-top: 1px solid var(--line); }
+.rp-tbl tfoot th { border-top: 1px solid var(--line); background: #E9EFF7; color: var(--navy); }
 .rp-tbl .r { text-align: right; font-variant-numeric: tabular-nums; }
 .rp-tbl .c { text-align: center; white-space: nowrap; }
 .rp-tbl .block { display: block; }
