@@ -142,9 +142,9 @@ const money = (v: number) => (v ? rupiah(v) : '-');
                     </div>
                     <div class="rp-rek">
                         <p class="rp-src">{{ sourceText(g) }}</p>
-                        <label>Bank tujuan <span class="req">*</span><input v-model="g.bank" :list="banks.length ? 'rp-banks' : undefined" maxlength="100" required placeholder="mis. BCA" @input="edited(g)" /></label>
-                        <label>No. rekening <span class="req">*</span><input v-model="g.no_rek" inputmode="numeric" maxlength="80" required placeholder="angka, titik atau strip" @input="edited(g)" /></label>
-                        <label>Nama penerima (a/n rekening) <span class="req">*</span><input v-model="g.nama" maxlength="160" required placeholder="sesuai buku tabungan" @input="edited(g)" /></label>
+                        <label><span>Bank tujuan <span class="req">*</span></span><input v-model="g.bank" :list="banks.length ? 'rp-banks' : undefined" maxlength="100" required placeholder="mis. BCA" @input="edited(g)" /></label>
+                        <label><span>No. rekening <span class="req">*</span></span><input v-model="g.no_rek" inputmode="numeric" maxlength="80" required placeholder="angka, titik atau strip" @input="edited(g)" /></label>
+                        <label><span>Nama penerima (a/n rekening) <span class="req">*</span></span><input v-model="g.nama" maxlength="160" required placeholder="sesuai buku tabungan" @input="edited(g)" /></label>
                     </div>
                     <div class="rp-admin">
                         <label>Nominal admin (1x per transfer)<input :value="thousands(g.admin)" class="r" inputmode="numeric" maxlength="19" placeholder="0" @input="setAdmin(g, $event)" /><small class="muted">Isi nominal sesuai bank, mis. 2.500 / 3.000 / 6.500 / 16.500. Kosong = tanpa admin.</small></label>
@@ -202,13 +202,14 @@ const money = (v: number) => (v ? rupiah(v) : '-');
 .rp-rek label, .rp-admin label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
 .rp-rek input, .rp-admin input.r { margin: 0; }
 .rp-src { grid-column: 1 / -1; margin: 0; color: #8A6D3B; font-size: 12px; }
-.rp-admin { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
-.rp-admin > label { flex: 1 1 280px; }
-.rp-admin .r { text-align: right; }
-.rp-admin fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
-.rp-admin legend { padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 600; }
+.rp-admin { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 40px; }
+.rp-admin > label { flex: 0 1 300px; }
+.rp-admin input.r { max-width: 300px; text-align: right; }
+.rp-admin fieldset { border: 0; margin: 0; padding: 0; min-width: 0; font-size: 13px; }
+.rp-admin legend { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 600; }
 .rp-admin fieldset:disabled { opacity: .55; }
-.rad { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
+.rp-admin .rad { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin-right: 18px; font-size: 13px; font-weight: 400; cursor: pointer; }
+.rp-admin .rad input[type='radio'] { width: 16px; height: 16px; min-height: 16px; margin: 0; padding: 0; accent-color: var(--navy); }
 .rp-tot { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding: 10px 12px; border-radius: 8px; background: #F2F6FA; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rp-tot small { display: block; color: var(--ink-70); font-size: 11px; font-weight: 600; text-transform: uppercase; }
 .rp-tot .ok { color: #1B6B3A; }

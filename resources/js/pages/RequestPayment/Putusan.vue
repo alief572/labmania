@@ -160,7 +160,8 @@ const heading = (g: { transfer: RpTransfer | null; items: RpItem[] }) => (g.tran
 .rp-table .r { text-align: right; font-variant-numeric: tabular-nums; }
 .rp-table small { display: block; }
 .rp-decide { display: grid; gap: 6px; min-width: 190px; }
-.rp-decide label { display: inline-flex; align-items: center; gap: 6px; }
+.rp-decide label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.rp-decide input[type='radio'] { width: 16px; height: 16px; min-height: 16px; margin: 0; padding: 0; accent-color: var(--navy); }
 .rp-files { list-style: none; margin: 0; padding: 0; }
 .rp-reject { color: #9C2636; }
 .rp-rek { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 12px 14px 0; padding: 12px; border: 1px solid #F0DFB2; border-radius: 8px; background: #FFF8E8; }
