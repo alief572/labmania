@@ -26,9 +26,10 @@ const showCode = (v: string) => v.toUpperCase();
 const showName = (v: string) => v.replace(/\b\w/g, (c) => c.toUpperCase());
 
 function open(row: Row | null) {
-    form.reset(); form.clearErrors();
+    // Isi eksplisit, bukan form.reset(): setelah simpan sukses Inertia menjadikan isian terakhir sebagai default, jadi reset() memunculkan data lama.
+    form.clearErrors();
     editing.value = row; adding.value = !row;
-    if (row) { form.code = showCode(row.code); form.nama = showName(row.nama); }
+    form.code = row ? showCode(row.code) : ''; form.nama = row ? showName(row.nama) : '';
 }
 function close() { editing.value = null; adding.value = false; }
 function save() {

@@ -88,15 +88,13 @@ class StockMasterController extends Controller
     {
         Gate::authorize('menu', [self::MENU, 'Add']);
         $data = $this->input($request, null);
-        $id = DB::transaction(function () use ($data) {
+        DB::transaction(function () use ($data) {
             $row = $data + ['status' => '1', 'created_by' => Auth::id(), 'created_date' => now()];
             $id = DB::table('accessories')->insertGetId($row);
             write_log(self::LABEL, 'Tambah', 'Tambah barang stok '.$row['stock_name'], $row, 'accessories', $id, (string) ($row['id_stock'] ?? $id));
-
-            return $id;
         });
 
-        return redirect(url('/master/stock-master/'.$id))->with('success', 'Barang stok '.$data['stock_name'].' ditambahkan.');
+        return redirect(url('/master/stock-master'))->with('success', 'Barang stok '.$data['stock_name'].' ditambahkan.');
     }
 
     public function update(Request $request, int $id)
@@ -111,7 +109,7 @@ class StockMasterController extends Controller
             write_log(self::LABEL, 'Edit', 'Update barang stok '.$old['stock_name'], ['old' => $old, 'new' => array_merge($old, $new)], 'accessories', $id, (string) ($old['id_stock'] ?? $id));
         });
 
-        return redirect(url('/master/stock-master/'.$id))->with('success', 'Barang stok diperbarui.');
+        return redirect(url('/master/stock-master'))->with('success', 'Barang stok diperbarui.');
     }
 
     /** Soft delete (deleted_by + deleted_date). Pemakaian di PR/stok/harga belum bisa dicek karena modul itu belum ada di Labmania. */

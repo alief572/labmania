@@ -23,9 +23,10 @@ const adding = ref(false);
 const form = useForm({ nm_category: '', description: '' });
 
 function open(row: Row | null) {
-    form.reset(); form.clearErrors();
+    // Isi eksplisit, bukan form.reset(): setelah simpan sukses Inertia menjadikan isian terakhir sebagai default, jadi reset() memunculkan data lama.
+    form.clearErrors();
     editing.value = row; adding.value = !row;
-    if (row) { form.nm_category = row.nm_category ?? ''; form.description = row.description ?? ''; }
+    form.nm_category = row?.nm_category ?? ''; form.description = row?.description ?? '';
 }
 function close() { editing.value = null; adding.value = false; }
 function save() {
