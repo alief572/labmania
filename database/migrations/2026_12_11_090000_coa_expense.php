@@ -34,7 +34,7 @@ return new class extends Migration
         }
         $parent = DB::table('ms_menu')->where('kode', 'm_master_data_non_op')->value('id') ?? 0;
         if (! DB::table('ms_menu')->where('kode', self::MENU)->exists()) {
-            DB::table('ms_menu')->insert(['kode' => self::MENU, 'judul' => 'Master COA Expense', 'link' => '/master/coa-expense', 'parent_id' => $parent, 'kelompok' => 1,
+            DB::table('ms_menu')->insert(['kode' => self::MENU, 'judul' => 'Master COA', 'link' => '/master/coa-expense', 'parent_id' => $parent, 'kelompok' => 1,
                 'urutan' => 50, 'aktif' => 1, 'sistem' => 0]);
         }
         $id = (int) DB::table('ms_menu')->where('kode', self::MENU)->value('id');

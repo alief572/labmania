@@ -43,7 +43,7 @@ class SidebarToBe
             // Master Unit dan Unit Packing (spec unit): header sendiri, bukan bagian Master Data.
             'm_master_data_non_op' => ['Master Data Non Op', [1 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing',
                 'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master',
-                'master_data.coa_expense' => 'Master COA Expense']]],
+                'master_data.coa_expense' => 'Master COA']]],
             'm_penjualan' => ['Penjualan Program', [1 => ['master_program' => 'Daftar Master Program', 'penjualan_program' => 'Daftar Penjualan Program']]],
             'm_quotation' => ['Quotation', [1 => ['quotation_program' => 'Daftar Quotation', 'sales_order' => 'Sales Order']]],
             'm_invoice' => ['Invoice', [1 => ['invoicing' => 'Invoicing']]],

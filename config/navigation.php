@@ -24,7 +24,7 @@ return [
     ['label' => 'Master Unit Packing', 'url' => '/master/unit-packing', 'menu' => 'master_data.unit_packing', 'group' => 'Master Data'],
     ['label' => 'Stock Category', 'url' => '/master/stock-category', 'menu' => 'master_data.stock_category', 'group' => 'Master Data'],
     ['label' => 'Stock Master', 'url' => '/master/stock-master', 'menu' => 'master_data.stock_master', 'group' => 'Master Data'],
-    ['label' => 'Master COA Expense', 'url' => '/master/coa-expense', 'menu' => 'master_data.coa_expense', 'group' => 'Master Data'],
+    ['label' => 'Master COA', 'url' => '/master/coa-expense', 'menu' => 'master_data.coa_expense', 'group' => 'Master Data'],
 
     ['label' => 'Master User', 'url' => '/master/user', 'menu' => 'master_data.users', 'group' => 'Master Data'],
     ['label' => 'Master Role', 'url' => '/master/role', 'menu' => 'master_data.role', 'group' => 'Master Data'],

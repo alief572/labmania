@@ -22,7 +22,7 @@ class CoaExpenseController extends Controller
 {
     private const MENU = 'master_data.coa_expense';
 
-    private const LABEL = 'Master COA Expense';
+    private const LABEL = 'Master COA';
 
     private const COA_DOWN = 'Master COA (database GL) tidak dapat diakses, jadi COA tidak bisa ditampilkan atau divalidasi. Hubungi admin untuk memeriksa koneksi database COA.';
 
