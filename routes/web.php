@@ -18,6 +18,8 @@ use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PesertaController;
 use App\Http\Controllers\PrivateDocumentController;
+use App\Http\Controllers\PriceRefController;
+use App\Http\Controllers\PriceSupController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\RateController;
@@ -231,6 +233,13 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}/batalkan', [MasterProgramController::class, 'batalkan'])->whereNumber('id');
     });
 
+    Route::prefix('approval/price-sup')->group(function () {
+        Route::get('/data', [PriceRefController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [PriceRefController::class, 'index']);
+        Route::get('/{id}', [PriceRefController::class, 'show'])->whereNumber('id');
+        Route::post('/{id}', [PriceRefController::class, 'decide'])->whereNumber('id');
+    });
+
     Route::prefix('master')->group(function () {
         $atribut = 'jenis-produk|jenis-sertifikat|jenis-bidang|varian-pelaksanaan';
         Route::get('/{atribut}/data', [MasterAtributController::class, 'index'])->where('atribut', $atribut)->defaults('datatable', true);
@@ -261,6 +270,18 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/stock-master/{id}/edit', [StockMasterController::class, 'edit'])->whereNumber('id');
         Route::put('/stock-master/{id}', [StockMasterController::class, 'update'])->whereNumber('id');
         Route::delete('/stock-master/{id}', [StockMasterController::class, 'destroy'])->whereNumber('id');
+
+        Route::get('/price-sup/data', [PriceSupController::class, 'index'])->defaults('datatable', true);
+        Route::get('/price-sup/history', [PriceSupController::class, 'history']);
+        Route::get('/price-sup/history/data', [PriceSupController::class, 'historyData']);
+        Route::get('/price-sup/create', [PriceSupController::class, 'create']);
+        Route::get('/price-sup', [PriceSupController::class, 'index']);
+        Route::post('/price-sup', [PriceSupController::class, 'store']);
+        Route::get('/price-sup/{id}', [PriceSupController::class, 'show'])->whereNumber('id');
+        Route::get('/price-sup/{id}/edit', [PriceSupController::class, 'edit'])->whereNumber('id');
+        // POST (bukan PUT): form edit mengirim berkas multipart.
+        Route::post('/price-sup/{id}', [PriceSupController::class, 'update'])->whereNumber('id');
+        Route::delete('/price-sup/{id}', [PriceSupController::class, 'destroy'])->whereNumber('id');
 
         $satuan = 'unit|unit-packing';
         Route::get('/{jenis}/data', [SatuanController::class, 'index'])->where('jenis', $satuan)->defaults('datatable', true);

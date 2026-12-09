@@ -36,6 +36,8 @@ return [
         'company-confirmation' => ['table' => 'quotation_konfirmasi_company', 'path' => 'surat_konfirmasi', 'name' => 'surat_konfirmasi_nama', 'menu' => 'quotation_program', 'prefix' => 'uploads/konfirmasi_kehadiran/'],
         'confirmation-history' => ['table' => 'quotation_peserta_surat_riwayat', 'path' => 'surat_konfirmasi', 'name' => 'surat_konfirmasi_nama', 'menu' => 'quotation_program', 'prefix' => 'uploads/konfirmasi_kehadiran/'],
         'quotation' => ['table' => 'quotation_dokumen', 'path' => 'path_file', 'name' => 'nama_file', 'menu' => 'quotation_program', 'prefix' => 'uploads/quotation_dokumen/'],
+        // Evidence Price Supplier Barang Stok: hak View pengajuan atau approval diperiksa di PrivateDocumentController.
+        'price_sup' => ['table' => 'tr_price_sup_barang_stok_files', 'path' => 'file_path', 'name' => 'file_name', 'menu' => 'master_data.price_sup', 'prefix' => 'uploads/price_sup/'],
         'reschedule' => ['table' => 'penjualan_program_reschedule_evidence', 'path' => 'path_file', 'name' => 'nama_file', 'menu' => 'penjualan_program', 'prefix' => 'uploads/penjualan_program_reschedule/'],
         // Lampiran trainer: kolom file_path hanya menyimpan nama berkas acak ('bare'), folder = prefix.
         // Bukti Expense Report (nota dan bukti pengembalian): hak lihat keluarga Expense Report dan hak data diperiksa di PrivateDocumentController.

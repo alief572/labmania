@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\ExpenseReports;
 use App\Support\Expenses;
 use App\Support\Participants;
+use App\Support\PriceSup;
 use App\Support\SalesOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,12 +18,15 @@ class PrivateDocumentController extends Controller
         $definition = config('labmania.documents.'.$source);
         abort_unless(is_array($definition), 404);
         $reportFile = $source === 'expense_report';
+        $priceFile = $source === 'price_sup';
         $approvalView = $source === 'expense' && ! Gate::allows('menu', ['pengajuan_biaya', 'View']);
         // Tanda tangan user: pemilik akun boleh membuka miliknya sendiri tanpa hak Master User; user lain wajib punya hak View.
         $ownSignature = $source === 'ttd' && $request->user()?->id_user !== null
             && DB::table($definition['table'])->where('id', $id)->where('id_user', $request->user()->id_user)->exists();
         if ($reportFile) {
             ExpenseReports::authorizeView();
+        } elseif ($priceFile) {
+            PriceSup::authorizeView();
         } elseif (! $ownSignature) {
             Gate::authorize('menu', [$approvalView ? 'approval_pengajuan_biaya' : $definition['menu'], 'View']);
         }

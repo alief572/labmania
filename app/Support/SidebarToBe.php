@@ -43,7 +43,8 @@ class SidebarToBe
             // Master Unit dan Unit Packing (spec unit): header sendiri, bukan bagian Master Data.
             'm_master_data_non_op' => ['Master Data Non Op', [1 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing',
                 'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master',
-                'master_data.coa_expense' => 'Master COA']]],
+                'master_data.coa_expense' => 'Master COA',
+                'master_data.price_sup' => 'Price Supplier Barang Stok']]],
             'm_penjualan' => ['Penjualan Program', [1 => ['master_program' => 'Daftar Master Program', 'penjualan_program' => 'Daftar Penjualan Program']]],
             'm_quotation' => ['Quotation', [1 => ['quotation_program' => 'Daftar Quotation', 'sales_order' => 'Sales Order']]],
             'm_invoice' => ['Invoice', [1 => ['invoicing' => 'Invoicing']]],
@@ -52,7 +53,7 @@ class SidebarToBe
             'm_pengajuan_biaya' => ['Pengajuan Biaya', [1 => ['pengajuan_biaya' => 'Pengajuan Biaya', 'expense_report' => 'Expense Report', 'monitoring_budget' => 'Monitoring Budget']]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',
-                'verifikasi_pengembalian_kasbon' => 'Verifikasi Pengembalian Kasbon', 'refund_approval' => 'Approval Refund']]],
+                'verifikasi_pengembalian_kasbon' => 'Verifikasi Pengembalian Kasbon', 'refund_approval' => 'Approval Refund', 'approval_price_barang_stok' => 'Approval Harga Barang Stok']]],
             'm_activity_log' => ['Activity Log', [1 => ['activity_log' => 'Activity Log']]],
             'm_pengaturan' => ['Pengaturan', [1 => ['menu_labmania' => 'Menu Sidebar']]],
         ];
