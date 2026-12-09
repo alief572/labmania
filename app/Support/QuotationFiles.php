@@ -8,12 +8,15 @@ use Illuminate\Validation\ValidationException;
 
 class QuotationFiles
 {
-    public static function store(UploadedFile $file, bool $customer = false, ?string $prefix = null): array
+    /** @param list<string>|null $types daftar ekstensi yang diizinkan (jpg mencakup jpeg); null mengikuti $customer */
+    public static function store(UploadedFile $file, bool $customer = false, ?string $prefix = null, ?array $types = null): array
     {
-        validator(['file' => $file], ['file' => ['required', 'file', 'max:5120', $customer ? 'mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx' : 'mimes:pdf,jpg,jpeg,png']])->validate();
+        $permitted = $types ?? ($customer ? ['pdf', 'jpg', 'png', 'doc', 'docx', 'xls', 'xlsx'] : ['pdf', 'jpg', 'png']);
+        $mimes = implode(',', array_map(fn ($type) => $type === 'jpg' ? 'jpg,jpeg' : $type, $permitted));
+        validator(['file' => $file], ['file' => ['required', 'file', 'max:5120', 'mimes:'.$mimes]])->validate();
         $ext = strtolower($file->getClientOriginalExtension());
         $ext = $ext === 'jpeg' ? 'jpg' : $ext;
-        if (! in_array($ext, $customer ? ['pdf', 'jpg', 'png', 'doc', 'docx', 'xls', 'xlsx'] : ['pdf', 'jpg', 'png'], true)) {
+        if (! in_array($ext, $permitted, true)) {
             throw ValidationException::withMessages(['file' => 'Ekstensi berkas tidak didukung.']);
         }
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath());
@@ -43,7 +46,7 @@ class QuotationFiles
             }
         }
         $prefix ??= $customer ? 'uploads/quotation_dokumen/' : 'uploads/konfirmasi_kehadiran/';
-        abort_unless(in_array($prefix, ['uploads/quotation_dokumen/', 'uploads/konfirmasi_kehadiran/', 'uploads/penjualan_program_reschedule/', 'uploads/refund/', 'uploads/pengajuan_biaya/', 'uploads/sertifikat/', 'uploads/expense_report/', 'uploads/price_sup/'], true), 500);
+        abort_unless(in_array($prefix, ['uploads/quotation_dokumen/', 'uploads/konfirmasi_kehadiran/', 'uploads/penjualan_program_reschedule/', 'uploads/refund/', 'uploads/pengajuan_biaya/', 'uploads/sertifikat/', 'uploads/expense_report/', 'uploads/price_sup/', 'uploads/pr_departemen/'], true), 500);
         $path = $prefix.bin2hex(random_bytes(16)).'.'.$ext;
         Storage::build(['driver' => 'local', 'root' => config('labmania.document_root'), 'throw' => true])->put($path, file_get_contents($file->getRealPath()));
 
@@ -80,7 +83,7 @@ class QuotationFiles
 
     public static function storedPath(string $relative): string
     {
-        abort_if(str_contains($relative, "\0") || str_contains($relative, '\\') || in_array('..', explode('/', $relative), true) || ! preg_match('#^uploads/(konfirmasi_kehadiran|quotation_dokumen|penjualan_program_reschedule|refund|pengajuan_biaya|sertifikat|expense_report|price_sup)/#', $relative), 404);
+        abort_if(str_contains($relative, "\0") || str_contains($relative, '\\') || in_array('..', explode('/', $relative), true) || ! preg_match('#^uploads/(konfirmasi_kehadiran|quotation_dokumen|penjualan_program_reschedule|refund|pengajuan_biaya|sertifikat|expense_report|price_sup|pr_departemen)/#', $relative), 404);
         foreach (array_filter([config('labmania.document_root'), config('labmania.legacy_document_root')]) as $root) {
             $base = realpath($root);
             $path = $base ? realpath($base.DIRECTORY_SEPARATOR.$relative) : false;

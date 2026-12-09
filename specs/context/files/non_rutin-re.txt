@@ -1,0 +1,26 @@
+# Stub — file not committed
+
+**Document:** Reverse engineering modul `non_rutin` (menu PR Departemen), aplikasi Sendigs Finance
+**Version:** 2026-12-06 (spesifikasi clone identik, keputusan D-13; 26 kasus golden-master, 0 selisih)
+**Author:** analis proyek (kerja internal, bukan dokumen terbitan pihak ketiga)
+**Expected location:** `specs_non_operation_cloning/docs/modules/non_rutin/` di root repository, beserta
+`specs_non_operation_cloning/docs/database/non_rutin.*` dan `specs_non_operation_cloning/docs/diagrams/erd-non-rutin.drawio`
+
+**Isi yang dirujuk:**
+
+- `README.md` — status, istilah, daftar dokumen, batas yang belum dicakup
+- `01-data-model.md`, `02-flow-and-status.md`, `03-business-rules.md` (BR-01 sampai BR-55), `04-access-and-ui.md`, `05-interfaces.md`
+- `06-findings.md` — temuan F-01 sampai F-31, keputusan D-01 sampai D-14, pertanyaan Q-01 sampai Q-13
+- `golden/` — uji runtime (26 kasus), `mockup/` — mockup interaktif dan smoke test
+
+**Where to obtain:** folder tersebut ada di working tree repository ini tetapi belum di-commit
+(`git status` menampilkan `specs_non_operation_cloning/` sebagai untracked). Pemilik repository memutuskan apakah folder itu
+di-commit; sampai saat itu, salinan hanya ada di mesin analis.
+
+**Cited by:**
+
+- `docs-to-be/fr-nfr-pr-departemen.md` — sumber perilaku `[RE]` (BR-xx, F-xx, D-xx, C-xx).
+
+**Why this stub exists.** `CLAUDE.md` melarang mengutip sumber yang tidak ada di `input/` atau `context/files/`, dan
+`context/files/README.md` mewajibkan stub bagi dokumen yang dikutip tetapi tidak di-commit: kutipan yang tidak bisa dibuka
+adalah klaim, bukan kutipan. Stub ini menamai sumbernya dan tempatnya supaya pembaca dapat memeriksanya.

@@ -20,6 +20,7 @@ return [
     ['label' => 'Master Peserta', 'url' => '/master/peserta', 'menu' => 'master_data.peserta', 'group' => 'Master Data'],
     ['label' => 'Master Company', 'url' => '/master/company', 'menu' => 'master_data.company', 'group' => 'Master Data'],
 
+    ['label' => 'Departemen', 'url' => '/master/departemen', 'menu' => 'master_data.departemen', 'group' => 'Master Data'],
     ['label' => 'Master Unit', 'url' => '/master/unit', 'menu' => 'master_data.unit', 'group' => 'Master Data'],
     ['label' => 'Master Unit Packing', 'url' => '/master/unit-packing', 'menu' => 'master_data.unit_packing', 'group' => 'Master Data'],
     ['label' => 'Stock Category', 'url' => '/master/stock-category', 'menu' => 'master_data.stock_category', 'group' => 'Master Data'],
@@ -47,6 +48,9 @@ return [
     ['label' => 'Verifikasi Pengembalian Kasbon', 'url' => '/expense-report/verifikasi', 'menu' => 'verifikasi_pengembalian_kasbon', 'group' => 'Approval'],
     ['label' => 'Approval Refund', 'url' => '/refund/approval', 'menu' => 'refund_approval', 'group' => 'Approval'],
     ['label' => 'Approval Harga Barang Stok', 'url' => '/approval/price-sup', 'menu' => 'approval_price_barang_stok', 'group' => 'Approval'],
+    ['label' => 'PR Departemen', 'url' => '/pr-departemen', 'menu' => 'pr_departemen', 'group' => 'Procurement'],
+    ['label' => 'Approval PR Dept Finance', 'url' => '/pr-departemen/approval/finance', 'menu' => 'approval_pr_dept_finance', 'group' => 'Approval'],
+    ['label' => 'Approval PR Dept Management', 'url' => '/pr-departemen/approval/management', 'menu' => 'approval_pr_dept_management', 'group' => 'Approval'],
 
     ['label' => 'Role & Permission', 'url' => '/permissions', 'menu' => 'permission_group', 'group' => 'Master Data'],
     ['label' => 'Menu Sidebar', 'url' => '/pengaturan/menu', 'menu' => 'menu_labmania', 'group' => 'Pengaturan'],

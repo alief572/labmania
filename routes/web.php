@@ -18,6 +18,7 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PesertaController;
+use App\Http\Controllers\PrDepartemenController;
 use App\Http\Controllers\PrivateDocumentController;
 use App\Http\Controllers\PriceRefController;
 use App\Http\Controllers\PriceSupController;
@@ -117,6 +118,20 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}/pengembalian', [ExpenseReportController::class, 'sendReturn'])->whereNumber('id');
         Route::post('/{id}/verifikasi/{action}', [ExpenseReportController::class, 'verify'])->whereNumber('id')->where('action', 'verifikasi|tolak');
         Route::post('/{id}/reimburse', [ExpenseReportController::class, 'reimburse'])->whereNumber('id');
+    });
+    Route::prefix('pr-departemen')->group(function () {
+        Route::get('/data', [PrDepartemenController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [PrDepartemenController::class, 'index']);
+        Route::get('/create', [PrDepartemenController::class, 'create']);
+        Route::post('/', [PrDepartemenController::class, 'store']);
+        Route::get('/approval/{tahap}/data', [PrDepartemenController::class, 'queue'])->where('tahap', 'finance|management')->defaults('datatable', true);
+        Route::get('/approval/{tahap}', [PrDepartemenController::class, 'queue'])->where('tahap', 'finance|management');
+        Route::get('/{id}', [PrDepartemenController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/edit', [PrDepartemenController::class, 'edit'])->whereNumber('id');
+        Route::get('/{id}/print', [PrDepartemenController::class, 'print'])->whereNumber('id');
+        Route::post('/{id}', [PrDepartemenController::class, 'update'])->whereNumber('id');
+        Route::post('/{id}/close', [PrDepartemenController::class, 'close'])->whereNumber('id');
+        Route::post('/{id}/{tahap}/{aksi}', [PrDepartemenController::class, 'decide'])->whereNumber('id')->where(['tahap' => 'finance|management', 'aksi' => 'setuju|tolak']);
     });
     Route::prefix('pengajuan-biaya')->group(function () {
         Route::get('/monitoring', [MonitoringBudgetController::class, 'index']);
@@ -242,7 +257,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
     });
 
     Route::prefix('master')->group(function () {
-        $atribut = 'jenis-produk|jenis-sertifikat|jenis-bidang|varian-pelaksanaan';
+        $atribut = 'jenis-produk|jenis-sertifikat|jenis-bidang|varian-pelaksanaan|departemen';
         Route::get('/{atribut}/data', [MasterAtributController::class, 'index'])->where('atribut', $atribut)->defaults('datatable', true);
         Route::get('/{atribut}', [MasterAtributController::class, 'index'])->where('atribut', $atribut);
         Route::post('/{atribut}', [MasterAtributController::class, 'store'])->where('atribut', $atribut);

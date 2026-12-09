@@ -26,7 +26,9 @@ const presentation = computed(() => ({
     'jenis-sertifikat': { code: 'Kode Sertifikat', name: 'Jenis Sertifikat' },
     'jenis-bidang': { code: 'Kode Bidang', name: 'Jenis Bidang' },
     'varian-pelaksanaan': { code: 'Kode Varian', name: 'Varian' },
+    'departemen': { code: 'Kode Departemen', name: 'Departemen' },
 } as Record<string, { code: string; name: string }>)[props.slug]);
+const usedIn = computed(() => (props.slug === 'departemen' ? 'form PR Departemen' : 'form Product dan Peserta'));
 watch(() => filter.value.status, () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
 const editing = ref<Row | null>(null);
 const adding = ref(false);
@@ -53,7 +55,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
     <Head :title="label" />
     <AppLayout :title="label" full-width>
         <PageHead :title="label"><button v-if="can.add" type="button" class="primary" @click="open(null)" :disabled="confirming">+ Tambah {{ label }}</button></PageHead>
-        <p class="notice" :class="{ 'jenis-produk-notice': slug === 'jenis-produk' }">Data master <strong>tidak dapat dihapus</strong>; gunakan <strong>Nonaktifkan</strong>. Data nonaktif tidak muncul sebagai pilihan di form Product dan Peserta.</p>
+        <p class="notice" :class="{ 'jenis-produk-notice': slug === 'jenis-produk' }">Data master <strong>tidak dapat dihapus</strong>; gunakan <strong>Nonaktifkan</strong>. Data nonaktif tidak muncul sebagai pilihan di {{ usedIn }}.</p>
         <div :class="{ 'jenis-produk-list': slug === 'jenis-produk' }">
             <div class="filters">
                 <label class="grow">Cari<input v-model="filter.q" type="search" maxlength="100" placeholder="Cari kode atau nama…" /></label>

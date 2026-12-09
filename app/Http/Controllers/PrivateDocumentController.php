@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\ExpenseReports;
 use App\Support\Expenses;
 use App\Support\Participants;
+use App\Support\PrDepartemen;
 use App\Support\PriceSup;
 use App\Support\SalesOrder;
 use Illuminate\Http\Request;
@@ -23,7 +24,10 @@ class PrivateDocumentController extends Controller
         // Tanda tangan user: pemilik akun boleh membuka miliknya sendiri tanpa hak Master User; user lain wajib punya hak View.
         $ownSignature = $source === 'ttd' && $request->user()?->id_user !== null
             && DB::table($definition['table'])->where('id', $id)->where('id_user', $request->user()->id_user)->exists();
-        if ($reportFile) {
+        $prFile = $source === 'pr_departemen';
+        if ($prFile) {
+            abort_unless(Gate::allows('menu', ['pr_departemen', 'View']) || PrDepartemen::approver(), 403);
+        } elseif ($reportFile) {
             ExpenseReports::authorizeView();
         } elseif ($priceFile) {
             PriceSup::authorizeView();
@@ -38,6 +42,9 @@ class PrivateDocumentController extends Controller
         }
         if ($reportFile) {
             ExpenseReports::find($document->id_expense_report);
+        }
+        if ($prFile) {
+            PrDepartemen::find($document->id_pr_departemen);
         }
         if ($source === 'bnsp') {
             Participants::person($document->id_quotation_peserta);

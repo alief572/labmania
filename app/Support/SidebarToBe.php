@@ -39,7 +39,8 @@ class SidebarToBe
             throw new RuntimeException('Penerapan memerlukan aktor Superadmin aktif.');
         }
         $modules = [
-            'm_master_data' => ['Master Data', self::GROUPS],
+            // Departemen (PR Departemen) hanya ada di mode semua modul; sync() lama tetap memakai GROUPS apa adanya.
+            'm_master_data' => ['Master Data', array_replace(self::GROUPS, [2 => self::GROUPS[2] + ['master_data.departemen' => 'Departemen']])],
             // Master Unit dan Unit Packing (spec unit): header sendiri, bukan bagian Master Data.
             'm_master_data_non_op' => ['Master Data Non Op', [1 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing',
                 'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master',
@@ -52,9 +53,12 @@ class SidebarToBe
             'm_refund' => ['Refund', [1 => ['refund_daftar' => 'Daftar Refund']]],
             'm_manage_peserta' => ['Manage Peserta', [1 => ['manage_peserta' => 'Manage Peserta', 'monitoring_peserta' => 'Monitoring Peserta']]],
             'm_pengajuan_biaya' => ['Pengajuan Biaya', [1 => ['pengajuan_biaya' => 'Pengajuan Biaya', 'expense_report' => 'Expense Report', 'monitoring_budget' => 'Monitoring Budget']]],
+            // PR Departemen (fr-nfr-pr-departemen.md, USULAN menunggu BA): modul Procurement.
+            'm_procurement' => ['Procurement', [1 => ['pr_departemen' => 'PR Departemen']]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',
-                'verifikasi_pengembalian_kasbon' => 'Verifikasi Pengembalian Kasbon', 'refund_approval' => 'Approval Refund', 'approval_price_barang_stok' => 'Approval Harga Barang Stok']]],
+                'verifikasi_pengembalian_kasbon' => 'Verifikasi Pengembalian Kasbon', 'refund_approval' => 'Approval Refund', 'approval_price_barang_stok' => 'Approval Harga Barang Stok',
+                'approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management']]],
             'm_activity_log' => ['Activity Log', [1 => ['activity_log' => 'Activity Log']]],
             'm_pengaturan' => ['Pengaturan', [1 => ['menu_labmania' => 'Menu Sidebar']]],
         ];

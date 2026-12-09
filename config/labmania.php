@@ -42,6 +42,8 @@ return [
         // Lampiran trainer: kolom file_path hanya menyimpan nama berkas acak ('bare'), folder = prefix.
         // Bukti Expense Report (nota dan bukti pengembalian): hak lihat keluarga Expense Report dan hak data diperiksa di PrivateDocumentController.
         'expense_report' => ['table' => 'expense_report_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'expense_report', 'prefix' => 'uploads/expense_report/'],
+        // Lampiran PR Departemen: hak View menu pr_departemen atau antrean approval; hak data (pemilik/approver/Superadmin) diperiksa di PrivateDocumentController.
+        'pr_departemen' => ['table' => 'pr_departemen_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'pr_departemen', 'prefix' => 'uploads/pr_departemen/'],
         // Tanda tangan sales (KRL-9): satu berkas per user di ms_user_karyawan.ttd_file; hanya pemilik akun atau pemegang hak Master User.
         'ttd' => ['table' => 'ms_user_karyawan', 'path' => 'ttd_file', 'name' => 'nama', 'menu' => 'master_data.users', 'prefix' => 'uploads/user_ttd/', 'bare' => true],
         'trainer' => ['table' => 'ms_trainer_lampiran', 'path' => 'file_path', 'name' => 'dokumen', 'menu' => 'master_trainer', 'prefix' => 'uploads/trainers/', 'bare' => true],
@@ -53,6 +55,8 @@ return [
         'jenis-sertifikat' => ['table' => 'ms_jenis_sertifikasi', 'prefix' => 'JS', 'label' => 'Jenis Sertifikat', 'menu' => 'master_data.jenis_sertifikasi'],
         'jenis-bidang' => ['table' => 'ms_jenis_bidang', 'prefix' => 'JB', 'label' => 'Jenis Bidang', 'menu' => 'master_data.jenis_bidang'],
         'varian-pelaksanaan' => ['table' => 'ms_varian_pelaksanaan', 'prefix' => 'VP', 'label' => 'Varian Pelaksanaan', 'menu' => 'master_data.varian_pelaksanaan'],
+        // PR Departemen (fr-nfr-pr-departemen.md PRD-FR-17, USULAN menunggu BA): master departemen pengaju.
+        'departemen' => ['table' => 'ms_departemen', 'prefix' => 'DP', 'label' => 'Departemen', 'menu' => 'master_data.departemen'],
     ],
     // Master Unit / Unit Packing (spec unit): satu tabel ms_satuan, kategori unit dan packing. Kategori rate_* milik Master Rate.
     'satuan' => [

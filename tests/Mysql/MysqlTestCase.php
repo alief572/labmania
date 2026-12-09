@@ -29,6 +29,11 @@ abstract class MysqlTestCase extends BaseTestCase
         if (config('database.default') !== 'mysql' || ! str_ends_with((string) $database, '_test') || $database === 'db_labmania') {
             throw new \RuntimeException("Tes MySQL hanya boleh pada database *_test, bukan '$database'.");
         }
+        // resetSchema menjatuhkan semua tabel; phpunit.mysql.xml tidak mengunci host, jadi .env yang menunjuk server remote tidak boleh terpakai.
+        $host = (string) config('database.connections.mysql.host');
+        if (! in_array($host, ['127.0.0.1', 'localhost', 'rehearsal-db'], true)) {
+            throw new \RuntimeException("Tes MySQL hanya boleh pada host lokal atau rehearsal-db, bukan '$host'. Set DB_HOST=127.0.0.1 untuk proses ini.");
+        }
         $this->withoutVite();
         $this->resetSchema();
     }
