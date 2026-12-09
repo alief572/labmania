@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CoaExpenseController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ConfirmationController;
 use App\Http\Controllers\DashboardController;
@@ -237,6 +238,12 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{atribut}', [MasterAtributController::class, 'store'])->where('atribut', $atribut);
         Route::put('/{atribut}/{id}', [MasterAtributController::class, 'update'])->where('atribut', $atribut)->whereNumber('id');
         Route::post('/{atribut}/{id}/toggle', [MasterAtributController::class, 'toggle'])->where('atribut', $atribut)->whereNumber('id');
+
+        Route::get('/coa-expense', [CoaExpenseController::class, 'index']);
+        Route::get('/coa-expense/coa', [CoaExpenseController::class, 'coa']);
+        Route::post('/coa-expense', [CoaExpenseController::class, 'store']);
+        Route::put('/coa-expense/{id}', [CoaExpenseController::class, 'update'])->whereNumber('id');
+        Route::delete('/coa-expense/{id}', [CoaExpenseController::class, 'destroy'])->whereNumber('id');
 
         Route::get('/stock-category/data', [StockCategoryController::class, 'index'])->defaults('datatable', true);
         Route::get('/stock-category', [StockCategoryController::class, 'index']);
