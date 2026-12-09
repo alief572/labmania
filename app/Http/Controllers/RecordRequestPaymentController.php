@@ -141,7 +141,7 @@ class RecordRequestPaymentController extends Controller
         Gate::authorize('menu', ['record_request_payment', 'View']);
         $batch = RequestPayments::batch($id);
 
-        return Inertia::render('RequestPayment/Putusan', ['batch' => $batch, 'items' => RequestPayments::items($id), 'transfers' => RequestPayments::transferRows($id), 'today' => today()->toDateString(), 'canDecide' => false,
+        return Inertia::render('RequestPayment/Putusan', ['batch' => $batch, 'items' => RequestPayments::items($id), 'transfers' => RequestPayments::transferRows($id), 'canDecide' => false,
             'back' => ['url' => '/record-request-payment', 'label' => 'Kembali ke Record']]);
     }
 }

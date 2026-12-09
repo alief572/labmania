@@ -28,7 +28,7 @@ class ApprovalRequestPaymentTest extends RequestPaymentTestCase
 
     private function decide(object $batch, array $keputusan, array $extra = [], $by = null)
     {
-        return $this->login($by ?? $this->approver)->post('/approval/request-payment/'.$batch->id, ['keputusan' => $keputusan] + $extra + ['tanggal_bayar' => '2026-12-14']);
+        return $this->login($by ?? $this->approver)->post('/approval/request-payment/'.$batch->id, ['keputusan' => $keputusan] + $extra);
     }
 
     public function test_menu_migration_registers_approval_without_granting_access(): void
@@ -58,18 +58,17 @@ class ApprovalRequestPaymentTest extends RequestPaymentTestCase
         $this->login($this->approver)->get('/approval/request-payment/999999')->assertNotFound();
     }
 
-    public function test_approving_marks_pengajuan_biaya_paid_and_closes_the_batch(): void
+    public function test_approving_keeps_pengajuan_biaya_waiting_payment_and_closes_the_batch(): void
     {
         $a = $this->doc(['total' => '1000000.00']);
         $b = $this->doc(['jenis' => 'direct_payment', 'total' => '250000.00']);
         [$batch, $details] = $this->batch([$a, $b]);
-        $this->decide($batch, $this->verdict($details), ['keterangan_bayar' => 'TRF-001'])->assertSessionHasNoErrors()->assertRedirect('/approval/request-payment')->assertSessionHas('success');
+        $this->decide($batch, $this->verdict($details), [])->assertSessionHasNoErrors()->assertRedirect('/approval/request-payment')->assertSessionHas('success');
         $paid = DB::table('pengajuan_biaya')->whereIn('id', [$a, $b])->orderBy('id')->get();
         foreach ($paid as $row) {
-            $this->assertSame('paid', $row->status);
-            $this->assertSame($this->approver->id_user, (int) $row->paid_by);
-            $this->assertSame('2026-12-14', substr((string) $row->paid_date, 0, 10));
-            $this->assertSame('TRF-001', $row->paid_keterangan);
+            $this->assertSame('disetujui', $row->status, 'Paid baru ditandai saat transfer dibayar di modul Payment');
+            $this->assertNull($row->paid_by);
+            $this->assertNull($row->paid_date);
         }
         $fresh = DB::table('rp_pengajuan')->where('id', $batch->id)->first();
         $this->assertSame('selesai', $fresh->status);
@@ -78,9 +77,9 @@ class ApprovalRequestPaymentTest extends RequestPaymentTestCase
         $this->assertSame(2, DB::table('rp_pengajuan_detail')->where('kunci', 1)->count(), 'Pengajuan yang disetujui tetap terkunci');
         $this->assertSame(0, DB::table('rp_reject_log')->count());
         $this->assertSame([], $this->listing()->json('data'));
-        $this->assertSame(2, DB::table('logs')->where('module', 'Pengajuan Biaya')->where('action', 'Tandai Paid')->count());
+        $this->assertSame(0, DB::table('logs')->where('module', 'Pengajuan Biaya')->where('action', 'Tandai Paid')->count());
         $this->assertSame(1, DB::table('logs')->where('module', 'Request Payment')->where('action', 'Approve')->count());
-        $this->assertStringNotContainsString('1234567890', (string) DB::table('logs')->where('action', 'Tandai Paid')->value('data'), 'Nomor rekening tidak ditulis ke log');
+        $this->assertStringNotContainsString('1234567890', (string) DB::table('logs')->where('module', 'Request Payment')->value('data'), 'Nomor rekening tidak ditulis ke log');
         $this->decide($batch, $this->verdict($details))->assertSessionHasErrors('status');
     }
 
@@ -94,7 +93,7 @@ class ApprovalRequestPaymentTest extends RequestPaymentTestCase
         $this->assertSame('menunggu', DB::table('rp_pengajuan')->where('id', $batch->id)->value('status'), 'Gagal = tidak ada yang berubah');
         $this->assertSame('disetujui', DB::table('pengajuan_biaya')->where('id', $a)->value('status'));
         $this->decide($batch, $mixed)->assertSessionHasNoErrors();
-        $this->assertSame(['paid', 'disetujui'], DB::table('pengajuan_biaya')->whereIn('id', [$a, $b])->orderBy('id')->pluck('status')->all());
+        $this->assertSame(['disetujui', 'disetujui'], DB::table('pengajuan_biaya')->whereIn('id', [$a, $b])->orderBy('id')->pluck('status')->all());
         $rejected = DB::table('rp_pengajuan_detail')->where('id', $details[1]->id)->first();
         $this->assertSame(['ditolak', 'Rekening tidak sesuai', null], [$rejected->keputusan, $rejected->alasan_tolak, $rejected->kunci]);
         $log = DB::table('rp_reject_log')->first();
@@ -125,17 +124,14 @@ class ApprovalRequestPaymentTest extends RequestPaymentTestCase
             'keputusan tidak lengkap' => [[$details[0]->id => ['keputusan' => 'setuju']], [], 'keputusan'],
             'detail milik batch lain' => [$both + [999999 => ['keputusan' => 'setuju']], [], 'keputusan'],
             'nilai keputusan tidak dikenal' => [[$details[0]->id => ['keputusan' => 'mungkin'], $details[1]->id => ['keputusan' => 'setuju']], [], 'keputusan.0.keputusan'],
-            'tanggal bayar kosong' => [$both, ['tanggal_bayar' => ''], 'tanggal_bayar'],
-            'tanggal bayar sebelum tanggal pengajuan' => [$both, ['tanggal_bayar' => '2026-12-09'], 'tanggal_bayar'],
-            'tanggal bayar di masa depan' => [$both, ['tanggal_bayar' => '2026-12-15'], 'tanggal_bayar'],
         ];
         foreach ($cases as $name => [$decisions, $extra, $field]) {
-            $response = $this->login($this->approver)->post('/approval/request-payment/'.$batch->id, array_merge(['keputusan' => $decisions, 'tanggal_bayar' => '2026-12-14'], $extra));
+            $response = $this->login($this->approver)->post('/approval/request-payment/'.$batch->id, array_merge(['keputusan' => $decisions], $extra));
             $response->assertSessionHasErrors();
             $this->assertSame('menunggu', DB::table('rp_pengajuan')->where('id', $batch->id)->value('status'), $name);
             $this->assertSame(['disetujui', 'disetujui'], DB::table('pengajuan_biaya')->whereIn('id', [$a, $b])->pluck('status')->all(), $name);
         }
-        $this->login($this->approver)->post('/approval/request-payment/'.$batch->id, ['tanggal_bayar' => '2026-12-14'])->assertSessionHasErrors('keputusan');
+        $this->login($this->approver)->post('/approval/request-payment/'.$batch->id, [])->assertSessionHasErrors('keputusan');
         $this->assertSame(0, DB::table('rp_reject_log')->count());
     }
 
@@ -146,10 +142,10 @@ class ApprovalRequestPaymentTest extends RequestPaymentTestCase
         [$batch, $details] = $this->batch([$a, $b]);
         DB::table('pengajuan_biaya')->where('id', $b)->update(['status' => 'batal']);
         $this->decide($batch, $this->verdict($details))->assertSessionHasErrors('keputusan');
-        $this->assertSame('disetujui', DB::table('pengajuan_biaya')->where('id', $a)->value('status'), 'Pengajuan pertama tidak ikut menjadi Paid');
+        $this->assertSame('disetujui', DB::table('pengajuan_biaya')->where('id', $a)->value('status'));
         $this->assertSame('menunggu', DB::table('rp_pengajuan')->where('id', $batch->id)->value('status'));
         $this->decide($batch, [$details[0]->id => ['keputusan' => 'setuju'], $details[1]->id => ['keputusan' => 'tolak', 'alasan' => 'Sudah dibatalkan']])->assertSessionHasNoErrors();
-        $this->assertSame('paid', DB::table('pengajuan_biaya')->where('id', $a)->value('status'));
+        $this->assertSame('disetujui', DB::table('rp_pengajuan_detail')->where('id', $details[0]->id)->value('keputusan'));
     }
 
     public function test_only_users_with_approve_access_who_do_not_own_the_batch_can_decide(): void
@@ -171,7 +167,7 @@ class ApprovalRequestPaymentTest extends RequestPaymentTestCase
         $this->login($this->finance)->get('/approval/request-payment/'.$batch->id)->assertInertia(fn ($page) => $page->where('canDecide', false));
         $this->login($this->approver)->get('/approval/request-payment/'.$batch->id)->assertInertia(fn ($page) => $page->where('canDecide', true)->has('items', 1));
         $this->decide($batch, $both, [], $this->admin())->assertSessionHasNoErrors();
-        $this->assertSame('paid', DB::table('pengajuan_biaya')->where('id', $a)->value('status'));
+        $this->assertSame('selesai', DB::table('rp_pengajuan')->where('id', $batch->id)->value('status'));
     }
 
     public function test_attachments_are_visible_to_approvers_but_not_to_outsiders(): void

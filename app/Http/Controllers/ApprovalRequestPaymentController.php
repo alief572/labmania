@@ -37,7 +37,7 @@ class ApprovalRequestPaymentController extends Controller
         $batch = RequestPayments::batch($id);
         $items = RequestPayments::items($id);
 
-        return Inertia::render('RequestPayment/Putusan', ['batch' => $batch, 'items' => $items, 'transfers' => RequestPayments::transferRows($id), 'today' => today()->toDateString(),
+        return Inertia::render('RequestPayment/Putusan', ['batch' => $batch, 'items' => $items, 'transfers' => RequestPayments::transferRows($id),
             'canDecide' => $batch->status === 'menunggu' && Gate::allows('menu', ['approval_request_payment', 'Approve']) && RequestPayments::mayDecide($batch, array_column($items, 'request_by'))]);
     }
 
@@ -46,10 +46,10 @@ class ApprovalRequestPaymentController extends Controller
         Gate::authorize('menu', ['approval_request_payment', 'Approve']);
         $data = $r->validate([
             'keputusan' => 'required|array|min:1', 'keputusan.*.keputusan' => ['required', Rule::in(['setuju', 'tolak'])], 'keputusan.*.alasan' => 'nullable|string|max:1000',
-            'tanggal_bayar' => 'nullable|date_format:Y-m-d', 'keterangan_bayar' => 'nullable|string|max:150', 'transfer_accounts' => 'nullable|array', 'transfer_accounts.*' => 'array',
+            'transfer_accounts' => 'nullable|array', 'transfer_accounts.*' => 'array',
         ], ['keputusan.required' => 'Keputusan harus mencakup seluruh pengajuan dalam batch.', 'keputusan.*.keputusan.required' => 'Setiap pengajuan harus diputuskan Setuju atau Tolak.']);
         $result = RequestPayments::decide($id, $data);
 
-        return redirect('/approval/request-payment')->with('success', 'Keputusan '.$result['batch']->nomor.' tersimpan: '.$result['setuju'].' disetujui (Paid), '.$result['tolak'].' ditolak; '.$result['transfer_setuju'].' transfer disetujui, '.$result['transfer_batal'].' dibatalkan.');
+        return redirect('/approval/request-payment')->with('success', 'Keputusan '.$result['batch']->nomor.' tersimpan: '.$result['setuju'].' disetujui, '.$result['tolak'].' ditolak; '.$result['transfer_setuju'].' transfer disetujui, '.$result['transfer_batal'].' dibatalkan.');
     }
 }

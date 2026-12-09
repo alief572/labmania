@@ -31,7 +31,7 @@ class ApprovalRequestPaymentTransferTest extends RequestPaymentTestCase
             $keputusan[$detailId] = $v === 'setuju' ? ['keputusan' => 'setuju'] : ['keputusan' => 'tolak', 'alasan' => 'Tidak sesuai'];
         }
 
-        return $this->login($by ?? $this->approver)->post('/approval/request-payment/'.$batch->id, ['keputusan' => $keputusan, 'tanggal_bayar' => '2026-12-14'] + $extra);
+        return $this->login($by ?? $this->approver)->post('/approval/request-payment/'.$batch->id, ['keputusan' => $keputusan] + $extra);
     }
 
     public function test_approving_everything_approves_every_transfer(): void
@@ -53,7 +53,7 @@ class ApprovalRequestPaymentTransferTest extends RequestPaymentTestCase
         [$batch, $details] = $this->batch([['id' => $a], ['id' => $b], ['id' => $c]], [$this->trf([$a, $b]), $this->trf([$c])]);
         $this->decide($batch, [$details[0]->id => 'setuju', $details[1]->id => 'tolak', $details[2]->id => 'tolak'])->assertSessionHasNoErrors();
         $this->assertSame(['disetujui', 'dibatalkan'], DB::table('rp_transfer')->orderBy('urutan')->pluck('status')->all(), 'Transfer gabungan tetap disetujui selama ada pengajuan yang disetujui');
-        $this->assertSame(['paid', 'disetujui', 'disetujui'], DB::table('pengajuan_biaya')->whereIn('id', [$a, $b, $c])->orderBy('id')->pluck('status')->all());
+        $this->assertSame(['disetujui', 'disetujui', 'disetujui'], DB::table('pengajuan_biaya')->whereIn('id', [$a, $b, $c])->orderBy('id')->pluck('status')->all());
         $this->assertSame(1, DB::table('logs')->where('module', 'Request Payment')->where('action', 'Approve')->count());
     }
 
@@ -150,7 +150,7 @@ class ApprovalRequestPaymentTransferTest extends RequestPaymentTestCase
         $row = DB::table('rp_pengajuan')->where('id', $batch)->first();
         $this->login($this->approver)->get('/approval/request-payment/'.$batch)->assertOk()->assertInertia(fn ($page) => $page->has('transfers', 0)->where('items.0.id_rp_transfer', null));
         $this->decide($row, [$detail => 'setuju'])->assertSessionHasNoErrors();
-        $this->assertSame('paid', DB::table('pengajuan_biaya')->where('id', $a)->value('status'));
+        $this->assertSame('disetujui', DB::table('rp_pengajuan_detail')->where('id_pengajuan_biaya', $a)->value('keputusan'));
         $this->assertSame(0, DB::table('rp_transfer')->count());
     }
 

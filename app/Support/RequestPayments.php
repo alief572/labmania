@@ -450,13 +450,13 @@ class RequestPayments
 
     /**
      * Simpan keputusan seluruh pengajuan dalam batch (RP-FR-08 – RP-FR-10), satu transaksi.
-     * Setuju: Pengajuan Biaya menjadi Paid (pembayar = pemutus, tanggal dan keterangan bayar dari layar keputusan). Tolak: alasan wajib, kunci dibuka,
-     * alasan masuk rp_reject_log; pengajuan biaya tetap Waiting Payment dan muncul lagi di daftar Request.
+     * Setuju: dokumen disetujui dan tetap Waiting Payment; Paid baru ditandai saat transfer dibayar di modul Payment (Payments::pay, fr-nfr-payment.md).
+     * Tolak: alasan wajib, kunci dibuka, alasan masuk rp_reject_log; pengajuan biaya tetap Waiting Payment dan muncul lagi di daftar Request.
      *
      * Transfer (RP-FR-20): rekening tiap transfer boleh dikoreksi lewat transfer_accounts; total dibayarkan transfer dihitung ulang dari pengajuan yang disetujui,
      * transfer tanpa pengajuan disetujui menjadi Dibatalkan, dan aturan admin penerima diperiksa pada total baru.
      *
-     * @param  array{keputusan:array<int|string,array{keputusan:string,alasan?:?string}>,tanggal_bayar?:?string,keterangan_bayar?:?string,transfer_accounts?:array<int|string,array<string,mixed>>}  $in
+     * @param  array{keputusan:array<int|string,array{keputusan:string,alasan?:?string}>,transfer_accounts?:array<int|string,array<string,mixed>>}  $in
      * @return array{batch:object,setuju:int,tolak:int,transfer_setuju:int,transfer_batal:int}
      */
     public static function decide(int $id, array $in): array
@@ -476,8 +476,6 @@ class RequestPayments
             if ($details->isEmpty() || array_diff($expected, $given) || array_diff($given, $expected)) {
                 self::fail('keputusan', 'Keputusan harus mencakup seluruh pengajuan dalam batch.');
             }
-            $date = trim((string) ($in['tanggal_bayar'] ?? ''));
-            $note = trim((string) ($in['keterangan_bayar'] ?? ''));
             $transfers = DB::table('rp_transfer')->where('id_rp_pengajuan', $id)->orderBy('urutan')->lockForUpdate()->get()->keyBy('id');
             $edits = [];
             foreach ((array) ($in['transfer_accounts'] ?? []) as $transferId => $account) {
@@ -501,12 +499,6 @@ class RequestPayments
                     if ($doc->status !== 'disetujui') {
                         self::fail('keputusan', 'Pengajuan '.$doc->nomor.' sudah tidak berstatus Waiting Payment.');
                     }
-                    if ($date === '') {
-                        self::fail('tanggal_bayar', 'Tanggal bayar wajib diisi untuk pengajuan yang disetujui.');
-                    }
-                    if ($date < substr((string) $doc->tanggal, 0, 10) || $date > today()->toDateString()) {
-                        self::fail('tanggal_bayar', 'Tanggal bayar pengajuan '.$doc->nomor.' di luar rentang tanggal pengajuan sampai hari ini.');
-                    }
                 }
                 $plan[] = [$detail, $doc, $verdict, trim((string) ($choice['alasan'] ?? ''))];
             }
@@ -521,17 +513,12 @@ class RequestPayments
                 self::totals($netApproved, (string) $transfer->admin, $transfer->bearer);
             }
             $now = now();
-            $paid = 0;
+            $approved = 0;
             $rejected = 0;
             foreach ($plan as [$detail, $doc, $verdict, $reason]) {
                 if ($verdict === 'setuju') {
-                    $paid++;
-                    $new = ['status' => 'paid', 'paid_by' => Auth::id(), 'paid_date' => $date, 'paid_keterangan' => $note === '' ? null : mb_substr($note, 0, 150), 'updated_by' => Auth::id(), 'updated_date' => $now];
-                    DB::table('pengajuan_biaya')->where('id', $doc->id)->update($new);
+                    $approved++;
                     DB::table('rp_pengajuan_detail')->where('id', $detail->id)->update(['keputusan' => 'disetujui', 'updated_by' => Auth::id(), 'updated_date' => $now]);
-                    $safe = (array) $doc;
-                    unset($safe['no_rekening']);
-                    write_log('Pengajuan Biaya', 'Tandai Paid', 'Tandai Paid '.$doc->nomor.' (Request Payment '.$old->nomor.')', ['sub_module' => 'Pengajuan', 'old' => $safe, 'new' => array_merge($safe, $new)], 'pengajuan_biaya', $doc->id, $doc->nomor);
                 } else {
                     $rejected++;
                     DB::table('rp_pengajuan_detail')->where('id', $detail->id)->update(['keputusan' => 'ditolak', 'alasan_tolak' => mb_substr($reason, 0, 1000), 'kunci' => null, 'updated_by' => Auth::id(), 'updated_date' => $now]);
@@ -549,10 +536,10 @@ class RequestPayments
             }
             DB::table('rp_pengajuan')->where('id', $id)->update(['status' => 'selesai', 'decided_by' => Auth::id(), 'decided_date' => $now, 'updated_by' => Auth::id(), 'updated_date' => $now]);
             $fresh = DB::table('rp_pengajuan')->where('id', $id)->first();
-            write_log('Request Payment', $rejected && ! $paid ? 'Reject' : 'Approve', 'Putuskan Request Payment '.$old->nomor.' ('.$paid.' disetujui, '.$rejected.' ditolak)',
+            write_log('Request Payment', $rejected && ! $approved ? 'Reject' : 'Approve', 'Putuskan Request Payment '.$old->nomor.' ('.$approved.' disetujui, '.$rejected.' ditolak)',
                 ['old' => (array) $old, 'new' => (array) $fresh, 'detail_changes' => ['Transfer' => ['old' => [], 'new' => $loggedTransfers]]], 'rp_pengajuan', $id, $old->nomor);
 
-            return ['batch' => $fresh, 'setuju' => $paid, 'tolak' => $rejected, 'transfer_setuju' => $transferOk, 'transfer_batal' => $transferCancelled];
+            return ['batch' => $fresh, 'setuju' => $approved, 'tolak' => $rejected, 'transfer_setuju' => $transferOk, 'transfer_batal' => $transferCancelled];
         }, self::ATTEMPTS);
     }
 

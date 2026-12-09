@@ -29,7 +29,7 @@ class RecordRequestPaymentTest extends RequestPaymentTestCase
         $this->submit([$this->item($a, ['ppn' => true]), $this->item($b, ['pph23' => true])])->assertSessionHasNoErrors();
         $done = DB::table('rp_pengajuan')->first();
         $details = DB::table('rp_pengajuan_detail')->orderBy('id')->get();
-        $this->login($this->approver)->post('/approval/request-payment/'.$done->id, ['tanggal_bayar' => '2026-12-14', 'keputusan' => [
+        $this->login($this->approver)->post('/approval/request-payment/'.$done->id, ['keputusan' => [
             $details[0]->id => ['keputusan' => 'setuju'], $details[1]->id => ['keputusan' => 'tolak', 'alasan' => 'Rekening salah']]])->assertSessionHasNoErrors();
         $this->submit([$this->item($this->doc())])->assertSessionHasNoErrors();
 
@@ -76,7 +76,7 @@ class RecordRequestPaymentTest extends RequestPaymentTestCase
         $approved = collect($rows)->firstWhere('keputusan', 'disetujui');
         $rejected = collect($rows)->firstWhere('keputusan', 'ditolak');
         $this->assertEquals([1000000, 110000, 0, 1110000], [$approved['dpp'], $approved['nilai_ppn'], $approved['nilai_pph'], $approved['dibayarkan']]);
-        $this->assertSame('2026-12-14', substr((string) $approved['paid_date'], 0, 10));
+        $this->assertNull($approved['paid_date'], 'Belum dibayar: tanggal bayar baru ada setelah payment');
         $this->assertSame(['Rekening salah', 'Sewa ruang', $done->nomor], [$rejected['alasan_tolak'], $rejected['deskripsi'], $rejected['batch']]);
         $this->assertEquals(10000, $rejected['nilai_pph']);
         // Nilai tetap snapshot walau pengajuan biaya berubah setelahnya.
@@ -99,7 +99,7 @@ class RecordRequestPaymentTest extends RequestPaymentTestCase
             $this->login($this->staf)->get($url)->assertForbidden();
             $this->login($this->viewer)->get($url)->assertForbidden();
         }
-        $this->login($this->reader)->post('/approval/request-payment/'.$waiting->id, ['keputusan' => [], 'tanggal_bayar' => '2026-12-14'])->assertForbidden();
+        $this->login($this->reader)->post('/approval/request-payment/'.$waiting->id, ['keputusan' => []])->assertForbidden();
         $this->login($this->reader)->post('/request-payment', ['items' => [['id' => $this->doc()]]])->assertForbidden();
     }
 
@@ -139,7 +139,7 @@ class RecordRequestPaymentTest extends RequestPaymentTestCase
             ['docs' => [$c], 'bank' => 'BNI', 'no_rek' => '222', 'nama' => 'Perusahaan Bayar', 'admin' => '6500', 'bearer' => 'company']]])->assertSessionHasNoErrors();
         $batch = DB::table('rp_pengajuan')->first();
         $details = DB::table('rp_pengajuan_detail')->orderBy('id')->get();
-        $this->login($this->approver)->post('/approval/request-payment/'.$batch->id, ['tanggal_bayar' => '2026-12-14', 'keputusan' => [
+        $this->login($this->approver)->post('/approval/request-payment/'.$batch->id, ['keputusan' => [
             $details[0]->id => ['keputusan' => 'setuju'], $details[1]->id => ['keputusan' => 'setuju'], $details[2]->id => ['keputusan' => 'setuju']]])->assertSessionHasNoErrors();
         $rows = collect($this->data('tab=transfer')->json('data'))->sortBy('urutan')->values();
         $this->assertEquals([1500000, 1497500, 1500000, 2500], [$rows[0]['net_disetujui'], $rows[0]['transfer'], $rows[0]['bank_total'], $rows[0]['admin']]);

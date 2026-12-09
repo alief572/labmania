@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Detail batch Request Payment dan keputusan (RP-FR-08 – RP-FR-10, RP-FR-20), susunan mengikuti layar approval Sendigs: Rincian Transfer (rekening tujuan bisa dikoreksi),
-// lalu Akan Disetujui dengan tombol Reject per pengajuan, dan Akan Ditolak (bisa dibatalkan). Setuju menandai Pengajuan Biaya Paid; Reject mengembalikannya ke daftar Request.
+// lalu Akan Disetujui dengan tombol Reject per pengajuan, dan Akan Ditolak (bisa dibatalkan). Setuju meneruskan transfer ke menu Payment (Paid ditandai saat dibayar); Reject mengembalikannya ke daftar Request.
 import { appUrl } from '../../composables/appUrl';
 import { rupiah } from '../../composables/costing';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
@@ -12,11 +12,10 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import { tanggal } from '../../types/prDepartemen';
 import { BEARER_LABEL, JENIS_LABEL, TRANSFER_STATUS, transferTotals, type RpBatch, type RpItem, type RpTransfer } from '../../types/requestPayment';
 
-const props = defineProps<{ batch: RpBatch; items: RpItem[]; transfers: RpTransfer[]; today: string; canDecide: boolean; back?: { url: string; label: string } }>();
+const props = defineProps<{ batch: RpBatch; items: RpItem[]; transfers: RpTransfer[]; canDecide: boolean; back?: { url: string; label: string } }>();
 const confirmation = useConfirmedMutation();
 const form = useForm({
     keputusan: Object.fromEntries(props.items.map(i => [i.id, { keputusan: 'setuju', alasan: '' }])) as Record<number, { keputusan: 'setuju' | 'tolak'; alasan: string }>,
-    tanggal_bayar: props.today, keterangan_bayar: '',
     transfer_accounts: Object.fromEntries(props.transfers.map(t => [t.id, { bank: t.bank, no_rek: t.no_rek, nama: t.nama }])) as Record<number, { bank: string; no_rek: string; nama: string }>,
 });
 const errorText = computed(() => Object.values(form.errors).flat().join(' '));
@@ -70,7 +69,6 @@ const corrected = (t: RpTransfer) => props.canDecide && (form.transfer_accounts[
 
 function problem(): string {
     if (!approved.value.length && !rejected.value.length) return 'Tidak ada pengajuan untuk diputuskan.';
-    if (approved.value.length && !form.tanggal_bayar) return 'Tanggal bayar wajib diisi untuk pengajuan yang disetujui.';
     for (const r of rows.value) if (!r.cancelled && !r.figures.valid) return `Transfer ${r.t.urutan}: admin yang ditanggung penerima melebihi nominal transfer setelah pengajuan yang di-reject dikeluarkan.`;
     return '';
 }
@@ -81,7 +79,7 @@ function save() {
     const cancelled = rows.value.filter(r => r.cancelled).length;
     return confirmation.form(form, 'post', `/approval/request-payment/${props.batch.id}`, {
         title: `Simpan keputusan ${props.batch.nomor}?`, confirmLabel: 'Ya, simpan', danger: rejected.value.length > 0 && !approved.value.length,
-        text: `${approved.value.length} pengajuan disetujui dan ditandai Paid (${rupiah(sumApproved.value)}), ${rejected.value.length} di-reject dan kembali ke daftar Request`
+        text: `${approved.value.length} pengajuan disetujui (${rupiah(sumApproved.value)}) dan diteruskan ke menu Payment, ${rejected.value.length} di-reject dan kembali ke daftar Request`
             + `${cancelled ? `; ${cancelled} transfer dibatalkan` : ''}. Keputusan tidak dapat diubah.`,
     }, { preserveScroll: true });
 }
@@ -89,7 +87,7 @@ const money = (v: string | number) => (Number(v) ? rupiah(Number(v)) : '-');
 const waktu = (v: string | null) => (v ? `${tanggal(v)} ${v.slice(11, 16)}` : '—');
 const lists = computed(() => [
     { key: 'ok', title: decided.value ? 'Akan Disetujui' : 'Pengajuan', list: decided.value ? approved.value : waiting.value,
-        hint: props.canDecide ? 'item di tabel ini akan di-approve (ditandai Paid) saat disimpan' : props.batch.status === 'selesai' ? 'item yang disetujui dan sudah ditandai Paid' : 'menunggu keputusan approver' },
+        hint: props.canDecide ? 'item di tabel ini akan di-approve dan masuk antrean Payment saat disimpan' : props.batch.status === 'selesai' ? 'item yang disetujui dan menunggu pembayaran di menu Payment' : 'menunggu keputusan approver' },
     { key: 'no', title: 'Akan Ditolak', list: rejected.value, hint: props.canDecide ? 'item di tabel ini akan kembali ke Request Payment dengan alasan reject' : 'item yang di-reject dan kembali ke Request Payment' },
 ]);
 </script>
@@ -162,14 +160,9 @@ const lists = computed(() => [
         </template>
 
         <template v-if="canDecide">
-            <div class="rp-pay">
-                <label class="rp-f"><span>Tanggal bayar <span class="req">*</span></span><input v-model="form.tanggal_bayar" type="date" :max="today" /></label>
-                <label class="rp-f grow"><span>Keterangan bayar</span><input v-model="form.keterangan_bayar" type="text" maxlength="150" placeholder="Opsional, mis. bukti transfer" /></label>
-                <small class="muted">Berlaku untuk pengajuan yang disetujui; status Pengajuan Biaya menjadi Paid.</small>
-            </div>
             <p v-if="errorText" class="error" role="alert">{{ errorText }}</p>
             <div class="rp-foot">
-                <span class="muted">Item yang di-reject akan kembali ke Request Payment dengan alasan reject. Admin tetap 1x per transfer untuk item yang tersisa. · {{ approved.length }} disetujui · {{ rejected.length }} di-reject · Paid {{ rupiah(sumApproved) }}</span>
+                <span class="muted">Item yang di-reject akan kembali ke Request Payment dengan alasan reject. Admin tetap 1x per transfer untuk item yang tersisa. · {{ approved.length }} disetujui · {{ rejected.length }} di-reject · Disetujui {{ rupiah(sumApproved) }}</span>
                 <button type="button" class="btn btn-accent" :disabled="form.processing || confirmation.pending.value" @click="save">Simpan Keputusan</button>
             </div>
         </template>
@@ -224,12 +217,10 @@ const lists = computed(() => [
 .rp-corr { color: #8A6D3B; }
 .rp-reject { color: #9C2636; min-width: 160px; }
 .rp-file { display: block; }
-.rp-pay { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .rp-f { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
 .rp-f input { margin: 0; }
 .rp-f input[type='date'] { width: 180px; }
 .rp-f.grow { flex: 1 1 260px; }
-.rp-pay small { flex-basis: 100%; }
 .rp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 12px 0 4px; border-top: 1px solid var(--line); }
 .rp-foot > span { flex: 1 1 420px; }
 .rp-dlg { display: grid; gap: 6px; font-weight: 600; }
