@@ -61,7 +61,7 @@ class PrAsset
             $stages[] = ['no' => $no, 'name' => $name, 'state' => $no < $stage ? 'done' : ($no === $stage ? $state : 'pending')];
         }
 
-        return PrMetode::progress(['stage' => $stage, 'state' => $state, 'text' => $text, 'meta' => $meta, 'reason' => $reason, 'stages' => $stages], $r);
+        return PrMetode::progress(['stage' => $stage, 'state' => $state, 'text' => $text, 'meta' => $meta, 'reason' => $reason, 'stages' => $stages], $r, 'asset');
     }
 
     // ---- akses -----------------------------------------------------------------------------------------------------------------
@@ -116,7 +116,7 @@ class PrAsset
     {
         return ['h.id', 'h.no_pr', 'h.code_plan', 'h.id_asset_planning', 'h.id_dept', 'h.tgl_pr', 'h.dokumen_nama', 'h.app_by', 'h.app_date', 'h.catatan_app', 'h.tolak_by', 'h.tolak_date',
             'h.alasan_tolak', 'h.closed_by', 'h.closed_date', 'h.alasan_close', 'h.created_by', 'h.created_date', 'd.nm_barang', 'd.qty', 'd.nilai_pr', 'd.tgl_dibutuhkan', 'd.no_coa', 'd.nm_coa',
-            'h.metode_pembelian', 'h.metode_date', 'dp.nama as dept_name', 'u.nm_lengkap as pembuat'];
+            'h.metode_pembelian', 'h.metode_date', ...KasbonPr::phaseSelect('asset'), 'dp.nama as dept_name', 'u.nm_lengkap as pembuat'];
     }
 
     public static function search(Builder $query, ?string $term): void

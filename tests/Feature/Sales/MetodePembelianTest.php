@@ -50,7 +50,7 @@ class MetodePembelianTest extends MasterTestCase
         $this->docRoot = storage_path('framework/testing-mp-'.getmypid());
         config(['labmania.document_root' => $this->docRoot]);
         foreach (['2026_12_06_090000_pr_departemen', '2026_12_10_090000_stock_category_master', '2026_12_18_090000_budget_stock', '2026_12_18_100000_pr_stok',
-            '2026_12_21_090000_asset_planning', '2026_12_22_090000_pr_asset', '2026_12_23_090000_metode_pembelian'] as $m) {
+            '2026_12_21_090000_asset_planning', '2026_12_22_090000_pr_asset', '2026_12_23_090000_metode_pembelian', '2026_12_24_090000_kasbon_pr'] as $m) {
             (require base_path("database/migrations/{$m}.php"))->up();
         }
         $this->dept = DB::table('ms_departemen')->insertGetId(['kode' => 'DP-1', 'nama' => 'Finance', 'aktif' => 1]);
@@ -289,7 +289,9 @@ class MetodePembelianTest extends MasterTestCase
         $this->assertSame([3, 'Menunggu PO', ['done', 'done', 'active']], [$ps['stage'], $ps['text'], array_column($ps['stages'], 'state')]);
         $pa = PrAsset::progress(DB::table('pr_asset_header as h')->join('pr_asset_detail as d', 'd.id_pr_asset', '=', 'h.id')->join('ms_departemen as dp', 'dp.id', '=', 'h.id_dept')
             ->where('h.id', $a)->select(['h.*', 'd.nm_barang', 'd.qty', 'd.nilai_pr', 'd.tgl_dibutuhkan', 'd.no_coa', 'd.nm_coa', 'dp.nama as dept_name'])->first());
-        $this->assertSame([3, 'Menunggu Pembuatan Kasbon', 'Kasbon'], [$pa['stage'], $pa['text'], $pa['stages'][2]['name']]);
+        // Kasbon belum dibuat: tetap di tahap Metode Pembelian (aktif) dengan tiga tahap kasbon di belakangnya.
+        $this->assertSame([2, 'Menunggu Pembuatan Kasbon', 5, 'Kasbon — Finance'], [$pa['stage'], $pa['text'], count($pa['stages']), $pa['stages'][2]['name']]);
+        $this->assertSame(['done', 'active', 'pending', 'pending', 'pending'], array_column($pa['stages'], 'state'));
         // PR yang masih menunggu approval atau ditolak tidak berubah walau kolom metode terisi.
         $w = PrStok::progress((object) ['app_by' => null, 'tolak_by' => null, 'metode_pembelian' => '1', 'metode_date' => null]);
         $this->assertSame([1, 'Menunggu Approval — Direktur', 2], [$w['stage'], $w['text'], count($w['stages'])]);

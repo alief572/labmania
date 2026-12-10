@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\ExpenseReports;
 use App\Support\Expenses;
+use App\Support\KasbonPr;
 use App\Support\Participants;
 use App\Support\PrAsset;
 use App\Support\PrDepartemen;
@@ -26,8 +27,9 @@ class PrivateDocumentController extends Controller
         $ownSignature = $source === 'ttd' && $request->user()?->id_user !== null
             && DB::table($definition['table'])->where('id', $id)->where('id_user', $request->user()->id_user)->exists();
         $prFile = $source === 'pr_departemen';
-        // Staf pembelian (hak lihat Metode Pembelian) membuka dokumen PR yang tampil di halaman Add dan riwayat; hak PR itu sendiri tidak diperlukan.
-        $metode = in_array($source, ['pr_departemen', 'pr_asset'], true) && Gate::allows('menu', ['metode_pembelian', 'View']);
+        // Staf pembelian dan kasbon (hak lihat Metode Pembelian, Input Kasbon, Kasbon List, atau approval kasbon) membuka dokumen PR yang tampil di halaman mereka; hak PR itu sendiri tidak diperlukan.
+        $metode = in_array($source, ['pr_departemen', 'pr_asset'], true) && (Gate::allows('menu', ['metode_pembelian', 'View']) || Gate::allows('menu', ['kasbon_pr', 'View'])
+            || Gate::allows('menu', ['kasbon_pr_list', 'View']) || KasbonPr::approver());
         if ($source === 'request_payment') {
             // Lampiran Request Payment dapat dibuka pengaju, approver, dan pembaca Record.
             abort_unless(Gate::allows('menu', ['request_payment', 'View']) || Gate::allows('menu', ['approval_request_payment', 'View']) || Gate::allows('menu', ['record_request_payment', 'View']), 403);
@@ -37,6 +39,8 @@ class PrivateDocumentController extends Controller
             abort_unless(Gate::allows('menu', ['pr_departemen', 'View']) || PrDepartemen::approver() || $metode, 403);
         } elseif ($source === 'pr_asset') {
             abort_unless(Gate::allows('menu', ['pr_asset', 'View']) || PrAsset::approver() || $metode, 403);
+        } elseif ($source === 'kasbon_pr') {
+            abort_unless(Gate::allows('menu', ['kasbon_pr', 'View']) || Gate::allows('menu', ['kasbon_pr_list', 'View']) || KasbonPr::approver(), 403);
         } elseif ($reportFile) {
             ExpenseReports::authorizeView();
         } elseif ($priceFile) {
@@ -58,6 +62,9 @@ class PrivateDocumentController extends Controller
         }
         if ($source === 'pr_asset') {
             $metode ? abort_unless(DB::table('pr_asset_header')->where('id', $document->id)->exists(), 404) : PrAsset::find($document->id);
+        }
+        if ($source === 'kasbon_pr') {
+            KasbonPr::find((int) $document->id_kasbon); // memeriksa pemilik atau hak lihat-semua; 403 bila tidak berhak
         }
         if ($source === 'bnsp') {
             Participants::person($document->id_quotation_peserta);

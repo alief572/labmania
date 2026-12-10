@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\KasbonPr;
 use App\Support\PrMetode;
 use App\Support\PrStok;
 use App\Support\PrStokPdf;
@@ -21,7 +22,7 @@ class PrStokController extends Controller
     private function base()
     {
         return DB::table('pr_stok_header as h')->join('accessories_category as c', 'c.id', '=', 'h.id_category')->leftJoin('users as u', 'u.id_user', '=', 'h.created_by')
-            ->whereNull('h.closed_date')->select([...self::SELECT, 'c.nm_category as kategori', 'u.nm_lengkap as pembuat']);
+            ->whereNull('h.closed_date')->select([...self::SELECT, ...KasbonPr::phaseSelect('stok'), 'c.nm_category as kategori', 'u.nm_lengkap as pembuat']);
     }
 
     private function search($query, ?string $term): void

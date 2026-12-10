@@ -45,7 +45,7 @@ class PrStokTest extends MasterTestCase
     {
         parent::setUp();
         $this->travelTo(now()->setDate(2026, 12, 18)->startOfDay());
-        foreach (['2026_12_10_090000_stock_category_master', '2026_12_18_090000_budget_stock', '2026_12_18_100000_pr_stok', '2026_12_23_090000_metode_pembelian'] as $m) {
+        foreach (['2026_12_10_090000_stock_category_master', '2026_12_18_090000_budget_stock', '2026_12_18_100000_pr_stok', '2026_12_23_090000_metode_pembelian', '2026_12_24_090000_kasbon_pr'] as $m) {
             (require base_path("database/migrations/{$m}.php"))->up();
         }
         $unit = DB::table('ms_satuan')->insertGetId(['category' => 'unit', 'code' => 'pcs', 'nama' => 'Pcs', 'deleted' => 'N']);

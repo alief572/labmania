@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\KasbonPr;
 use App\Support\PrDepartemen;
 use App\Support\PrDepartemenPdf;
 use App\Support\PrMetode;
@@ -23,7 +24,7 @@ class PrDepartemenController extends Controller
     private function base()
     {
         return DB::table('pr_departemen as h')->join('ms_departemen as d', 'd.id', '=', 'h.id_departemen')->leftJoin('users as u', 'u.id_user', '=', 'h.created_by')
-            ->whereNull('h.closed_date')->select([...self::SELECT, 'd.nama as departemen', 'u.nm_lengkap as pembuat']);
+            ->whereNull('h.closed_date')->select([...self::SELECT, ...KasbonPr::phaseSelect('departemen'), 'd.nama as departemen', 'u.nm_lengkap as pembuat']);
     }
 
     private function search($query, ?string $term): void

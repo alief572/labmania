@@ -53,7 +53,7 @@ class SidebarToBe
                 // PR Departemen (fr-nfr-pr-departemen.md, USULAN menunggu BA): sub-menu Purchase Request, dulu header Procurement.
                 2 => ['pr_departemen' => 'PR Departemen', 'pr_stok' => 'PR Stok', 'pr_asset' => 'PR Asset'],
                 // Approval non operasional (dulu di header Approval): sub-menu Approval Non Operation.
-                3 => ['approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management', 'approval_pr_stok_management' => 'Approval PR Stok Management', 'approval_pr_asset_management' => 'Approval PR Asset Management', 'approval_perubahan_budget' => 'Approval Perubahan Budget', 'approval_price_barang_stok' => 'Approval Price Reference'],
+                3 => ['approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management', 'approval_pr_stok_management' => 'Approval PR Stok Management', 'approval_pr_asset_management' => 'Approval PR Asset Management', 'approval_kasbon_pr_finance' => 'Approval Kasbon Finance', 'approval_kasbon_pr_management' => 'Approval Kasbon Management', 'approval_perubahan_budget' => 'Approval Perubahan Budget', 'approval_price_barang_stok' => 'Approval Price Reference'],
                 // Master Unit dan Unit Packing (spec unit) dan master non operasional lain (dulu header Master Data Non Op): sub-menu Master Data Non Op.
                 4 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing', 'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master',
                     'master_data.coa_expense' => 'Master COA', 'master_data.price_sup' => 'Price Reference', 'master_data.bank' => 'Master Bank', 'master_data.warehouse' => 'Master Gudang'],
@@ -62,6 +62,8 @@ class SidebarToBe
                     'asset_planning' => 'Asset Planning', 'approval_asset_planning_finance' => 'Approval Asset Planning Finance', 'approval_asset_planning_management' => 'Approval Asset Planning Management'],
                 // Purchase Order: Metode Pembelian (usulan, menunggu BA); PO dan modul sejenis kelak bergabung di sub-menu ini.
                 6 => ['metode_pembelian' => 'Metode Pembelian'],
+                // Kasbon dari PR (usulan, menunggu BA): Input Kasbon dan Kasbon List; approval di sub-menu Approval Non Operation (kelompok 3).
+                7 => ['kasbon_pr' => 'Input Kasbon', 'kasbon_pr_list' => 'Kasbon List'],
             ]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',

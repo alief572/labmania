@@ -25,6 +25,8 @@ use App\Http\Controllers\ApprovalAssetPlanningController;
 use App\Http\Controllers\ApprovalPerubahanBudgetController;
 use App\Http\Controllers\ApprovalPrAssetController;
 use App\Http\Controllers\AssetPlanningController;
+use App\Http\Controllers\ApprovalKasbonPrController;
+use App\Http\Controllers\KasbonPrController;
 use App\Http\Controllers\MetodePembelianController;
 use App\Http\Controllers\PrAssetController;
 use App\Http\Controllers\BudgetPeriodikController;
@@ -182,6 +184,29 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/{id}', [PrAssetController::class, 'show'])->whereNumber('id');
         Route::get('/{id}/print', [PrAssetController::class, 'print'])->whereNumber('id');
         Route::post('/{id}/close', [PrAssetController::class, 'close'])->whereNumber('id');
+    });
+
+    Route::prefix('kasbon-pr')->group(function () {
+        Route::get('/semua/data', [KasbonPrController::class, 'all'])->defaults('datatable', true);
+        Route::get('/semua', [KasbonPrController::class, 'all']);
+        Route::get('/data', [KasbonPrController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [KasbonPrController::class, 'index']);
+        Route::get('/create', [KasbonPrController::class, 'create']);
+        Route::get('/candidates', [KasbonPrController::class, 'candidates']);
+        Route::get('/pr/{jenis}/{id}', [KasbonPrController::class, 'prDetail'])->where('jenis', 'departemen|stok|asset')->whereNumber('id');
+        Route::post('/', [KasbonPrController::class, 'store']);
+        Route::get('/{id}', [KasbonPrController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/edit', [KasbonPrController::class, 'edit'])->whereNumber('id');
+        Route::post('/{id}', [KasbonPrController::class, 'update'])->whereNumber('id');
+        Route::post('/{id}/batal', [KasbonPrController::class, 'cancel'])->whereNumber('id');
+        Route::get('/{id}/print', [KasbonPrController::class, 'print'])->whereNumber('id');
+    });
+
+    Route::prefix('approval/kasbon-pr/{level}')->where(['level' => 'finance|management'])->group(function () {
+        Route::get('/data', [ApprovalKasbonPrController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [ApprovalKasbonPrController::class, 'index']);
+        Route::get('/coa', [ApprovalKasbonPrController::class, 'coa']);
+        Route::post('/{id}/{aksi}', [ApprovalKasbonPrController::class, 'decide'])->whereNumber('id')->where('aksi', 'setuju|tolak');
     });
 
     Route::prefix('metode-pembelian')->group(function () {

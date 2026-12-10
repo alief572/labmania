@@ -67,26 +67,62 @@ class PrMetode
      * @param  array{stage:int,state:string,text:string,meta:string,reason:?string,stages:list<array{no:int,name:string,state:string}>}  $p
      * @return array{stage:int,state:string,text:string,meta:string,reason:?string,stages:list<array{no:int,name:string,state:string}>}
      */
-    public static function progress(array $p, object $r): array
+    public static function progress(array $p, object $r, ?string $jenis = null): array
     {
         $code = self::code($r->metode_pembelian ?? null);
         if ($code === null || $p['state'] !== 'active' || $p['stage'] !== count($p['stages'])) {
             return $p;
+        }
+        $date = filled($r->metode_date ?? null) ? Carbon::parse($r->metode_date)->format('d M Y') : '';
+        if ($code === '2') {
+            return self::kasbonProgress($p, $r, $jenis, $date);
         }
         $stages = $p['stages'];
         $stages[count($stages) - 1]['state'] = 'done';
         [$name, $text] = self::TAIL[$code];
         $no = count($stages) + 1;
         $stages[] = ['no' => $no, 'name' => $name, 'state' => 'active'];
-        $date = filled($r->metode_date ?? null) ? Carbon::parse($r->metode_date)->format('d M Y') : '';
 
         return ['stage' => $no, 'state' => 'active', 'text' => $text, 'meta' => 'Metode: '.self::METODE[$code].($date !== '' ? ' · dipilih '.$date : ''), 'reason' => null, 'stages' => $stages];
+    }
+
+    /**
+     * Progress PR bermetode Kasbon: tiga tahap tambahan (Kasbon — Finance, Kasbon — Management, Request Payment) mengikuti kasbon aktif PR (pr_progress_helper.php Sendigs).
+     * Daftar PR membawa kolom kasbon_phase lewat KasbonPr::phaseSelect(); baris tanpa kolom itu (detail PR) mencarinya sendiri.
+     *
+     * @param  array{stage:int,state:string,text:string,meta:string,reason:?string,stages:list<array{no:int,name:string,state:string}>}  $p
+     * @return array{stage:int,state:string,text:string,meta:string,reason:?string,stages:list<array{no:int,name:string,state:string}>}
+     */
+    private static function kasbonProgress(array $p, object $r, ?string $jenis, string $date): array
+    {
+        $k = property_exists($r, 'kasbon_phase') ? ['phase' => $r->kasbon_phase, 'no' => $r->kasbon_no ?? null, 'alasan' => $r->kasbon_alasan ?? null]
+            : ($jenis !== null && isset($r->id) ? KasbonPr::phaseFor($jenis, (int) $r->id) : null);
+        $base = count($p['stages']);
+        $stages = $p['stages'];
+        foreach (['Kasbon — Finance', 'Kasbon — Management', 'Request Payment'] as $i => $name) {
+            $stages[] = ['no' => $base + $i + 1, 'name' => $name, 'state' => 'pending'];
+        }
+        $no = (string) ($k['no'] ?? '');
+        $alasan = trim((string) ($k['alasan'] ?? '')) ?: 'Kasbon ditolak';
+        [$stage, $state, $text, $meta, $reason] = match ($k['phase'] ?? null) {
+            'menunggu_finance' => [$base + 1, 'active', 'Menunggu Approval Kasbon — Finance', $no, null],
+            'menunggu_management' => [$base + 2, 'active', 'Menunggu Approval Kasbon — Management', $no, null],
+            'disetujui' => [$base + 3, 'active', 'Menunggu Request Payment', trim($no.' · kasbon disetujui', ' ·'), null],
+            'ditolak_finance' => [$base + 1, 'reject', 'Kasbon Ditolak — Finance', $no, $alasan],
+            'ditolak_management' => [$base + 2, 'reject', 'Kasbon Ditolak — Management', $no, $alasan],
+            default => [$base, 'active', 'Menunggu Pembuatan Kasbon', 'Metode: Kasbon'.($date !== '' ? ' · dipilih '.$date : ''), null],
+        };
+        foreach ($stages as $i => $s) {
+            $stages[$i]['state'] = $s['no'] < $stage ? 'done' : ($s['no'] === $stage ? $state : 'pending');
+        }
+
+        return ['stage' => $stage, 'state' => $state, 'text' => $text, 'meta' => $meta, 'reason' => $reason, 'stages' => $stages];
     }
 
     // ---- query ------------------------------------------------------------------------------------------------------------------
 
     /** Kolom seragam untuk ketiga jenis (urutan sama supaya dapat di-UNION). */
-    private static function base(string $jenis): Builder
+    public static function base(string $jenis): Builder
     {
         $oleh = 'm.nm_lengkap as metode_oleh';
 
@@ -107,14 +143,20 @@ class PrMetode
         };
     }
 
-    /** PR yang menunggu pemilihan metode: Disetujui, belum ditutup, belum bermetode. */
-    public static function queue(string $jenis): Builder
+    /** PR berstatus Disetujui dan belum ditutup (dasar untuk modul hilir seperti Metode Pembelian dan Kasbon PR). */
+    public static function eligible(string $jenis): Builder
     {
-        $q = self::base($jenis)->whereNull('h.closed_date')->whereNull('h.metode_pembelian');
+        $q = self::base($jenis)->whereNull('h.closed_date');
 
         return $jenis === 'departemen'
             ? $q->whereNotNull('h.app_management_by')->whereNull('h.tolak_management_by')->whereNull('h.tolak_finance_by')
             : $q->whereNotNull('h.app_by')->whereNull('h.tolak_by');
+    }
+
+    /** PR yang menunggu pemilihan metode: Disetujui, belum ditutup, belum bermetode. */
+    public static function queue(string $jenis): Builder
+    {
+        return self::eligible($jenis)->whereNull('h.metode_pembelian');
     }
 
     /** Riwayat: PR yang sudah bermetode (semua jenis atau satu jenis), terbaru dulu. Dibungkus sub-query supaya dapat dicari dan diurut lewat nama kolom. */
