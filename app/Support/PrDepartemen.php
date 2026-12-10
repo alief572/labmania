@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  */
 class PrDepartemen
 {
-    public const LABEL = ['menunggu_finance' => 'Menunggu Finance', 'menunggu_management' => 'Menunggu Management', 'ditolak_finance' => 'Ditolak oleh Finance',
+    public const LABEL = ['menunggu_finance' => 'Menunggu Approval Finance', 'menunggu_management' => 'Menunggu Approval Management', 'ditolak_finance' => 'Ditolak oleh Finance',
         'ditolak_management' => 'Ditolak oleh Management', 'disetujui' => 'Disetujui', 'ditutup' => 'Ditutup'];
 
     /** Tiga tahap bawaan (tb_pr_flow_template di Sendigs kosong, sehingga selalu tahap bawaan kode). */
