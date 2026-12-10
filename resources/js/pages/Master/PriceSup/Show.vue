@@ -24,6 +24,7 @@ const title = props.mode === 'approval' ? `Approval ${props.header.no_doc}` : `P
 const badge = { '0': 'st-menunggu', '1': 'st-disetujui', '2': 'st-ditolak' }[props.header.status];
 const rupiah = (v: string) => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 });
 const expiredLabel = (n: number) => (n === 6 ? 'Semester' : n === 12 ? 'Tahunan' : `${n} Bulan`);
+const tanggal = (v: string) => { const d = new Date(`${String(v).slice(0, 10)}T00:00:00`); return Number.isNaN(d.getTime()) ? v : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
 const size = (b: number | null) => (!b ? '-' : b >= 1048576 ? `${(b / 1048576).toFixed(2)} MB` : `${(b / 1024).toFixed(2)} KB`);
 
 const reason = ref('');
@@ -45,16 +46,18 @@ const decide = (action: 'approve' | 'reject') => {
             <Link v-if="mode === 'view' && can.manage && header.status !== '1'" class="button primary" :href="appUrl(`/master/price-sup/${header.id}/edit`)">Edit</Link>
         </PageHead>
         <section class="panel ps-head">
-            <dl>
-                <dt>No. Dokumen</dt><dd class="code">{{ header.no_doc }}</dd>
-                <dt>Kategori</dt><dd>{{ header.nm_category ? header.nm_category.toUpperCase() : '-' }}</dd>
-                <dt>Tanggal</dt><dd>{{ header.tanggal_doc }}</dd>
-                <dt>Dibuat Oleh</dt><dd>{{ header.pembuat || '-' }}</dd>
-                <dt>Status</dt><dd><span :class="['badge', badge]">{{ statusLabel[header.status] }}</span></dd>
-                <dt>Catatan</dt><dd class="ps-note">{{ header.note || '-' }}</dd>
-                <template v-if="header.rejected_reason"><dt>Alasan Reject</dt><dd class="ps-note">{{ header.rejected_reason }}</dd></template>
-            </dl>
-            <h3>File Evidence</h3>
+            <h2 class="ps-h">Informasi Pengajuan</h2>
+            <div class="ps-grid">
+                <div><span class="ps-l">No. Dokumen</span><div class="static code">{{ header.no_doc }}</div></div>
+                <div><span class="ps-l">Kategori</span><div class="static">{{ header.nm_category ? header.nm_category.toUpperCase() : '-' }}</div></div>
+                <div><span class="ps-l">Tanggal</span><div class="static">{{ tanggal(header.tanggal_doc) }}</div></div>
+                <div><span class="ps-l">Dibuat Oleh</span><div class="static">{{ header.pembuat || '-' }}</div></div>
+                <div><span class="ps-l">Status</span><div class="static"><span :class="['badge', badge]">{{ statusLabel[header.status] }}</span></div></div>
+                <div><span class="ps-l">Total Barang</span><div class="static">{{ details.length }} barang</div></div>
+                <div class="ps-full"><span class="ps-l">Catatan</span><div class="static ps-note">{{ header.note || '-' }}</div></div>
+                <div v-if="header.rejected_reason" class="ps-full"><span class="ps-l">Alasan Reject</span><div class="static ps-note ps-bad">{{ header.rejected_reason }}</div></div>
+            </div>
+            <h3 class="ps-sub">File Evidence</h3>
             <p v-if="!files.length" class="muted">Tidak ada lampiran file.</p>
             <ul v-else class="ps-evidence">
                 <li v-for="f in files" :key="f.id"><FileLink :href="`/documents/price_sup/${f.id}`" :name="f.file_name" /> <small>{{ (f.file_type || 'file').toUpperCase() }} · {{ size(f.file_size) }}</small></li>
@@ -105,8 +108,14 @@ const decide = (action: 'approve' | 'reject') => {
 
 <style scoped>
 .ps-head { margin-top: 0; }
-.ps-head dl { margin-top: 0; }
-.ps-head h3 { margin: 16px 0 8px; font-size: 15px; }
+.ps-h { margin: 0 0 16px; padding: 0 0 8px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--navy); border-bottom: 2px solid var(--navy); }
+.ps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; }
+.ps-grid .ps-full { grid-column: 1 / -1; }
+.ps-l { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.ps-grid .static { margin: 0; min-height: 38px; display: flex; align-items: center; overflow-wrap: anywhere; }
+.ps-bad { color: #9C2636; }
+.ps-sub { margin: 20px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
+@media (max-width: 860px) { .ps-grid { grid-template-columns: 1fr; } }
 .ps-note { white-space: pre-line; }
 .ps-evidence { list-style: none; margin: 0; padding: 0; }
 .ps-evidence li { padding: 4px 0; }

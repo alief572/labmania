@@ -4,6 +4,7 @@ import { appUrl } from '../../composables/appUrl';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
 import ActionMenu from '../../components/ActionMenu.vue';
+import PrFlowCard from '../../components/PrFlowCard.vue';
 import PrProgress from '../../components/PrProgress.vue';
 import PrCloseDialog from '../../components/PrCloseDialog.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -22,6 +23,8 @@ const columns = ['#', 'No PR', 'Kategori PR', 'Nama Barang', 'Dibutuhkan', 'Ting
 <template>
     <Head title="PR Stok" /><AppLayout title="PR Stok" full-width>
         <PageHead title="PR Stok"><Link v-if="canAdd" class="btn btn-accent" :href="appUrl('/pr-stok/create')">+ Tambah PR Stok</Link></PageHead>
+        <PrFlowCard title="Alur PR Stock:" :stages="[{ name: 'PR — Direktur', hint: '(1 level saja, tanpa Finance)' }, { name: 'Metode Pembelian' }]"
+            note="Tahap Metode Pembelian dan sesudahnya dikerjakan modul lain; di PR Stok, PR yang disetujui berhenti di 'Menentukan Metode Pembelian'." />
         <div class="batch-card">
             <form class="toolbar" role="search" @submit.prevent><label class="search"><span class="sr-only">Cari PR Stok</span><input v-model="f.q" type="search" maxlength="100" placeholder="Cari nomor, kategori, pembuat…" /></label></form>
             <ServerTable :url="appUrl('/pr-stok/data')" label="PR Stok" :keyword="filters.q || ''" :filters="filters" :columns="columns" refresh-on-visit>

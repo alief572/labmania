@@ -289,6 +289,15 @@ class PrStokTest extends MasterTestCase
         $this->assertSame(['KERTAS A4 — 1 BOX', 'PULPEN — 0.5 BOX'], $row['items']);
     }
 
+    /** DataTables mengirim satu entri `columns` per kolom tabel di layar; jumlahnya harus sesuai (daftar 10 kolom, antrean 9). */
+    public function test_data_tabel_menerima_jumlah_kolom_yang_dikirim_layar(): void
+    {
+        $this->make($this->staf);
+        $cols = fn (int $n) => array_fill(0, $n, ['search' => ['regex' => 'false', 'value' => '']]);
+        $this->login($this->root)->getJson('/pr-stok/data?'.http_build_query(['draw' => 1, 'start' => 0, 'length' => 25, 'columns' => $cols(10)]))->assertOk()->assertJsonPath('recordsTotal', 1);
+        $this->login($this->mgr)->getJson('/pr-stok/approval/data?'.http_build_query(['draw' => 1, 'start' => 0, 'length' => 25, 'columns' => $cols(9)]))->assertOk()->assertJsonPath('recordsTotal', 1);
+    }
+
     public function test_halaman_detail_dan_data_cetak(): void
     {
         $pr = $this->make($this->staf);

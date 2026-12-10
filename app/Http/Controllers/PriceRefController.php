@@ -32,7 +32,8 @@ class PriceRefController extends Controller
     {
         Gate::authorize('menu', [PriceSup::APPROVAL, 'View']);
         $detail = PriceSupController::detail($id);
-        $own = (int) $detail['header']['created_by'] === (int) Auth::id();
+        // 'own' = pengaju yang dilarang memproses sendiri; Superadmin dikecualikan.
+        $own = (int) $detail['header']['created_by'] === (int) Auth::id() && ! PriceSup::superadmin();
 
         return Inertia::render('Master/PriceSup/Show', $detail + ['mode' => 'approval', 'own' => $own,
             'can' => ['add' => false, 'manage' => false, 'delete' => false, 'approve' => Gate::allows('menu', [PriceSup::APPROVAL, 'Approve']) && ! $own]]);

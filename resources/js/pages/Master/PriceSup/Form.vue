@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DecimalMoneyInput from '../../../components/DecimalMoneyInput.vue';
 import { appUrl } from '../../../composables/appUrl';
 import { useConfirmedMutation } from '../../../composables/confirmedMutation';
 import { computed, ref } from 'vue';
@@ -101,8 +102,8 @@ function submit() {
                                     <td>{{ it.satuan || '-' }}</td>
                                     <td class="money">{{ rupiah(it.price_ref) }}</td>
                                     <td class="money">{{ rupiah(it.price_ref_high) }}</td>
-                                    <td><input v-model="form.items[i].price_ref_new" inputmode="decimal" :aria-label="`Harga baru lower ${it.nama}`" placeholder="0" /></td>
-                                    <td><input v-model="form.items[i].price_ref_high_new" inputmode="decimal" :aria-label="`Harga baru higher ${it.nama}`" placeholder="0" /></td>
+                                    <td><DecimalMoneyInput v-model="form.items[i].price_ref_new" :aria-label="`Harga baru lower ${it.nama}`" placeholder="0" /></td>
+                                    <td><DecimalMoneyInput v-model="form.items[i].price_ref_high_new" :aria-label="`Harga baru higher ${it.nama}`" placeholder="0" /></td>
                                     <td><select v-model.number="form.items[i].expired" :aria-label="`Masa berlaku ${it.nama}`"><option v-for="n in expiredOptions" :key="n" :value="n">{{ expiredLabel(n) }}</option></select></td>
                                 </tr>
                             </tbody>

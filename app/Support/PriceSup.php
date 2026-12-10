@@ -29,6 +29,14 @@ class PriceSup
 
     private const MAX_PRICE = '9999999999.999999';
 
+    /** Superadmin (admin) boleh memproses approval dokumennya sendiri; pengguna lain tidak (BR-RF-21). */
+    public static function superadmin(): bool
+    {
+        $user = Auth::user();
+
+        return $user && Permissions::superadmin($user);
+    }
+
     /** Hak lihat dokumen: pengajuan atau approval. */
     public static function authorizeView(): void
     {
@@ -210,7 +218,7 @@ class PriceSup
             if ($h->status !== '0') {
                 self::fail('status', 'Dokumen ini sudah pernah diproses approval!');
             }
-            if ((int) $h->created_by === (int) Auth::id()) {
+            if ((int) $h->created_by === (int) Auth::id() && ! self::superadmin()) {
                 self::fail('status', 'Pengaju tidak dapat memproses approval dokumennya sendiri.');
             }
             $now = now();

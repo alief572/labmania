@@ -71,7 +71,7 @@ class PrStokController extends Controller
             $this->search($q, $f['q'] ?? null);
             $this->order($q);
 
-            return ServerDataTable::result($r, $this->decorate(ServerDataTable::page($r, $q, array_fill(0, 9, null), 'h.id')));
+            return ServerDataTable::result($r, $this->decorate(ServerDataTable::page($r, $q, array_fill(0, 10, null), 'h.id')));
         }
 
         return Inertia::render('PrStok/Index', ['filters' => $f, 'canAdd' => Gate::allows('menu', ['pr_stok', 'Add'])]);

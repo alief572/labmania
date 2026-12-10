@@ -4,6 +4,7 @@ import { appUrl } from '../../composables/appUrl';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
 import ActionMenu from '../../components/ActionMenu.vue';
+import PrFlowCard from '../../components/PrFlowCard.vue';
 import PrProgress from '../../components/PrProgress.vue';
 import PrCloseDialog from '../../components/PrCloseDialog.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -22,9 +23,9 @@ const columns = ['#', 'No PR', 'Keterangan PR', 'Departemen', 'Tingkat PR', 'Req
 <template>
     <Head title="PR Departemen" /><AppLayout title="PR Departemen" full-width>
         <PageHead title="PR Departemen"><Link v-if="canAdd" class="btn btn-accent" :href="appUrl('/pr-departemen/create')">+ Tambah PR Departemen</Link></PageHead>
+        <PrFlowCard title="Alur PR Department:" :stages="[{ name: 'PR — Finance' }, { name: 'PR — Direktur' }, { name: 'Metode Pembelian' }]" />
         <div class="batch-card">
             <form class="toolbar" role="search" @submit.prevent><label class="search"><span class="sr-only">Cari PR Departemen</span><input v-model="f.q" type="search" maxlength="100" placeholder="Cari nomor, departemen, pembuat, keterangan…" /></label></form>
-            <ul class="prd-legend" aria-label="Keterangan tahap"><li><i class="d done" />Selesai</li><li><i class="d active" />Sedang berjalan</li><li><i class="d reject" />Ditolak</li><li><i class="d" />Belum</li></ul>
             <ServerTable :url="appUrl('/pr-departemen/data')" label="PR Departemen" :keyword="filters.q || ''" :filters="filters" :columns="columns" refresh-on-visit>
                 <template #cell-0="{ number }">{{ number }}</template>
                 <template #cell-1="{ row }"><span v-if="row.no_pr" class="code"><b>{{ row.no_pr }}</b></span><span v-else class="prd-nopr" title="Belum ada nomor PR (menunggu persetujuan)">{{ row.no_pengajuan }}</span></template>
@@ -47,12 +48,6 @@ const columns = ['#', 'No PR', 'Keterangan PR', 'Departemen', 'Tingkat PR', 'Req
 </template>
 
 <style scoped>
-.prd-legend { display: flex; gap: 16px; list-style: none; margin: 4px 16px 8px; padding: 0; font-size: 12px; color: var(--ink-70); flex-wrap: wrap; }
-.prd-legend li { display: inline-flex; align-items: center; gap: 5px; }
-.d { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); background: #fff; display: inline-block; }
-.d.done { background: #1B7F4B; border-color: #1B7F4B; }
-.d.active { background: #D99A1E; border-color: #D99A1E; }
-.d.reject { background: #9C2636; border-color: #9C2636; }
 .batch-card :deep(.prd-nopr) { color: #9C2636; font-weight: 700; }
 .batch-card :deep(.badge) { margin-bottom: 4px; }
 </style>

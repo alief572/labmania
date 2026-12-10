@@ -240,6 +240,16 @@ class PriceSupTest extends MasterTestCase
         $this->assertSame(1, DB::table('tr_price_history_log')->where('action', 'rejected')->count());
     }
 
+    public function test_superadmin_boleh_approve_dan_reject_dokumen_sendiri(): void
+    {
+        $a = $this->submit($this->root);
+        $b = $this->submit($this->root, ['items' => [['id_barang' => $this->pencil, 'price_ref_new' => '300', 'price_ref_high_new' => '400', 'expired' => 3]]]);
+        $this->login($this->root)->get("/approval/price-sup/{$a->id}")->assertOk()->assertInertia(fn ($p) => $p->where('own', false)->where('can.approve', true));
+        $this->login($this->root)->post("/approval/price-sup/{$a->id}", ['action' => 'approve'])->assertSessionHasNoErrors();
+        $this->login($this->root)->post("/approval/price-sup/{$b->id}", ['action' => 'reject', 'reason' => 'Salah input'])->assertSessionHasNoErrors();
+        $this->assertSame(['1', '2'], [DB::table('tr_price_sup_barang_stok_header')->where('id', $a->id)->value('status'), DB::table('tr_price_sup_barang_stok_header')->where('id', $b->id)->value('status')]);
+    }
+
     public function test_pengaju_tidak_boleh_approve_sendiri_dan_izin_approve(): void
     {
         $u = $this->approver();

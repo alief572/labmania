@@ -30,7 +30,7 @@ const columns = [{ title: 'No', orderable: false }, { title: 'No. Dokumen', orde
             <template #cell-4="{ row }">{{ row.total_item }} Item</template>
             <template #cell-5="{ row }">{{ row.pembuat || '-' }}</template>
             <template #cell-6="{ row }">{{ row.total_file ? `${row.total_file} File` : '-' }}</template>
-            <template #cell-7="{ row }"><Link class="button sm" :href="appUrl(`/approval/price-sup/${row.id}`)">{{ canApprove ? 'Proses' : 'Lihat' }}</Link></template>
+            <template #cell-7="{ row }"><Link class="btn sm" :class="canApprove ? 'btn-primary' : 'btn-outline'" :href="appUrl(`/approval/price-sup/${row.id}`)">{{ canApprove ? 'Proses' : 'Lihat' }}</Link></template>
         </ServerTable>
     </AppLayout>
 </template>
