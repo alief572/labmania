@@ -41,12 +41,6 @@ class SidebarToBe
         $modules = [
             // Departemen (PR Departemen) hanya ada di mode semua modul; sync() lama tetap memakai GROUPS apa adanya.
             'm_master_data' => ['Master Data', array_replace(self::GROUPS, [2 => self::GROUPS[2] + ['master_data.departemen' => 'Departemen']])],
-            // Master Unit dan Unit Packing (spec unit): header sendiri, bukan bagian Master Data.
-            'm_master_data_non_op' => ['Master Data Non Op', [1 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing',
-                'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master',
-                'master_data.coa_expense' => 'Master COA',
-                'master_data.price_sup' => 'Price Supplier Barang Stok',
-                'master_data.bank' => 'Master Bank']]],
             'm_penjualan' => ['Penjualan Program', [1 => ['master_program' => 'Daftar Master Program', 'penjualan_program' => 'Daftar Penjualan Program']]],
             'm_quotation' => ['Quotation', [1 => ['quotation_program' => 'Daftar Quotation', 'sales_order' => 'Sales Order']]],
             'm_invoice' => ['Invoice', [1 => ['invoicing' => 'Invoicing']]],
@@ -60,6 +54,9 @@ class SidebarToBe
                 2 => ['pr_departemen' => 'PR Departemen'],
                 // Approval non operasional (dulu di header Approval): sub-menu Approval Non Operation.
                 3 => ['approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management', 'approval_price_barang_stok' => 'Approval Harga Barang Stok'],
+                // Master Unit dan Unit Packing (spec unit) dan master non operasional lain (dulu header Master Data Non Op): sub-menu Master Data Non Op.
+                4 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing', 'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master',
+                    'master_data.coa_expense' => 'Master COA', 'master_data.price_sup' => 'Price Supplier Barang Stok', 'master_data.bank' => 'Master Bank'],
             ]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',

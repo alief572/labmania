@@ -86,4 +86,31 @@ class NonOperationMenuTest extends PaymentTestCase
         $this->assertSame([3, 3, 3], DB::table('ms_menu')->whereIn('kode', $codes)->pluck('kelompok')->map(fn ($v) => (int) $v)->all());
         $this->assertSame('Approval Non Operation', config('navigation-groups')['m_non_operation'][3]);
     }
+
+    public function test_master_data_non_op_moves_into_non_operation_and_keeps_ids_and_rights(): void
+    {
+        $codes = ['master_data.unit', 'master_data.unit_packing', 'master_data.stock_category', 'master_data.stock_master', 'master_data.coa_expense', 'master_data.price_sup', 'master_data.bank'];
+        $header = DB::table('ms_menu')->insertGetId(['kode' => 'm_master_data_non_op', 'judul' => 'Master Data Non Op', 'link' => '#', 'parent_id' => 0, 'kelompok' => 1, 'urutan' => 25, 'aktif' => 1, 'sistem' => 0]);
+        $ids = [];
+        foreach ($codes as $i => $code) {
+            $row = ['kode' => $code, 'judul' => $code, 'link' => '/m/'.$code, 'parent_id' => $header, 'kelompok' => 1, 'urutan' => ($i + 1) * 10, 'aktif' => 1, 'sistem' => 0];
+            $existing = DB::table('ms_menu')->where('kode', $code)->value('id');
+            $existing ? DB::table('ms_menu')->where('id', $existing)->update(['parent_id' => $header, 'kelompok' => 1, 'urutan' => ($i + 1) * 10]) : DB::table('ms_menu')->insert($row);
+            $ids[$code] = (int) DB::table('ms_menu')->where('kode', $code)->value('id');
+        }
+        DB::table('ms_user_akses')->insert(['id_user' => $this->finance->id_user, 'id_menu' => $ids['master_data.bank'], 'aksi' => 'lihat']);
+        $this->migrate();
+        $migration = require base_path('database/migrations/2026_12_17_130000_master_data_non_op_ke_non_operation.php');
+        $migration->up();
+        $migration->up();
+        $target = (int) DB::table('ms_menu')->where('kode', 'm_non_operation')->value('id');
+        $rows = DB::table('ms_menu')->whereIn('kode', $codes)->orderBy('urutan')->get();
+        $this->assertSame($codes, $rows->pluck('kode')->all());
+        $this->assertSame([$target], $rows->pluck('parent_id')->map(fn ($v) => (int) $v)->unique()->values()->all());
+        $this->assertSame([4], $rows->pluck('kelompok')->map(fn ($v) => (int) $v)->unique()->values()->all());
+        $this->assertSame(array_values($ids), $rows->pluck('id')->all());
+        $this->assertFalse(DB::table('ms_menu')->where('kode', 'm_master_data_non_op')->exists());
+        $this->assertSame(1, DB::table('ms_user_akses')->where('id_menu', $ids['master_data.bank'])->count());
+        $this->assertSame('Master Data Non Op', config('navigation-groups')['m_non_operation'][4]);
+    }
 }
