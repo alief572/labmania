@@ -53,14 +53,17 @@ class SidebarToBe
             'm_refund' => ['Refund', [1 => ['refund_daftar' => 'Daftar Refund']]],
             'm_manage_peserta' => ['Manage Peserta', [1 => ['manage_peserta' => 'Manage Peserta', 'monitoring_peserta' => 'Monitoring Peserta']]],
             'm_pengajuan_biaya' => ['Pengajuan Biaya', [1 => ['pengajuan_biaya' => 'Pengajuan Biaya', 'expense_report' => 'Expense Report', 'monitoring_budget' => 'Monitoring Budget']]],
-            // PR Departemen (fr-nfr-pr-departemen.md, USULAN menunggu BA): modul Procurement.
-            'm_procurement' => ['Procurement', [1 => ['pr_departemen' => 'PR Departemen']]],
-            // Request Payment (fr-nfr-request-payment.md, USULAN menunggu BA): header Pembayaran.
-            'm_pembayaran' => ['Pembayaran', [1 => ['request_payment' => 'Request Payment', 'approval_request_payment' => 'Approval Request Payment', 'record_request_payment' => 'Record Request Payment', 'payment' => 'Payment', 'record_payment' => 'Record Payment']]],
+            // Non Operation: sub-menu Pembayaran (kelompok 1) berisi Request Payment sampai Record Payment (USULAN menunggu BA) dan Purchase Request (kelompok 2); label di config/navigation-groups.php.
+            'm_non_operation' => ['Non Operation', [
+                1 => ['request_payment' => 'Request Payment', 'approval_request_payment' => 'Approval Request Payment', 'record_request_payment' => 'Record Request Payment', 'payment' => 'Payment', 'record_payment' => 'Record Payment'],
+                // PR Departemen (fr-nfr-pr-departemen.md, USULAN menunggu BA): sub-menu Purchase Request, dulu header Procurement.
+                2 => ['pr_departemen' => 'PR Departemen'],
+                // Approval non operasional (dulu di header Approval): sub-menu Approval Non Operation.
+                3 => ['approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management', 'approval_price_barang_stok' => 'Approval Harga Barang Stok'],
+            ]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',
-                'verifikasi_pengembalian_kasbon' => 'Verifikasi Pengembalian Kasbon', 'refund_approval' => 'Approval Refund', 'approval_price_barang_stok' => 'Approval Harga Barang Stok',
-                'approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management']]],
+                'verifikasi_pengembalian_kasbon' => 'Verifikasi Pengembalian Kasbon', 'refund_approval' => 'Approval Refund']]],
             'm_activity_log' => ['Activity Log', [1 => ['activity_log' => 'Activity Log']]],
             'm_pengaturan' => ['Pengaturan', [1 => ['menu_labmania' => 'Menu Sidebar']]],
         ];
