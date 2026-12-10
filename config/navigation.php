@@ -51,6 +51,8 @@ return [
     ['label' => 'Approval Price Reference', 'url' => '/approval/price-sup', 'menu' => 'approval_price_barang_stok', 'group' => 'Approval Non Operation'],
     ['label' => 'PR Departemen', 'url' => '/pr-departemen', 'menu' => 'pr_departemen', 'group' => 'Purchase Request'],
     ['label' => 'PR Stok', 'url' => '/pr-stok', 'menu' => 'pr_stok', 'group' => 'Purchase Request'],
+    ['label' => 'PR Asset', 'url' => '/pr-asset', 'menu' => 'pr_asset', 'group' => 'Purchase Request'],
+    ['label' => 'Approval PR Asset Management', 'url' => '/pr-asset/approval', 'menu' => 'approval_pr_asset_management', 'group' => 'Approval Non Operation'],
     ['label' => 'Master Petty Cash', 'url' => '/master/petty-cash', 'menu' => 'master_data.petty_cash', 'group' => 'Budget'],
     ['label' => 'Budget Periodik', 'url' => '/budget-periodik', 'menu' => 'budget_periodik', 'group' => 'Budget'],
     ['label' => 'Approval Perubahan Budget', 'url' => '/approval/perubahan-budget', 'menu' => 'approval_perubahan_budget', 'group' => 'Approval Non Operation'],

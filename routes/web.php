@@ -23,7 +23,9 @@ use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PesertaController;
 use App\Http\Controllers\ApprovalAssetPlanningController;
 use App\Http\Controllers\ApprovalPerubahanBudgetController;
+use App\Http\Controllers\ApprovalPrAssetController;
 use App\Http\Controllers\AssetPlanningController;
+use App\Http\Controllers\PrAssetController;
 use App\Http\Controllers\BudgetPeriodikController;
 use App\Http\Controllers\BudgetStockController;
 use App\Http\Controllers\PettyCashController;
@@ -166,6 +168,19 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/', [ApprovalAssetPlanningController::class, 'index']);
         Route::get('/{id}', [ApprovalAssetPlanningController::class, 'show'])->whereNumber('id');
         Route::post('/{id}/{aksi}', [ApprovalAssetPlanningController::class, 'decide'])->whereNumber('id')->where('aksi', 'setuju|tolak');
+    });
+
+    Route::prefix('pr-asset')->group(function () {
+        Route::get('/approval/data', [ApprovalPrAssetController::class, 'index'])->defaults('datatable', true);
+        Route::get('/approval', [ApprovalPrAssetController::class, 'index']);
+        Route::post('/approval/{id}/{aksi}', [ApprovalPrAssetController::class, 'decide'])->whereNumber('id')->where('aksi', 'setuju|tolak');
+        Route::get('/data', [PrAssetController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [PrAssetController::class, 'index']);
+        Route::get('/create', [PrAssetController::class, 'create']);
+        Route::post('/', [PrAssetController::class, 'store']);
+        Route::get('/{id}', [PrAssetController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/print', [PrAssetController::class, 'print'])->whereNumber('id');
+        Route::post('/{id}/close', [PrAssetController::class, 'close'])->whereNumber('id');
     });
 
     Route::prefix('budget-stock')->group(function () {

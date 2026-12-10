@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\ExpenseReports;
 use App\Support\Expenses;
 use App\Support\Participants;
+use App\Support\PrAsset;
 use App\Support\PrDepartemen;
 use App\Support\PriceSup;
 use App\Support\SalesOrder;
@@ -32,6 +33,8 @@ class PrivateDocumentController extends Controller
             abort_unless(Gate::allows('menu', ['payment', 'View']) || Gate::allows('menu', ['record_payment', 'View']), 403);
         } elseif ($prFile) {
             abort_unless(Gate::allows('menu', ['pr_departemen', 'View']) || PrDepartemen::approver(), 403);
+        } elseif ($source === 'pr_asset') {
+            abort_unless(Gate::allows('menu', ['pr_asset', 'View']) || PrAsset::approver(), 403);
         } elseif ($reportFile) {
             ExpenseReports::authorizeView();
         } elseif ($priceFile) {
@@ -50,6 +53,9 @@ class PrivateDocumentController extends Controller
         }
         if ($prFile) {
             PrDepartemen::find($document->id_pr_departemen);
+        }
+        if ($source === 'pr_asset') {
+            PrAsset::find($document->id);
         }
         if ($source === 'bnsp') {
             Participants::person($document->id_quotation_peserta);

@@ -44,6 +44,8 @@ return [
         'expense_report' => ['table' => 'expense_report_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'expense_report', 'prefix' => 'uploads/expense_report/'],
         // Lampiran PR Departemen: hak View menu pr_departemen atau antrean approval; hak data (pemilik/approver/Superadmin) diperiksa di PrivateDocumentController.
         'pr_departemen' => ['table' => 'pr_departemen_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'pr_departemen', 'prefix' => 'uploads/pr_departemen/'],
+        // Dokumen pendukung PR Asset (satu berkas per PR, disimpan di header): hak View menu pr_asset atau antrean approval; hak data (pemilik/approver/Superadmin) diperiksa di PrivateDocumentController.
+        'pr_asset' => ['table' => 'pr_asset_header', 'path' => 'dokumen_path', 'name' => 'dokumen_nama', 'menu' => 'pr_asset', 'prefix' => 'uploads/pr_asset/'],
         // Lampiran Request Payment: hak View menu request_payment; hak menu approval/record ditambahkan di PrivateDocumentController saat menunya ada.
         'request_payment' => ['table' => 'rp_pengajuan_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'request_payment', 'prefix' => 'uploads/request_payment/'],
         // Bukti bayar Payment: hak View menu payment atau record_payment (diperiksa di PrivateDocumentController).

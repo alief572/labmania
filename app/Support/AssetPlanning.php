@@ -28,7 +28,7 @@ class AssetPlanning
 
     public const LOG_LABEL = [
         'ajukan' => 'Diajukan', 'ajukan_ulang' => 'Diajukan ulang', 'setuju_finance' => 'Disetujui Finance', 'setuju_management' => 'Disetujui Management',
-        'tolak_finance' => 'Ditolak Finance', 'tolak_management' => 'Ditolak Management',
+        'tolak_finance' => 'Ditolak Finance', 'tolak_management' => 'Ditolak Management', 'pr_dibuat' => 'PR Asset dibuat', 'pr_dilepas' => 'PR Asset dilepas',
     ];
 
     /** Level approval: menu pemilik hak, tahap yang diputuskannya, dan tahap sesudah disetujui. */
