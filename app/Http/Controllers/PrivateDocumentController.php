@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ExpenseLap;
 use App\Support\ExpenseReports;
 use App\Support\Expenses;
 use App\Support\KasbonPr;
@@ -41,6 +42,8 @@ class PrivateDocumentController extends Controller
             abort_unless(Gate::allows('menu', ['pr_asset', 'View']) || PrAsset::approver() || $metode, 403);
         } elseif ($source === 'kasbon_pr') {
             abort_unless(Gate::allows('menu', ['kasbon_pr', 'View']) || Gate::allows('menu', ['kasbon_pr_list', 'View']) || KasbonPr::approver(), 403);
+        } elseif ($source === 'expense_lap') {
+            abort_unless(Gate::allows('menu', ['expense_lap', 'View']) || Gate::allows('menu', ['expense_lap_list', 'View']) || ExpenseLap::approver(), 403);
         } elseif ($reportFile) {
             ExpenseReports::authorizeView();
         } elseif ($priceFile) {
@@ -65,6 +68,9 @@ class PrivateDocumentController extends Controller
         }
         if ($source === 'kasbon_pr') {
             KasbonPr::find((int) $document->id_kasbon); // memeriksa pemilik atau hak lihat-semua; 403 bila tidak berhak
+        }
+        if ($source === 'expense_lap') {
+            ExpenseLap::find((int) $document->id_expense); // memeriksa pemilik atau hak lihat-semua; 403 bila tidak berhak
         }
         if ($source === 'bnsp') {
             Participants::person($document->id_quotation_peserta);

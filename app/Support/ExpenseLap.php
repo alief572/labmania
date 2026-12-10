@@ -1,0 +1,696 @@
+<?php
+
+namespace App\Support;
+
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Laporan Expense (Direct Expense dan Expense Report dari Kasbon PR), Approval Expense Finance dan Approval Expense Management
+ * (specs/docs-to-be/fr-nfr-expense-lap.md, USULAN menunggu BA; asal perilaku: RE modul expense Sendigs, halaman expense/index tab Laporan Expense).
+ * Pengaju mengisi baris realisasi (COA per baris, bukti per baris), Finance menyetujui, lalu Management. Status disimpan eksplisit di kolom phase.
+ * Beda dari Sendigs: semua aksi memeriksa hak, status, dan kepemilikan; total, total kasbon, dan selisih dihitung server (bukan dari klien);
+ * level 2 tidak melompati level 1 dan pengaju tidak menyetujui dokumennya sendiri (kecuali Superadmin); satu kasbon hanya satu report aktif;
+ * nomor dikunci dan unik; bukti divalidasi dan privat; tanpa SQL mentah dan tanpa endpoint tulis generik. Tanpa jurnal dan tanpa potong budget.
+ */
+class ExpenseLap
+{
+    public const PHASE_LABEL = [
+        'menunggu_finance' => 'Menunggu Approval Finance',
+        'menunggu_management' => 'Menunggu Approval Management',
+        'disetujui' => 'Disetujui',
+        'ditolak_finance' => 'Ditolak Finance',
+        'ditolak_management' => 'Ditolak Management',
+        'dibatalkan' => 'Dibatalkan',
+    ];
+
+    public const LOG_LABEL = [
+        'ajukan' => 'Diajukan', 'ajukan_ulang' => 'Diajukan ulang', 'setuju_finance' => 'Disetujui Finance', 'setuju_management' => 'Disetujui Management',
+        'tolak_finance' => 'Ditolak Finance', 'tolak_management' => 'Ditolak Management', 'batal' => 'Dibatalkan',
+    ];
+
+    public const JENIS_LABEL = ['direct' => 'Direct Expense', 'kasbon' => 'Expense Report'];
+
+    /** Level approval: menu pemilik hak, tahap yang diputuskannya, dan tahap sesudah disetujui. */
+    public const LEVELS = [
+        'finance' => ['menu' => 'approval_expense_lap_finance', 'label' => 'Finance', 'phase' => 'menunggu_finance', 'next' => 'menunggu_management'],
+        'management' => ['menu' => 'approval_expense_lap_management', 'label' => 'Management', 'phase' => 'menunggu_management', 'next' => 'disetujui'],
+    ];
+
+    public const FILE_PREFIX = 'uploads/expense_lap/';
+
+    public const FILE_TYPES = ['pdf', 'jpg', 'png', 'doc', 'docx', 'xls', 'xlsx'];
+
+    public const MAX_FILES = 2;
+
+    public const MAX_LINES = 30;
+
+    public const COA_JENIS = 'Expense';
+
+    public const LIST_LIMIT = 500;
+
+    public const ATTEMPTS = 3;
+
+    private static function fail(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
+    }
+
+    // ---- akses ------------------------------------------------------------------------------------------------------------------
+
+    public static function superadmin(): bool
+    {
+        $user = Auth::user();
+
+        return $user && Permissions::superadmin($user);
+    }
+
+    public static function approver(): bool
+    {
+        $user = Auth::user();
+
+        return $user && (Permissions::allows($user, self::LEVELS['finance']['menu'], 'View') || Permissions::allows($user, self::LEVELS['management']['menu'], 'View'));
+    }
+
+    public static function own(object|array $row): bool
+    {
+        $by = (int) (is_array($row) ? $row['created_by'] : $row->created_by);
+
+        return $by === (int) Auth::id();
+    }
+
+    /** Dokumen sendiri, Superadmin, pemegang hak Expense List, atau approver boleh melihat. */
+    public static function canView(object|array $row): bool
+    {
+        $user = Auth::user();
+
+        return self::own($row) || self::superadmin() || ($user && Permissions::allows($user, 'expense_lap_list', 'View')) || self::approver();
+    }
+
+    public static function editable(string $phase): bool
+    {
+        return in_array($phase, ['menunggu_finance', 'ditolak_finance', 'ditolak_management'], true);
+    }
+
+    /** Boleh tidaknya pengguna sekarang memutuskan di level itu (hak menu Approve dijaga controller). */
+    public static function mayDecide(object|array $row, string $level): bool
+    {
+        $phase = is_array($row) ? $row['phase'] : $row->phase;
+
+        return $phase === self::LEVELS[$level]['phase'] && (! self::own($row) || self::superadmin());
+    }
+
+    private static function dec(mixed $v): BigDecimal
+    {
+        return BigDecimal::of((string) $v);
+    }
+
+    private static function money(BigDecimal $v): string
+    {
+        return (string) $v->toScale(2, RoundingMode::HalfUp);
+    }
+
+    private static function plain(mixed $v): string
+    {
+        $s = (string) self::dec($v)->toScale(2, RoundingMode::HalfUp);
+
+        return str_contains($s, '.') ? rtrim(rtrim($s, '0'), '.') : $s;
+    }
+
+    // ---- kasbon sumber ------------------------------------------------------------------------------------------------------------
+
+    /** Kasbon PR yang boleh dilaporkan: Approved, milik pengaju (Superadmin semua), belum punya report aktif. */
+    public static function kasbonQuery(): Builder
+    {
+        $q = DB::table('kasbon_pr as k')->where('k.phase', 'disetujui')->whereNotExists(function ($z) {
+            $z->select(DB::raw(1))->from('expense_lap as e')->whereColumn('e.id_kasbon', 'k.id')->whereNotNull('e.aktif_key');
+        });
+        if (! self::superadmin()) {
+            $q->where('k.created_by', Auth::id());
+        }
+
+        return $q;
+    }
+
+    /** @return list<array<string,mixed>> */
+    public static function kasbonOptions(): array
+    {
+        return self::kasbonQuery()->orderByDesc('k.id')->limit(self::LIST_LIMIT)->get(['k.id', 'k.no_doc', 'k.no_pr', 'k.keperluan', 'k.nominal', 'k.tgl_doc'])
+            ->map(fn ($k) => ['id' => (int) $k->id, 'no_doc' => $k->no_doc, 'no_pr' => $k->no_pr, 'keperluan' => $k->keperluan, 'nominal' => self::plain($k->nominal), 'tgl_doc' => $k->tgl_doc])->all();
+    }
+
+    /**
+     * Isi awal form Expense Report: total kasbon dan baris kasbon sebagai usulan realisasi (qty dan harga boleh diubah pengaju). Untuk edit, kasbon milik dokumen itu tetap dilayani.
+     *
+     * @return array<string,mixed>
+     */
+    public static function kasbonDetail(int $id, ?int $expenseId = null): array
+    {
+        $own = $expenseId !== null && DB::table('expense_lap')->where('id', $expenseId)->where('id_kasbon', $id)->exists();
+        $k = ($own ? DB::table('kasbon_pr as k')->where('k.id', $id) : self::kasbonQuery()->where('k.id', $id))->first(['k.id', 'k.no_doc', 'k.no_pr', 'k.keperluan', 'k.nominal', 'k.tgl_doc', 'k.bank', 'k.no_rekening', 'k.nama_rekening']) ?? abort(404);
+
+        return ['id' => (int) $k->id, 'no_doc' => $k->no_doc, 'no_pr' => $k->no_pr, 'keperluan' => $k->keperluan, 'nominal' => self::plain($k->nominal), 'tgl_doc' => $k->tgl_doc,
+            'bank' => $k->bank, 'no_rekening' => $k->no_rekening, 'nama_rekening' => $k->nama_rekening,
+            'lines' => DB::table('kasbon_pr_detail')->where('id_kasbon', $id)->orderBy('id')->get(['nm_barang', 'qty', 'harga'])
+                ->map(fn ($l) => ['deskripsi' => $l->nm_barang, 'qty' => self::plain($l->qty), 'harga' => self::plain($l->harga)])->all()];
+    }
+
+    // ---- COA --------------------------------------------------------------------------------------------------------------------------
+
+    /**
+     * COA yang boleh dipilih pada baris: nomor di Master COA jenis Expense yang ada di GL level 5.
+     *
+     * @return list<array{no:string,label:string}>
+     */
+    public static function coaOptions(string $q): array
+    {
+        $numbers = CoaExpense::numbers(self::COA_JENIS);
+        if ($numbers === []) {
+            return [];
+        }
+        $query = Coa::query()->whereIn('no_perkiraan', $numbers);
+        foreach (preg_split('/\\s+/', trim($q), -1, PREG_SPLIT_NO_EMPTY) as $term) {
+            $query->where(fn ($z) => $z->where('no_perkiraan', 'like', $term.'%')->orWhere('nama', 'like', '%'.$term.'%'));
+        }
+
+        return $query->orderBy('no_perkiraan')->get(['no_perkiraan', 'nama'])->map(fn ($c) => ['no' => $c->no_perkiraan, 'label' => $c->no_perkiraan.' - '.$c->nama])->all();
+    }
+
+    private static function coaName(string $coa): string
+    {
+        if (! in_array($coa, CoaExpense::numbers(self::COA_JENIS), true)) {
+            self::fail('lines', 'COA harus dipilih dari daftar COA jenis Expense (Master COA).');
+        }
+        try {
+            $name = Coa::query()->where('no_perkiraan', $coa)->value('nama');
+        } catch (QueryException $e) {
+            report($e);
+            self::fail('lines', PettyCash::COA_DOWN);
+        }
+        if ($name === null) {
+            self::fail('lines', 'COA '.$coa.' tidak ditemukan di daftar COA (GL level 5).');
+        }
+
+        return (string) $name;
+    }
+
+    // ---- validasi isian ---------------------------------------------------------------------------------------------------------------
+
+    private static function text(array $in, string $key, string $label, int $max, bool $required): ?string
+    {
+        $v = $in[$key] ?? null;
+        $v = is_string($v) ? trim($v) : '';
+        if ($v === '') {
+            return $required ? self::fail($key, $label.' tidak boleh kosong.') : null;
+        }
+        if (mb_strlen($v) > $max) {
+            self::fail($key, $label.' maksimal '.$max.' karakter.');
+        }
+
+        return $v;
+    }
+
+    private static function validDate(mixed $v): ?string
+    {
+        $v = is_string($v) ? $v : '';
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) === 1 && checkdate((int) substr($v, 5, 2), (int) substr($v, 8, 2), (int) substr($v, 0, 4)) ? $v : null;
+    }
+
+    /** @return array{tgl:string,informasi:string,bank:?string,no_rekening:?string,nama_rekening:?string,ket_selisih:?string} */
+    private static function head(array $in): array
+    {
+        $tgl = self::validDate($in['tgl_doc'] ?? null) ?? self::fail('tgl_doc', 'Tanggal wajib diisi dengan tanggal yang valid.');
+
+        return ['tgl' => $tgl, 'informasi' => self::text($in, 'informasi', 'Informasi', 250, true), 'bank' => self::text($in, 'bank', 'Bank', 100, false),
+            'no_rekening' => self::text($in, 'no_rekening', 'Nomor rekening', 50, false), 'nama_rekening' => self::text($in, 'nama_rekening', 'Nama rekening', 100, false),
+            'ket_selisih' => self::text($in, 'keterangan_selisih', 'Keterangan selisih', 300, false)];
+    }
+
+    /**
+     * Baris realisasi dari isian pengaju; total baris dan total expense dihitung server. COA wajib dari Master COA jenis Expense.
+     *
+     * @return array{lines:list<array<string,mixed>>,total:BigDecimal}
+     */
+    private static function lines(mixed $raw): array
+    {
+        if (! is_array($raw) || $raw === []) {
+            self::fail('lines', 'Minimal satu baris realisasi wajib diisi.');
+        }
+        if (count($raw) > self::MAX_LINES) {
+            self::fail('lines', 'Maksimal '.self::MAX_LINES.' baris realisasi.');
+        }
+        $out = [];
+        $total = BigDecimal::zero();
+        $names = [];
+        foreach (array_values($raw) as $i => $l) {
+            $n = $i + 1;
+            $l = is_array($l) ? $l : [];
+            $tgl = self::validDate($l['tanggal'] ?? null) ?? self::fail('lines', "Baris {$n}: tanggal wajib diisi dengan tanggal yang valid.");
+            $desc = is_string($l['deskripsi'] ?? null) ? trim($l['deskripsi']) : '';
+            if ($desc === '' || mb_strlen($desc) > 500) {
+                self::fail('lines', "Baris {$n}: deskripsi wajib diisi (maksimal 500 karakter).");
+            }
+            $ket = is_string($l['keterangan'] ?? null) ? trim($l['keterangan']) : '';
+            if (mb_strlen($ket) > 300) {
+                self::fail('lines', "Baris {$n}: keterangan maksimal 300 karakter.");
+            }
+            $num = function (string $key, string $label) use ($l, $n): BigDecimal {
+                $v = $l[$key] ?? null;
+                $v = is_scalar($v) ? trim(str_replace(',', '', (string) $v)) : '';
+                if (preg_match('/^\d{1,13}(\.\d{1,2})?$/', $v) !== 1 || ! self::dec($v)->isPositive()) {
+                    self::fail('lines', "Baris {$n}: {$label} harus angka lebih besar dari 0 (maksimal 13 digit, 2 desimal).");
+                }
+
+                return self::dec($v)->toScale(2, RoundingMode::HalfUp);
+            };
+            $qty = $num('qty', 'qty');
+            $harga = $num('harga', 'harga');
+            $sum = $qty->multipliedBy($harga)->toScale(2, RoundingMode::HalfUp);
+            $coa = is_string($l['coa'] ?? null) ? trim($l['coa']) : '';
+            if ($coa === '') {
+                self::fail('lines', "Baris {$n}: COA wajib dipilih.");
+            }
+            $names[$coa] ??= self::coaName($coa);
+            $total = $total->plus($sum);
+            $keep = is_array($l['keep'] ?? null) ? array_values(array_unique(array_map('intval', array_filter($l['keep'], 'is_scalar')))) : [];
+            $out[] = ['tanggal' => $tgl, 'deskripsi' => $desc, 'qty' => (string) $qty, 'harga' => (string) $harga, 'total' => (string) $sum, 'coa' => $coa, 'nm_coa' => $names[$coa],
+                'keterangan' => $ket === '' ? null : $ket, 'keep' => $keep];
+        }
+        if ($total->isGreaterThan(BigDecimal::of('9999999999999999.99'))) {
+            self::fail('lines', 'Total expense terlalu besar.');
+        }
+
+        return ['lines' => $out, 'total' => $total];
+    }
+
+    /**
+     * Simpan bukti per baris (maksimal MAX_FILES per baris) di penyimpanan privat; pesan galat memakai kunci `lines`.
+     *
+     * @param  array<int|string,mixed>  $files  indeks baris => berkas
+     * @return array<int,list<array{path:string,name:string,ext:string,size:int}>>
+     */
+    private static function storeFiles(array $files, int $lineCount): array
+    {
+        $stored = [];
+        try {
+            foreach ($files as $idx => $set) {
+                $set = is_array($set) ? $set : [$set];
+                $set = array_values(array_filter($set, fn ($f) => $f instanceof UploadedFile));
+                if ($set === []) {
+                    continue;
+                }
+                if (! is_numeric($idx) || (int) $idx < 0 || (int) $idx >= $lineCount) {
+                    self::fail('lines', 'Bukti dikirim untuk baris yang tidak ada.');
+                }
+                if (count($set) > self::MAX_FILES) {
+                    self::fail('lines', 'Baris '.((int) $idx + 1).': maksimal '.self::MAX_FILES.' bukti.');
+                }
+                foreach ($set as $f) {
+                    if (! $f->isValid()) {
+                        self::fail('lines', 'Bukti gagal diunggah. Coba lagi.');
+                    }
+                    $stored[(int) $idx][] = QuotationFiles::store($f, false, self::FILE_PREFIX, self::FILE_TYPES);
+                }
+            }
+        } catch (ValidationException $e) {
+            self::discardAll($stored);
+            self::fail('lines', (string) ($e->errors()['file'][0] ?? $e->errors()['lines'][0] ?? 'Bukti tidak valid.'));
+        }
+
+        return $stored;
+    }
+
+    /** @param array<int,list<array<string,mixed>>> $stored */
+    private static function discardAll(array $stored): void
+    {
+        foreach ($stored as $set) {
+            QuotationFiles::discard($set);
+        }
+    }
+
+    // ---- nomor ------------------------------------------------------------------------------------------------------------------------
+
+    /** ER-YYYY-NNNNN, reset tahunan, dikunci; dipanggil di dalam transaksi. Kolom no_doc juga UNIQUE sebagai pengaman terakhir. */
+    private static function nextNumber(): string
+    {
+        $stem = 'ER-'.now()->format('Y').'-';
+        $max = 0;
+        foreach (DB::table('expense_lap')->where('no_doc', 'like', $stem.'%')->lockForUpdate()->pluck('no_doc') as $code) {
+            if (preg_match('/^'.preg_quote($stem, '/').'(\d{5})$/', (string) $code, $m)) {
+                $max = max($max, (int) $m[1]);
+            }
+        }
+        if ($max >= 99999) {
+            self::fail('nomor', 'Nomor expense tahun ini sudah mencapai batas 99999.');
+        }
+
+        return $stem.str_pad((string) ($max + 1), 5, '0', STR_PAD_LEFT);
+    }
+
+    // ---- data -------------------------------------------------------------------------------------------------------------------------
+
+    /** Satu baris per dokumen yang belum dibatalkan, dengan nama pemohon dan penyetuju. */
+    public static function listQuery(): Builder
+    {
+        return DB::table('expense_lap as e')->leftJoin('users as u', 'u.id_user', '=', 'e.created_by')->leftJoin('users as am', 'am.id_user', '=', 'e.app_management_by')
+            ->leftJoin('users as af', 'af.id_user', '=', 'e.app_finance_by')->where('e.phase', '<>', 'dibatalkan')
+            ->select(['e.id', 'e.no_doc', 'e.jenis', 'e.no_kasbon', 'e.tgl_doc', 'e.informasi', 'e.total_expense', 'e.selisih', 'e.phase', 'e.created_by', 'e.created_date', 'e.app_management_date',
+                'e.tolak_alasan', 'u.nm_lengkap as nama', 'am.nm_lengkap as approver_management', 'af.nm_lengkap as approver_finance']);
+    }
+
+    public static function queueQuery(string $level): Builder
+    {
+        return self::listQuery()->where('e.phase', self::LEVELS[$level]['phase']);
+    }
+
+    /** Riwayat satu level: dokumen yang pernah diputuskan di level itu (setuju atau tolak). */
+    public static function historyQuery(string $level): Builder
+    {
+        return self::listQuery()->whereExists(function ($q) use ($level) {
+            $q->select(DB::raw(1))->from('expense_lap_log as l')->whereColumn('l.id_expense', 'e.id')->whereIn('l.aksi', ['setuju_'.$level, 'tolak_'.$level]);
+        });
+    }
+
+    public static function queueCount(string $level): int
+    {
+        return (int) self::queueQuery($level)->count();
+    }
+
+    /** Teks tindak lanjut selisih untuk dokumen yang sudah disetujui (pengembalian dan reimburse belum ada modulnya). */
+    private static function selisihNote(string $phase, mixed $selisih): ?string
+    {
+        if ($phase !== 'disetujui') {
+            return null;
+        }
+        $s = self::dec($selisih);
+
+        return $s->isPositive() ? 'Menunggu Pengembalian' : ($s->isNegative() ? 'Menunggu Reimburse' : null);
+    }
+
+    public static function rowView(object $r): array
+    {
+        return ['id' => (int) $r->id, 'no_doc' => $r->no_doc, 'jenis' => $r->jenis, 'jenis_label' => self::JENIS_LABEL[$r->jenis] ?? $r->jenis, 'no_kasbon' => $r->no_kasbon, 'tgl_doc' => $r->tgl_doc,
+            'informasi' => $r->informasi, 'total_expense' => self::plain($r->total_expense), 'selisih' => self::plain($r->selisih), 'phase' => $r->phase,
+            'phase_label' => self::PHASE_LABEL[$r->phase] ?? $r->phase, 'selisih_note' => self::selisihNote($r->phase, $r->selisih), 'nama' => $r->nama,
+            'approver' => $r->approver_management ?: $r->approver_finance, 'approval_date' => $r->phase === 'disetujui' ? $r->app_management_date : null, 'tolak_alasan' => $r->tolak_alasan];
+    }
+
+    public static function search(Builder $query, ?string $term): void
+    {
+        $query->when($term, fn ($q, $v) => $q->where(fn ($z) => $z->where('e.no_doc', 'like', '%'.$v.'%')->orWhere('e.no_kasbon', 'like', '%'.$v.'%')->orWhere('e.informasi', 'like', '%'.$v.'%')
+            ->orWhere('u.nm_lengkap', 'like', '%'.$v.'%')));
+    }
+
+    /**
+     * Satu dokumen lengkap (termasuk yang dibatalkan) untuk detail, edit, dan cetak: header, baris dengan bukti, riwayat, dan nama pelaku.
+     *
+     * @return array<string,mixed>
+     */
+    public static function find(int $id): array
+    {
+        $e = DB::table('expense_lap as e')->leftJoin('users as u', 'u.id_user', '=', 'e.created_by')->where('e.id', $id)->first(['e.*', 'u.nm_lengkap as nama']) ?? abort(404);
+        abort_unless(self::canView($e), 403);
+        $ids = array_values(array_filter([$e->created_by, $e->app_finance_by, $e->app_management_by, $e->tolak_by, $e->closed_by]));
+        $log = DB::table('expense_lap_log as l')->leftJoin('users as u', 'u.id_user', '=', 'l.actor')->where('l.id_expense', $id)->orderBy('l.id')->get(['l.aksi', 'l.date', 'l.note', 'u.nm_lengkap as by_name'])
+            ->map(fn ($l) => ['aksi' => $l->aksi, 'label' => self::LOG_LABEL[$l->aksi] ?? $l->aksi, 'by' => $l->by_name, 'date' => $l->date, 'note' => $l->note])->all();
+        $files = DB::table('expense_lap_lampiran')->where('id_expense', $id)->orderBy('id')->get(['id', 'id_detail', 'nama_file'])->groupBy('id_detail');
+        $lines = DB::table('expense_lap_detail')->where('id_expense', $id)->orderBy('id')->get()->map(fn ($l) => ['id' => (int) $l->id, 'tanggal' => $l->tanggal, 'deskripsi' => $l->deskripsi,
+            'qty' => self::plain($l->qty), 'harga' => self::plain($l->harga), 'total' => self::plain($l->total), 'coa' => $l->coa, 'nm_coa' => $l->nm_coa, 'keterangan' => $l->keterangan,
+            'bukti' => ($files[$l->id] ?? collect())->map(fn ($f) => ['id' => (int) $f->id, 'name' => $f->nama_file, 'href' => '/documents/expense_lap/'.$f->id])->values()->all()])->all();
+
+        return ['id' => (int) $e->id, 'no_doc' => $e->no_doc, 'jenis' => $e->jenis, 'jenis_label' => self::JENIS_LABEL[$e->jenis] ?? $e->jenis, 'id_kasbon' => $e->id_kasbon ? (int) $e->id_kasbon : null,
+            'no_kasbon' => $e->no_kasbon, 'tgl_doc' => $e->tgl_doc, 'informasi' => $e->informasi, 'bank' => $e->bank, 'no_rekening' => $e->no_rekening, 'nama_rekening' => $e->nama_rekening,
+            'total_kasbon' => self::plain($e->total_kasbon), 'total_expense' => self::plain($e->total_expense), 'selisih' => self::plain($e->selisih), 'keterangan_selisih' => $e->keterangan_selisih,
+            'selisih_note' => self::selisihNote($e->phase, $e->selisih), 'phase' => $e->phase, 'phase_label' => self::PHASE_LABEL[$e->phase] ?? $e->phase, 'nama' => $e->nama,
+            'created_by' => (int) $e->created_by, 'created_date' => $e->created_date, 'app_finance_by' => $e->app_finance_by, 'app_finance_date' => $e->app_finance_date,
+            'catatan_finance' => $e->catatan_finance, 'app_management_by' => $e->app_management_by, 'app_management_date' => $e->app_management_date, 'catatan_management' => $e->catatan_management,
+            'tolak_by' => $e->tolak_by, 'tolak_date' => $e->tolak_date, 'tolak_alasan' => $e->tolak_alasan, 'closed_by' => $e->closed_by, 'closed_date' => $e->closed_date,
+            'alasan_close' => $e->alasan_close, 'lines' => $lines, 'log' => $log, 'people' => DB::table('users')->whereIn('id_user', $ids)->pluck('nm_lengkap', 'id_user')->all()];
+    }
+
+    private static function log(int $id, string $aksi, ?string $note = null): void
+    {
+        DB::table('expense_lap_log')->insert(['id_expense' => $id, 'aksi' => $aksi, 'actor' => Auth::id(), 'date' => now(), 'note' => $note]);
+    }
+
+    private static function lockedRow(int $id): object
+    {
+        return DB::table('expense_lap')->where('id', $id)->lockForUpdate()->first() ?? self::fail('id', 'Dokumen expense tidak ditemukan.');
+    }
+
+    /** Selisih (kasbon dikurangi expense) dan keterangannya; keterangan wajib bila ada selisih pada Expense Report. */
+    private static function selisihOf(string $jenis, BigDecimal $kasbon, BigDecimal $total, ?string $ket): array
+    {
+        if ($jenis === 'direct') {
+            return [BigDecimal::zero(), null];
+        }
+        $selisih = $kasbon->minus($total);
+        if (! $selisih->isZero() && $ket === null) {
+            self::fail('keterangan_selisih', $selisih->isPositive() ? 'Keterangan wajib diisi karena ada kelebihan kasbon yang harus dikembalikan.' : 'Keterangan wajib diisi karena expense melebihi kasbon.');
+        }
+
+        return [$selisih, $selisih->isZero() ? null : $ket];
+    }
+
+    /**
+     * Pastikan setiap baris Expense Report memiliki bukti (lama yang dipertahankan atau baru) dan jumlahnya tidak melebihi batas.
+     *
+     * @param  list<array<string,mixed>>  $lines
+     * @param  array<int,list<array<string,mixed>>>  $stored
+     */
+    private static function checkProof(string $jenis, array $lines, array $stored): void
+    {
+        foreach ($lines as $i => $l) {
+            $count = count($l['keep']) + count($stored[$i] ?? []);
+            if ($count > self::MAX_FILES) {
+                self::fail('lines', 'Baris '.($i + 1).': maksimal '.self::MAX_FILES.' bukti.');
+            }
+            if ($jenis === 'kasbon' && $count === 0) {
+                self::fail('lines', 'Baris '.($i + 1).': bukti wajib dilampirkan pada Expense Report.');
+            }
+        }
+    }
+
+    // ---- tulis ------------------------------------------------------------------------------------------------------------------------
+
+    /**
+     * Buat dokumen expense. jenis=direct tanpa kasbon; jenis=kasbon dari kasbon PR Approved milik pengaju (dikunci, satu report aktif per kasbon).
+     * Server menghitung total, total kasbon, dan selisih. Bukti disimpan lebih dulu dan dibuang bila transaksi gagal.
+     *
+     * @param  array<int|string,mixed>  $files  indeks baris => berkas bukti
+     */
+    public static function create(array $in, array $files): object
+    {
+        $jenis = is_string($in['jenis'] ?? null) ? $in['jenis'] : '';
+        if (! isset(self::JENIS_LABEL[$jenis])) {
+            self::fail('jenis', 'Jenis expense tidak dikenal.');
+        }
+        $idKasbon = $jenis === 'kasbon' ? (is_scalar($in['id_kasbon'] ?? null) ? (int) $in['id_kasbon'] : 0) : null;
+        if ($jenis === 'kasbon' && $idKasbon < 1) {
+            self::fail('id_kasbon', 'No. Kasbon wajib dipilih terlebih dahulu.');
+        }
+        $head = self::head($in);
+        $calc = self::lines($in['lines'] ?? null);
+        $stored = self::storeFiles($files, count($calc['lines']));
+        try {
+            self::checkProof($jenis, $calc['lines'], $stored);
+
+            return DB::transaction(function () use ($jenis, $idKasbon, $head, $calc, $stored) {
+                $kasbon = null;
+                if ($jenis === 'kasbon') {
+                    $kasbon = DB::table('kasbon_pr')->where('id', $idKasbon)->lockForUpdate()->first() ?? self::fail('id_kasbon', 'Kasbon tidak ditemukan.');
+                    if ($kasbon->phase !== 'disetujui') {
+                        self::fail('id_kasbon', 'Kasbon '.$kasbon->no_doc.' belum berstatus Approved.');
+                    }
+                    if (! (self::own($kasbon) || self::superadmin())) {
+                        self::fail('id_kasbon', 'Kasbon '.$kasbon->no_doc.' bukan milik Anda.');
+                    }
+                    if ($active = DB::table('expense_lap')->where('id_kasbon', $idKasbon)->whereNotNull('aktif_key')->value('no_doc')) {
+                        self::fail('id_kasbon', 'Kasbon '.$kasbon->no_doc.' sudah memiliki expense report ('.$active.').');
+                    }
+                }
+                $totalKasbon = $kasbon ? self::dec($kasbon->nominal) : BigDecimal::zero();
+                [$selisih, $ket] = self::selisihOf($jenis, $totalKasbon, $calc['total'], $head['ket_selisih']);
+                $no = self::nextNumber();
+                $now = now();
+                $id = DB::table('expense_lap')->insertGetId(['no_doc' => $no, 'jenis' => $jenis, 'id_kasbon' => $idKasbon, 'no_kasbon' => $kasbon?->no_doc, 'tgl_doc' => $head['tgl'], 'informasi' => $head['informasi'],
+                    'bank' => $head['bank'], 'no_rekening' => $head['no_rekening'], 'nama_rekening' => $head['nama_rekening'], 'total_kasbon' => self::money($totalKasbon),
+                    'total_expense' => self::money($calc['total']), 'selisih' => self::money($selisih), 'keterangan_selisih' => $ket, 'phase' => 'menunggu_finance',
+                    'aktif_key' => $jenis === 'kasbon' ? 'kasbon:'.$idKasbon : null, 'created_by' => Auth::id(), 'created_date' => $now]);
+                self::insertLines($id, $calc['lines'], $stored, [], $now);
+                self::log($id, 'ajukan');
+                write_log('Expense', 'Tambah', 'Ajukan '.strtolower(self::JENIS_LABEL[$jenis]).' '.$no, ['new' => (array) DB::table('expense_lap')->where('id', $id)->first()], 'expense_lap', $id, $no);
+
+                return (object) ['id' => $id, 'no_doc' => $no];
+            }, self::ATTEMPTS);
+        } catch (\Throwable $e) {
+            self::discardAll($stored);
+            throw $e;
+        }
+    }
+
+    /**
+     * @param  list<array<string,mixed>>  $lines
+     * @param  array<int,list<array<string,mixed>>>  $stored
+     * @param  array<int,int>  $keepFiles  id lampiran lama yang boleh dipasang ulang (sudah divalidasi milik dokumen)
+     */
+    private static function insertLines(int $id, array $lines, array $stored, array $keepFiles, mixed $now): void
+    {
+        foreach ($lines as $i => $l) {
+            $lineId = DB::table('expense_lap_detail')->insertGetId(['id_expense' => $id, 'tanggal' => $l['tanggal'], 'deskripsi' => $l['deskripsi'], 'qty' => $l['qty'], 'harga' => $l['harga'],
+                'total' => $l['total'], 'coa' => $l['coa'], 'nm_coa' => $l['nm_coa'], 'keterangan' => $l['keterangan']]);
+            foreach ($stored[$i] ?? [] as $f) {
+                DB::table('expense_lap_lampiran')->insert(['id_expense' => $id, 'id_detail' => $lineId, 'nama_file' => $f['name'], 'file_path' => $f['path'], 'created_by' => Auth::id(), 'created_date' => $now]);
+            }
+            foreach ($l['keep'] as $fid) {
+                if (in_array($fid, $keepFiles, true)) {
+                    DB::table('expense_lap_lampiran')->where('id', $fid)->update(['id_detail' => $lineId]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Ubah dokumen yang masih menunggu Finance atau yang ditolak (hanya pembuat atau Superadmin); jenis dan kasbon tidak dapat diganti. Dokumen ditolak diajukan ulang dari level 1:
+     * persetujuan dan alasan tolak dibersihkan dari baris utama dan tetap ada di riwayat. Baris diganti utuh; bukti lama hanya yang dipertahankan.
+     *
+     * @param  array<int|string,mixed>  $files
+     */
+    public static function update(int $id, array $in, array $files): object
+    {
+        $head = self::head($in);
+        $calc = self::lines($in['lines'] ?? null);
+        $stored = self::storeFiles($files, count($calc['lines']));
+        try {
+            $result = DB::transaction(function () use ($id, $head, $calc, $stored) {
+                $old = self::lockedRow($id);
+                if (! (self::own($old) || self::superadmin())) {
+                    self::fail('id', 'Hanya pembuat dokumen (atau Superadmin) yang dapat mengubahnya.');
+                }
+                if (! self::editable($old->phase)) {
+                    self::fail('id', 'Dokumen ini sudah lolos Finance atau sudah dibatalkan sehingga tidak bisa diubah lagi.');
+                }
+                $existing = DB::table('expense_lap_lampiran')->where('id_expense', $id)->lockForUpdate()->get(['id', 'file_path']);
+                $owned = $existing->pluck('id')->map(fn ($i) => (int) $i)->all();
+                $keepAll = [];
+                foreach ($calc['lines'] as $i => $l) {
+                    foreach ($l['keep'] as $fid) {
+                        if (! in_array($fid, $owned, true) || in_array($fid, $keepAll, true)) {
+                            self::fail('lines', 'Baris '.($i + 1).': bukti lama tidak valid.');
+                        }
+                        $keepAll[] = $fid;
+                    }
+                }
+                self::checkProof($old->jenis, $calc['lines'], $stored);
+                $totalKasbon = self::dec($old->total_kasbon);
+                [$selisih, $ket] = self::selisihOf($old->jenis, $totalKasbon, $calc['total'], $head['ket_selisih']);
+                $now = now();
+                $resubmit = $old->phase !== 'menunggu_finance';
+                $set = ['tgl_doc' => $head['tgl'], 'informasi' => $head['informasi'], 'bank' => $head['bank'], 'no_rekening' => $head['no_rekening'], 'nama_rekening' => $head['nama_rekening'],
+                    'total_expense' => self::money($calc['total']), 'selisih' => self::money($selisih), 'keterangan_selisih' => $ket, 'updated_by' => Auth::id(), 'updated_date' => $now];
+                if ($resubmit) {
+                    $set += ['phase' => 'menunggu_finance', 'app_finance_by' => null, 'app_finance_date' => null, 'catatan_finance' => null, 'app_management_by' => null,
+                        'app_management_date' => null, 'catatan_management' => null, 'tolak_by' => null, 'tolak_date' => null, 'tolak_alasan' => null];
+                }
+                DB::table('expense_lap')->where('id', $id)->update($set);
+                DB::table('expense_lap_lampiran')->where('id_expense', $id)->update(['id_detail' => null]);
+                DB::table('expense_lap_detail')->where('id_expense', $id)->delete();
+                self::insertLines($id, $calc['lines'], $stored, $keepAll, $now);
+                $stale = $existing->filter(fn ($l) => ! in_array((int) $l->id, $keepAll, true));
+                DB::table('expense_lap_lampiran')->whereIn('id', $stale->pluck('id'))->delete();
+                if ($resubmit) {
+                    self::log($id, 'ajukan_ulang');
+                }
+                write_log('Expense', 'Edit', ($resubmit ? 'Revisi dan ajukan ulang ' : 'Ubah ').strtolower(self::JENIS_LABEL[$old->jenis]).' '.$old->no_doc,
+                    ['old' => (array) $old, 'new' => (array) DB::table('expense_lap')->where('id', $id)->first()], 'expense_lap', $id, $old->no_doc);
+
+                return (object) ['id' => $id, 'no_doc' => $old->no_doc, 'resubmit' => $resubmit, 'stale' => $stale->map(fn ($l) => ['path' => $l->file_path])->values()->all()];
+            }, self::ATTEMPTS);
+        } catch (\Throwable $e) {
+            self::discardAll($stored);
+            throw $e;
+        }
+        QuotationFiles::discard($result->stale);
+
+        return $result;
+    }
+
+    /** Batalkan dokumen (alasan wajib) yang masih menunggu Finance atau ditolak; kasbon dilepas sehingga dapat dilaporkan ulang. Hanya pembuat atau Superadmin. */
+    public static function cancel(int $id, ?string $alasan): object
+    {
+        $alasan = trim((string) $alasan);
+        if ($alasan === '') {
+            self::fail('alasan', 'Alasan pembatalan wajib diisi.');
+        }
+        if (mb_strlen($alasan) > 1000) {
+            self::fail('alasan', 'Alasan maksimal 1000 karakter.');
+        }
+
+        return DB::transaction(function () use ($id, $alasan) {
+            $old = self::lockedRow($id);
+            if (! (self::own($old) || self::superadmin())) {
+                self::fail('id', 'Hanya pembuat dokumen (atau Superadmin) yang dapat membatalkannya.');
+            }
+            if (! self::editable($old->phase)) {
+                self::fail('id', 'Dokumen ini sudah lolos Finance atau sudah dibatalkan sehingga tidak bisa dibatalkan.');
+            }
+            $now = now();
+            DB::table('expense_lap')->where('id', $id)->update(['phase' => 'dibatalkan', 'aktif_key' => null, 'closed_by' => Auth::id(), 'closed_date' => $now, 'alasan_close' => $alasan,
+                'updated_by' => Auth::id(), 'updated_date' => $now]);
+            self::log($id, 'batal', $alasan);
+            write_log('Expense', 'Batal', 'Batalkan '.strtolower(self::JENIS_LABEL[$old->jenis]).' '.$old->no_doc, ['old' => (array) $old, 'alasan' => $alasan], 'expense_lap', $id, $old->no_doc);
+
+            return (object) ['id' => $id, 'no_doc' => $old->no_doc];
+        }, self::ATTEMPTS);
+    }
+
+    /**
+     * Keputusan satu level. Tolak wajib beralasan. Level 2 hanya untuk dokumen yang sudah lolos level 1; pengaju tidak memutuskan dokumennya sendiri kecuali Superadmin;
+     * keputusan final untuk tahap itu.
+     *
+     * @param  'setuju'|'tolak'  $aksi
+     */
+    public static function decide(int $id, string $level, string $aksi, array $in): object
+    {
+        $cfg = self::LEVELS[$level] ?? self::fail('level', 'Level approval tidak dikenal.');
+        $note = is_string($in['catatan'] ?? null) ? trim($in['catatan']) : '';
+        if (mb_strlen($note) > 1000) {
+            self::fail('catatan', 'Catatan maksimal 1000 karakter.');
+        }
+        if ($aksi === 'tolak' && $note === '') {
+            self::fail('alasan', 'Alasan tolak harus diisi.');
+        }
+
+        return DB::transaction(function () use ($id, $level, $aksi, $cfg, $note) {
+            $old = self::lockedRow($id);
+            if ($old->phase !== $cfg['phase']) {
+                self::fail('id', 'Dokumen ini tidak sedang menunggu approval '.$cfg['label'].' (status: '.(self::PHASE_LABEL[$old->phase] ?? $old->phase).').');
+            }
+            if ((int) $old->created_by === (int) Auth::id() && ! self::superadmin()) {
+                self::fail('id', 'Anda tidak dapat memutuskan dokumen yang Anda ajukan sendiri.');
+            }
+            $now = now();
+            $by = Auth::id();
+            if ($aksi === 'setuju') {
+                $set = $level === 'finance' ? ['app_finance_by' => $by, 'app_finance_date' => $now, 'catatan_finance' => $note === '' ? null : $note]
+                    : ['app_management_by' => $by, 'app_management_date' => $now, 'catatan_management' => $note === '' ? null : $note];
+                $set += ['phase' => $cfg['next']];
+            } else {
+                $set = ['phase' => 'ditolak_'.$level, 'tolak_by' => $by, 'tolak_date' => $now, 'tolak_alasan' => $note];
+            }
+            DB::table('expense_lap')->where('id', $id)->update($set + ['updated_by' => $by, 'updated_date' => $now]);
+            self::log($id, ($aksi === 'setuju' ? 'setuju_' : 'tolak_').$level, $aksi === 'tolak' ? $note : ($note === '' ? null : $note));
+            write_log('Approval Expense '.$cfg['label'], $aksi === 'setuju' ? 'Approve' : 'Reject', ($aksi === 'setuju' ? 'Setujui ' : 'Tolak ').strtolower(self::JENIS_LABEL[$old->jenis]).' '.$old->no_doc.' ('.$cfg['label'].')',
+                ['old' => (array) $old, 'new' => (array) DB::table('expense_lap')->where('id', $id)->first()], 'expense_lap', $id, $old->no_doc);
+
+            return (object) ['id' => $id, 'no_doc' => $old->no_doc, 'phase' => $set['phase'], 'setuju' => $aksi === 'setuju'];
+        }, self::ATTEMPTS);
+    }
+}

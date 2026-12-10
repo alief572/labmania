@@ -25,7 +25,9 @@ use App\Http\Controllers\ApprovalAssetPlanningController;
 use App\Http\Controllers\ApprovalPerubahanBudgetController;
 use App\Http\Controllers\ApprovalPrAssetController;
 use App\Http\Controllers\AssetPlanningController;
+use App\Http\Controllers\ApprovalExpenseLapController;
 use App\Http\Controllers\ApprovalKasbonPrController;
+use App\Http\Controllers\ExpenseLapController;
 use App\Http\Controllers\KasbonPrController;
 use App\Http\Controllers\MetodePembelianController;
 use App\Http\Controllers\PrAssetController;
@@ -207,6 +209,30 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/', [ApprovalKasbonPrController::class, 'index']);
         Route::get('/coa', [ApprovalKasbonPrController::class, 'coa']);
         Route::post('/{id}/{aksi}', [ApprovalKasbonPrController::class, 'decide'])->whereNumber('id')->where('aksi', 'setuju|tolak');
+    });
+
+    // Laporan Expense (Direct Expense dan Expense Report dari Kasbon PR) + approval Finance/Management (USULAN menunggu BA).
+    Route::prefix('expense')->group(function () {
+        Route::get('/semua/data', [ExpenseLapController::class, 'all'])->defaults('datatable', true);
+        Route::get('/semua', [ExpenseLapController::class, 'all']);
+        Route::get('/data', [ExpenseLapController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [ExpenseLapController::class, 'index']);
+        Route::get('/create', [ExpenseLapController::class, 'create']);
+        Route::get('/kasbon', [ExpenseLapController::class, 'kasbon']);
+        Route::get('/kasbon/{id}', [ExpenseLapController::class, 'kasbonDetail'])->whereNumber('id');
+        Route::get('/coa', [ExpenseLapController::class, 'coa']);
+        Route::post('/', [ExpenseLapController::class, 'store']);
+        Route::get('/{id}', [ExpenseLapController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/edit', [ExpenseLapController::class, 'edit'])->whereNumber('id');
+        Route::post('/{id}', [ExpenseLapController::class, 'update'])->whereNumber('id');
+        Route::post('/{id}/batal', [ExpenseLapController::class, 'cancel'])->whereNumber('id');
+        Route::get('/{id}/print', [ExpenseLapController::class, 'print'])->whereNumber('id');
+    });
+
+    Route::prefix('approval/expense/{level}')->where(['level' => 'finance|management'])->group(function () {
+        Route::get('/data', [ApprovalExpenseLapController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [ApprovalExpenseLapController::class, 'index']);
+        Route::post('/{id}/{aksi}', [ApprovalExpenseLapController::class, 'decide'])->whereNumber('id')->where('aksi', 'setuju|tolak');
     });
 
     Route::prefix('metode-pembelian')->group(function () {

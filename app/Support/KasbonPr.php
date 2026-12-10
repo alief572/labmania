@@ -9,6 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -402,7 +403,15 @@ class KasbonPr
         return DB::table('kasbon_pr as k')->leftJoin('users as u', 'u.id_user', '=', 'k.created_by')->leftJoin('ms_departemen as d', 'd.id', '=', 'k.id_dept')
             ->where('k.phase', '<>', 'dibatalkan')
             ->select(['k.id', 'k.no_doc', 'k.jenis_pr', 'k.no_pr', 'k.tgl_doc', 'k.keperluan', 'k.keterangan', 'k.nominal', 'k.phase', 'k.created_by', 'k.created_date', 'k.app_management_date',
-                'k.tolak_alasan', 'u.nm_lengkap as nama', 'd.nama as dept_name']);
+                'k.tolak_alasan', 'u.nm_lengkap as nama', 'd.nama as dept_name', self::laporanSelect()]);
+    }
+
+    /** Penanda "sudah dilaporkan" (No ER aktif). Tabel expense_lap bisa belum dimigrasi, jadi kolomnya hanya dibaca bila tabelnya ada. */
+    private static function laporanSelect(): \Illuminate\Contracts\Database\Query\Expression
+    {
+        return Schema::hasTable('expense_lap')
+            ? DB::raw('(SELECT e.no_doc FROM expense_lap e WHERE e.id_kasbon = k.id AND e.aktif_key IS NOT NULL LIMIT 1) as laporan_no')
+            : DB::raw('NULL as laporan_no');
     }
 
     public static function queueQuery(string $level): Builder
@@ -428,7 +437,7 @@ class KasbonPr
         return ['id' => (int) $r->id, 'no_doc' => $r->no_doc, 'jenis' => $r->jenis_pr, 'jenis_label' => PrMetode::JENIS[$r->jenis_pr]['label'] ?? $r->jenis_pr, 'no_pr' => $r->no_pr,
             'tgl_doc' => $r->tgl_doc, 'keperluan' => $r->keperluan, 'keterangan' => $r->keterangan, 'nominal' => self::plain($r->nominal), 'phase' => $r->phase,
             'phase_label' => self::PHASE_LABEL[$r->phase] ?? $r->phase, 'nama' => $r->nama, 'dept_name' => $r->dept_name, 'created_date' => $r->created_date,
-            'approval_date' => $r->phase === 'disetujui' ? $r->app_management_date : null, 'tolak_alasan' => $r->tolak_alasan];
+            'approval_date' => $r->phase === 'disetujui' ? $r->app_management_date : null, 'tolak_alasan' => $r->tolak_alasan, 'laporan_no' => $r->laporan_no ?? null];
     }
 
     public static function search(Builder $query, ?string $term): void
