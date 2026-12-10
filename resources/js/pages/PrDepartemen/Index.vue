@@ -9,7 +9,7 @@ import PrCloseDialog from '../../components/PrCloseDialog.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { onBeforeUnmount, reactive, ref, watch } from 'vue';
 import AppLayout from '../../layouts/AppLayout.vue';
-import { statusClass, tanggal } from '../../types/prDepartemen';
+import { tanggal } from '../../types/prDepartemen';
 const props = defineProps<{ filters: Record<string, string>; canAdd: boolean }>();
 const f = reactive({ q: '', ...props.filters });
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -33,7 +33,7 @@ const columns = ['#', 'No PR', 'Keterangan PR', 'Departemen', 'Tingkat PR', 'Req
                 <template #cell-4="{ row }"><span class="badge" :class="row.tingkat_pr === 'urgent' ? 'st-ditolak' : 'st-final'">{{ row.tingkat_pr === 'urgent' ? 'Urgent' : 'Normal' }}</span></template>
                 <template #cell-5="{ row }">{{ row.pembuat || '—' }}</template>
                 <template #cell-6="{ row }">{{ tanggal(row.created_date) }}</template>
-                <template #cell-7="{ row }"><span class="badge" :class="statusClass(row.status)">{{ row.status_label }}</span><PrProgress :progress="row.progress" /></template>
+                <template #cell-7="{ row }"><PrProgress :progress="row.progress" /></template>
                 <template #cell-8="{ row }"><ActionMenu>
                     <Link :href="appUrl(`/pr-departemen/${row.id}`)">Lihat</Link>
                     <Link v-if="row.can_edit" :href="appUrl(`/pr-departemen/${row.id}/edit`)">Edit</Link>
@@ -50,8 +50,8 @@ const columns = ['#', 'No PR', 'Keterangan PR', 'Departemen', 'Tingkat PR', 'Req
 .prd-legend { display: flex; gap: 16px; list-style: none; margin: 4px 16px 8px; padding: 0; font-size: 12px; color: var(--ink-70); flex-wrap: wrap; }
 .prd-legend li { display: inline-flex; align-items: center; gap: 5px; }
 .d { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); background: #fff; display: inline-block; }
-.d.done { background: var(--navy); border-color: var(--navy); }
-.d.active { background: var(--gold); border-color: var(--gold); }
+.d.done { background: #1B7F4B; border-color: #1B7F4B; }
+.d.active { background: #D99A1E; border-color: #D99A1E; }
 .d.reject { background: #9C2636; border-color: #9C2636; }
 .batch-card :deep(.prd-nopr) { color: #9C2636; font-weight: 700; }
 .batch-card :deep(.badge) { margin-bottom: 4px; }
