@@ -24,7 +24,7 @@ const columns = ['#', 'No PR', 'Nama Barang', 'Departemen', 'Request By', 'Tangg
     <Head title="PR Asset" /><AppLayout title="PR Asset" full-width>
         <PageHead title="Indeks Of PR Assets"><Link v-if="canAdd" class="btn btn-accent" :href="appUrl('/pr-asset/create')">+ Add PR</Link></PageHead>
         <PrFlowCard title="Alur PR Asset:" :stages="[{ name: 'PR — Management', hint: '(1 level saja, tanpa Finance)' }, { name: 'Metode Pembelian' }]"
-            note="Tahap Metode Pembelian dan sesudahnya dikerjakan modul lain; di PR Asset, PR yang disetujui berhenti di 'Menentukan Metode Pembelian'." />
+            note="Metode Pembelian dipilih di menu Purchase Order › Metode Pembelian; tahap sesudahnya (PO, Kasbon, Request Payment) dikerjakan modul lain, sehingga PR berhenti di tahap yang dipilih." />
         <div class="batch-card">
             <form class="toolbar" role="search" @submit.prevent><label class="search"><span class="sr-only">Cari PR Asset</span><input v-model="f.q" type="search" maxlength="100" placeholder="Cari no PR, nama barang, departemen, pembuat…" /></label></form>
             <ServerTable :url="appUrl('/pr-asset/data')" label="PR Asset" :keyword="filters.q || ''" :filters="filters" :columns="columns" refresh-on-visit>

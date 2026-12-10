@@ -51,6 +51,7 @@ class PrDepartemenTest extends MasterTestCase
         $this->docRoot = storage_path('framework/testing-prd-'.getmypid());
         config(['labmania.document_root' => $this->docRoot]);
         (require base_path('database/migrations/2026_12_06_090000_pr_departemen.php'))->up();
+        (require base_path('database/migrations/2026_12_23_090000_metode_pembelian.php'))->up();
         (require base_path('database/migrations/2026_12_11_090000_coa_expense.php'))->up();
         (require base_path('database/migrations/2026_12_11_100000_pensiun_pr_departemen_coa.php'))->up();
         (require base_path('database/migrations/2026_12_17_120000_departemen_divisi_deskripsi.php'))->up();

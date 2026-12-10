@@ -40,6 +40,7 @@ class PrAssetTest extends MasterTestCase
         (require base_path('database/migrations/2026_12_06_090000_pr_departemen.php'))->up();
         (require base_path('database/migrations/2026_12_21_090000_asset_planning.php'))->up();
         (require base_path('database/migrations/2026_12_22_090000_pr_asset.php'))->up();
+        (require base_path('database/migrations/2026_12_23_090000_metode_pembelian.php'))->up();
         $this->dept = DB::table('ms_departemen')->insertGetId(['kode' => 'DP-1', 'nama' => 'Finance', 'aktif' => 1]);
         $this->root = $this->admin();
         $this->maker = $this->account('pa_maker');

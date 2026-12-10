@@ -32,6 +32,7 @@ class PrDepartemenMysqlTest extends MysqlTestCase
     {
         parent::setUp();
         (require base_path('database/migrations/2026_12_06_090000_pr_departemen.php'))->up();
+        (require base_path('database/migrations/2026_12_23_090000_metode_pembelian.php'))->up();
         (require base_path('database/migrations/2026_12_11_090000_coa_expense.php'))->up();
         (require base_path('database/migrations/2026_12_11_100000_pensiun_pr_departemen_coa.php'))->up();
         config(['labmania.document_root' => storage_path('framework/testing-prd-mysql-'.getmypid())]);

@@ -60,6 +60,8 @@ class SidebarToBe
                 // Budget: Budget Stock (usulan, menunggu BA); label di config/navigation-groups.php.
                 5 => ['budget_stock' => 'Budget Stock', 'master_data.petty_cash' => 'Master Petty Cash', 'budget_periodik' => 'Budget Periodik',
                     'asset_planning' => 'Asset Planning', 'approval_asset_planning_finance' => 'Approval Asset Planning Finance', 'approval_asset_planning_management' => 'Approval Asset Planning Management'],
+                // Purchase Order: Metode Pembelian (usulan, menunggu BA); PO dan modul sejenis kelak bergabung di sub-menu ini.
+                6 => ['metode_pembelian' => 'Metode Pembelian'],
             ]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',

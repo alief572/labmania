@@ -87,7 +87,7 @@ class PrDepartemen
             $stages[] = ['no' => $no, 'name' => $name, 'state' => $no < $stage ? 'done' : ($no === $stage ? $state : 'pending')];
         }
 
-        return ['stage' => $stage, 'state' => $state, 'text' => $text, 'meta' => $meta, 'reason' => $reason, 'stages' => $stages];
+        return PrMetode::progress(['stage' => $stage, 'state' => $state, 'text' => $text, 'meta' => $meta, 'reason' => $reason, 'stages' => $stages], $r);
     }
 
     private static function reason(?string ...$candidates): string
@@ -484,6 +484,9 @@ class PrDepartemen
             $old = DB::table('pr_departemen')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
             if (self::status($old) === 'ditutup') {
                 self::fail('status', 'PR sudah ditutup.');
+            }
+            if (PrMetode::code($old->metode_pembelian ?? null) !== null) {
+                self::fail('status', 'PR sudah memiliki metode pembelian ('.PrMetode::label($old->metode_pembelian).') sehingga tidak dapat ditutup.');
             }
             $alasan = trim($alasan);
             if ($alasan === '') {

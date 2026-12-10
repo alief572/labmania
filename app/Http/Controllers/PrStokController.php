@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PrMetode;
 use App\Support\PrStok;
 use App\Support\PrStokPdf;
 use App\Support\QuotationPdf;
@@ -15,7 +16,7 @@ use Inertia\Inertia;
 /** PR Stok dan Approval PR Stok Management (PRS-FR-01 – PRS-FR-16): daftar, form Re-Order Point, detail, edit, antrean approval, Close, cetak. */
 class PrStokController extends Controller
 {
-    private const SELECT = ['h.id', 'h.no_pengajuan', 'h.no_pr', 'h.tgl_dibutuhkan', 'h.tingkat_pr', 'h.created_by', 'h.created_date', 'h.app_by', 'h.tolak_by', 'h.alasan_tolak', 'h.closed_date'];
+    private const SELECT = ['h.id', 'h.no_pengajuan', 'h.no_pr', 'h.tgl_dibutuhkan', 'h.tingkat_pr', 'h.created_by', 'h.created_date', 'h.app_by', 'h.tolak_by', 'h.alasan_tolak', 'h.closed_date', 'h.metode_pembelian', 'h.metode_date'];
 
     private function base()
     {
@@ -49,7 +50,7 @@ class PrStokController extends Controller
             $r->own = PrStok::own($r);
             $r->items = ($names[$r->id] ?? collect())->map(fn ($n) => strtoupper($n->stock_name).' — '.rtrim(rtrim((string) $n->qty_pack, '0'), '.').' '.strtoupper((string) $n->packing))->values();
             $r->can_edit = $manage && PrStok::editable($r) && ($r->own || PrStok::superadmin());
-            $r->can_close = $close && ($r->own || PrStok::superadmin());
+            $r->can_close = $close && ($r->own || PrStok::superadmin()) && PrMetode::code($r->metode_pembelian) === null;
 
             return $r;
         });
@@ -156,7 +157,7 @@ class PrStokController extends Controller
             'pr' => $pr, 'items' => PrStok::items($id), 'status' => $status, 'statusLabel' => PrStok::LABEL[$status], 'progress' => PrStok::progress($pr),
             'people' => DB::table('users')->whereIn('id_user', $ids)->pluck('nm_lengkap', 'id_user'),
             'can' => ['edit' => Gate::allows('menu', ['pr_stok', 'Manage']) && PrStok::editable($pr) && ($own || PrStok::superadmin()),
-                'close' => Gate::allows('menu', ['pr_stok', 'Delete']) && $status !== 'ditutup' && ($own || PrStok::superadmin()),
+                'close' => Gate::allows('menu', ['pr_stok', 'Delete']) && $status !== 'ditutup' && ($own || PrStok::superadmin()) && PrMetode::code($pr->metode_pembelian ?? null) === null,
                 'decide' => $status === 'menunggu_management' && Gate::allows('menu', ['approval_pr_stok_management', 'Approve']) && (! $own || PrStok::superadmin())],
         ]);
     }

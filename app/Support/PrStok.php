@@ -64,7 +64,7 @@ class PrStok
             $stages[] = ['no' => $no, 'name' => $name, 'state' => $no < $stage ? 'done' : ($no === $stage ? $state : 'pending')];
         }
 
-        return ['stage' => $stage, 'state' => $state, 'text' => $text, 'meta' => $meta, 'reason' => $reason, 'stages' => $stages];
+        return PrMetode::progress(['stage' => $stage, 'state' => $state, 'text' => $text, 'meta' => $meta, 'reason' => $reason, 'stages' => $stages], $r);
     }
 
     // ---- akses -----------------------------------------------------------------------------------------------------------------
@@ -386,6 +386,9 @@ class PrStok
             abort_unless(self::own($old) || self::superadmin(), 403);
             if (self::status($old) === 'ditutup') {
                 self::fail('status', 'PR sudah ditutup.');
+            }
+            if (PrMetode::code($old->metode_pembelian ?? null) !== null) {
+                self::fail('status', 'PR sudah memiliki metode pembelian ('.PrMetode::label($old->metode_pembelian).') sehingga tidak dapat ditutup.');
             }
             $alasan = trim($alasan);
             if ($alasan === '') {

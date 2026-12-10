@@ -24,7 +24,7 @@ const columns = ['#', 'No PR', 'Kategori PR', 'Nama Barang', 'Dibutuhkan', 'Ting
     <Head title="PR Stok" /><AppLayout title="PR Stok" full-width>
         <PageHead title="PR Stok"><Link v-if="canAdd" class="btn btn-accent" :href="appUrl('/pr-stok/create')">+ Tambah PR Stok</Link></PageHead>
         <PrFlowCard title="Alur PR Stock:" :stages="[{ name: 'PR — Direktur', hint: '(1 level saja, tanpa Finance)' }, { name: 'Metode Pembelian' }]"
-            note="Tahap Metode Pembelian dan sesudahnya dikerjakan modul lain; di PR Stok, PR yang disetujui berhenti di 'Menentukan Metode Pembelian'." />
+            note="Metode Pembelian dipilih di menu Purchase Order › Metode Pembelian; tahap sesudahnya (PO, Kasbon, Request Payment) dikerjakan modul lain, sehingga PR berhenti di tahap yang dipilih." />
         <div class="batch-card">
             <form class="toolbar" role="search" @submit.prevent><label class="search"><span class="sr-only">Cari PR Stok</span><input v-model="f.q" type="search" maxlength="100" placeholder="Cari nomor, kategori, pembuat…" /></label></form>
             <ServerTable :url="appUrl('/pr-stok/data')" label="PR Stok" :keyword="filters.q || ''" :filters="filters" :columns="columns" refresh-on-visit>

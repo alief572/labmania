@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\PrDepartemen;
 use App\Support\PrDepartemenPdf;
+use App\Support\PrMetode;
 use App\Support\QuotationPdf;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ use Inertia\Inertia;
 class PrDepartemenController extends Controller
 {
     private const SELECT = ['h.id', 'h.no_pengajuan', 'h.no_pr', 'h.project_name', 'h.tingkat_pr', 'h.created_by', 'h.created_date', 'h.app_finance_by', 'h.tolak_finance_by',
-        'h.alasan_tolak_finance', 'h.app_management_by', 'h.tolak_management_by', 'h.alasan_tolak_management', 'h.closed_date'];
+        'h.alasan_tolak_finance', 'h.app_management_by', 'h.tolak_management_by', 'h.alasan_tolak_management', 'h.closed_date', 'h.metode_pembelian', 'h.metode_date'];
 
     private function base()
     {
@@ -49,7 +50,7 @@ class PrDepartemenController extends Controller
             $r->progress = PrDepartemen::progress($r);
             $r->own = PrDepartemen::own($r);
             $r->can_edit = $manage && PrDepartemen::editable($r) && ($r->own || PrDepartemen::superadmin());
-            $r->can_close = $close;
+            $r->can_close = $close && PrMetode::code($r->metode_pembelian) === null;
 
             return $r;
         });
@@ -170,7 +171,7 @@ class PrDepartemenController extends Controller
             'people' => DB::table('users')->whereIn('id_user', $ids)->pluck('nm_lengkap', 'id_user'),
             'lampiran' => DB::table('pr_departemen_lampiran')->where('id_pr_departemen', $id)->orderBy('id')->get(['id', 'nama_file']),
             'can' => ['edit' => Gate::allows('menu', ['pr_departemen', 'Manage']) && PrDepartemen::editable($pr) && ($own || PrDepartemen::superadmin()),
-                'close' => Gate::allows('menu', ['pr_departemen', 'Delete']) && $status !== 'ditutup',
+                'close' => Gate::allows('menu', ['pr_departemen', 'Delete']) && $status !== 'ditutup' && PrMetode::code($pr->metode_pembelian ?? null) === null,
                 'finance' => $status === 'menunggu_finance' && Gate::allows('menu', ['approval_pr_dept_finance', 'Approve']),
                 'management' => $status === 'menunggu_management' && Gate::allows('menu', ['approval_pr_dept_management', 'Approve']) && (! $own || PrDepartemen::superadmin())],
         ]);

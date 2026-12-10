@@ -26,15 +26,17 @@ class PrivateDocumentController extends Controller
         $ownSignature = $source === 'ttd' && $request->user()?->id_user !== null
             && DB::table($definition['table'])->where('id', $id)->where('id_user', $request->user()->id_user)->exists();
         $prFile = $source === 'pr_departemen';
+        // Staf pembelian (hak lihat Metode Pembelian) membuka dokumen PR yang tampil di halaman Add dan riwayat; hak PR itu sendiri tidak diperlukan.
+        $metode = in_array($source, ['pr_departemen', 'pr_asset'], true) && Gate::allows('menu', ['metode_pembelian', 'View']);
         if ($source === 'request_payment') {
             // Lampiran Request Payment dapat dibuka pengaju, approver, dan pembaca Record.
             abort_unless(Gate::allows('menu', ['request_payment', 'View']) || Gate::allows('menu', ['approval_request_payment', 'View']) || Gate::allows('menu', ['record_request_payment', 'View']), 403);
         } elseif ($source === 'payment') {
             abort_unless(Gate::allows('menu', ['payment', 'View']) || Gate::allows('menu', ['record_payment', 'View']), 403);
         } elseif ($prFile) {
-            abort_unless(Gate::allows('menu', ['pr_departemen', 'View']) || PrDepartemen::approver(), 403);
+            abort_unless(Gate::allows('menu', ['pr_departemen', 'View']) || PrDepartemen::approver() || $metode, 403);
         } elseif ($source === 'pr_asset') {
-            abort_unless(Gate::allows('menu', ['pr_asset', 'View']) || PrAsset::approver(), 403);
+            abort_unless(Gate::allows('menu', ['pr_asset', 'View']) || PrAsset::approver() || $metode, 403);
         } elseif ($reportFile) {
             ExpenseReports::authorizeView();
         } elseif ($priceFile) {
@@ -52,10 +54,10 @@ class PrivateDocumentController extends Controller
             ExpenseReports::find($document->id_expense_report);
         }
         if ($prFile) {
-            PrDepartemen::find($document->id_pr_departemen);
+            $metode ? abort_unless(DB::table('pr_departemen')->where('id', $document->id_pr_departemen)->exists(), 404) : PrDepartemen::find($document->id_pr_departemen);
         }
         if ($source === 'pr_asset') {
-            PrAsset::find($document->id);
+            $metode ? abort_unless(DB::table('pr_asset_header')->where('id', $document->id)->exists(), 404) : PrAsset::find($document->id);
         }
         if ($source === 'bnsp') {
             Participants::person($document->id_quotation_peserta);

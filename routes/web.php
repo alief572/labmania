@@ -25,6 +25,7 @@ use App\Http\Controllers\ApprovalAssetPlanningController;
 use App\Http\Controllers\ApprovalPerubahanBudgetController;
 use App\Http\Controllers\ApprovalPrAssetController;
 use App\Http\Controllers\AssetPlanningController;
+use App\Http\Controllers\MetodePembelianController;
 use App\Http\Controllers\PrAssetController;
 use App\Http\Controllers\BudgetPeriodikController;
 use App\Http\Controllers\BudgetStockController;
@@ -181,6 +182,15 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/{id}', [PrAssetController::class, 'show'])->whereNumber('id');
         Route::get('/{id}/print', [PrAssetController::class, 'print'])->whereNumber('id');
         Route::post('/{id}/close', [PrAssetController::class, 'close'])->whereNumber('id');
+    });
+
+    Route::prefix('metode-pembelian')->group(function () {
+        Route::get('/data', [MetodePembelianController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [MetodePembelianController::class, 'index']);
+        Route::get('/create', [MetodePembelianController::class, 'create']);
+        Route::get('/candidates', [MetodePembelianController::class, 'candidates']);
+        Route::post('/', [MetodePembelianController::class, 'store']);
+        Route::get('/{jenis}/{id}', [MetodePembelianController::class, 'show'])->where('jenis', 'departemen|stok|asset')->whereNumber('id');
     });
 
     Route::prefix('budget-stock')->group(function () {

@@ -53,6 +53,7 @@ return [
     ['label' => 'PR Stok', 'url' => '/pr-stok', 'menu' => 'pr_stok', 'group' => 'Purchase Request'],
     ['label' => 'PR Asset', 'url' => '/pr-asset', 'menu' => 'pr_asset', 'group' => 'Purchase Request'],
     ['label' => 'Approval PR Asset Management', 'url' => '/pr-asset/approval', 'menu' => 'approval_pr_asset_management', 'group' => 'Approval Non Operation'],
+    ['label' => 'Metode Pembelian', 'url' => '/metode-pembelian', 'menu' => 'metode_pembelian', 'group' => 'Purchase Order'],
     ['label' => 'Master Petty Cash', 'url' => '/master/petty-cash', 'menu' => 'master_data.petty_cash', 'group' => 'Budget'],
     ['label' => 'Budget Periodik', 'url' => '/budget-periodik', 'menu' => 'budget_periodik', 'group' => 'Budget'],
     ['label' => 'Approval Perubahan Budget', 'url' => '/approval/perubahan-budget', 'menu' => 'approval_perubahan_budget', 'group' => 'Approval Non Operation'],
