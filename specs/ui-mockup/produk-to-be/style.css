@@ -1755,3 +1755,24 @@ textarea.input { font-family: inherit; }
 .pb-obbox-h .tag-ob { margin-left: 0; }
 .pb-nb .tag-ob { margin: 4px 0 0; }
 .pbp-ob { margin: 6px 0; padding: 4px 6px; border: 1px solid #000; font-size: 11px; }
+
+/* Report › Profit Loss Penjualan (PL-FR-04 – PL-FR-07): empat kartu ringkasan (Profit sebagai fokus), rincian per komponen bisa dibuka. */
+.pl-kpis { padding: 16px 16px 4px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pl-kpis .kpi-v { font-size: 20px; overflow-wrap: anywhere; }
+.pl-kpis .kpi-s + .kpi-s { margin-top: 2px; }
+.pl-det { margin: 8px 16px 4px; border: 1px solid var(--line); border-radius: 8px; }
+.pl-det summary { cursor: pointer; padding: 9px 12px; font-size: 13px; font-weight: 600; color: var(--navy); }
+.pl-det summary:hover { background: var(--navy-50); }
+.pl-det summary:focus-visible { outline: 3px solid rgba(213, 163, 32, .6); outline-offset: 2px; }
+.pl-det[open] summary { border-bottom: 1px solid var(--line); }
+.pl-det .table-wrap { margin: 0; }
+.pl-cap { margin: 10px 16px 8px; }
+.pl-judul { font-weight: 600; margin-top: 2px; }
+.pl-meta { font-size: 12px; margin-top: 2px; }
+.pl-pva th, .pl-pva td { padding-top: 6px; padding-bottom: 6px; }
+.pl-pva tr.pl-strong td { font-weight: 700; border-top: 1px solid var(--navy-100); }
+.pl-h { font-size: 14px; margin: 18px 0 8px; color: var(--navy); }
+@media (max-width: 1100px) { .pl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .pl-kpis { grid-template-columns: minmax(0, 1fr); } }
+.table td.pl-prog { min-width: 240px; }
+.pl-pva tr.pl-ket td { font-size: 12px; color: var(--ink-70); background: #F6F8FB; padding-top: 5px; padding-bottom: 5px; white-space: normal; }

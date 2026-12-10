@@ -17,7 +17,7 @@
   const seeAllData = () => isSuper() || isAdmin();
   const akMenus = () => [{ mod: 'Dashboard', items: [['dashboard', 'Dashboard']] }].concat(MODULES.map(m => ({ mod: m.name, items: m.groups.flatMap(g => g.items) })));
   // Aksi yang berlaku per menu (usulan): Dashboard, Katalog, Activity Log hanya View; Approval Pengajuan View & Manage (Manage = proses approval); Manage Peserta View & Manage (Manage = Close Program).
-  const akActsOf = v => ['dashboard', 'katalog', 'actlog'].includes(v) ? ['v'] : v === 'mb' ? ['v'] : v === 'pbAppr' || v === 'rfAppr' || v === 'erAppr' ? ['v', 'p'] : v === 'erVerif' ? ['v', 'm'] : v === 'refund' || v === 'er' ? ['v', 'a', 'm'] : v === 'mpst' ? ['v', 'm']
+  const akActsOf = v => ['dashboard', 'katalog', 'actlog'].includes(v) ? ['v'] : v === 'mb' || v === 'pl' ? ['v'] : v === 'pbAppr' || v === 'rfAppr' || v === 'erAppr' ? ['v', 'p'] : v === 'erVerif' ? ['v', 'm'] : v === 'refund' || v === 'er' ? ['v', 'a', 'm'] : v === 'mpst' ? ['v', 'm']
     : ['mprog', 'quot'].includes(v) ? ['v', 'a', 'm', 'd', 'p'] : ['v', 'a', 'm', 'd'];
   const akFull = v => Object.fromEntries(akActsOf(v).map(x => [x, true]));
   const akAllKeys = () => akMenus().flatMap(m => m.items.map(([v]) => v));

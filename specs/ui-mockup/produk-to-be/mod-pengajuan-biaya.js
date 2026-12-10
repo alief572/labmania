@@ -891,7 +891,8 @@
   TOUR.erVerif = () => [tS(null, 'Verifikasi Pengembalian Kasbon', 'Bukti transfer pengembalian lebih kasbon dari pemohon. Cocokkan dengan mutasi rekening, centang checklist, lalu verifikasi.')];
 
   // ---------- Monitoring Budget (MB-FR-01 – MB-FR-08; input/Invoice & Pengajuan/2026-12-01-monitoring-budget/) ----------
-  // Laporan pengajuan vs realisasi: tab Per Program, Per Kasbon (kasbon vs realisasi Expense Report), Per Item, dengan Export Excel.
+  // Laporan pengajuan vs realisasi: tab Per Program, Per Kasbon (kasbon vs realisasi Expense Report), Riwayat Overbudget, dengan Export Excel.
+  // Tab Per Item dihapus 10-12-2026 (input/Invoice & Pengajuan/2026-12-10-monitoring-budget-tanpa-per-item/).
   // Tidak ada tabel baru: semua dihitung dari pengajuan (termasuk overbudget) dan Expense Report. Istilah: Diajukan = nominal pengajuan
   // (Waiting Approval / Waiting Payment / Paid); Realisasi = kasbon yang Expense Report-nya disetujui + Direct Payment yang Paid.
   const MB_TELAT = 7; // kasbon belum dilaporkan > 7 hari setelah acara selesai = terlambat (usulan, Q-ER-05)
@@ -933,19 +934,6 @@
       .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.id - a.id); };
   const mbObKep = p => PB_OK.includes(p.status) ? `oleh ${esc(userName(p.apprBy))}<br>${esc(p.apprAt)}` : p.status === 'ditolak' ? `oleh ${esc(userName(p.apprBy))}, ${esc(p.apprAt)}<br>alasan: ${esc(p.alasanTolak)}` : p.status === 'batal' ? 'dibatalkan pengaju' : 'menunggu Manajemen';
   const mbObKepX = p => PB_OK.includes(p.status) ? `Disetujui ${userName(p.apprBy)} ${p.apprAt}` : p.status === 'ditolak' ? `Ditolak ${userName(p.apprBy)} ${p.apprAt}: ${p.alasanTolak}` : p.status === 'batal' ? 'Dibatalkan pengaju' : 'Menunggu approval';
-  function mbItemRows() {
-    const out = [];
-    mbProgs().forEach(pj => ['fixed', 'variable'].filter(mbKatOk).forEach(kat => {
-      const aktif = db.pb.filter(p => p.pj === pj.id && p.kat === kat && PB_AKTIF.includes(p.status));
-      pbItems(pj, kat).forEach(it => {
-        const diaj = aktif.flatMap(p => p.items).filter(d => d.key === it.key).reduce((t, d) => t + d.total, 0);
-        const real = aktif.filter(p => p.status === 'paid').reduce((t, p) => { const e = p.jenis === 'kasbon' ? erOk(p) : null;
-          if (p.jenis === 'kasbon' && !e) return t; return t + (e ? e.rows : p.items).filter(d => d.key === it.key).reduce((s, d) => s + d.total, 0); }, 0);
-        out.push({ pj, kat, item: it.item, baru: it.baru, ob: it.obTot, budget: it.budget, diajukan: diaj, realisasi: real, sisa: it.sisa });
-      });
-    }));
-    return out.filter(r => matches([r.pj.nomor, r.item]));
-  }
   const viewMb = () => {
     const pjOpts = (mbSeeAll() ? db.quot.filter(x => x.status === 'final') : pbVisible()).map(pj => [String(pj.id), `${pj.nomor} · ${paketOf(mpOf(pj)).judul}`]);
     const tab = (k, l) => `<button class="tab ${state.mbTab === k ? 'active' : ''}" data-act="mb-tab" data-tab="${k}">${l}</button>`;
@@ -956,8 +944,8 @@
       + (state.mbTab === 'ob' ? selectFilter('fmbob', 'Filter status overbudget', state.mbObSt, MB_OB_ST) : '');
     return `${pageHead('Monitoring Budget', 'Pengajuan vs laporan per program: budget, yang <b>diajukan</b>, yang sudah <b>dibayar</b>, dan <b>realisasi</b> dari Expense Report (kasbon) serta Direct Payment yang Paid. <b>Overbudget</b> (diajukan dan disetujui sebelum belanja) dan <b>Lebih Expense</b> (aktual di tempat, dari Expense Report) ditandai terpisah. Data mengikuti filter dan dapat diunduh ke Excel.', 'MB-FR-01 – MB-FR-09',
       '<button type="button" class="btn btn-accent" data-act="mb-xls">Export Excel</button>')}
-      <div class="card"><div class="tabs">${tab('prog', 'Per Program')}${tab('kas', 'Per Kasbon')}${tab('item', 'Per Item')}${tab('ob', 'Riwayat Overbudget')}</div>
-      ${toolbar(state.mbTab === 'item' ? 'Cari program atau item…' : state.mbTab === 'ob' ? 'Cari nomor pengajuan, program, alasan, pengaju…' : 'Cari nomor program, kasbon, deskripsi, pemohon…', false, extra)}<div id="list">${listMb()}</div></div>`;
+      <div class="card"><div class="tabs">${tab('prog', 'Per Program')}${tab('kas', 'Per Kasbon')}${tab('ob', 'Riwayat Overbudget')}</div>
+      ${toolbar(state.mbTab === 'ob' ? 'Cari nomor pengajuan, program, alasan, pengaju…' : 'Cari nomor program, kasbon, deskripsi, pemohon…', false, extra)}<div id="list">${listMb()}</div></div>`;
   };
   const mbKpi = rows => { const t = f => rows.reduce((s, r) => s + r[f], 0), budget = t('budget'), terpakai = t('terpakai');
     const nTelat = mbProgs().flatMap(pj => db.pb.filter(p => p.pj === pj.id && p.jenis === 'kasbon' && p.status === 'paid' && mbKatOk(p.kat))).filter(mbTelat).length;
@@ -990,16 +978,6 @@
         { label: 'Alasan', render: p => `<div class="er-ket">${esc(p.obAlasan)}</div>` },
         { label: 'Keputusan', render: p => `${pbBadge(p.status)}<br><span class="muted">${mbObKep(p)}</span>` }]);
     }
-    if (state.mbTab === 'item') {
-      const rows = mbItemRows();
-      return kpi + listBlock(rows, [NO_COL,
-        { label: 'Program', render: r => `<span class="code">${esc(r.pj.nomor)}</span><br><span class="muted">${PB_KAT[r.kat]}</span>` },
-        { label: 'Item', render: r => esc(r.item) + (r.baru ? ' <span class="tag tag-ob">di luar costing</span>' : '') },
-        { label: 'Budget', cls: 'money', render: r => `${rp(r.budget)}${r.ob ? `<br><span class="pb-obnom">+ overbudget ${rp(r.ob)}</span>` : ''}` },
-        { label: 'Diajukan', cls: 'money', render: r => rp(r.diajukan) },
-        { label: 'Realisasi', cls: 'money', render: r => rp(r.realisasi) },
-        { label: 'Sisa', cls: 'money', render: r => `<b class="${r.sisa < 0 ? 'neg' : ''}">${rp(r.sisa)}</b>` }]);
-    }
     return kpi + listBlock(progRows, [NO_COL,
       { label: 'Program', render: r => `<button type="button" class="btn btn-ghost sm" data-act="mb-prog" data-id="${r.pj.id}">${esc(r.pj.nomor)}</button><br>${esc(paketOf(mpOf(r.pj)).judul)}<br><span class="muted">${fmtRange(r.pj.tglMulai, r.pj.tglSelesai)} · ${r.pj.jenis === 'b2b' ? esc((companyOf(r.pj) || {}).nama || '-') : 'Public'}</span>` },
       { label: 'Budget', cls: 'money', render: r => `${rp(r.budget)}${r.ob ? `<br><span class="tag tag-ob">Overbudget</span><br><span class="pb-obnom">${rp(r.ob)}</span>` : ''}${r.obWait ? `<br><span class="muted">menunggu ${rp(r.obWait)}</span>` : ''}` },
@@ -1015,7 +993,7 @@
     const c = v => typeof v === 'number' ? `<Cell><Data ss:Type="Number">${v}</Data></Cell>` : `<Cell><Data ss:Type="String">${x(v)}</Data></Cell>`;
     const sheet = (nama, head, rows) => `<Worksheet ss:Name="${x(nama)}"><Table><Row>${head.map(h => `<Cell ss:StyleID="h"><Data ss:Type="String">${x(h)}</Data></Cell>`).join('')}</Row>${rows.map(r => `<Row>${r.map(c).join('')}</Row>`).join('')}</Table></Worksheet>`;
     const tanpaCari = fn => { const keep = state.q; state.q = ''; const r = fn(); state.q = keep; return r; };
-    const pr = mbProgs().map(mbProgRow), kas = tanpaCari(mbKasRows), it = mbItemRows(), obr = tanpaCari(mbObRows);
+    const pr = mbProgs().map(mbProgRow), kas = tanpaCari(mbKasRows), obr = tanpaCari(mbObRows);
     const t = f => pr.reduce((s, r) => s + r[f], 0);
     const filt = `Periode: ${state.fThn === 'all' ? 'semua tahun' : state.fThn}${state.fBln === 'all' ? '' : `-${state.fBln}`} · Program: ${state.mbPj === 'all' ? 'semua' : (pjById(+state.mbPj) || {}).nomor} · Kategori: ${state.mbKat === 'all' ? 'Fixed & Variable Cost' : PB_KAT[state.mbKat]}`;
     const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#E4E9F2" ss:Pattern="Solid"/></Style></Styles>
@@ -1024,7 +1002,6 @@
         pr.map((r, i) => [i + 1, r.pj.nomor, paketOf(mpOf(r.pj)).judul, r.pj.jenis === 'b2b' ? (companyOf(r.pj) || {}).nama || '' : 'Public', fmtRange(r.pj.tglMulai, r.pj.tglSelesai), r.budget, r.ob, r.obWait, r.diajukan, r.kasbon, r.dp, r.dibayar, r.realisasi, r.belumLapor, r.lebihKas, r.lebihExp, r.terpakai, r.sisa, r.serap]))}
       ${sheet('Per Kasbon', ['No', 'No. Kasbon', 'Tanggal Paid', 'No. Program', 'Kategori', 'Deskripsi', 'Pemohon', 'Kasbon', 'Realisasi', 'Selisih (+ lebih kasbon / - lebih expense)', 'No. Expense Report', 'Status Laporan', 'Umur (hari)', 'Terlambat'],
         kas.map((p, i) => { const e = erOfKas(p), ok = erOk(p); return [i + 1, p.nomor, p.paidAt || '', pjById(p.pj).nomor, PB_KAT[p.kat], p.desk, userName(p.by), p.total, ok ? ok.real : '', ok ? erSel(ok) : '', e ? e.nomor : '', MB_ST[mbStOf(p)], mbUmur(p), mbTelat(p) ? 'Ya' : '']; }))}
-      ${sheet('Per Item', ['No', 'No. Program', 'Kategori', 'Item', 'Di luar costing', 'Budget', 'Overbudget disetujui', 'Diajukan', 'Realisasi', 'Sisa'], it.map((r, i) => [i + 1, r.pj.nomor, PB_KAT[r.kat], r.item, r.baru ? 'Ya' : '', r.budget, r.ob, r.diajukan, r.realisasi, r.sisa]))}
       ${sheet('Riwayat Overbudget', ['No', 'Tanggal Pengajuan', 'No. Pengajuan', 'Jenis', 'No. Program', 'Kategori', 'Pengaju', 'Total Pengajuan', 'Overbudget', 'Dalam Budget', 'Alasan Overbudget', 'Status', 'Keputusan'],
         obr.map((p, i) => [i + 1, p.tanggal, p.nomor, PB_JENIS[p.jenis], pjById(p.pj).nomor, PB_KAT[p.kat], userName(p.by), p.total, p.ob, p.total - p.ob, p.obAlasan, PB_PROG[p.status], mbObKepX(p)]))}</Workbook>`;
     const a = document.createElement('a');
@@ -1032,11 +1009,11 @@
     a.download = `Monitoring_Budget_${todayIso}.xls`;
     document.body.appendChild(a); a.click(); a.remove();
     logAct('Pengajuan Biaya', 'Monitoring Budget', 'Export', 'Monitoring Budget', null, `Export Excel monitoring budget (${pr.length} program, ${kas.length} kasbon)`);
-    toast(`Excel Monitoring Budget diunduh: ${pr.length} program, ${kas.length} kasbon, ${it.length} item`);
+    toast(`Excel Monitoring Budget diunduh: ${pr.length} program, ${kas.length} kasbon, ${obr.length} riwayat overbudget`);
   }
   TOUR.mb = () => [
     tS(null, 'Monitoring Budget', 'Pengajuan vs laporan: budget, diajukan, dibayar, realisasi, dan sisa per program.'),
-    tS('#view .card .tabs', 'Tab', '<b>Per Program</b>: ringkasan, termasuk overbudget. <b>Per Kasbon</b>: kasbon vs realisasi Expense Report, termasuk yang terlambat dilaporkan. <b>Per Item</b>: per item costing. <b>Riwayat Overbudget</b>: kapan diajukan, oleh siapa, alasan, dan keputusannya.'),
+    tS('#view .card .tabs', 'Tab', '<b>Per Program</b>: ringkasan, termasuk overbudget. <b>Per Kasbon</b>: kasbon vs realisasi Expense Report, termasuk yang terlambat dilaporkan. <b>Riwayat Overbudget</b>: kapan diajukan, oleh siapa, alasan, dan keputusannya.'),
     tS('[data-act="mb-xls"]', 'Export Excel', 'Mengunduh semua tab dalam satu file Excel, sesuai filter.')
   ];
 

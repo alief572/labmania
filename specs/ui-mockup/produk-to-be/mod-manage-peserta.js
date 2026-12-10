@@ -16,6 +16,12 @@
     if (nIvc) out.push(`${nIvc} quotation Deal masih punya peserta yang belum ditagih`);
     const nBayar = qs.reduce((n, k) => n + invOfQtn(k).filter(i => !i.bayar).length, 0);
     if (nBayar) out.push(`${nBayar} invoice belum dibayar`);
+    // To be 10-12-2026 (input/Laporan Profit Loss/2026-12-10-aturan-close-kasbon-expense-report/): biaya aktual harus lengkap sebelum Close,
+    // agar angka Report › Profit Loss Penjualan tidak berubah lagi.
+    const kasBelum = pbOf(pj).filter(p => p.jenis === 'kasbon' && p.status === 'paid' && (erOfKas(p) || {}).status !== 'selesai');
+    if (kasBelum.length) out.push(`${kasBelum.length} kasbon belum punya Expense Report Selesai (${kasBelum.map(p => p.nomor).join(', ')})`);
+    const pbTunggu = pbOf(pj).filter(p => p.status === 'menunggu' || p.status === 'disetujui');
+    if (pbTunggu.length) out.push(`${pbTunggu.length} pengajuan biaya masih Waiting Approval / Waiting Payment (${pbTunggu.map(p => p.nomor).join(', ')})`);
     return out;
   };
   const mpJudul = pj => (paketOf(mpOf(pj)) || {}).judul || '—';
@@ -90,8 +96,7 @@
     const qs = qtnOfPj(pj), warn = [];
     const nTunggu = qs.filter(k => k.status === 'draft' || k.status === 'terkirim').length;
     if (nTunggu) warn.push(`${nTunggu} quotation masih Draft / Terkirim`);
-    const nPb = (db.pb || []).concat(db.ob || []).filter(x => x.pj === pj.id && x.status === 'menunggu').length;
-    if (nPb) warn.push(`${nPb} pengajuan biaya masih Menunggu Approval`);
+    // Pengajuan biaya yang menunggu kini menjadi syarat (mpSyarat), bukan peringatan (10-12-2026).
     openModal({
       title: `Close Program ${esc(pj.nomor)}`,
       body: `<p style="margin:0 0 12px">Tutup program <b>${esc(mpJudul(pj))}</b> (${fmtRange(pj.tglMulai, pj.tglSelesai)})? Setelah Closed, program pindah ke tab <b>Selesai</b> (juga di Quotation), <b>tidak dapat diajukan biaya lagi</b>, serta quotation dan invoice program ini <b>terkunci</b>. Peserta tetap dapat dilihat dan dicetak.</p>
@@ -605,7 +610,7 @@
       tS(null, 'Manage Peserta', 'Peserta Deal per program: cetak, sertifikat, survey, lalu Close Program. Close dilakukan <b>Manajemen</b> atau <b>Sales/Marketing</b>.'),
       tS('#view .card .tabs', 'On going / Selesai', 'Program yang acaranya belum / sudah lewat atau sudah Closed.'),
       tS(tKol(tRows()[0], 'Peserta'), 'Peserta', 'Jumlah peserta Deal dibanding target.'),
-      tS(tGear(), 'Aksi', '<b>Lihat Peserta</b>: halaman peserta program. <b>Close Program</b>: muncul bila acara sudah selesai dan semua invoice sudah dibayar; setelah itu quotation dan invoice program terkunci.'),
+      tS(tGear(), 'Aksi', '<b>Lihat Peserta</b>: halaman peserta program. <b>Close Program</b>: bisa bila acara sudah selesai, semua invoice sudah dibayar, semua kasbon punya Expense Report Selesai, dan tidak ada pengajuan biaya yang menunggu; setelah itu quotation dan invoice program terkunci.'),
       first && { popover: { title: 'Buka peserta program', description: 'Lanjut ke halaman peserta satu program.' }, lanjut: { label: 'Lihat Peserta', run: () => { state.mpPj = first.id; state.mpvTab = 'peserta'; state.q = ''; state.page = 1; render(); }, ke: 'mpstDetail' } }
     ];
   };

@@ -330,7 +330,7 @@
   // ---------- State & navigation ----------
   const state = {
     view: 'dashboard', q: '', status: 'all', jenis: 'all', ktBidang: 'all', ktSert: 'all', page: 1, rateTab: 'fixed', form: null, pf: null, qtnPj: null, qtnTab: 'ongoing',
-    navOpen: { 'Master Data': true, 'Penjualan Program': true, Quotation: true, Invoice: true, 'Manage Peserta': true, 'Pengajuan Biaya': true }, navQ: ''
+    navOpen: { 'Master Data': true, 'Penjualan Program': true, Quotation: true, Invoice: true, 'Manage Peserta': true, 'Pengajuan Biaya': true, Report: true }, navQ: ''
   };
 
   // Dua modul (FR-27): Master Data → Penjualan Program (sub modul Master Program & Penjualan Program); grup di bawahnya adalah sub modul.
@@ -342,6 +342,8 @@
   const ICON_MP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg>';
   const ICON_APPR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>';
   const ICON_LOG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  // Report: grafik batang, menandai halaman laporan angka.
+  const ICON_RPT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/></svg>';
   const MODULES = [
     {
       // To be: sub menu yang dapat dibuka/ditutup di sidebar (input/Master - Buat Program/2026-11-07-sub-menu-master-data/).
@@ -396,6 +398,12 @@
       // Semua persetujuan dalam satu menu utama agar mudah dicari (input/Invoice & Pengajuan/2026-12-01-expense-report-sama-acuan/).
       name: 'Approval', icon: ICON_APPR, groups: [
         { group: 'Approval', items: [['pbAppr', 'Approval Pengajuan Biaya'], ['erAppr', 'Approval Expense Report'], ['erVerif', 'Verifikasi Pengembalian Kasbon'], ['rfAppr', 'Approval Refund']] }
+      ]
+    },
+    {
+      // Modul khusus report (input/Laporan Profit Loss/2026-12-10-jawaban-pertanyaan-profit-loss/, nama "Report": 2026-12-10-jawaban-ppn-closed-nama-menu/).
+      name: 'Report', icon: ICON_RPT, groups: [
+        { group: 'Report', items: [['pl', 'Profit Loss Penjualan']] }
       ]
     },
     {
