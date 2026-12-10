@@ -15,7 +15,7 @@ const { pending: confirming } = confirmation;
 
 type Row = { id: number; no_doc: string; nm_category: string | null; tanggal_doc: string; total_item: number; total_file: number; pembuat: string | null; status: '0' | '1' | '2' };
 defineProps<{ categories: { id: number; nama: string }[]; can: { add: boolean; manage: boolean; delete: boolean } }>();
-const label = 'Price Supplier Barang Stok';
+const label = 'Price Reference';
 const page = usePage();
 const keyword = ref('');
 const table = ref<InstanceType<typeof ServerTable> | null>(null);

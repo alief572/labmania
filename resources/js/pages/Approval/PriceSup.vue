@@ -7,7 +7,7 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import PageHead from '../../components/PageHead.vue';
 
 defineProps<{ canApprove: boolean }>();
-const label = 'Approval Harga Barang Stok';
+const label = 'Approval Price Reference';
 const keyword = ref('');
 const tanggal = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 const columns = [{ title: 'No', orderable: false }, { title: 'No. Dokumen', orderable: true }, { title: 'Kategori', orderable: true }, { title: 'Tanggal', orderable: true },

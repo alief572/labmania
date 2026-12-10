@@ -53,10 +53,10 @@ class SidebarToBe
                 // PR Departemen (fr-nfr-pr-departemen.md, USULAN menunggu BA): sub-menu Purchase Request, dulu header Procurement.
                 2 => ['pr_departemen' => 'PR Departemen'],
                 // Approval non operasional (dulu di header Approval): sub-menu Approval Non Operation.
-                3 => ['approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management', 'approval_price_barang_stok' => 'Approval Harga Barang Stok'],
+                3 => ['approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management', 'approval_price_barang_stok' => 'Approval Price Reference'],
                 // Master Unit dan Unit Packing (spec unit) dan master non operasional lain (dulu header Master Data Non Op): sub-menu Master Data Non Op.
                 4 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing', 'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master',
-                    'master_data.coa_expense' => 'Master COA', 'master_data.price_sup' => 'Price Supplier Barang Stok', 'master_data.bank' => 'Master Bank'],
+                    'master_data.coa_expense' => 'Master COA', 'master_data.price_sup' => 'Price Reference', 'master_data.bank' => 'Master Bank'],
             ]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',

@@ -26,7 +26,7 @@ return [
     ['label' => 'Stock Category', 'url' => '/master/stock-category', 'menu' => 'master_data.stock_category', 'group' => 'Master Data'],
     ['label' => 'Stock Master', 'url' => '/master/stock-master', 'menu' => 'master_data.stock_master', 'group' => 'Master Data'],
     ['label' => 'Master COA', 'url' => '/master/coa-expense', 'menu' => 'master_data.coa_expense', 'group' => 'Master Data'],
-    ['label' => 'Price Supplier Barang Stok', 'url' => '/master/price-sup', 'menu' => 'master_data.price_sup', 'group' => 'Master Data'],
+    ['label' => 'Price Reference', 'url' => '/master/price-sup', 'menu' => 'master_data.price_sup', 'group' => 'Master Data'],
     ['label' => 'Master Bank', 'url' => '/master/bank', 'menu' => 'master_data.bank', 'group' => 'Master Data'],
 
     ['label' => 'Master User', 'url' => '/master/user', 'menu' => 'master_data.users', 'group' => 'Master Data'],
@@ -47,7 +47,7 @@ return [
     ['label' => 'Approval Expense Report', 'url' => '/expense-report/approval', 'menu' => 'approval_expense_report', 'group' => 'Approval'],
     ['label' => 'Verifikasi Pengembalian Kasbon', 'url' => '/expense-report/verifikasi', 'menu' => 'verifikasi_pengembalian_kasbon', 'group' => 'Approval'],
     ['label' => 'Approval Refund', 'url' => '/refund/approval', 'menu' => 'refund_approval', 'group' => 'Approval'],
-    ['label' => 'Approval Harga Barang Stok', 'url' => '/approval/price-sup', 'menu' => 'approval_price_barang_stok', 'group' => 'Approval Non Operation'],
+    ['label' => 'Approval Price Reference', 'url' => '/approval/price-sup', 'menu' => 'approval_price_barang_stok', 'group' => 'Approval Non Operation'],
     ['label' => 'PR Departemen', 'url' => '/pr-departemen', 'menu' => 'pr_departemen', 'group' => 'Purchase Request'],
     ['label' => 'Request Payment', 'url' => '/request-payment', 'menu' => 'request_payment', 'group' => 'Pembayaran'],
     ['label' => 'Approval Request Payment', 'url' => '/approval/request-payment', 'menu' => 'approval_request_payment', 'group' => 'Pembayaran'],
