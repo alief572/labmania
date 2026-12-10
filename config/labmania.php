@@ -59,7 +59,7 @@ return [
         'jenis-sertifikat' => ['table' => 'ms_jenis_sertifikasi', 'prefix' => 'JS', 'label' => 'Jenis Sertifikat', 'menu' => 'master_data.jenis_sertifikasi'],
         'jenis-bidang' => ['table' => 'ms_jenis_bidang', 'prefix' => 'JB', 'label' => 'Jenis Bidang', 'menu' => 'master_data.jenis_bidang'],
         'varian-pelaksanaan' => ['table' => 'ms_varian_pelaksanaan', 'prefix' => 'VP', 'label' => 'Varian Pelaksanaan', 'menu' => 'master_data.varian_pelaksanaan'],
-        // PR Departemen (fr-nfr-pr-departemen.md PRD-FR-17, USULAN menunggu BA): master departemen pengaju.
+        // PR Departemen (fr-nfr-pr-departemen.md PRD-FR-17, USULAN menunggu BA): master departemen pengaju. Dilayani DepartemenController (route khusus), entri ini sumber prefix kode dan seed LocalUat.
         'departemen' => ['table' => 'ms_departemen', 'prefix' => 'DP', 'label' => 'Departemen', 'menu' => 'master_data.departemen'],
     ],
     // Master Unit / Unit Packing (spec unit): satu tabel ms_satuan, kategori unit dan packing. Kategori rate_* milik Master Rate.

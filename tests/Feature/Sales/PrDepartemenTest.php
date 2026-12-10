@@ -53,6 +53,7 @@ class PrDepartemenTest extends MasterTestCase
         (require base_path('database/migrations/2026_12_06_090000_pr_departemen.php'))->up();
         (require base_path('database/migrations/2026_12_11_090000_coa_expense.php'))->up();
         (require base_path('database/migrations/2026_12_11_100000_pensiun_pr_departemen_coa.php'))->up();
+        (require base_path('database/migrations/2026_12_17_120000_departemen_divisi_deskripsi.php'))->up();
         $this->dept1 = DB::table('ms_departemen')->insertGetId(['kode' => 'DP-001', 'nama' => 'Produksi', 'aktif' => 1]);
         $this->dept2 = DB::table('ms_departemen')->insertGetId(['kode' => 'DP-002', 'nama' => 'Maintenance', 'aktif' => 1]);
         $this->unit = DB::table('ms_satuan')->insertGetId(['category' => 'unit', 'code' => 'pcs', 'nama' => 'Pcs', 'deleted' => 'N']);
@@ -457,7 +458,7 @@ class PrDepartemenTest extends MasterTestCase
         $admin = $this->account('pengatur_halaman');
         $this->login($admin)->get('/pengaturan/coa-pr-departemen')->assertNotFound();
         $this->login($admin)->get('/master/departemen')->assertForbidden();
-        $this->login($this->root)->get('/master/departemen')->assertOk()->assertInertia(fn (Assert $p) => $p->component('Master/Atribut')->where('slug', 'departemen')->where('label', 'Departemen'));
+        $this->login($this->root)->get('/master/departemen')->assertOk()->assertInertia(fn (Assert $p) => $p->component('Master/Departemen'));
     }
 
     public function test_coa_item_berasal_dari_master_coa_expense_dan_departemen_master_permission_gated(): void

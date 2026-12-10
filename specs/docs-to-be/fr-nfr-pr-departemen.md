@@ -73,7 +73,7 @@ Pembuat ─► Menunggu Finance ─ Finance setuju ─► Menunggu Management �
 | PRD-FR-14 | Daftar utama: kolom No PR, Keterangan PR, Departemen, Tingkat PR, Request By, Tanggal PR Dibuat, Progress PR, Aksi. Urutan: Urgent dulu; menunggu → ditolak → disetujui; belum ber-PR; terbaru. Pencarian: nomor pengajuan, nomor PR, departemen, pembuat, keterangan | `[RE]` BR-52, 02 Antrean |
 | PRD-FR-15 | Progress PR menampilkan tiga tahap: "PR — Finance", "PR — Direktur", "Metode Pembelian" dengan label status: "Menunggu Approval — Finance", "Menunggu Approval — Direktur", "Ditolak — Finance", "Ditolak — Direktur", "Menentukan Metode Pembelian" | `[RE]` BR-52, BR-53 kondisi 1–4 |
 | PRD-FR-16 | Antrean Finance: PR tidak ditolak, belum ber-PR, belum diproses Finance, belum ditutup. Antrean Management: tidak ditolak, belum ber-PR, sudah diproses Finance, belum ditutup. Urgent dulu, lalu terbaru | `[RE]` 02 Antrean |
-| PRD-FR-17 | Master **Departemen** (kode, nama, aktif) dan daftar **COA PR Departemen** (COA `coa_master` yang boleh dipilih di item); server memvalidasi COA item ada di daftar. **Sejak 11-12-2026** daftar COA diambil dari **Master COA Expense** (`coa_expense`, baris jenis `PR Department`); menu dan tabel `pr_departemen_coa` dipensiunkan | `[RE]` BR-09 `[USULAN]` validasi server |
+| PRD-FR-17 | Master **Departemen** (kode, nama, aktif) dan daftar **COA PR Departemen** (COA `coa_master` yang boleh dipilih di item); server memvalidasi COA item ada di daftar. **Sejak 11-12-2026** daftar COA diambil dari **Master COA Expense** (`coa_expense`, baris jenis `PR Department`); menu dan tabel `pr_departemen_coa` dipensiunkan | `[RE]` BR-09 `[USULAN]` validasi server | **Sejak 10-12-2026** master Departemen diperluas mengikuti modul `departements` Sendigs: kolom **Divisi** (teks, saran dari nilai yang ada) dan **Deskripsi**, dilayani `DepartemenController` (route `/master/departemen`), ubah nyata, Nonaktifkan, nama unik tanpa beda huruf besar kecil, log audit. Company Sendigs tidak dibawa (satu entitas).
 | PRD-FR-18 | Setiap tambah, edit, approve, tolak, close, dan unduh lampiran dicatat di Activity Log | `[STD]` `write_log()` |
 
 ## 5. Kebutuhan Non-Fungsional (NFR)
@@ -91,7 +91,7 @@ Pembuat ─► Menunggu Finance ─ Finance setuju ─► Menunggu Management �
 
 | Tabel | Isi |
 |---|---|
-| `ms_departemen` | `kode`, `nama`, `aktif`, audit |
+| `ms_departemen` | `kode`, `nama`, `divisi` (NULL), `deskripsi` (NULL), `aktif`, audit (divisi dan deskripsi sejak 10-12-2026, migrasi `2026_12_17_120000_departemen_divisi_deskripsi`) |
 | ~~`pr_departemen_coa`~~ | **Dipensiunkan 11-12-2026** (migrasi `2026_12_11_100000_pensiun_pr_departemen_coa`, tabel di-drop). COA item divalidasi terhadap `coa_expense` jenis `PR Department`; `pr_departemen_detail.id_coa` tetap `coa_master.id` |
 | `pr_departemen` | header: `no_pengajuan`, `no_pr`, `id_departemen`, `project_name`, `tingkat_pr`, rekening, `qty`, `harga` (total), `qty_rev`, `harga_rev`, approval dan penolakan Finance/Management, `rejected`, `close_*` (termasuk pelaku dan waktu), `metode_pembelian` (cadangan modul hilir), audit |
 | `pr_departemen_detail` | item: `id_pr_departemen`, `nm_barang`, `spec`, `qty`, `id_satuan`, `id_coa`, `harga` (satuan), `qty_rev`, `harga_rev`, `tanggal`, `keterangan`, `kasbon_created` (cadangan modul hilir) |

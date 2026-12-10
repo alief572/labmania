@@ -7,6 +7,7 @@ use App\Http\Controllers\CoaExpenseController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ConfirmationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartemenController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseReportController;
 use App\Http\Controllers\InvoiceController;
@@ -294,12 +295,19 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
     });
 
     Route::prefix('master')->group(function () {
-        $atribut = 'jenis-produk|jenis-sertifikat|jenis-bidang|varian-pelaksanaan|departemen';
+        $atribut = 'jenis-produk|jenis-sertifikat|jenis-bidang|varian-pelaksanaan';
         Route::get('/{atribut}/data', [MasterAtributController::class, 'index'])->where('atribut', $atribut)->defaults('datatable', true);
         Route::get('/{atribut}', [MasterAtributController::class, 'index'])->where('atribut', $atribut);
         Route::post('/{atribut}', [MasterAtributController::class, 'store'])->where('atribut', $atribut);
         Route::put('/{atribut}/{id}', [MasterAtributController::class, 'update'])->where('atribut', $atribut)->whereNumber('id');
         Route::post('/{atribut}/{id}/toggle', [MasterAtributController::class, 'toggle'])->where('atribut', $atribut)->whereNumber('id');
+
+        // Master Departemen (PRD-FR-17): controller sendiri karena punya divisi dan deskripsi, bukan atribut generik.
+        Route::get('/departemen/data', [DepartemenController::class, 'index'])->defaults('datatable', true);
+        Route::get('/departemen', [DepartemenController::class, 'index']);
+        Route::post('/departemen', [DepartemenController::class, 'store']);
+        Route::put('/departemen/{id}', [DepartemenController::class, 'update'])->whereNumber('id');
+        Route::post('/departemen/{id}/toggle', [DepartemenController::class, 'toggle'])->whereNumber('id');
 
         Route::get('/coa-expense', [CoaExpenseController::class, 'index']);
         Route::get('/coa-expense/coa', [CoaExpenseController::class, 'coa']);

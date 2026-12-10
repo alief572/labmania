@@ -26,9 +26,8 @@ const presentation = computed(() => ({
     'jenis-sertifikat': { code: 'Kode Sertifikat', name: 'Jenis Sertifikat' },
     'jenis-bidang': { code: 'Kode Bidang', name: 'Jenis Bidang' },
     'varian-pelaksanaan': { code: 'Kode Varian', name: 'Varian' },
-    'departemen': { code: 'Kode Departemen', name: 'Departemen' },
 } as Record<string, { code: string; name: string }>)[props.slug]);
-const usedIn = computed(() => (props.slug === 'departemen' ? 'form PR Departemen' : 'form Product dan Peserta'));
+const usedIn = computed(() => 'form Product dan Peserta');
 watch(() => filter.value.status, () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
 const editing = ref<Row | null>(null);
 const adding = ref(false);
