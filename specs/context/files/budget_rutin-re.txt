@@ -1,0 +1,10 @@
+# Stub — file not committed
+
+**Document:** Reverse engineering modul `budget_rutin` (menu Budget Stock), aplikasi Sendigs Finance
+**Version:** 2026-12-09 (spesifikasi clone identik, keputusan D-BR-01; 11 kasus golden-master, 53 pemeriksaan, 0 selisih)
+**Author:** analis proyek (kerja internal, bukan dokumen terbitan pihak ketiga)
+**Expected location:** `specs_non_operation_cloning/docs/modules/budget_rutin/` pada repository `sendigs_finance`
+(`C:\xampp\htdocs\sendigs_finance\specs_non_operation_cloning\`), beserta `docs/database/budget_rutin.schema.sql`.
+Salinan berkas `.md` ada di `specs_non_operation_cloning/docs/modules/budget_rutin/` repo ini (belum di-commit).
+
+**Isi yang dirujuk:** `README.md` (status, D-BR-01, D-BR-02), `03-business-rules.md` (BR-BR-01 – BR-BR-13), `06-findings.md` (F-BR-01 – F-BR-12), `golden/`, `mockup/`.

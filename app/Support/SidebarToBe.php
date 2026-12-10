@@ -51,12 +51,14 @@ class SidebarToBe
             'm_non_operation' => ['Non Operation', [
                 1 => ['request_payment' => 'Request Payment', 'approval_request_payment' => 'Approval Request Payment', 'record_request_payment' => 'Record Request Payment', 'payment' => 'Payment', 'record_payment' => 'Record Payment'],
                 // PR Departemen (fr-nfr-pr-departemen.md, USULAN menunggu BA): sub-menu Purchase Request, dulu header Procurement.
-                2 => ['pr_departemen' => 'PR Departemen'],
+                2 => ['pr_departemen' => 'PR Departemen', 'pr_stok' => 'PR Stok'],
                 // Approval non operasional (dulu di header Approval): sub-menu Approval Non Operation.
-                3 => ['approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management', 'approval_price_barang_stok' => 'Approval Price Reference'],
+                3 => ['approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management', 'approval_pr_stok_management' => 'Approval PR Stok Management', 'approval_price_barang_stok' => 'Approval Price Reference'],
                 // Master Unit dan Unit Packing (spec unit) dan master non operasional lain (dulu header Master Data Non Op): sub-menu Master Data Non Op.
                 4 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing', 'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master',
-                    'master_data.coa_expense' => 'Master COA', 'master_data.price_sup' => 'Price Reference', 'master_data.bank' => 'Master Bank'],
+                    'master_data.coa_expense' => 'Master COA', 'master_data.price_sup' => 'Price Reference', 'master_data.bank' => 'Master Bank', 'master_data.warehouse' => 'Master Gudang'],
+                // Budget: Budget Stock (usulan, menunggu BA); label di config/navigation-groups.php.
+                5 => ['budget_stock' => 'Budget Stock'],
             ]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',

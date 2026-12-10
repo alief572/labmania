@@ -212,6 +212,20 @@ class PriceSupTest extends MasterTestCase
         $this->login($this->root)->get('/master/price-sup/history/data?item='.$this->pen)->assertOk()->assertJsonCount(1)->assertJsonPath('0.action', 'approved');
     }
 
+    public function test_approve_memperbarui_harga_dan_total_di_budget_stock(): void
+    {
+        (require base_path('database/migrations/2026_12_18_090000_budget_stock.php'))->up();
+        $wh = DB::table('warehouse')->insertGetId(['nm_gudang' => 'Pusat', 'jenis' => 'stok', 'status' => 'Y']);
+        DB::table('budget_rutin_header')->insert(['code_budget' => 'BUD2612001', 'id_warehouse' => $wh, 'rev' => 1]);
+        DB::table('budget_rutin_detail')->insert([['code_budget' => 'BUD2612001', 'id_barang' => $this->pen, 'kebutuhan_month' => 10, 'price_reference' => 1000, 'total_price' => 10000],
+            ['code_budget' => 'BUD2612001', 'id_barang' => $this->pencil, 'kebutuhan_month' => 4, 'price_reference' => 500, 'total_price' => 2000]]);
+        $h = $this->submit(null, ['items' => [['id_barang' => $this->pen, 'price_ref_new' => '1200', 'price_ref_high_new' => '1800', 'expired' => 3]]]);
+        $this->login($this->approver())->post("/approval/price-sup/{$h->id}", ['action' => 'approve'])->assertSessionHasNoErrors();
+        $rows = DB::table('budget_rutin_detail')->orderBy('id_barang')->get()->keyBy('id_barang');
+        $this->assertEquals([1800, 18000], [$rows[$this->pen]->price_reference, $rows[$this->pen]->total_price]);
+        $this->assertEquals([500, 2000], [$rows[$this->pencil]->price_reference, $rows[$this->pencil]->total_price], 'barang lain tidak berubah');
+    }
+
     public function test_reject_wajib_alasan_dan_tidak_mengubah_master(): void
     {
         $h = $this->submit();

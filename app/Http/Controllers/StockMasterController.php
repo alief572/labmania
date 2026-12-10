@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -112,12 +113,15 @@ class StockMasterController extends Controller
         return redirect(url('/master/stock-master'))->with('success', 'Barang stok diperbarui.');
     }
 
-    /** Soft delete (deleted_by + deleted_date). Pemakaian di PR/stok/harga belum bisa dicek karena modul itu belum ada di Labmania. */
+    /** Soft delete (deleted_by + deleted_date). Ditolak bila barang masih ada di PR Stok yang belum ditutup; pemakaian di stok/harga belum bisa dicek karena modulnya belum ada di Labmania. */
     public function destroy(int $id)
     {
         Gate::authorize('menu', [self::MENU, 'Delete']);
         DB::transaction(function () use ($id) {
             $old = (array) (DB::table('accessories')->whereNull('deleted_date')->where('id', $id)->lockForUpdate()->first() ?? abort(404));
+            if (Schema::hasTable('pr_stok_detail') && DB::table('pr_stok_detail as d')->join('pr_stok_header as h', 'h.id', '=', 'd.id_pr_stok')->where('d.id_barang', $id)->whereNull('h.closed_date')->exists()) {
+                throw ValidationException::withMessages(['id' => 'Barang '.$old['stock_name'].' masih ada di PR Stok yang belum ditutup. Tutup atau selesaikan PR-nya dulu.']);
+            }
             $data = ['deleted_by' => Auth::id(), 'deleted_date' => now()];
             DB::table('accessories')->where('id', $id)->update($data);
             write_log(self::LABEL, 'Hapus', 'Hapus barang stok '.$old['stock_name'], ['old' => $old, 'new' => array_merge($old, $data)], 'accessories', $id, (string) ($old['id_stock'] ?? $id));

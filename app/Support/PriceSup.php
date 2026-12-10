@@ -7,6 +7,7 @@ use Brick\Math\RoundingMode;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -229,6 +230,10 @@ class PriceSup
                         'price_ref_use' => $use, 'price_ref_use_usd' => (string) ($d->price_ref_high_new_usd ?? 0), 'price_ref_date_use' => $now->toDateString(), 'price_ref_expired_use' => $d->expired,
                         'status_app' => 'N', 'app_by' => Auth::id(), 'app_date' => $now,
                     ]);
+                    // Budget Stock memakai harga acuan yang disetujui (BR-RF-16 Sendigs): harga dan total semua baris budget barang ini ikut diperbarui.
+                    if (Schema::hasTable('budget_rutin_detail')) {
+                        DB::update('UPDATE budget_rutin_detail SET price_reference = ?, total_price = ROUND(kebutuhan_month * ?, 2) WHERE id_barang = ?', [$use, $use, $d->id_barang]);
+                    }
                 } else {
                     DB::table('tr_price_sup_barang_stok_detail')->where('id', $d->id)->update(['status' => '2']);
                 }

@@ -21,7 +21,10 @@ use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PesertaController;
+use App\Http\Controllers\BudgetStockController;
 use App\Http\Controllers\PrDepartemenController;
+use App\Http\Controllers\PrStokController;
+use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\PriceRefController;
 use App\Http\Controllers\PriceSupController;
 use App\Http\Controllers\PrivateDocumentController;
@@ -125,6 +128,31 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}/verifikasi/{action}', [ExpenseReportController::class, 'verify'])->whereNumber('id')->where('action', 'verifikasi|tolak');
         Route::post('/{id}/reimburse', [ExpenseReportController::class, 'reimburse'])->whereNumber('id');
     });
+    Route::prefix('budget-stock')->group(function () {
+        Route::get('/data', [BudgetStockController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [BudgetStockController::class, 'index']);
+        Route::get('/kompilasi', [BudgetStockController::class, 'kompilasi']);
+        Route::get('/{warehouse}/edit', [BudgetStockController::class, 'edit'])->whereNumber('warehouse');
+        Route::put('/{warehouse}', [BudgetStockController::class, 'update'])->whereNumber('warehouse');
+        Route::get('/{warehouse}/excel', [BudgetStockController::class, 'excel'])->whereNumber('warehouse');
+    });
+
+    Route::prefix('pr-stok')->group(function () {
+        Route::get('/data', [PrStokController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [PrStokController::class, 'index']);
+        Route::get('/create', [PrStokController::class, 'create']);
+        Route::get('/reorder/{category}', [PrStokController::class, 'reorder'])->whereNumber('category');
+        Route::post('/', [PrStokController::class, 'store']);
+        Route::get('/approval/data', [PrStokController::class, 'queue'])->defaults('datatable', true);
+        Route::get('/approval', [PrStokController::class, 'queue']);
+        Route::get('/{id}', [PrStokController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/edit', [PrStokController::class, 'edit'])->whereNumber('id');
+        Route::get('/{id}/print', [PrStokController::class, 'print'])->whereNumber('id');
+        Route::put('/{id}', [PrStokController::class, 'update'])->whereNumber('id');
+        Route::post('/{id}/close', [PrStokController::class, 'close'])->whereNumber('id');
+        Route::post('/{id}/{aksi}', [PrStokController::class, 'decide'])->whereNumber('id')->where('aksi', 'setuju|tolak');
+    });
+
     Route::prefix('pr-departemen')->group(function () {
         Route::get('/data', [PrDepartemenController::class, 'index'])->defaults('datatable', true);
         Route::get('/', [PrDepartemenController::class, 'index']);
@@ -331,6 +359,12 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/stock-master/{id}/edit', [StockMasterController::class, 'edit'])->whereNumber('id');
         Route::put('/stock-master/{id}', [StockMasterController::class, 'update'])->whereNumber('id');
         Route::delete('/stock-master/{id}', [StockMasterController::class, 'destroy'])->whereNumber('id');
+
+        Route::get('/warehouse/data', [WarehouseController::class, 'index'])->defaults('datatable', true);
+        Route::get('/warehouse', [WarehouseController::class, 'index']);
+        Route::post('/warehouse', [WarehouseController::class, 'store']);
+        Route::put('/warehouse/{id}', [WarehouseController::class, 'update'])->whereNumber('id');
+        Route::delete('/warehouse/{id}', [WarehouseController::class, 'destroy'])->whereNumber('id');
 
         Route::get('/bank/data', [MasterBankController::class, 'index'])->defaults('datatable', true);
         Route::get('/bank', [MasterBankController::class, 'index']);

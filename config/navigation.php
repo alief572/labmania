@@ -28,6 +28,7 @@ return [
     ['label' => 'Master COA', 'url' => '/master/coa-expense', 'menu' => 'master_data.coa_expense', 'group' => 'Master Data'],
     ['label' => 'Price Reference', 'url' => '/master/price-sup', 'menu' => 'master_data.price_sup', 'group' => 'Master Data'],
     ['label' => 'Master Bank', 'url' => '/master/bank', 'menu' => 'master_data.bank', 'group' => 'Master Data'],
+    ['label' => 'Master Gudang', 'url' => '/master/warehouse', 'menu' => 'master_data.warehouse', 'group' => 'Master Data'],
 
     ['label' => 'Master User', 'url' => '/master/user', 'menu' => 'master_data.users', 'group' => 'Master Data'],
     ['label' => 'Master Role', 'url' => '/master/role', 'menu' => 'master_data.role', 'group' => 'Master Data'],
@@ -49,6 +50,8 @@ return [
     ['label' => 'Approval Refund', 'url' => '/refund/approval', 'menu' => 'refund_approval', 'group' => 'Approval'],
     ['label' => 'Approval Price Reference', 'url' => '/approval/price-sup', 'menu' => 'approval_price_barang_stok', 'group' => 'Approval Non Operation'],
     ['label' => 'PR Departemen', 'url' => '/pr-departemen', 'menu' => 'pr_departemen', 'group' => 'Purchase Request'],
+    ['label' => 'PR Stok', 'url' => '/pr-stok', 'menu' => 'pr_stok', 'group' => 'Purchase Request'],
+    ['label' => 'Budget Stock', 'url' => '/budget-stock', 'menu' => 'budget_stock', 'group' => 'Budget'],
     ['label' => 'Request Payment', 'url' => '/request-payment', 'menu' => 'request_payment', 'group' => 'Pembayaran'],
     ['label' => 'Approval Request Payment', 'url' => '/approval/request-payment', 'menu' => 'approval_request_payment', 'group' => 'Pembayaran'],
     ['label' => 'Record Request Payment', 'url' => '/record-request-payment', 'menu' => 'record_request_payment', 'group' => 'Pembayaran'],
@@ -56,6 +59,7 @@ return [
     ['label' => 'Record Payment', 'url' => '/record-payment', 'menu' => 'record_payment', 'group' => 'Pembayaran'],
     ['label' => 'Approval PR Dept Finance', 'url' => '/pr-departemen/approval/finance', 'menu' => 'approval_pr_dept_finance', 'group' => 'Approval Non Operation'],
     ['label' => 'Approval PR Dept Management', 'url' => '/pr-departemen/approval/management', 'menu' => 'approval_pr_dept_management', 'group' => 'Approval Non Operation'],
+    ['label' => 'Approval PR Stok Management', 'url' => '/pr-stok/approval', 'menu' => 'approval_pr_stok_management', 'group' => 'Approval Non Operation'],
 
     ['label' => 'Role & Permission', 'url' => '/permissions', 'menu' => 'permission_group', 'group' => 'Master Data'],
     ['label' => 'Menu Sidebar', 'url' => '/pengaturan/menu', 'menu' => 'menu_labmania', 'group' => 'Pengaturan'],
