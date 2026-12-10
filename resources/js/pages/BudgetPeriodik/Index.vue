@@ -22,11 +22,12 @@ const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 const keyword = ref('');
 const table = ref<InstanceType<typeof ServerTable> | null>(null);
-const choose = ref<number | ''>('');
+const menu = ref(false);
+const nom = (v: number) => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
 const view = ref<View | null>(null);
 const loadError = ref('');
-const columns = [{ title: '#', orderable: false }, { title: 'Departemen', orderable: true }, { title: 'Item aktif', orderable: true }, { title: 'Budget / bulan', orderable: true },
-    { title: 'Budget / tahun', orderable: true }, { title: 'Status', orderable: true }, { title: 'Aksi', orderable: false }];
+const columns = [{ title: '#', orderable: false }, { title: 'Departemen', orderable: true }, { title: 'Item aktif', orderable: true, className: 'dt-right' },
+    { title: 'Budget / bulan', orderable: true, className: 'dt-right' }, { title: 'Budget / tahun', orderable: true, className: 'dt-right' }, { title: 'Status budget', orderable: true }, { title: 'Action', orderable: false }];
 const stamp = (v: string | null) => (v ? new Date(v.replace(' ', 'T')).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
 
 async function open(dept: number) {
@@ -37,7 +38,7 @@ async function open(dept: number) {
         view.value = (await res.json()) as View;
     } catch { loadError.value = 'Data departemen gagal dimuat. Muat ulang halaman lalu coba lagi.'; }
 }
-const go = () => { if (choose.value) router.visit(appUrl(`/budget-periodik/${choose.value}/edit`)); };
+const go = (d: Dept) => { if (d.locked) return; menu.value = false; router.visit(appUrl(`/budget-periodik/${d.id}/edit`)); };
 const proses = () => confirmation.visit('post', '/budget-periodik/proses', {}, {
     title: `Proses budget ${props.tahun}?`,
     text: `Anggaran kategori PEMBAYARAN PERIODIK tahun ${props.tahun} dihitung ulang dari semua item yang masih berlaku di seluruh departemen. Angka anggaran per COA tahun ini akan diganti.`,
@@ -47,32 +48,40 @@ const proses = () => confirmation.visit('post', '/budget-periodik/proses', {}, {
 
 <template>
     <Head title="Budget Periodik" /><AppLayout title="Budget Periodik" full-width>
-        <PageHead title="Master Pembayaran Periodik">
-            <button v-if="can.proses" type="button" class="btn btn-outline" :disabled="confirming" @click="proses">Proses Budget</button>
-        </PageHead>
+        <PageHead title="Master Pembayaran Periodik" />
         <p class="notice">Budget pembayaran rutin per departemen. Perubahan tidak langsung berlaku: diajukan sebagai nomor BG, lalu diputuskan per baris di Approval Perubahan Budget.</p>
         <p v-if="loadError" class="error" role="alert">{{ loadError }}</p>
-        <section v-if="can.add" class="panel bp-new">
-            <label for="bpdept">Tambah atau ubah budget departemen</label>
-            <div class="bp-new-row">
-                <select id="bpdept" v-model="choose"><option value="">Pilih departemen…</option><option v-for="d in departments" :key="d.id" :value="d.id" :disabled="d.locked">{{ d.name }} — {{ d.sub }}</option></select>
-                <button type="button" class="primary" :disabled="!choose" @click="go">Buka form</button>
+        <div class="bp-bar" @keydown.esc="menu = false">
+            <div class="bp-left">
+                <div v-if="can.add" class="bp-dd">
+                    <button type="button" class="btn btn-accent" :aria-expanded="menu" aria-haspopup="listbox" @click="menu = !menu">+ New</button>
+                    <template v-if="menu">
+                        <div class="bp-dd-back" @click="menu = false" />
+                        <ul class="bp-dd-list" role="listbox" aria-label="Pilih departemen">
+                            <li v-if="!departments.length" class="bp-dd-empty">Belum ada departemen aktif.</li>
+                            <li v-for="d in departments" :key="d.id" role="option" :aria-disabled="d.locked" :class="{ locked: d.locked }" tabindex="0" @click="go(d)" @keydown.enter="go(d)">
+                                <b>{{ d.name }}</b><small>{{ d.sub }}</small></li>
+                        </ul>
+                    </template>
+                </div>
+                <button v-if="can.proses" type="button" class="btn btn-outline" :disabled="confirming" @click="proses">Proses Budget</button>
             </div>
-        </section>
-        <div class="filters"><label class="grow">Cari<input v-model="keyword" type="search" maxlength="100" placeholder="Cari departemen atau nomor BG…" /></label></div>
+            <label class="bp-search"><span>Cari:</span><input v-model="keyword" type="search" maxlength="100" placeholder="Departemen atau nomor BG…" aria-label="Cari departemen atau nomor BG" /></label>
+        </div>
         <ServerTable ref="table" :url="appUrl('/budget-periodik/data')" :columns="columns" :filters="{}" :keyword="keyword" label="Budget Periodik" refresh-on-visit>
             <template #cell-0="{ number }">{{ number }}</template>
             <template #cell-1="{ row }"><b>{{ row.nama }}</b></template>
             <template #cell-2="{ row }">{{ row.aktif }}<small v-if="row.total_item > row.aktif" class="bp-sub">dari {{ row.total_item }} item</small></template>
-            <template #cell-3="{ row }">{{ rupiah(row.bulan) }}</template>
-            <template #cell-4="{ row }">{{ rupiah(row.tahun) }}</template>
+            <template #cell-3="{ row }">{{ nom(row.bulan) }}</template>
+            <template #cell-4="{ row }">{{ nom(row.tahun) }}</template>
             <template #cell-5="{ row }">
                 <template v-if="row.pending_no"><span class="badge st-menunggu">Menunggu approval</span><small class="bp-sub">{{ row.pending_no }} · {{ row.pending_count }} perubahan</small></template>
                 <template v-else><span class="badge st-disetujui">Aktif</span><small v-if="row.last_no" class="bp-sub">Terakhir diputuskan {{ row.last_no }}</small></template>
             </template>
             <template #cell-6="{ row }"><div class="bp-actions">
                 <button type="button" class="btn btn-outline sm" @click="open(row.dept)">Lihat</button>
-                <Link v-if="row.can_edit" class="btn btn-primary sm" :href="appUrl(`/budget-periodik/${row.dept}/edit`)">Edit</Link>
+                <Link v-if="row.can_edit" class="btn btn-accent sm" :href="appUrl(`/budget-periodik/${row.dept}/edit`)">Edit</Link>
+                <button v-else-if="can.add && row.pending_no" type="button" class="btn btn-accent sm" disabled :title="`Terkunci: ${row.pending_no} masih menunggu approval di Approval Perubahan Budget`">Edit</button>
             </div></template>
         </ServerTable>
 
@@ -103,10 +112,18 @@ const proses = () => confirmation.visit('post', '/budget-periodik/proses', {}, {
 </template>
 
 <style scoped>
-.bp-new { margin: 0 0 14px; display: grid; gap: 8px; }
-.bp-new label { font-weight: 700; font-size: 13px; }
-.bp-new-row { display: flex; gap: 10px; flex-wrap: wrap; }
-.bp-new-row select { flex: 1 1 320px; margin: 0; }
+.bp-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.bp-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bp-dd { position: relative; }
+.bp-dd-back { position: fixed; inset: 0; z-index: 20; }
+.bp-dd-list { position: absolute; z-index: 21; left: 0; top: calc(100% + 4px); min-width: 340px; max-height: 360px; overflow: auto; margin: 0; padding: 4px 0; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.bp-dd-list li { display: grid; gap: 1px; padding: 8px 14px; cursor: pointer; }
+.bp-dd-list li:hover:not(.locked), .bp-dd-list li:focus-visible { background: var(--navy-50); outline: 0; }
+.bp-dd-list li.locked { cursor: not-allowed; opacity: .55; }
+.bp-dd-list small, .bp-dd-empty { color: var(--ink-70); font-size: 12px; }
+.bp-dd-empty { padding: 8px 14px; cursor: default !important; }
+.bp-search { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.bp-search input { width: 260px; margin: 0; }
 .bp-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-70); }
 .bp-actions { display: flex; gap: 6px; }
 .bp-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }

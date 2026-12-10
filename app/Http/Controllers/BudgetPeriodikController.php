@@ -90,6 +90,8 @@ class BudgetPeriodikController extends Controller
     {
         return ['no' => $bg['no'], 'status' => $bg['status'], 'by' => $bg['by'], 'at' => $bg['at'], 'decided_date' => $bg['decided_date'], 'dept' => $bg['dept'], 'dept_name' => $bg['dept_name'],
             'lines' => array_map(fn ($l) => ['id' => $l['id'], 'kind' => $l['kind'], 'kind_label' => BudgetPeriodik::KINDS[$l['kind']][1], 'nama' => $l['after']['nama'],
+                // Nama item sebelum perubahan (item baru: nama barunya), untuk kolom Item di layar keputusan.
+                'item' => $l['kind'] === 'new' ? $l['after']['nama'] : ($l['before']['nama'] ?? $l['after']['nama']),
                 'after' => ['coa' => $l['after']['coa'], 'tipe' => BudgetPeriodik::valueText('tipe', $l['after']['tipe']), 'jadwal' => BudgetPeriodik::scheduleText($l['after']['tipe'], $l['after']['tanggal']),
                     'nilai' => BudgetPeriodik::valueText('nilai', $l['after']['nilai']), 'masa' => BudgetPeriodik::valueText('masa_berlaku', $l['after']['masa_berlaku']), 'status' => BudgetPeriodik::valueText('aktif', $l['after']['aktif'])],
                 'changes' => array_map(fn ($f) => ['field' => $f, 'label' => BudgetPeriodik::LABELS[$f], 'before' => BudgetPeriodik::valueText($f, $l['before'][$f] ?? null), 'after' => BudgetPeriodik::valueText($f, $l['after'][$f])], $l['fields']),

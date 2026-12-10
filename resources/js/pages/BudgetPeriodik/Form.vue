@@ -47,7 +47,7 @@ const drop = (i: number) => { draft.value.splice(i, 1); if (!draft.value.length)
 const toggle = (r: Row) => { r.aktif = r.aktif ? 0 : 1; };
 const reset = () => { draft.value = original.length ? original.map(r => ({ ...r })) : [blank()]; message.value = ''; form.clearErrors(); };
 function setTipe(r: Row, tipe: 'bulan' | 'tahun') { r.tipe = tipe; r.tanggal = tipe === 'bulan' ? '1' : ''; }
-function setMasa(r: Row, v: string) { r.masa_berlaku = v === 'selalu' ? 0 : Math.max(1, r.masa_berlaku || 1); }
+function setMasa(r: Row, v: 'selalu' | 'terbatas') { r.masa_berlaku = v === 'selalu' ? 0 : Math.max(1, r.masa_berlaku || 1); }
 
 function check(): string {
     const rows = draft.value.filter(r => !blankNew(r));
@@ -80,7 +80,7 @@ function submit() {
         <form class="stack" @submit.prevent="submit">
             <section class="panel bpf">
                 <div class="bpf-wrap"><table class="bpf-table">
-                    <thead><tr><th class="c">#</th><th class="coa">Post Pengeluaran</th><th class="nm">Nama Barang / Jasa</th><th>Bulanan / Tahunan</th><th>Jadwal</th><th class="r">Perkiraan Biaya (Rp)</th><th>Masa Berlaku</th><th>Status</th><th class="c">Aksi</th></tr></thead>
+                    <thead><tr><th class="c">#</th><th class="coa">Post Pengeluaran</th><th class="nm">Nama Barang / Jasa</th><th>Bulanan / Tahunan</th><th>Jadwal</th><th class="r">Perkiraan Biaya (Rp)</th><th class="masa">Masa Berlaku</th><th>Status</th><th class="c">Aksi</th></tr></thead>
                     <tbody>
                         <tr v-for="(r, i) in draft" :key="i" :class="{ off: r.id !== null && !r.aktif, dirty: changed(r) }">
                             <td class="c">{{ i + 1 }}</td>
@@ -93,11 +93,17 @@ function submit() {
                                 <small class="bpf-sub">{{ r.tipe === 'bulan' ? 'Tiap bulan, tanggal ke-n' : 'Tiap tahun, pada tanggal ini' }}</small>
                             </td>
                             <td class="r"><MoneyInput v-model="r.nilai" :max-digits="15" :disabled="locked" :aria-label="`Perkiraan biaya baris ${i + 1}`" /></td>
-                            <td>
-                                <select :value="r.masa_berlaku > 0 ? 'terbatas' : 'selalu'" :disabled="locked" :aria-label="`Masa berlaku baris ${i + 1}`" @change="setMasa(r, ($event.target as HTMLSelectElement).value)"><option value="selalu">Selalu</option><option value="terbatas">Terbatas</option></select>
-                                <label v-if="r.masa_berlaku > 0" class="bpf-n"><input v-model.number="r.masa_berlaku" type="number" min="1" :disabled="locked" :aria-label="`Jumlah pembayaran baris ${i + 1}`" /> kali</label>
-                                <label v-if="r.id === null" class="bpf-n">Sudah dibayar <input v-model.number="r.masa_awal" type="number" min="0" :disabled="locked" :aria-label="`Sudah dibayar baris ${i + 1}`" /> kali</label>
-                                <small v-else-if="r.masa_berlaku > 0" class="bpf-sub">Terpakai {{ r.used }} dari {{ r.masa_berlaku }} kali</small>
+                            <td class="masa">
+                                <div class="bpf-seg" role="group" :aria-label="`Masa berlaku baris ${i + 1}`">
+                                    <button type="button" :class="{ on: r.masa_berlaku === 0 }" :aria-pressed="r.masa_berlaku === 0" :disabled="locked" @click="setMasa(r, 'selalu')">Selalu</button>
+                                    <button type="button" :class="{ on: r.masa_berlaku > 0 }" :aria-pressed="r.masa_berlaku > 0" :disabled="locked" @click="setMasa(r, 'terbatas')">Terbatas</button>
+                                </div>
+                                <div v-if="r.masa_berlaku > 0" class="bpf-limit">
+                                    <label><span>Berlaku</span><span class="in"><input v-model.number="r.masa_berlaku" type="number" min="1" :disabled="locked" :aria-label="`Jumlah pembayaran baris ${i + 1}`" /><em>kali</em></span></label>
+                                    <label v-if="r.id === null"><span>Sudah dibayar</span><span class="in"><input v-model.number="r.masa_awal" type="number" min="0" :disabled="locked" :aria-label="`Sudah dibayar baris ${i + 1}`" /><em>kali</em></span></label>
+                                    <p v-else class="bpf-used">Terpakai <b>{{ r.used }}</b> dari {{ r.masa_berlaku }} kali</p>
+                                </div>
+                                <label v-else-if="r.id === null" class="bpf-limit bpf-solo"><span>Sudah dibayar</span><span class="in"><input v-model.number="r.masa_awal" type="number" min="0" :disabled="locked" :aria-label="`Sudah dibayar baris ${i + 1}`" /><em>kali</em></span></label>
                             </td>
                             <td><span class="badge" :class="r.status === 'aktif' ? 'st-disetujui' : r.status === 'baru' ? 'st-menunggu' : 'st-batal'">{{ r.id === null ? 'Baru' : r.aktif ? (r.status === 'selesai' ? 'Selesai' : 'Aktif') : 'Nonaktif' }}</span>
                                 <small v-if="r.rej" class="bpf-sub bad">Pembayaran ditolak {{ r.rej.no }}</small></td>
@@ -122,7 +128,7 @@ function submit() {
 <style scoped>
 .bpf { margin-top: 14px; }
 .bpf-wrap { overflow-x: auto; padding-bottom: 150px; margin-bottom: -150px; }
-.bpf-table { width: 100%; min-width: 1180px; border-collapse: collapse; }
+.bpf-table { width: 100%; min-width: 1260px; border-collapse: collapse; }
 .bpf-table th { padding: 9px 8px; background: var(--navy); color: #fff; font-size: 12px; text-align: left; }
 .bpf-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .bpf-table .c { text-align: center; width: 56px; } .bpf-table th.coa { width: 22%; } .bpf-table th.nm { width: 20%; } .bpf-table .r { text-align: right; width: 170px; }
@@ -131,8 +137,22 @@ function submit() {
 .bpf-table input, .bpf-table select, .bpf-table textarea { width: 100%; margin: 0; }
 .bpf-sub { display: block; margin-top: 3px; font-size: 11px; color: var(--ink-70); }
 .bpf-sub.bad { color: #9C2636; }
-.bpf-n { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
-.bpf-n input { width: 70px; }
+.bpf-table th.masa, .bpf-table td.masa { width: 270px; min-width: 260px; }
+.bpf-seg { display: inline-flex; width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.bpf-seg button { flex: 1; padding: 8px 10px; border: 0; background: transparent; font-weight: 600; font-size: 13px; color: var(--navy); cursor: pointer; }
+.bpf-seg button + button { border-left: 1px solid var(--line); }
+.bpf-seg button.on { background: var(--navy); color: #fff; }
+.bpf-seg button:disabled { cursor: not-allowed; opacity: .6; }
+.bpf-limit { display: grid; gap: 8px; margin-top: 8px; padding: 10px 12px; background: #F6F8FB; border: 1px solid var(--line); border-radius: 8px; }
+.bpf-limit label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 600; color: var(--ink-70); }
+.bpf-limit label > span:first-child { white-space: nowrap; }
+.bpf-limit .in { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
+.bpf-limit .in input { width: 76px; min-width: 76px; flex: none; text-align: right; }
+.bpf-limit .in em { font-style: normal; color: var(--ink-70); white-space: nowrap; }
+.bpf-solo { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 600; color: var(--ink-70); }
+.bpf-solo > span:first-child { white-space: nowrap; }
+.bpf-used { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--ink-70); }
+.bpf-used b { color: var(--navy); }
 .bpf-del { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid #E3B4BA; border-radius: 8px; background: #fff; color: #9C2636; cursor: pointer; }
 .bpf-del:hover:not(:disabled) { background: #FBEDEF; border-color: #9C2636; }
 .bpf-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
