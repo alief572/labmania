@@ -1,0 +1,10 @@
+# Stub — file not committed
+
+**Document:** Reverse engineering modul `petty_cash_master` (menu Master Petty Cash), aplikasi Sendigs Finance
+**Version:** 2026-12-09 (spesifikasi clone identik, keputusan D-PCM-01; 10 kasus golden-master, 68 pemeriksaan, 0 selisih)
+**Author:** analis proyek (kerja internal, bukan dokumen terbitan pihak ketiga)
+**Expected location:** `specs_non_operation_cloning/docs/modules/petty_cash_master/` pada repository `sendigs_finance`
+(`C:\xampp\htdocs\sendigs_finance\specs_non_operation_cloning\`), beserta `docs/database/petty_cash_master.schema.sql`.
+Salinan berkas `.md` ada di `specs_non_operation_cloning/docs/modules/petty_cash_master/` repo ini (belum di-commit).
+
+**Isi yang dirujuk:** `README.md` (status, D-PCM-01), `03-business-rules.md` (BR-PCM-01 – BR-PCM-16), `06-findings.md` (F-PCM-01 – F-PCM-13, Q-PCM-01, Q-PCM-02), `05-interfaces.md` (kontrak pembaca `expense_petty_cash`), `golden/`, `mockup/`.

@@ -21,7 +21,10 @@ use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PesertaController;
+use App\Http\Controllers\ApprovalPerubahanBudgetController;
+use App\Http\Controllers\BudgetPeriodikController;
 use App\Http\Controllers\BudgetStockController;
+use App\Http\Controllers\PettyCashController;
 use App\Http\Controllers\PrDepartemenController;
 use App\Http\Controllers\PrStokController;
 use App\Http\Controllers\WarehouseController;
@@ -128,6 +131,24 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}/verifikasi/{action}', [ExpenseReportController::class, 'verify'])->whereNumber('id')->where('action', 'verifikasi|tolak');
         Route::post('/{id}/reimburse', [ExpenseReportController::class, 'reimburse'])->whereNumber('id');
     });
+    Route::prefix('budget-periodik')->group(function () {
+        Route::get('/data', [BudgetPeriodikController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [BudgetPeriodikController::class, 'index']);
+        Route::get('/coa', [BudgetPeriodikController::class, 'coa']);
+        Route::post('/proses', [BudgetPeriodikController::class, 'proses']);
+        Route::get('/{dept}', [BudgetPeriodikController::class, 'show'])->whereNumber('dept');
+        Route::get('/{dept}/edit', [BudgetPeriodikController::class, 'edit'])->whereNumber('dept');
+        Route::post('/{dept}', [BudgetPeriodikController::class, 'store'])->whereNumber('dept');
+    });
+
+    Route::prefix('approval/perubahan-budget')->group(function () {
+        Route::get('/data', [ApprovalPerubahanBudgetController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [ApprovalPerubahanBudgetController::class, 'index']);
+        Route::get('/{no}', [ApprovalPerubahanBudgetController::class, 'show'])->where('no', 'BG-\d{4}-\d{3}');
+        Route::get('/{no}/proses', [ApprovalPerubahanBudgetController::class, 'proses'])->where('no', 'BG-\d{4}-\d{3}');
+        Route::post('/{no}', [ApprovalPerubahanBudgetController::class, 'decide'])->where('no', 'BG-\d{4}-\d{3}');
+    });
+
     Route::prefix('budget-stock')->group(function () {
         Route::get('/data', [BudgetStockController::class, 'index'])->defaults('datatable', true);
         Route::get('/', [BudgetStockController::class, 'index']);
@@ -359,6 +380,14 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/stock-master/{id}/edit', [StockMasterController::class, 'edit'])->whereNumber('id');
         Route::put('/stock-master/{id}', [StockMasterController::class, 'update'])->whereNumber('id');
         Route::delete('/stock-master/{id}', [StockMasterController::class, 'destroy'])->whereNumber('id');
+
+        Route::get('/petty-cash/data', [PettyCashController::class, 'index'])->defaults('datatable', true);
+        Route::get('/petty-cash', [PettyCashController::class, 'index']);
+        Route::get('/petty-cash/coa', [PettyCashController::class, 'coa']);
+        Route::get('/petty-cash/{id}', [PettyCashController::class, 'show'])->whereNumber('id');
+        Route::post('/petty-cash', [PettyCashController::class, 'store']);
+        Route::put('/petty-cash/{id}', [PettyCashController::class, 'update'])->whereNumber('id');
+        Route::delete('/petty-cash/{id}', [PettyCashController::class, 'destroy'])->whereNumber('id');
 
         Route::get('/warehouse/data', [WarehouseController::class, 'index'])->defaults('datatable', true);
         Route::get('/warehouse', [WarehouseController::class, 'index']);
