@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sales;
 
 use App\Models\User;
+use App\Support\Coa;
 use Illuminate\Support\Facades\DB;
 
 /** Halaman Payment (PAY-FR-01 – PAY-FR-04, PAY-FR-12, PAY-FR-17): izin, antrean, form bayar, pratinjau JSON, simpan, riwayat, unduh bukti. */
@@ -48,7 +49,7 @@ class PaymentPageTest extends PaymentTestCase
 
     public function test_page_props_do_not_carry_cleared_filters_and_expose_rights(): void
     {
-        $this->login($this->reader)->get('/payment?tab=&q=&dari=&sampai=')->assertOk()->assertInertia(fn ($page) => $page->where('filters', ['tab' => 'antrean'])->where('canPay', false)->where('canRecord', false));
+        $this->login($this->reader)->get('/payment?tab=&q=&dari=&sampai=')->assertOk()->assertInertia(fn ($page) => $page->where('filters', ['tab' => 'riwayat'])->where('canPay', false)->where('canRecord', false));
         $this->login($this->payer)->get('/payment?tab=riwayat&q=BK')->assertInertia(fn ($page) => $page->where('filters', ['tab' => 'riwayat', 'q' => 'BK'])->where('canPay', true));
     }
 
@@ -61,6 +62,26 @@ class PaymentPageTest extends PaymentTestCase
         DB::table('rp_transfer')->where('id', $t)->update(['status' => 'dibatalkan']);
         $this->login($this->payer)->get('/payment/bayar/'.$t)->assertRedirect('/payment')->assertSessionHasErrors('status');
         $this->login($this->payer)->get('/payment/bayar/999999')->assertNotFound();
+    }
+
+    public function test_the_pay_form_lists_missing_master_data_with_links_only_for_users_who_may_open_them(): void
+    {
+        $t = $this->approvedTransfer([['id' => $this->doc()]]);
+        $this->login($this->payer)->get('/payment/bayar/'.$t)->assertInertia(fn ($page) => $page->where('readiness', []));
+
+        DB::table('coa_expense')->where('jenis_pengeluaran', 'Kasbon')->delete();
+        DB::table('ms_bank')->update(['deleted' => '1']);
+        Coa::query()->where('no_perkiraan', '7201-01-04')->delete();
+        $this->login($this->payer)->get('/payment/bayar/'.$t)->assertOk()->assertInertia(fn ($page) => $page
+            ->where('readiness.0.kode', 'coa_expense')->where('readiness.0.link', '/master/coa-expense')->where('readiness.0.boleh', false)
+            ->where('readiness.1.kode', 'bank')->where('readiness.1.link', '/master/bank')->where('readiness.1.boleh', false)
+            ->where('readiness.2.kode', 'coa_tetap')->where('readiness.2.link', null)->where('readiness.2.boleh', false)->has('readiness', 3));
+
+        $this->grant($this->payer, 'master_data.coa_expense', 'lihat');
+        $this->login($this->payer)->get('/payment/bayar/'.$t)->assertInertia(fn ($page) => $page->where('readiness.0.boleh', true)->where('readiness.1.boleh', false));
+
+        $this->login($this->payer)->post('/payment/bayar/'.$t, $this->input($t) + ['bukti' => $this->bukti()])->assertSessionHasErrors();
+        $this->assertSame(0, DB::table('rp_payment')->count());
     }
 
     public function test_preview_returns_the_journal_as_json_and_reports_problems_as_422(): void

@@ -40,7 +40,7 @@ Transfer disetujui ─► [Payment: Antrean] ─► Form Bayar (bank, tanggal, n
 | PAY-FR-07 | Operator memilih **akun beban per dokumen** dari Master COA Expense sesuai jenis dokumen (Kasbon / Direct Payment). | `[USULAN]` (Sendigs menurunkannya dari DB konsultan) |
 | PAY-FR-08 | Pratinjau jurnal: Dr akun beban = DPP per dokumen; Dr PPN; Cr PPh 21 atau PPh 23 per dokumen; Dr/Cr Biaya Transfer = selisih; Cr bank dua baris (transfer ke penerima, biaya transfer) memakai COA bank. | `[RE-K]` `Rp_transfer_payment::journal` |
 | PAY-FR-09 | Validasi jurnal: tidak kosong, semua COA ada di Master COA GL, debit = kredit dan total > 0, pokok per dokumen = DPP. Gagal = tidak ada yang disimpan. | `[RE-K]` `Payment_journal_validator` |
-| PAY-FR-10 | Simpan dalam satu transaksi: nomor payment `BK-MMYY-NNNN` (maks 9999 per bulan), nomor BBK, `rp_payment`, dokumen, jurnal (`sts=0`, belum diposting), bukti, status transfer `dibayar`, Pengajuan Biaya dokumen disetujui menjadi **Paid** dengan `paid_date` = tanggal bayar. Gagal di mana pun = rollback dan berkas dihapus. | `[RE-K]` |
+| PAY-FR-10 | Simpan dalam satu transaksi: nomor payment `BK-MMYY-NNNN` (maks 9999 per bulan), nomor BBK, `rp_payment`, dokumen, jurnal di `tr_jurnal` (`sts=0`, belum diposting), bukti, status transfer `dibayar`, Pengajuan Biaya dokumen disetujui menjadi **Paid** dengan `paid_date` = tanggal bayar. Gagal di mana pun = rollback dan berkas dihapus. | `[RE-K]` |
 | PAY-FR-11 | Nomor BBK `YYYY/BBK/<romawi bulan>/NN`, urut per bulan, maks 99, dikunci dalam transaksi. | `[RE-K]` `Bbk_voucher` (tanpa segmen company) |
 | PAY-FR-12 | Riwayat Payment: No. Payment, No. Pengajuan/Transfer, Tgl Bayar, Penerima, Nilai Bayar, Keterangan, lihat dan unduh bukti; filter tanggal dan cari. | `[RE-K]` `payment_list` |
 | PAY-FR-13 | Record Payment: tab Semua / Ada perbedaan / Sesuai pengajuan; kolom No. Payment, No. Pengajuan, Penerima, Dokumen, Request Payment (admin/transfer/keluar bank), Payment (penanggung/biaya bank/transfer/keluar bank), Perbedaan, Keterangan; filter tanggal bayar dan cari; paging di server. | `[RE-K]` `record_payment` |
@@ -48,6 +48,7 @@ Transfer disetujui ─► [Payment: Antrean] ─► Form Bayar (bank, tanggal, n
 | PAY-FR-15 | Voucher **Bukti Bank Keluar** (PDF): nomor BBK, tanggal, tabel jurnal dengan total, blok tanda tangan; hanya untuk payment yang punya jurnal. | `[RE-K]` `print_voucher` |
 | PAY-FR-16 | Export Excel Record Payment sesuai filter. | `[RE-K]` |
 | PAY-FR-17 | Menu **Payment** (Lihat, Tambah) dan **Record Payment** (Lihat); hak tidak diberikan otomatis. Aksi bayar, unduh bukti, dan cetak dicatat di log aktivitas tanpa nomor rekening. | `[STD]` |
+| PAY-FR-18 | Prasyarat master ditampilkan di form Bayar: banner di atas form bila Master COA Expense untuk jenis dokumen kosong, tidak ada rekening perusahaan aktif ber-COA bank, atau COA tetap tidak ada di Master COA GL. Tautan ke Master COA / Master Bank hanya bagi user yang punya hak Lihat menu itu, selain itu pesan minta admin. Simpan dinonaktifkan selama ada yang kurang; tombol Periksa ulang memuat ulang prasyarat. Pemandu saja: server tetap menolak simpan. | `[BARU]` USULAN |
 
 ## 4. Kebutuhan non-fungsional
 
@@ -71,7 +72,7 @@ Transfer disetujui ─► [Payment: Antrean] ─► Form Bayar (bank, tanggal, n
 |---|---|
 | `rp_payment` | `no_payment` unik, `id_rp_transfer` unik, `id_bank` (`ms_bank`), `tgl_bayar`, `payment_bank`, `bank_charge`, `actual_bearer` (company/recipient/free), `keterangan`, `selisih`, `ada_perbedaan`, `bbk_no` unik, `bbk_periode`, `bbk_urut`, audit |
 | `rp_payment_dokumen` | `id_payment`, `id_rp_pengajuan_detail` unik, `coa_beban` |
-| `rp_payment_jurnal` | `id_payment`, `urutan`, `coa`, `nm_coa`, `keterangan`, `debit`, `kredit`, `sts` |
+| `tr_jurnal` (bersama, semua jenis transaksi) | Payment menulis `no_transaksi` = `no_payment`, `jenis_transaksi` = `payment`, `tgl_jurnal` = tanggal bayar, `coa`, `nm_coa`, `keterangan`, `debit`, `kredit`, `sts` = `0` (staging); `no_jurnal`, `tgl_posting`, `posted_by` diisi pemostingan. Pengganti `rp_payment_jurnal` (keputusan pengguna 10-12-2026). |
 | `rp_payment_file` | bukti bayar (nama asli, path privat, mime, ukuran) |
 | `rp_transfer.status` | tambah nilai `dibayar` |
 

@@ -5,6 +5,8 @@ export type PayDoc = {
     dpp: string; nilai_ppn: string; nilai_pph: string; flag_pph21: number; flag_pph23: number; dibayarkan: string; coa_options: Record<string, string>;
 };
 export type PayTransfer = { id: number; urutan: number; bank: string; no_rek: string; nama: string; admin: string; bearer: 'recipient' | 'company'; batch: string };
+/** Prasyarat master yang belum lengkap (PAY-FR-18); link hanya dipakai bila boleh (hak View menu tujuan). */
+export type PayReadiness = { kode: string; pesan: string; link: string | null; boleh: boolean };
 export type PayPlan = { net: string; transfer: string; bank: string };
 export type PayJournalRow = { coa: string; nm_coa: string; keterangan: string; debit: string; kredit: string };
 export type PayPreview = {

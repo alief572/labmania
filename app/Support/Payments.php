@@ -17,6 +17,9 @@ use Illuminate\Validation\ValidationException;
  */
 class Payments
 {
+    /** jenis_transaksi di tr_jurnal untuk jurnal Payment; no_transaksi = no_payment. */
+    public const JURNAL = 'payment';
+
     public const FILE_PREFIX = 'uploads/payment/';
 
     public const FILE_TYPES = ['pdf', 'jpg', 'png', 'docx', 'xlsx'];
@@ -76,6 +79,34 @@ class Payments
         }
 
         return Coa::query()->whereIn('no_perkiraan', $numbers)->orderBy('no_perkiraan')->pluck('nama', 'no_perkiraan')->all();
+    }
+
+    /**
+     * Prasyarat master untuk membayar transfer ini (PAY-FR-18): COA Expense per jenis dokumen, rekening perusahaan ber-COA bank, dan COA tetap di Master COA GL.
+     * Hanya pemandu di layar Bayar; simpan tetap divalidasi server di journal(). Item bertanda menu/link boleh ditautkan ke layar pengisinya.
+     *
+     * @param  list<object>  $docs  dokumen transfer (butuh jenis)
+     * @return list<array{kode:string,pesan:string,menu:?string,link:?string}>
+     */
+    public static function readiness(array $docs): array
+    {
+        $issues = [];
+        foreach (array_values(array_unique(array_map(fn ($d) => $d->jenis, $docs))) as $jenis) {
+            if (self::coaOptions($jenis) === []) {
+                $label = (string) (config('labmania.payment.coa_jenis')[$jenis] ?? $jenis);
+                $issues[] = ['kode' => 'coa_expense', 'pesan' => 'COA untuk jenis '.$label.' belum diatur di Master COA Expense (atau COA-nya tidak ada di Master COA GL).', 'menu' => 'master_data.coa_expense', 'link' => '/master/coa-expense'];
+            }
+        }
+        if (self::banks() === []) {
+            $issues[] = ['kode' => 'bank', 'pesan' => 'Belum ada rekening perusahaan aktif yang punya COA bank di Master Bank.', 'menu' => 'master_data.bank', 'link' => '/master/bank'];
+        }
+        $fixed = array_values(array_unique(array_filter(array_map('strval', (array) config('labmania.payment.coa')))));
+        $found = Coa::query()->whereIn('no_perkiraan', $fixed)->pluck('no_perkiraan')->all();
+        foreach (array_diff($fixed, $found) as $code) {
+            $issues[] = ['kode' => 'coa_tetap', 'pesan' => 'COA tetap '.$code.' belum ada di Master COA GL. Hubungi admin akuntansi.', 'menu' => null, 'link' => null];
+        }
+
+        return $issues;
     }
 
     /** Rekening perusahaan aktif yang boleh dipakai membayar dan sudah punya COA bank. */
@@ -350,7 +381,7 @@ class Payments
         $plan = self::planOf($payment);
 
         return ['payment' => $payment, 'docs' => $docs, 'plan' => $plan, 'differences' => self::differences($payment, $plan),
-            'jurnal' => DB::table('rp_payment_jurnal')->where('id_payment', $id)->orderBy('urutan')->get()->all(),
+            'jurnal' => DB::table('tr_jurnal')->where('jenis_transaksi', self::JURNAL)->where('no_transaksi', $payment->no_payment)->orderBy('id')->get()->all(),
             'files' => DB::table('rp_payment_file')->where('id_payment', $id)->orderBy('id')->get(['id', 'nama_file'])->all()];
     }
 
@@ -394,9 +425,9 @@ class Payments
                 foreach ($docs as $doc) {
                     DB::table('rp_payment_dokumen')->insert(['id_payment' => $paymentId, 'id_rp_pengajuan_detail' => $doc->id, 'coa_beban' => trim((string) ($coa[$doc->id] ?? $coa[(string) $doc->id]))]);
                 }
-                foreach ($rows as $order => $row) {
-                    DB::table('rp_payment_jurnal')->insert(['id_payment' => $paymentId, 'urutan' => $order + 1, 'coa' => $row['coa'], 'nm_coa' => mb_substr($row['nm_coa'], 0, 150),
-                        'keterangan' => $row['keterangan'], 'debit' => $row['debit'], 'kredit' => $row['kredit'], 'sts' => 0]);
+                foreach ($rows as $row) {
+                    DB::table('tr_jurnal')->insert(['tgl_jurnal' => $date, 'coa' => $row['coa'], 'nm_coa' => mb_substr($row['nm_coa'], 0, 150), 'keterangan' => $row['keterangan'], 'debit' => $row['debit'],
+                        'kredit' => $row['kredit'], 'sts' => '0', 'no_transaksi' => $number, 'jenis_transaksi' => self::JURNAL, 'created_by' => (string) Auth::id(), 'created_date' => $now]);
                 }
                 foreach ($stored as $file) {
                     DB::table('rp_payment_file')->insert(['id_payment' => $paymentId, 'nama_file' => $file['name'], 'file_path' => $file['path'], 'created_by' => Auth::id(), 'created_date' => $now]);

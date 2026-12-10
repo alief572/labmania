@@ -32,7 +32,7 @@ class PaymentController extends Controller
         Gate::authorize('menu', ['payment', 'View']);
         ServerDataTable::prepare($r);
         $f = $r->validate(['tab' => ['nullable', Rule::in(['antrean', 'riwayat'])], 'q' => 'nullable|string|max:100', 'dari' => 'nullable|date', 'sampai' => 'nullable|date']);
-        $tab = $f['tab'] ?? 'antrean';
+        $tab = $f['tab'] ?? 'riwayat';
         if ($r->route('datatable')) {
             $queue = $tab === 'antrean';
             $q = $queue ? Payments::queue()->select(Payments::queueColumns()) : $this->history();
@@ -45,7 +45,7 @@ class PaymentController extends Controller
                 }
             }))->when($f['dari'] ?? null, fn ($w, $v) => $w->whereDate($dateColumn, '>=', $v))->when($f['sampai'] ?? null, fn ($w, $v) => $w->whereDate($dateColumn, '<=', $v));
             $queue ? $q->orderByDesc('b.decided_date')->orderBy('t.id') : $q->orderByDesc('p.tgl_bayar')->orderByDesc('p.id');
-            $page = ServerDataTable::page($r, $q, array_fill(0, $queue ? 10 : 8, null), $queue ? 't.id' : 'p.id');
+            $page = ServerDataTable::page($r, $q, array_fill(0, $queue ? 10 : 7, null), $queue ? 't.id' : 'p.id');
             if ($queue) {
                 $page->through(function ($row) {
                     $net = BigDecimal::of((string) $row->net);
@@ -76,8 +76,10 @@ class PaymentController extends Controller
             $doc->coa_options = Payments::coaOptions($doc->jenis);
         }
 
+        $readiness = array_map(fn ($i) => ['kode' => $i['kode'], 'pesan' => $i['pesan'], 'link' => $i['link'], 'boleh' => $i['menu'] !== null && Gate::allows('menu', [$i['menu'], 'View'])], Payments::readiness($data['docs']));
+
         return Inertia::render('Payment/Bayar', ['transfer' => $data['transfer'], 'docs' => $data['docs'], 'plan' => $data['plan'], 'banks' => Payments::banks(), 'today' => today()->toDateString(),
-            'bearers' => Payments::BEARERS, 'maxFiles' => Payments::MAX_FILES]);
+            'bearers' => Payments::BEARERS, 'maxFiles' => Payments::MAX_FILES, 'readiness' => $readiness]);
     }
 
     private function input(Request $r): array
