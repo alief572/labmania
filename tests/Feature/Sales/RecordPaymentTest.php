@@ -82,7 +82,7 @@ class RecordPaymentTest extends PaymentTestCase
             ->where('payment.bbk_no', '2026/BBK/XII/02')->has('docs', 1)->has('files', 1)->where('docs.0.coa_beban', '6101-01-01')->where('differences.0.beda', true)
             ->where('differences.3.aktual', '1006500.00')->where('plan.bank', '1000000.00'));
         $this->login($this->reader)->get('/record-payment/999999')->assertNotFound();
-        $journal = DB::table('rp_payment_jurnal')->where('id_payment', $this->diff)->get();
+        $journal = DB::table('tr_jurnal')->where('jenis_transaksi', 'payment')->where('no_transaksi', DB::table('rp_payment')->where('id', $this->diff)->value('no_payment'))->get();
         $this->assertEquals($journal->sum('debit'), $journal->sum('kredit'));
     }
 
@@ -92,7 +92,7 @@ class RecordPaymentTest extends PaymentTestCase
         $this->assertSame('application/pdf', $res->headers->get('Content-Type'));
         $this->assertStringStartsWith('%PDF', $res->getContent());
         $this->assertSame(1, DB::table('logs')->where('module', 'Record Payment')->where('action', 'Cetak')->count());
-        DB::table('rp_payment_jurnal')->where('id_payment', $this->same)->delete();
+        DB::table('tr_jurnal')->where('jenis_transaksi', 'payment')->where('no_transaksi', DB::table('rp_payment')->where('id', $this->same)->value('no_payment'))->delete();
         $this->login($this->reader)->get('/record-payment/'.$this->same.'/voucher')->assertStatus(422);
     }
 

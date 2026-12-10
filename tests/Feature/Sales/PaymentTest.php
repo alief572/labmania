@@ -157,7 +157,7 @@ class PaymentTest extends PaymentTestCase
         DB::table('rp_pengajuan_detail')->where('id', $ppn->id)->update(['nilai_ppn' => '110000.00']);
         $this->rejects(fn () => $this->pay($t), 'coa');
         $this->assertSame(['disetujui', 'disetujui', 0, 0], [DB::table('rp_transfer')->where('id', $t)->value('status'), DB::table('pengajuan_biaya')->where('id', $a)->value('status'),
-            DB::table('rp_payment')->count(), DB::table('rp_payment_jurnal')->count()]);
+            DB::table('rp_payment')->count(), DB::table('tr_jurnal')->count()]);
         $this->assertSame([], File::exists($this->docRoot.'/uploads/payment') ? File::files($this->docRoot.'/uploads/payment') : []);
     }
 

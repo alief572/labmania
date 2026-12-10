@@ -30,7 +30,7 @@ class PaymentMysqlTest extends MysqlTestCase
     {
         parent::setUp();
         foreach (['2026_12_14_090000_request_payment', '2026_12_15_090000_request_payment_transfer', '2026_12_14_100000_menu_approval_request_payment', '2026_12_13_090000_master_bank',
-            '2026_12_11_090000_coa_expense', '2026_12_16_090000_payment', '2026_12_16_100000_menu_payment'] as $migration) {
+            '2026_12_11_090000_coa_expense', '2026_12_16_090000_payment', '2026_12_16_100000_menu_payment', '2026_12_16_110000_tr_jurnal'] as $migration) {
             (require base_path('database/migrations/'.$migration.'.php'))->up();
         }
         $this->root = storage_path('framework/testing-pay-mysql-'.getmypid());
@@ -99,7 +99,7 @@ class PaymentMysqlTest extends MysqlTestCase
         $doc = DB::table('pengajuan_biaya')->first();
         $this->assertSame('paid', $doc->status);
         $this->assertSame('dibayar', DB::table('rp_transfer')->where('id', $t)->value('status'));
-        $journal = DB::table('rp_payment_jurnal')->where('id_payment', $payment->id)->get();
+        $journal = DB::table('tr_jurnal')->where('jenis_transaksi', 'payment')->where('no_transaksi', $payment->no_payment)->get();
         $this->assertSame((string) $journal->sum('debit'), (string) $journal->sum('kredit'));
         $this->assertSame(1, $this->loginAs($this->finance)->getJson('/payment/data?tab=riwayat&draw=1&start=0&length=25')->json('recordsFiltered'));
         $this->assertSame(1, $this->loginAs($this->finance)->getJson('/record-payment/data?draw=1&start=0&length=25&tab=semua')->json('recordsFiltered'));

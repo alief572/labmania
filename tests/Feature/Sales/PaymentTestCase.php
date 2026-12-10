@@ -20,6 +20,7 @@ abstract class PaymentTestCase extends RequestPaymentTestCase
         (require base_path('database/migrations/2026_12_13_090000_master_bank.php'))->up();
         (require base_path('database/migrations/2026_12_11_090000_coa_expense.php'))->up();
         (require base_path('database/migrations/2026_12_16_090000_payment.php'))->up();
+        (require base_path('database/migrations/2026_12_16_110000_tr_jurnal.php'))->up();
         (require base_path('database/migrations/2026_12_16_100000_menu_payment.php'))->up();
         config(['database.connections.gl_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''], 'labmania.coa_connection' => 'gl_test']);
         DB::connection('gl_test')->statement('CREATE TABLE coa_master (id INTEGER PRIMARY KEY, no_perkiraan TEXT, nama TEXT, kdcab TEXT, level TEXT)');
@@ -82,6 +83,6 @@ abstract class PaymentTestCase extends RequestPaymentTestCase
     /** @return list<array{string,string,string}> coa, debit, kredit */
     protected function journalOf(int $paymentId): array
     {
-        return DB::table('rp_payment_jurnal')->where('id_payment', $paymentId)->orderBy('urutan')->get()->map(fn ($r) => [$r->coa, number_format((float) $r->debit, 2, '.', ''), number_format((float) $r->kredit, 2, '.', '')])->all();
+        return DB::table('tr_jurnal')->where('jenis_transaksi', 'payment')->where('no_transaksi', DB::table('rp_payment')->where('id', $paymentId)->value('no_payment'))->orderBy('id')->get()->map(fn ($r) => [$r->coa, number_format((float) $r->debit, 2, '.', ''), number_format((float) $r->kredit, 2, '.', '')])->all();
     }
 }
