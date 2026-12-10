@@ -58,7 +58,8 @@ class SidebarToBe
                 4 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing', 'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master',
                     'master_data.coa_expense' => 'Master COA', 'master_data.price_sup' => 'Price Reference', 'master_data.bank' => 'Master Bank', 'master_data.warehouse' => 'Master Gudang'],
                 // Budget: Budget Stock (usulan, menunggu BA); label di config/navigation-groups.php.
-                5 => ['budget_stock' => 'Budget Stock', 'master_data.petty_cash' => 'Master Petty Cash', 'budget_periodik' => 'Budget Periodik'],
+                5 => ['budget_stock' => 'Budget Stock', 'master_data.petty_cash' => 'Master Petty Cash', 'budget_periodik' => 'Budget Periodik',
+                    'asset_planning' => 'Asset Planning', 'approval_asset_planning_finance' => 'Approval Asset Planning Finance', 'approval_asset_planning_management' => 'Approval Asset Planning Management'],
             ]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',

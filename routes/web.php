@@ -21,7 +21,9 @@ use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PesertaController;
+use App\Http\Controllers\ApprovalAssetPlanningController;
 use App\Http\Controllers\ApprovalPerubahanBudgetController;
+use App\Http\Controllers\AssetPlanningController;
 use App\Http\Controllers\BudgetPeriodikController;
 use App\Http\Controllers\BudgetStockController;
 use App\Http\Controllers\PettyCashController;
@@ -147,6 +149,23 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/{no}', [ApprovalPerubahanBudgetController::class, 'show'])->where('no', 'BG-\d{4}-\d{3}');
         Route::get('/{no}/proses', [ApprovalPerubahanBudgetController::class, 'proses'])->where('no', 'BG-\d{4}-\d{3}');
         Route::post('/{no}', [ApprovalPerubahanBudgetController::class, 'decide'])->where('no', 'BG-\d{4}-\d{3}');
+    });
+
+    Route::prefix('asset-planning')->group(function () {
+        Route::get('/data', [AssetPlanningController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [AssetPlanningController::class, 'index']);
+        Route::get('/coa', [AssetPlanningController::class, 'coa']);
+        Route::post('/', [AssetPlanningController::class, 'store']);
+        Route::get('/{id}', [AssetPlanningController::class, 'show'])->whereNumber('id');
+        Route::put('/{id}', [AssetPlanningController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [AssetPlanningController::class, 'destroy'])->whereNumber('id');
+    });
+
+    Route::prefix('approval/asset-planning/{level}')->where(['level' => 'finance|management'])->group(function () {
+        Route::get('/data', [ApprovalAssetPlanningController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [ApprovalAssetPlanningController::class, 'index']);
+        Route::get('/{id}', [ApprovalAssetPlanningController::class, 'show'])->whereNumber('id');
+        Route::post('/{id}/{aksi}', [ApprovalAssetPlanningController::class, 'decide'])->whereNumber('id')->where('aksi', 'setuju|tolak');
     });
 
     Route::prefix('budget-stock')->group(function () {
