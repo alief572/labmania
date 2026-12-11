@@ -195,6 +195,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/', [KasbonPrController::class, 'index']);
         Route::get('/create', [KasbonPrController::class, 'create']);
         Route::get('/candidates', [KasbonPrController::class, 'candidates']);
+        Route::get('/coa', [KasbonPrController::class, 'coa']);
         Route::get('/pr/{jenis}/{id}', [KasbonPrController::class, 'prDetail'])->where('jenis', 'departemen|stok|asset')->whereNumber('id');
         Route::post('/', [KasbonPrController::class, 'store']);
         Route::get('/{id}', [KasbonPrController::class, 'show'])->whereNumber('id');

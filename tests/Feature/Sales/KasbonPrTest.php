@@ -397,6 +397,29 @@ class KasbonPrTest extends MasterTestCase
         $this->login($this->maker)->post('/kasbon-pr', $this->body('asset', $this->asset()))->assertSessionHasErrors(['nomor' => 'Nomor kasbon tahun ini sudah mencapai batas 99999.']);
     }
 
+    public function test_pengaju_mengisi_coa_di_form_dan_finance_dapat_mengubahnya(): void
+    {
+        $as = $this->login($this->maker);
+        $as->getJson('/kasbon-pr/coa')->assertOk();
+        $this->assertSame(['1304-01-01', '1305-01-01'], array_column($as->getJson('/kasbon-pr/coa')->json('data'), 'no'));
+        $this->login($this->fin)->getJson('/kasbon-pr/coa')->assertForbidden();
+        $pr = $this->asset();
+        $as = $this->login($this->maker);
+        $as->post('/kasbon-pr', $this->body('asset', $pr, ['coa' => '6101-01-01']))->assertSessionHasErrors('coa'); // bukan jenis Kasbon
+        $as->post('/kasbon-pr', $this->body('asset', $pr, ['coa' => '9999-99-99']))->assertSessionHasErrors('coa'); // tidak ada di GL level 5
+        $id = $this->make('asset', $pr, null, ['coa' => '1304-01-01']);
+        $k = DB::table('kasbon_pr')->where('id', $id)->first();
+        $this->assertSame(['1304-01-01', 'Kasbon Operasional'], [$k->coa, $k->nm_coa]);
+        $as = $this->login($this->maker);
+        // COA pengaju terbawa saat revisi; Finance memilih lain dan itulah yang tercatat.
+        $as->post("/kasbon-pr/{$id}", $this->body('asset', $pr, ['coa' => '1305-01-01']))->assertSessionHasNoErrors();
+        $this->assertSame('1305-01-01', DB::table('kasbon_pr')->where('id', $id)->value('coa'));
+        $this->decide($this->fin, 'finance', $id, 'setuju', ['coa' => '1304-01-01'])->assertSessionHasNoErrors();
+        $this->assertSame('1304-01-01', DB::table('kasbon_pr')->where('id', $id)->value('coa'));
+        // COA tetap opsional bagi pengaju (Sendigs tidak mewajibkannya).
+        $this->assertNull(DB::table('kasbon_pr')->where('id', $this->make('asset', $this->asset()))->value('coa'));
+    }
+
     public function test_alur_dua_tingkat_mencatat_approver_coa_dan_riwayat(): void
     {
         $id = $this->make('departemen', $this->dept());
@@ -474,7 +497,8 @@ class KasbonPrTest extends MasterTestCase
         $this->assertSame('ditolak_management', $this->phase($id));
         $this->login($this->maker)->post("/kasbon-pr/{$id}", $this->body('departemen', $pr))->assertSessionHasNoErrors();
         $k = DB::table('kasbon_pr')->find($id);
-        $this->assertSame(['menunggu_finance', null, null, null], [$k->phase, $k->app_finance_by, $k->coa, $k->tolak_alasan], 'ajukan ulang mengulang dari level 1');
+        $this->assertSame(['menunggu_finance', null, null], [$k->phase, $k->app_finance_by, $k->tolak_alasan], 'ajukan ulang mengulang dari level 1');
+        $this->assertNull($k->coa, 'COA hasil Finance tidak terbawa; kosong karena revisi ini tidak mengisi COA');
         $this->assertSame(0, DB::table('kasbon_pr_lampiran')->count(), 'lampiran yang tidak dipertahankan dihapus');
         $this->assertSame([], glob($this->docRoot.'/uploads/kasbon_pr/*') ?: [], 'berkas lama dibuang');
         $this->assertSame(['ajukan', 'tolak_finance', 'ajukan_ulang', 'setuju_finance', 'tolak_management', 'ajukan_ulang'], DB::table('kasbon_pr_log')->where('id_kasbon', $id)->orderBy('id')->pluck('aksi')->all());

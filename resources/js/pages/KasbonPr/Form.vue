@@ -6,6 +6,7 @@ import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import { rupiah } from '../../composables/costing';
 import PageHead from '../../components/PageHead.vue';
 import DecimalMoneyInput from '../../components/DecimalMoneyInput.vue';
+import CoaPicker from '../../components/CoaPicker.vue';
 import DocList from '../../components/DocList.vue';
 import MetodeChip from '../../components/MetodeChip.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
@@ -17,14 +18,15 @@ type Item = { ref: number; nama: string; spec: string | null; qty: string; unit:
 type Pr = { jenis: string; id: number; no_pr: string; departemen: string | null; pembuat: string | null; tgl_pr: string; items: Item[]; nilai_pr: string; documents: { name: string; href: string }[] };
 type Cand = { jenis: string; id: number; key: string; no_pr: string; departemen: string | null; pembuat: string | null; tgl_pr: string };
 type Kasbon = { id: number; no_doc: string; jenis: string; id_pr: number; no_pr: string; tgl_doc: string; keperluan: string; keterangan: string; bank: string; no_rekening: string; nama_rekening: string;
-    alasan_lebih: string | null; phase: string; tolak_alasan: string | null; lines: { ref: number; harga: string }[]; lampiran: { id: number; name: string; href: string }[] };
+    alasan_lebih: string | null; coa: string | null; nm_coa: string | null; phase: string; tolak_alasan: string | null; lines: { ref: number; harga: string }[]; lampiran: { id: number; name: string; href: string }[] };
 const props = defineProps<{ kasbon: Kasbon | null; pr: Pr | null; jenis: { value: string; label: string }[]; today: string; limit: number }>();
 const edit = !!props.kasbon;
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 const form = useForm({ jenis_pr: props.kasbon?.jenis ?? '', id_pr: props.kasbon?.id_pr ?? 0, tgl_doc: props.kasbon?.tgl_doc?.slice(0, 10) ?? props.today, keperluan: props.kasbon?.keperluan ?? '',
-    keterangan: props.kasbon?.keterangan ?? '', bank: props.kasbon?.bank ?? '', no_rekening: props.kasbon?.no_rekening ?? '', nama_rekening: props.kasbon?.nama_rekening ?? '',
+    keterangan: props.kasbon?.keterangan ?? '', bank: props.kasbon?.bank ?? '', no_rekening: props.kasbon?.no_rekening ?? '', nama_rekening: props.kasbon?.nama_rekening ?? '', coa: props.kasbon?.coa ?? '',
     alasan_lebih: props.kasbon?.alasan_lebih ?? '', harga: {} as Record<string, string>, lampiran: [] as File[], keep_lampiran: (props.kasbon?.lampiran ?? []).map(l => l.id) });
+const coaLabel = ref(props.kasbon?.coa ? `${props.kasbon.coa} - ${props.kasbon.nm_coa}` : '');
 const jenisSel = ref(props.kasbon?.jenis ?? '');
 const cands = ref<Cand[]>([]);
 const prSel = ref(props.kasbon ? `${props.kasbon.jenis}:${props.kasbon.id_pr}` : '');
@@ -105,7 +107,8 @@ function save() {
                 <label class="fld"><span>Tanggal <i aria-hidden="true">*</i></span><input v-model="form.tgl_doc" type="date" required aria-required="true" :aria-invalid="!!err('tgl_doc')" /><small v-if="err('tgl_doc')" class="error">{{ err('tgl_doc') }}</small></label>
                 <label class="fld"><span>Keperluan <i aria-hidden="true">*</i></span><input v-model="form.keperluan" maxlength="255" required placeholder="Keperluan" :aria-invalid="!!err('keperluan')" /><small v-if="err('keperluan')" class="error">{{ err('keperluan') }}</small></label>
                 <label class="fld"><span>Nominal Kasbon</span><input :value="fmt(nominal)" readonly aria-readonly="true" class="kp-ro" /><small class="hint">Dihitung dari harga satuan x qty item PR.</small></label>
-                <label class="fld kp-full"><span>Keterangan <i aria-hidden="true">*</i></span><textarea v-model="form.keterangan" rows="2" maxlength="500" required placeholder="Keterangan" :aria-invalid="!!err('keterangan')" /><small v-if="err('keterangan')" class="error">{{ err('keterangan') }}</small></label>
+                <label class="fld"><span>Keterangan <i aria-hidden="true">*</i></span><textarea v-model="form.keterangan" rows="2" maxlength="500" required placeholder="Keterangan" :aria-invalid="!!err('keterangan')" /><small v-if="err('keterangan')" class="error">{{ err('keterangan') }}</small></label>
+                <div class="fld"><span>COA</span><CoaPicker v-model="form.coa" v-model:label="coaLabel" url="/kasbon-pr/coa" aria-label="COA kasbon" /><small v-if="err('coa')" class="error">{{ err('coa') }}</small><small class="hint">Opsional; Finance dapat mengubahnya saat approval.</small></div>
             </div>
 
             <h3 class="kp-h">Dokumen</h3>

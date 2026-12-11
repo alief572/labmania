@@ -30,8 +30,6 @@ let seq = 0;
 const blank = (): Line => ({ key: ++seq, tanggal: props.today, deskripsi: '', qty: '1', harga: '', coa: '', coaLabel: '', keterangan: '', keep: [], files: [] });
 const lines = reactive<Line[]>(props.expense ? props.expense.lines.map(l => ({ key: ++seq, tanggal: l.tanggal, deskripsi: l.deskripsi, qty: l.qty, harga: l.harga, coa: l.coa, coaLabel: `${l.coa} - ${l.nm_coa}`,
     keterangan: l.keterangan ?? '', keep: [...l.bukti], files: [] })) : [blank()]);
-const kasbonList = ref<{ id: number; no_doc: string; no_pr: string; keperluan: string; nominal: string }[]>([]);
-const kasbonSel = ref(props.expense?.id_kasbon ? String(props.expense.id_kasbon) : '');
 const kasbon = ref<Kasbon | null>(props.kasbon);
 const loadError = ref('');
 const error = ref('');
@@ -45,29 +43,10 @@ const fmt = (v: string | number) => num(v).toLocaleString('id-ID', { maximumFrac
 const err = (k: string) => (form.errors as Record<string, string>)[k];
 const serverErrors = computed(() => ['jenis', 'id_kasbon', 'lines', 'nomor', 'id'].map(k => err(k)).filter(Boolean));
 
-async function loadKasbon() {
-    if (!isKasbon || edit) return;
-    try {
-        const res = await fetch(appUrl('/expense/kasbon'), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-        if (!res.ok) throw new Error(String(res.status));
-        kasbonList.value = (await res.json()).data;
-    } catch { loadError.value = 'Daftar kasbon gagal dimuat. Muat ulang halaman lalu coba lagi.'; }
-}
-loadKasbon();
-async function pickKasbon() {
-    kasbon.value = null; form.id_kasbon = 0; loadError.value = '';
-    if (!kasbonSel.value) return;
-    form.id_kasbon = Number(kasbonSel.value);
-    try {
-        const res = await fetch(appUrl(`/expense/kasbon/${kasbonSel.value}`), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-        if (!res.ok) throw new Error(String(res.status));
-        const d = (await res.json()) as Kasbon;
-        kasbon.value = d;
-        if (!form.bank) { form.bank = d.bank; form.no_rekening = d.no_rekening; form.nama_rekening = d.nama_rekening; }
-        // Baris kasbon menjadi usulan realisasi; pengaju bebas mengubah qty, harga, dan menambah baris.
-        lines.splice(0, lines.length, ...d.lines.map(l => ({ ...blank(), deskripsi: l.deskripsi, qty: l.qty, harga: l.harga })));
-        if (!form.informasi) form.informasi = d.keperluan;
-    } catch { loadError.value = 'Data kasbon gagal dimuat. Muat ulang halaman lalu coba lagi.'; }
+// Expense Report dibuka dari modal pilih kasbon: baris kasbon menjadi usulan realisasi (qty dan harga boleh diubah, baris boleh ditambah).
+if (!edit && props.kasbon) {
+    form.id_kasbon = props.kasbon.id; form.bank = props.kasbon.bank; form.no_rekening = props.kasbon.no_rekening; form.nama_rekening = props.kasbon.nama_rekening; form.informasi = props.kasbon.keperluan;
+    lines.splice(0, lines.length, ...props.kasbon.lines.map(l => ({ ...blank(), deskripsi: l.deskripsi, qty: l.qty, harga: l.harga })));
 }
 const addLine = () => { if (lines.length < props.maxLines) lines.push(blank()); };
 const removeLine = (i: number) => { if (lines.length > 1) lines.splice(i, 1); };
@@ -112,10 +91,7 @@ const heading = computed(() => `${edit ? 'Edit' : 'Tambah'} ${isKasbon ? 'Expens
             <div class="el-grid">
                 <label class="fld"><span>No Dokumen</span><input :value="expense?.no_doc ?? ''" readonly placeholder="Automatic" aria-readonly="true" /></label>
                 <label class="fld"><span>Tanggal <i aria-hidden="true">*</i></span><input v-model="form.tgl_doc" type="date" required :aria-invalid="!!err('tgl_doc')" /><small v-if="err('tgl_doc')" class="error">{{ err('tgl_doc') }}</small></label>
-                <label v-if="isKasbon" class="fld"><span>No. Kasbon <i aria-hidden="true">*</i></span>
-                    <select v-if="!edit" v-model="kasbonSel" aria-label="No. Kasbon" @change="pickKasbon"><option value="">- No Kasbon -</option><option v-for="k in kasbonList" :key="k.id" :value="String(k.id)">{{ k.no_doc }} - {{ k.keperluan }}</option></select>
-                    <input v-else :value="expense!.no_kasbon" readonly aria-readonly="true" />
-                    <small v-if="!edit && !kasbonList.length && !loadError" class="hint">Tidak ada kasbon Approved yang belum dilaporkan.</small></label>
+                <label v-if="isKasbon" class="fld"><span>No. Kasbon</span><input :value="kasbon?.no_doc ?? expense?.no_kasbon ?? ''" readonly aria-readonly="true" /></label>
                 <label v-if="isKasbon" class="fld"><span>Total Kasbon</span><input :value="fmt(totalKasbon)" readonly aria-readonly="true" class="el-ro" /></label>
                 <label class="fld el-full"><span>Informasi <i aria-hidden="true">*</i></span><input v-model="form.informasi" maxlength="250" required placeholder="Informasi / keperluan" :aria-invalid="!!err('informasi')" /><small v-if="err('informasi')" class="error">{{ err('informasi') }}</small></label>
             </div>

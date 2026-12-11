@@ -402,6 +402,15 @@ class ExpenseLapTest extends MasterTestCase
         $this->assertSame([$mine], $this->login($this->maker)->getJson('/expense/data?q=ER-2026-00001')->assertOk()->json('data.*.id'));
     }
 
+    public function test_daftar_menerima_parameter_kolom_seperti_datatables_asli(): void
+    {
+        $id = $this->make();
+        $q = fn (int $n) => http_build_query(['draw' => 1, 'start' => 0, 'length' => 25, 'columns' => array_fill(0, $n, ['data' => '', 'searchable' => 'true', 'orderable' => 'false',
+            'search' => ['value' => '', 'regex' => 'false']])]);
+        $this->assertSame([$id], $this->login($this->maker)->getJson('/expense/data?'.$q(10))->assertOk()->json('data.*.id'));
+        $this->assertSame([$id], $this->login($this->fin)->getJson('/approval/expense/finance/data?'.$q(8))->assertOk()->json('data.*.id'));
+    }
+
     public function test_antrean_approval_per_level_dan_riwayat(): void
     {
         $a = $this->make();
@@ -458,7 +467,12 @@ class ExpenseLapTest extends MasterTestCase
         $as->get("/expense/{$id}/print")->assertOk()->assertHeader('content-type', 'application/pdf');
         $direct = $this->make();
         $as->get("/expense/create")->assertOk()->assertInertia(fn ($p) => $p->component('ExpenseLap/Form')->where('jenis', 'direct'));
-        $as->get('/expense/create?jenis=kasbon')->assertOk()->assertInertia(fn ($p) => $p->where('jenis', 'kasbon'));
+        $k2 = $this->kasbon();
+        $as->get('/expense/create?jenis=kasbon')->assertNotFound();
+        $as->get('/expense/create?jenis=kasbon&kasbon='.$this->kasbon($this->other))->assertNotFound();
+        $as->get('/expense/create?jenis=kasbon&kasbon='.$k2)->assertOk()->assertInertia(fn ($p) => $p->where('jenis', 'kasbon')->where('kasbon.id', $k2)->where('kasbon.lines.0.deskripsi', 'Laptop'));
+        $this->assertSame('Beli perlengkapan', $as->getJson('/expense/kasbon')->json('data.0.keperluan'));
+        $this->assertSame('k', $as->getJson('/expense/kasbon')->json('data.0.keterangan'));
         $as->get("/expense/{$direct}/edit")->assertOk()->assertInertia(fn ($p) => $p->component('ExpenseLap/Form')->where('expense.no_doc', 'ER-2026-00002'));
         $as->get('/expense')->assertOk()->assertInertia(fn ($p) => $p->component('ExpenseLap/Index')->where('mode', 'own')->where('canAdd', true));
         $this->login($this->fin)->get('/approval/expense/finance')->assertOk()->assertInertia(fn ($p) => $p->component('ApprovalExpenseLap/Index')->where('level', 'finance'));

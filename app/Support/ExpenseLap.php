@@ -141,8 +141,8 @@ class ExpenseLap
     /** @return list<array<string,mixed>> */
     public static function kasbonOptions(): array
     {
-        return self::kasbonQuery()->orderByDesc('k.id')->limit(self::LIST_LIMIT)->get(['k.id', 'k.no_doc', 'k.no_pr', 'k.keperluan', 'k.nominal', 'k.tgl_doc'])
-            ->map(fn ($k) => ['id' => (int) $k->id, 'no_doc' => $k->no_doc, 'no_pr' => $k->no_pr, 'keperluan' => $k->keperluan, 'nominal' => self::plain($k->nominal), 'tgl_doc' => $k->tgl_doc])->all();
+        return self::kasbonQuery()->orderByDesc('k.id')->limit(self::LIST_LIMIT)->get(['k.id', 'k.no_doc', 'k.no_pr', 'k.keperluan', 'k.keterangan', 'k.nominal', 'k.tgl_doc'])
+            ->map(fn ($k) => ['id' => (int) $k->id, 'no_doc' => $k->no_doc, 'no_pr' => $k->no_pr, 'keperluan' => $k->keperluan, 'keterangan' => $k->keterangan, 'nominal' => self::plain($k->nominal), 'tgl_doc' => $k->tgl_doc])->all();
     }
 
     /**

@@ -41,7 +41,7 @@ class ExpenseLapController extends Controller
             $q->orderByDesc('e.id');
             $manage = Gate::allows('menu', [self::MENU, 'Manage']);
             $delete = Gate::allows('menu', [self::MENU, 'Delete']);
-            $page = ServerDataTable::page($r, $q, array_fill(0, 9, null), 'e.id');
+            $page = ServerDataTable::page($r, $q, array_fill(0, 10, null), 'e.id');
             $page->through(function ($row) use ($manage, $delete) {
                 $mine = (ExpenseLap::own($row) || ExpenseLap::superadmin()) && ExpenseLap::editable($row->phase);
 
@@ -68,8 +68,10 @@ class ExpenseLapController extends Controller
     {
         Gate::authorize('menu', [self::MENU, 'Add']);
         $jenis = $r->query('jenis') === 'kasbon' ? 'kasbon' : 'direct';
+        // Expense Report dibuka dari modal pilih kasbon di Input Expense; tanpa kasbon yang layak halaman ini tidak berarti (kasbon dicek server: Approved, milik pengaju, belum dilaporkan).
+        $kasbon = $jenis === 'kasbon' ? ExpenseLap::kasbonDetail((int) $r->query('kasbon')) : null;
 
-        return Inertia::render('ExpenseLap/Form', ['expense' => null, 'jenis' => $jenis, 'kasbon' => null, 'today' => now()->toDateString(), 'maxLines' => ExpenseLap::MAX_LINES, 'maxFiles' => ExpenseLap::MAX_FILES]);
+        return Inertia::render('ExpenseLap/Form', ['expense' => null, 'jenis' => $jenis, 'kasbon' => $kasbon, 'today' => now()->toDateString(), 'maxLines' => ExpenseLap::MAX_LINES, 'maxFiles' => ExpenseLap::MAX_FILES]);
     }
 
     /** Kasbon PR Approved milik pengaju yang belum dilaporkan (JSON untuk dropdown No. Kasbon). */

@@ -246,7 +246,7 @@ class KasbonPr
 
     // ---- validasi isian ---------------------------------------------------------------------------------------------------------------
 
-    /** @return array{tgl:string,keperluan:string,keterangan:string,bank:string,no_rekening:string,nama_rekening:string,alasan_lebih:?string,harga:array<int|string,mixed>} */
+    /** @return array{coa:?array{0:string,1:string},tgl:string,keperluan:string,keterangan:string,bank:string,no_rekening:string,nama_rekening:string,alasan_lebih:?string,harga:array<int|string,mixed>} */
     private static function head(array $in): array
     {
         $tgl = $in['tgl_doc'] ?? null;
@@ -276,7 +276,10 @@ class KasbonPr
             self::fail('harga', 'Data harga tidak valid. Muat ulang halaman lalu coba lagi.');
         }
 
-        return ['tgl' => $tgl, 'keperluan' => $text('keperluan', 'Keperluan', 255), 'keterangan' => $text('keterangan', 'Keterangan', 500), 'bank' => $text('bank', 'Bank', 100),
+        $coa = is_string($in['coa'] ?? null) ? trim($in['coa']) : '';
+        $coa = $coa === '' ? null : [$coa, self::coaName($coa)];
+
+        return ['coa' => $coa, 'tgl' => $tgl, 'keperluan' => $text('keperluan', 'Keperluan', 255), 'keterangan' => $text('keterangan', 'Keterangan', 500), 'bank' => $text('bank', 'Bank', 100),
             'no_rekening' => $text('no_rekening', 'Nomor rekening', 50), 'nama_rekening' => $text('nama_rekening', 'Nama rekening', 100), 'alasan_lebih' => $lebih === '' ? null : $lebih, 'harga' => $harga];
     }
 
@@ -521,7 +524,7 @@ class KasbonPr
                 $now = now();
                 $id = DB::table('kasbon_pr')->insertGetId(['no_doc' => $no, 'jenis_pr' => $jenis, 'id_pr' => $idPr, 'no_pr' => $noPr, 'id_dept' => $dept, 'tgl_doc' => $head['tgl'], 'keperluan' => $head['keperluan'],
                     'keterangan' => $head['keterangan'], 'nominal' => $calc['nominal'], 'nilai_pr' => $calc['nilai'], 'alasan_lebih' => $calc['alasan'], 'bank' => $head['bank'], 'no_rekening' => $head['no_rekening'],
-                    'nama_rekening' => $head['nama_rekening'], 'phase' => 'menunggu_finance', 'aktif_key' => $jenis.':'.$idPr, 'created_by' => Auth::id(), 'created_date' => $now]);
+                    'nama_rekening' => $head['nama_rekening'], 'coa' => $head['coa'][0] ?? null, 'nm_coa' => $head['coa'][1] ?? null, 'phase' => 'menunggu_finance', 'aktif_key' => $jenis.':'.$idPr, 'created_by' => Auth::id(), 'created_date' => $now]);
                 DB::table('kasbon_pr_detail')->insert(array_map(fn ($l) => ['id_kasbon' => $id] + $l, $calc['lines']));
                 foreach ($stored as $f) {
                     DB::table('kasbon_pr_lampiran')->insert(['id_kasbon' => $id, 'nama_file' => $f['name'], 'file_path' => $f['path'], 'created_by' => Auth::id(), 'created_date' => $now]);
@@ -566,9 +569,10 @@ class KasbonPr
                 $now = now();
                 $resubmit = $old->phase !== 'menunggu_finance';
                 $set = ['tgl_doc' => $head['tgl'], 'keperluan' => $head['keperluan'], 'keterangan' => $head['keterangan'], 'nominal' => $calc['nominal'], 'nilai_pr' => $calc['nilai'],
-                    'alasan_lebih' => $calc['alasan'], 'bank' => $head['bank'], 'no_rekening' => $head['no_rekening'], 'nama_rekening' => $head['nama_rekening'], 'updated_by' => Auth::id(), 'updated_date' => $now];
+                    'alasan_lebih' => $calc['alasan'], 'bank' => $head['bank'], 'no_rekening' => $head['no_rekening'], 'nama_rekening' => $head['nama_rekening'],
+                    'coa' => $head['coa'][0] ?? null, 'nm_coa' => $head['coa'][1] ?? null, 'updated_by' => Auth::id(), 'updated_date' => $now];
                 if ($resubmit) {
-                    $set += ['phase' => 'menunggu_finance', 'coa' => null, 'nm_coa' => null, 'app_finance_by' => null, 'app_finance_date' => null, 'catatan_finance' => null, 'app_management_by' => null,
+                    $set += ['phase' => 'menunggu_finance', 'app_finance_by' => null, 'app_finance_date' => null, 'catatan_finance' => null, 'app_management_by' => null,
                         'app_management_date' => null, 'catatan_management' => null, 'tolak_by' => null, 'tolak_date' => null, 'tolak_alasan' => null];
                 }
                 DB::table('kasbon_pr')->where('id', $id)->update($set);

@@ -22,7 +22,7 @@ class KasbonPrController extends Controller
 
     private const LIST_MENU = 'kasbon_pr_list';
 
-    private const FIELDS = ['jenis_pr', 'id_pr', 'tgl_doc', 'keperluan', 'keterangan', 'bank', 'no_rekening', 'nama_rekening', 'alasan_lebih', 'harga'];
+    private const FIELDS = ['jenis_pr', 'id_pr', 'tgl_doc', 'keperluan', 'keterangan', 'bank', 'no_rekening', 'nama_rekening', 'coa', 'alasan_lebih', 'harga'];
 
     /** Daftar server-side bersama untuk Input Kasbon (kasbon sendiri; Superadmin semua) dan Kasbon List (semua). */
     private function listing(Request $r, string $menu, bool $own, string $mode)
@@ -82,6 +82,20 @@ class KasbonPrController extends Controller
         $in = $r->validate(['jenis' => 'required|in:'.implode(',', array_keys(PrMetode::JENIS))]);
 
         return response()->json(['data' => KasbonPr::candidates($in['jenis'])]);
+    }
+
+    /** Pilihan COA kasbon (Master COA jenis Kasbon di GL level 5) untuk kolom COA di form pengaju (JSON untuk CoaPicker). */
+    public function coa(Request $r)
+    {
+        abort_unless(Gate::allows('menu', [self::MENU, 'Add']) || Gate::allows('menu', [self::MENU, 'Manage']), 403);
+        $q = trim((string) ($r->validate(['q' => 'nullable|string|max:100'])['q'] ?? ''));
+        try {
+            return response()->json(['data' => KasbonPr::coaOptions($q)]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            report($e);
+
+            return response()->json(['error' => \App\Support\PettyCash::COA_DOWN, 'data' => []]);
+        }
     }
 
     /** Item PR terpilih beserta harga acuan, nilai PR, dan dokumen PR (JSON untuk form). */
