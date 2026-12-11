@@ -11,6 +11,8 @@ use App\Support\PrAsset;
 use App\Support\PrDepartemen;
 use App\Support\PriceSup;
 use App\Support\SalesOrder;
+use App\Support\TransportInput;
+use App\Support\TransportPengajuan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -42,6 +44,8 @@ class PrivateDocumentController extends Controller
             abort_unless(Gate::allows('menu', ['pr_asset', 'View']) || PrAsset::approver() || $metode, 403);
         } elseif ($source === 'kasbon_pr') {
             abort_unless(Gate::allows('menu', ['kasbon_pr', 'View']) || Gate::allows('menu', ['kasbon_pr_list', 'View']) || KasbonPr::approver(), 403);
+        } elseif ($source === 'transport') {
+            abort_unless(Gate::allows('menu', ['transport_input', 'View']) || Gate::allows('menu', ['transport_list', 'View']) || TransportPengajuan::approver(), 403);
         } elseif ($source === 'expense_lap') {
             abort_unless(Gate::allows('menu', ['expense_lap', 'View']) || Gate::allows('menu', ['expense_lap_list', 'View']) || ExpenseLap::approver(), 403);
         } elseif ($reportFile) {
@@ -68,6 +72,9 @@ class PrivateDocumentController extends Controller
         }
         if ($source === 'kasbon_pr') {
             KasbonPr::find((int) $document->id_kasbon); // memeriksa pemilik atau hak lihat-semua; 403 bila tidak berhak
+        }
+        if ($source === 'transport') {
+            TransportInput::find((int) $document->id); // memeriksa pemilik atau hak lihat catatan yang sudah diajukan; 403 bila tidak berhak
         }
         if ($source === 'expense_lap') {
             ExpenseLap::find((int) $document->id_expense); // memeriksa pemilik atau hak lihat-semua; 403 bila tidak berhak

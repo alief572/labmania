@@ -50,6 +50,8 @@ return [
         'kasbon_pr' => ['table' => 'kasbon_pr_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'kasbon_pr', 'prefix' => 'uploads/kasbon_pr/'],
         // Bukti per baris Laporan Expense: hak View menu expense_lap, expense_lap_list, atau approval expense; hak data (pemilik/approver/Superadmin) diperiksa di PrivateDocumentController.
         'expense_lap' => ['table' => 'expense_lap_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'expense_lap', 'prefix' => 'uploads/expense_lap/'],
+        // Bukti Input Transportasi (satu berkas per catatan): hak View menu transport_input, transport_list, atau approval transportasi; hak data (pemilik/approver/Superadmin) diperiksa di PrivateDocumentController.
+        'transport' => ['table' => 'transport_input', 'path' => 'bukti_path', 'name' => 'bukti_nama', 'menu' => 'transport_input', 'prefix' => 'uploads/transport/'],
         // Lampiran Request Payment: hak View menu request_payment; hak menu approval/record ditambahkan di PrivateDocumentController saat menunya ada.
         'request_payment' => ['table' => 'rp_pengajuan_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'request_payment', 'prefix' => 'uploads/request_payment/'],
         // Bukti bayar Payment: hak View menu payment atau record_payment (diperiksa di PrivateDocumentController).

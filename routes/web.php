@@ -26,8 +26,11 @@ use App\Http\Controllers\ApprovalPerubahanBudgetController;
 use App\Http\Controllers\ApprovalPrAssetController;
 use App\Http\Controllers\AssetPlanningController;
 use App\Http\Controllers\ApprovalExpenseLapController;
+use App\Http\Controllers\ApprovalTransportController;
 use App\Http\Controllers\ApprovalKasbonPrController;
 use App\Http\Controllers\ExpenseLapController;
+use App\Http\Controllers\TransportInputController;
+use App\Http\Controllers\TransportPengajuanController;
 use App\Http\Controllers\KasbonPrController;
 use App\Http\Controllers\MetodePembelianController;
 use App\Http\Controllers\PrAssetController;
@@ -228,6 +231,40 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}', [ExpenseLapController::class, 'update'])->whereNumber('id');
         Route::post('/{id}/batal', [ExpenseLapController::class, 'cancel'])->whereNumber('id');
         Route::get('/{id}/print', [ExpenseLapController::class, 'print'])->whereNumber('id');
+    });
+
+    // Transportasi: Input, Pengajuan, List, dan Approval Finance (USULAN menunggu BA).
+    Route::prefix('transport')->group(function () {
+        Route::get('/data', [TransportInputController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [TransportInputController::class, 'index']);
+        Route::get('/create', [TransportInputController::class, 'create']);
+        Route::get('/coa', [TransportInputController::class, 'coa']);
+        Route::post('/', [TransportInputController::class, 'store']);
+        Route::get('/{id}', [TransportInputController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/edit', [TransportInputController::class, 'edit'])->whereNumber('id');
+        Route::post('/{id}', [TransportInputController::class, 'update'])->whereNumber('id');
+        Route::post('/{id}/hapus', [TransportInputController::class, 'destroy'])->whereNumber('id');
+    });
+
+    Route::prefix('transport-pengajuan')->group(function () {
+        Route::get('/semua/data', [TransportPengajuanController::class, 'all'])->defaults('datatable', true);
+        Route::get('/semua', [TransportPengajuanController::class, 'all']);
+        Route::get('/data', [TransportPengajuanController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [TransportPengajuanController::class, 'index']);
+        Route::get('/create', [TransportPengajuanController::class, 'create']);
+        Route::get('/kandidat', [TransportPengajuanController::class, 'kandidat']);
+        Route::post('/', [TransportPengajuanController::class, 'store']);
+        Route::get('/{id}', [TransportPengajuanController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/edit', [TransportPengajuanController::class, 'edit'])->whereNumber('id');
+        Route::post('/{id}', [TransportPengajuanController::class, 'update'])->whereNumber('id');
+        Route::post('/{id}/batal', [TransportPengajuanController::class, 'cancel'])->whereNumber('id');
+        Route::get('/{id}/print', [TransportPengajuanController::class, 'print'])->whereNumber('id');
+    });
+
+    Route::prefix('approval/transport')->group(function () {
+        Route::get('/data', [ApprovalTransportController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [ApprovalTransportController::class, 'index']);
+        Route::post('/{id}/{aksi}', [ApprovalTransportController::class, 'decide'])->whereNumber('id')->where('aksi', 'setuju|tolak');
     });
 
     Route::prefix('approval/expense/{level}')->where(['level' => 'finance|management'])->group(function () {
