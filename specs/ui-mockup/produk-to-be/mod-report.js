@@ -96,7 +96,9 @@
       { label: 'Total Biaya', cls: 'money', render: r => sel(rp(r.akt.biaya), rp(r.plan.biaya)) },
       { label: 'Profit (Rugi)', cls: 'money', render: r => sel(rp(r.akt.profit), rp(r.plan.profit), r.akt.profit < 0) },
       { label: 'Selisih Profit', cls: 'money', render: r => plSel(r.akt.profit - r.plan.profit) },
-      { label: 'Margin', cls: 'money', render: r => `<span class="${r.akt.profit < 0 ? 'neg' : ''}">${plMargin(r.akt.profit, r.akt.bersih)}</span>` }]);
+      { label: 'Margin', cls: 'money', render: r => `<span class="${r.akt.profit < 0 ? 'neg' : ''}">${plMargin(r.akt.profit, r.akt.bersih)}</span>` },
+      // Aksi per program (permintaan BA 11-12-2026): Lihat Rincian dan Cetak.
+      { label: 'Aksi', cls: 'act', render: r => gearMenu({ id: r.pj.id }, [['pl-view', 'Lihat Rincian'], ['pl-print', 'Cetak']]) }]);
     return `${ringkas}<p class="hint pl-cap">Angka tebal = aktual, angka kecil = plan. Klik nomor program untuk rincian invoice, refund, dan biaya per item.</p>${tabel}`;
   }
 
@@ -116,7 +118,8 @@
       <td>${d.p.jenis !== 'kasbon' ? '<span class="muted">Direct Payment, tanpa Expense Report</span>' : d.e ? `<span class="code">${esc(d.e.nomor)}</span><br>${erBadge(d.e)}` : '<span class="muted">Belum ada Expense Report</span>'}</td>
       <td class="money">${d.p.jenis === 'kasbon' && (!d.e || d.e.status !== 'selesai') ? '<span class="badge off">Tidak dihitung</span>' : `<b>${rp(sumBy(d.rows, 'total'))}</b>`}</td></tr>`);
     openModal({
-      title: `Profit Loss ${esc(pj.nomor)}`, wide: 'x', info: true,
+      title: `Profit Loss ${esc(pj.nomor)}`, wide: 'x', cancelLabel: 'Tutup', saveLabel: 'Cetak',
+      onSave: () => { setTimeout(() => plPrint(pj)); },
       body: `<p class="hint" style="margin-top:0">${esc(plJudul(pj))} · ${jenisTag(pj.jenis)} ${fmtRange(pj.tglMulai, pj.tglSelesai)} · ${esc(plCust(pj))} · Closed oleh ${esc(pj.closed.by)}, ${plWaktu(pj.closed.at)}</p>
         <h3 class="pl-h">1. Plan vs Aktual</h3>${plPva(r, Number(pj.hargaJual) || 0)}
         <h3 class="pl-h">2. Invoice</h3>${tbl([['No. Invoice'], ['Tanggal'], ['Peserta', 'money'], ['Penjualan', 'money'], ['PPN', 'money'], ['Biaya lain-lain', 'money'], ['Total Tagihan', 'money'], ['Pembayaran']], invRows, 'Belum ada invoice.')}
@@ -124,6 +127,65 @@
         <h3 class="pl-h">3. Refund selesai</h3>${tbl([['No. Refund'], ['Peserta / Company'], ['Invoice'], ['Nominal', 'money']], rfRows, 'Tidak ada Refund pada program ini.')}
         <h3 class="pl-h">4. Biaya per item</h3>${tbl([['Kategori'], ['Item'], ['Plan', 'money'], ['Aktual', 'money'], ['Selisih', 'money']], itRows, 'Belum ada item biaya.')}
         <h3 class="pl-h">5. Dokumen biaya</h3>${tbl([['No. Pengajuan'], ['Jenis'], ['Kategori'], ['Deskripsi'], ['Diajukan', 'money'], ['Expense Report'], ['Aktual', 'money']], docRows, 'Belum ada pengajuan biaya yang Paid.')}`
+    });
+  }
+
+  // Cetak Profit Loss per program (PL-FR-14, permintaan BA 11-12-2026): format cetak Labmania (kop, pdf-tbl), dua halaman.
+  // Hal. 1: identitas program, Plan vs Aktual, keterangan selisih, invoice, refund. Hal. 2: biaya per item dan dokumen biaya.
+  function plPages(pj) {
+    const r = plCalc(pj), P = r.plan, A = r.akt, inv = plInvAll(pj), rf = plRf(pj), docs = plDocs(pj), harga = Number(pj.hargaJual) || 0;
+    const sg = d => (d > 0 ? '+' : d < 0 ? '− ' : '') + rp(Math.abs(d)), sgN = d => (d > 0 ? '+' : d < 0 ? '− ' : '') + Math.abs(d);
+    const foot = hal => `<div class="pdf-foot"><span>Profit Loss Penjualan</span><span><i>Halaman ${hal} dari 2</i></span><span>Dicetak ${tglPanjang(todayIso)} oleh ${esc(meName())}</span></div>`;
+    const dPs = A.peserta - P.peserta;
+    const baris = [['Peserta', P.peserta, A.peserta, sgN(dPs), false, false], ['Pendapatan (sebelum PPN)', rp(P.pendapatan), rp(A.pendapatan), sg(A.pendapatan - P.pendapatan)],
+      ['Refund', '-', rp(A.refund), '-'], ['Pendapatan Bersih', rp(P.bersih), rp(A.bersih), sg(A.bersih - P.bersih), true], ['Biaya Fixed', rp(P.fixed), rp(A.fixed), sg(A.fixed - P.fixed)],
+      ['Biaya Variable', rp(P.variable), rp(A.variable), sg(A.variable - P.variable)], ['Total Biaya', rp(P.biaya), rp(A.biaya), sg(A.biaya - P.biaya), true],
+      ['Profit (Rugi)', rp(P.profit), rp(A.profit), sg(A.profit - P.profit), true], ['Margin', plMargin(P.profit, P.bersih), plMargin(A.profit, A.bersih), '']];
+    const ket = `Selisih pendapatan ${sg(A.pendapatan - P.pendapatan)}: jumlah peserta${dPs ? ` (${sgN(dPs)} × ${rp(harga)})` : ''} ${sg(A.dPeserta)}; diskon quotation ${sg(A.dDiskon)}${A.dLain ? `; harga paket / lainnya ${sg(A.dLain)}` : ''}.`;
+    const h1 = `<h3 class="pdf-title">LAPORAN PROFIT LOSS PROGRAM</h3>
+      <div class="pdf-2col">
+        <div class="pdf-box"><table class="pdf-kv"><tr><td>No. Program</td><td>: ${esc(pj.nomor)}</td></tr><tr><td>Program</td><td>: ${esc(plJudul(pj))}</td></tr>
+          <tr><td>Jenis</td><td>: ${JENIS[pj.jenis]}</td></tr><tr><td>Customer</td><td>: ${esc(plCust(pj))}</td></tr></table></div>
+        <div class="pdf-box"><table class="pdf-kv"><tr><td>Tanggal acara</td><td>: ${rangePanjang(pj.tglMulai, pj.tglSelesai)}</td></tr><tr><td>Lokasi</td><td>: ${esc(pj.lokasi || '-')}</td></tr>
+          <tr><td>Closed</td><td>: ${plWaktu(pj.closed.at)}, ${esc(pj.closed.by)}</td></tr><tr><td>Harga jual / peserta</td><td>: ${rp(harga)} (sebelum PPN)</td></tr></table></div>
+      </div>
+      <table class="pdf-tbl"><thead><tr><th>Komponen</th><th class="r">Plan</th><th class="r">Aktual</th><th class="r">Selisih</th></tr></thead><tbody>
+        ${baris.map(([l, p, a, d, b]) => `<tr${b ? ' class="pl-pdf-b"' : ''}><td>${l}</td><td class="r">${p}</td><td class="r">${a}</td><td class="r">${d}</td></tr>`).join('')}</tbody></table>
+      <p class="pdf-mut pl-pdf-ket">${ket} Pendapatan = nilai Penjualan di invoice (sebelum PPN, tanpa biaya lain-lain). Biaya = Expense Report Selesai dan Direct Payment Paid. Laba kotor program, belum termasuk biaya manajemen.</p>
+      <div class="pdf-lbl">Invoice</div>
+      <table class="pdf-tbl"><thead><tr><th>No. Invoice</th><th>Tanggal</th><th class="r">Peserta</th><th class="r">Penjualan</th><th class="r">PPN</th><th class="r">Total Tagihan</th><th>Status</th></tr></thead><tbody>
+        ${inv.length ? inv.map(i => `<tr><td>${esc(i.nomor)}</td><td>${tglPanjang(i.tanggal)}</td><td class="r">${i.peserta.length}</td><td class="r">${rp(i.penjualan)}</td><td class="r">${rp(i.ppn)}</td><td class="r">${rp(i.total)}</td>
+          <td>${i.status === 'batal' ? 'Batal (tidak dihitung)' : i.bayar ? `Dibayar ${tglPanjang(i.bayar.tanggal)}` : 'Belum dibayar'}</td></tr>`).join('') : '<tr><td colspan="7">Tidak ada invoice.</td></tr>'}</tbody></table>
+      <div class="pdf-lbl">Refund selesai</div>
+      <table class="pdf-tbl"><thead><tr><th>No. Refund</th><th>Peserta / Company</th><th>Invoice</th><th class="r">Nominal</th></tr></thead><tbody>
+        ${rf.length ? rf.map(z => `<tr><td>${esc(z.nomor)}</td><td>${esc(rfSiapa(z))}</td><td>${esc(z.inv)}</td><td class="r">${rp(rfNominal(z))}</td></tr>`).join('') : '<tr><td colspan="4">Tidak ada Refund.</td></tr>'}</tbody></table>`;
+    const items = ['fixed', 'variable'].flatMap(kat => pbItems(pj, kat).map(it => ({ kat, it, plan: it.est,
+      akt: docs.filter(d => d.p.kat === kat).reduce((t, d) => t + sumBy(d.rows.filter(z => z.key === it.key), 'total'), 0) }))).filter(z => z.plan || z.akt);
+    const tot = k => ({ plan: sumBy(items.filter(z => z.kat === k), 'plan'), akt: sumBy(items.filter(z => z.kat === k), 'akt') });
+    const h2 = `<div class="pdf-lbl">Biaya per item (${esc(pj.nomor)})</div>
+      <table class="pdf-tbl"><thead><tr><th>Kategori</th><th>Item</th><th class="r">Plan</th><th class="r">Aktual</th><th class="r">Selisih</th></tr></thead><tbody>
+        ${['fixed', 'variable'].map(k => items.filter(z => z.kat === k).map(z => `<tr><td>${PB_KAT[k]}</td><td>${esc(z.it.item)}${z.it.baru ? ' (di luar costing)' : ''}</td><td class="r">${rp(z.plan)}</td><td class="r">${rp(z.akt)}</td><td class="r">${sg(z.akt - z.plan)}</td></tr>`).join('')
+          + `<tr class="pl-pdf-b"><td colspan="2">Total ${PB_KAT[k]}</td><td class="r">${rp(tot(k).plan)}</td><td class="r">${rp(tot(k).akt)}</td><td class="r">${sg(tot(k).akt - tot(k).plan)}</td></tr>`).join('')}</tbody></table>
+      <div class="pdf-lbl">Dokumen biaya</div>
+      <table class="pdf-tbl"><thead><tr><th>No. Pengajuan</th><th>Jenis</th><th>Kategori</th><th>Expense Report</th><th class="r">Diajukan</th><th class="r">Aktual</th></tr></thead><tbody>
+        ${docs.length ? docs.map(d => `<tr><td>${esc(d.p.nomor)}</td><td>${PB_JENIS[d.p.jenis]}</td><td>${PB_KAT[d.p.kat]}</td><td>${d.p.jenis !== 'kasbon' ? '-' : d.e ? esc(d.e.nomor) : 'Belum ada'}</td><td class="r">${rp(d.p.total)}</td>
+          <td class="r">${d.p.jenis === 'kasbon' && (!d.e || d.e.status !== 'selesai') ? 'Tidak dihitung' : rp(sumBy(d.rows, 'total'))}</td></tr>`).join('') : '<tr><td colspan="6">Belum ada pengajuan biaya yang Paid.</td></tr>'}</tbody></table>
+      <div class="pdf-2col pdf-sign">
+        <div>${tglPanjang(todayIso)}<br>Dibuat oleh,<div class="pdf-ttd"></div><b>${esc(meName())}</b></div>
+        <div><br>Diketahui oleh,<div class="pdf-ttd"></div>Manajemen</div>
+      </div>`;
+    return `<section class="pdf-page">${KOP}<div class="pdf-body">${h1}</div>${foot(1)}</section><section class="pdf-page">${KOP}<div class="pdf-body">${h2}</div>${foot(2)}</section>`;
+  }
+  function plPrint(pj) {
+    openModal({
+      title: `Cetak Profit Loss ${esc(pj.nomor)}`, wide: 'x', cancelLabel: 'Tutup', saveLabel: 'Cetak / Simpan PDF',
+      body: pdfWrap(plPages(pj), `PDF Profit Loss ${esc(pj.nomor)}: 2 halaman. Tata letak usulan.`),
+      onMount: pdfMount,
+      onSave: () => {
+        logAct('Report', 'Profit Loss Penjualan', 'Cetak', pj.nomor, pj.id, `Cetak Profit Loss ${pj.nomor}`);
+        window.print();
+        return false;
+      }
     });
   }
 

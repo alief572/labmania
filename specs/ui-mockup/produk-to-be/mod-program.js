@@ -499,8 +499,11 @@
         ${simInputs(p, locked, E, `terisi dari ${esc(mp.nomor)}; perubahan hanya berlaku di penjualan ini. Juga tampil di bagian 4.`)}`);
     }
 
+    // Ambil biaya dari Master Program lain (MP-FR-18, input/Master - Buat Program/2026-12-11-ambil-biaya-master-program-lain/).
+    const ambil = !qt && !locked ? `<div class="pf-ambil"><button type="button" class="btn btn-outline sm" data-act="pf-ambil">Ambil biaya dari Master Program lain</button>
+      <span class="muted">${state.pf.ambilDari ? `Biaya diambil dari <b>${esc(state.pf.ambilDari)}</b>; nominal tetap dapat diubah.` : 'Costing sama dengan Master Program lain? Salin semua item biayanya sekaligus, Product tetap dipilih sendiri.'}</span></div>` : '';
     const s2 = step(2, 'Fixed Cost' + (qt ? mpAktifTag() : ''), qt ? 'disalin dari Master Program; nominal, item, dan biaya lain dapat diubah; item bernilai 0 tidak disimpan. Qty: event = 1, day = durasi.' : 'semua item aktif Master Rate langsung tampil dengan Default Cost; klik × pada item yang tidak dipakai (dapat ditambah lagi lewat + Tambah); item bernilai 0 tidak disimpan. Qty: event = 1, day = durasi.',
-      costTable(0, locked) + costTable(1, locked) + `<div id="pf-tot-fixed">${totalsFixed(p)}</div>`);
+      ambil + costTable(0, locked) + costTable(1, locked) + `<div id="pf-tot-fixed">${totalsFixed(p)}</div>`);
     const s3 = step(3, 'Variable Cost' + (qt ? mpAktifTag() : ''), 'pilih item yang dipakai saja, isi nominal per peserta; item bernilai 0 tidak disimpan. Qty otomatis dari jumlah peserta dan durasi.',
       costTable(2, locked) + costTable(3, locked) + `<div id="pf-tot-var">${totalsVar(p)}</div>`);
     const s4 = step(4, 'Simulasi Hasil' + (qt ? mpAktifTag() : ''), 'apakah penjualan ini untung, dan berapa titik impasnya',
@@ -618,9 +621,35 @@
       Object.assign(rec, data);
     }
     state.pf = Object.assign({ kind: pf.kind, p: clone(rec), isNew: false, errors: {}, collapsed: pf.collapsed }, pf.kind === 'qt' ? pfFromRec(rec, pf.mi) : {});
+    // Sumber costing dicatat di Activity Log (tanpa kolom baru); berlaku sekali, pada simpan pertama setelah biaya diambil.
+    if (pf.ambilDari) logAct('Penjualan Program', 'Daftar Master Program', 'Ambil Biaya', rec.nomor, rec.id, `Costing ${rec.nomor} diambil dari Master Program ${pf.ambilDari}`);
     render();
     if (!silent) toast(`${pf.kind === 'mp' ? 'Master Program' : 'Penjualan Program'} ${rec.nomor} tersimpan${rec.status === 'draft' ? ' sebagai Draft' : ''}${dibuang ? ` · ${dibuang} item bernilai 0 dibuang` : ''}`);
     return rec;
+  }
+
+  // Ambil biaya dari Master Program lain (MP-FR-18): sumber hanya Master Program Final; semua item Fixed & Variable Cost
+  // (termasuk biaya lain) disalin persis dan menggantikan daftar di form; nominal tetap dapat diubah. Product, durasi, target,
+  // harga jual, target profit tidak ikut. Qty mengikuti durasi dan target Master Program yang sedang dibuat.
+  function pfAmbil() {
+    const p = state.pf.p, src = db.mprog.filter(m => m.status === 'final' && m.id !== p.id);
+    if (!src.length) return toast('Belum ada Master Program Final yang dapat diambil biayanya', 'warn');
+    const ringkas = m => { const f = m.biaya.filter(b => b.tipe === 'fixed'), v = m.biaya.filter(b => b.tipe === 'variable'), c = calc(m);
+      return `<div class="summary">${sumRow('Product', esc(paketOf(m).judul))}${sumRow('Fixed Cost', `${f.length} item · ${rp(c.fixed)} (durasi ${m.durasi} hari)`)}${sumRow('Variable Cost', `${v.length} item · ${rp(c.varPer)} / peserta`)}</div>
+        <div class="table-wrap pf-ambil-list"><table class="table"><thead><tr><th>Item</th><th>Kategori</th><th>Satuan</th><th class="money">Nominal</th></tr></thead><tbody>
+        ${m.biaya.map(b => `<tr><td>${esc(b.item)}${b.manual ? ' <span class="muted">(biaya lain)</span>' : ''}</td><td>${b.tipe === 'fixed' ? 'Fixed Cost' : 'Variable Cost'}</td><td>${esc(b.satuan)}</td><td class="money">${rp(Number(b.harga) || 0)}</td></tr>`).join('')}</tbody></table></div>`; };
+    openModal({
+      title: 'Ambil biaya dari Master Program lain', wide: true, saveLabel: 'Ambil biaya',
+      body: `${field('Master Program sumber (Final)', `<select class="input" name="src" id="pf-src">${src.map(m => `<option value="${m.id}">${esc(m.nomor)} · ${esc(paketOf(m).judul)}</option>`).join('')}</select>`)}
+        <div id="pf-src-rinci">${ringkas(src[0])}</div>
+        <div class="notice"><span>Semua item <b>Fixed Cost dan Variable Cost</b> di form ini akan <b>diganti</b> dengan biaya Master Program sumber, persis sama nominalnya. Setelah itu nominal tetap dapat diubah. Product, durasi, target peserta, harga jual, dan target profit tidak ikut.</span></div>`,
+      onMount: form => form.querySelector('#pf-src').addEventListener('change', e => { form.querySelector('#pf-src-rinci').innerHTML = ringkas(src.find(m => m.id === +e.target.value)); }),
+      onSave: f => {
+        const m = src.find(x => x.id === +f.src.value);
+        p.biaya = clone(m.biaya); state.pf.ambilDari = m.nomor; state.pf.errors = {};
+        toast(`${m.biaya.length} item biaya diambil dari ${m.nomor}; nominal tetap dapat diubah`);
+      }
+    });
   }
 
   // Setelah aksi status: sinkronkan form yang sedang terbuka dengan data tersimpan.

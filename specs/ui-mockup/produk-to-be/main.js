@@ -237,6 +237,7 @@
     'mb-xls': () => mbXls(),
     'pl-xls': () => plXls(),
     'pl-view': el => plView(db.quot.find(x => x.id === +el.dataset.id)),
+    'pl-print': el => plPrint(db.quot.find(x => x.id === +el.dataset.id)),
     'mb-prog': el => { state.mbPj = el.dataset.id; state.mbTab = 'kas'; state.q = ''; state.page = 1; render(); },
     'qtn-open': el => { state.qtnPj = +el.dataset.id; state.q = ''; state.status = 'all'; state.jenis = 'all'; state.page = 1; render(); window.scrollTo(0, 0); },
     'qtn-back': () => { state.qtnPj = null; state.q = ''; state.status = 'all'; state.jenis = 'all'; state.page = 1; render(); },
@@ -271,6 +272,7 @@
       render();
     },
     'mp-prod-del': el => { const l = paketIds(state.pf.p); l.splice(+el.dataset.i, 1); state.pf.p.paket = l; render(); },
+    'pf-ambil': () => pfAmbil(),
     'pf-del': el => { state.pf.p.biaya.splice(+el.dataset.i, 1); state.pf.errors = {}; render(); },
     'pf-save': () => saveCost(false),
     'pj-mp-pick': el => { pfStore(); pfLoad(+el.dataset.i); render(); },
