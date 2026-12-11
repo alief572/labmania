@@ -44,109 +44,29 @@ class RequestPayments
 
     // ---- sumber dokumen --------------------------------------------------------------------------------------------------------
 
-    /** Pengajuan Biaya yang siap diajukan: Waiting Payment dan belum terkunci di batch lain (BR-RP-04, BR-RP-14). */
+    /** Dokumen semua sumber yang siap diajukan: Approved (Waiting Payment) dan belum terkunci di batch lain (BR-RP-04, BR-RP-14); kolom ternormalisasi RpSources, alias u. */
     public static function available(): Builder
     {
-        return DB::table('pengajuan_biaya as h')->where('h.status', 'disetujui')
-            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('rp_pengajuan_detail as d')->whereColumn('d.id_pengajuan_biaya', 'h.id')->where('d.kunci', 1));
+        return RpSources::available();
     }
 
-    /** Refill Petty Cash yang siap diajukan: disetujui (belum dibayar) dan belum terkunci di batch lain. */
-    public static function refillAvailable(): Builder
-    {
-        return DB::table('petty_cash_refill as r')->join('ms_petty_cash as m', 'm.id', '=', 'r.id_petty_cash')->join('tr_pelaporan_petty_cash as pl', 'pl.id', '=', 'r.id_pelaporan')
-            ->leftJoin('users as u', 'u.id_user', '=', 'r.request_by')->where('r.status', 'disetujui')
-            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('rp_pengajuan_detail as d')->whereColumn('d.id_refill', 'r.id')->where('d.kunci', 1));
-    }
-
-    /** @return list<array<string,mixed>> */
-    public static function refills(): array
-    {
-        return self::refillAvailable()->orderByDesc('r.id')->limit(self::MAX_DOCS)->get(['r.id', 'r.nomor', 'r.tanggal', 'r.total', 'm.nama as master', 'pl.no_pelaporan', 'u.nm_lengkap as pemohon'])
-            ->map(fn ($r) => (array) $r)->all();
-    }
-
-    /**
-     * Ajukan beberapa refill Petty Cash sebagai satu batch PGJ dengan satu transfer ke rekening yang diisi Finance. Tanpa pajak: dibayarkan = total refill.
-     * Satu transaksi; refill dikunci berurutan menurut id, harus masih disetujui dan belum berada di batch aktif.
-     *
-     * @param  list<int|string>  $ids
-     * @param  array<string,mixed>  $account  bank, no_rek, nama
-     */
-    public static function submitRefill(array $ids, array $account, mixed $admin, mixed $bearer, ?string $note = null): object
-    {
-        $clean = [];
-        foreach ($ids as $v) {
-            if (! is_scalar($v) || preg_match('/^\d{1,18}$/', (string) $v) !== 1) {
-                self::fail('items', 'Daftar refill tidak valid.');
-            }
-            $clean[(int) $v] = (int) $v;
-        }
-        $clean = array_values($clean);
-        if ($clean === [] || count($clean) > self::MAX_DOCS) {
-            self::fail('items', 'Pilih 1 sampai '.self::MAX_DOCS.' refill.');
-        }
-        if (! is_string($bearer) || ! array_key_exists($bearer, self::BEARERS)) {
-            self::fail('transfers', 'Penanggung admin harus Penerima atau Perusahaan.');
-        }
-        $acc = self::account($account);
-        $adminAmount = self::adminAmount($admin);
-        $note = trim((string) $note);
-
-        return DB::transaction(function () use ($clean, $acc, $adminAmount, $bearer, $note) {
-            $rows = DB::table('petty_cash_refill')->whereIn('id', $clean)->orderBy('id')->lockForUpdate()->get();
-            if ($rows->count() !== count($clean)) {
-                self::fail('items', 'Ada refill yang tidak ditemukan.');
-            }
-            $locked = DB::table('rp_pengajuan_detail')->whereIn('id_refill', $clean)->where('kunci', 1)->pluck('id_refill')->map(fn ($v) => (int) $v)->all();
-            $net = BigDecimal::zero();
-            foreach ($rows as $row) {
-                if ($row->status !== 'disetujui') {
-                    self::fail('items', 'Refill '.$row->nomor.' sudah tidak berstatus Waiting Payment.');
-                }
-                if (in_array((int) $row->id, $locked, true)) {
-                    self::fail('items', 'Refill '.$row->nomor.' sudah berada di batch Request Payment lain.');
-                }
-                $net = $net->plus((string) $row->total);
-            }
-            $sum = self::totals($net, $adminAmount, $bearer);
-            $number = self::nextNumber();
-            $now = now();
-            $batch = DB::table('rp_pengajuan')->insertGetId(['nomor' => $number, 'status' => 'menunggu', 'jumlah_dokumen' => count($rows), 'total_dibayarkan' => (string) $net->toScale(2),
-                'submitted_by' => Auth::id(), 'submitted_date' => $now, 'created_by' => Auth::id(), 'created_date' => $now]);
-            $transfer = DB::table('rp_transfer')->insertGetId(['id_rp_pengajuan' => $batch, 'urutan' => 1, 'bank' => $acc['bank'], 'no_rek' => $acc['no_rek'], 'nama' => $acc['nama'], 'admin' => (string) $adminAmount,
-                'bearer' => $bearer, 'status' => 'menunggu', 'created_by' => Auth::id(), 'created_date' => $now]);
-            foreach ($rows as $row) {
-                DB::table('rp_pengajuan_detail')->insert(['id_rp_pengajuan' => $batch, 'id_pengajuan_biaya' => null, 'id_refill' => $row->id, 'id_rp_transfer' => $transfer, 'dpp' => (string) BigDecimal::of((string) $row->total)->toScale(2),
-                    'flag_ppn' => 0, 'flag_pph21' => 0, 'flag_pph23' => 0, 'nilai_ppn' => '0.00', 'nilai_pph' => '0.00', 'dibayarkan' => (string) BigDecimal::of((string) $row->total)->toScale(2),
-                    'keterangan_finance' => $note === '' ? null : mb_substr($note, 0, 500), 'keputusan' => 'menunggu', 'kunci' => 1, 'created_by' => Auth::id(), 'created_date' => $now]);
-            }
-            $new = DB::table('rp_pengajuan')->where('id', $batch)->first();
-            write_log('Request Payment', 'Ajukan', 'Ajukan Request Payment '.$number.' ('.count($rows).' refill petty cash, 1 transfer)', ['old' => [], 'new' => (array) $new,
-                'detail_changes' => ['Refill' => ['old' => [], 'new' => $rows->map(fn ($r) => $r->nomor.' | '.$r->total)->all()], 'Transfer' => ['old' => [], 'new' => ['Transfer 1 ke '.$acc['nama'].' ('.$acc['bank'].') | dibayarkan '.$sum['net'].' | keluar bank '.$sum['bank']]]]],
-                'rp_pengajuan', $batch, $number);
-
-            return $new;
-        }, self::ATTEMPTS);
-    }
-
-    /** Penerapan filter daftar: cari, jenis, rentang tanggal pengajuan (BR-RP-06). */
+    /** Penerapan filter daftar: cari, kategori (jenis), rentang tanggal dokumen (BR-RP-06). Dipakai pada hasil available() (alias u). */
     public static function filter(Builder $query, array $f): void
     {
-        $query->when($f['q'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w->where('h.nomor', 'like', '%'.$v.'%')->orWhere('h.deskripsi', 'like', '%'.$v.'%')
-            ->orWhere('p.nomor', 'like', '%'.$v.'%')->orWhere('u.nm_lengkap', 'like', '%'.$v.'%')))
-            ->when($f['jenis'] ?? null, fn ($q, $v) => $q->where('h.jenis', $v))
-            ->when($f['dari'] ?? null, fn ($q, $v) => $q->whereDate('h.tanggal', '>=', $v))
-            ->when($f['sampai'] ?? null, fn ($q, $v) => $q->whereDate('h.tanggal', '<=', $v));
+        $query->when($f['q'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w->where('u.nomor', 'like', '%'.$v.'%')->orWhere('u.deskripsi', 'like', '%'.$v.'%')
+            ->orWhere('u.program_nomor', 'like', '%'.$v.'%')->orWhere('u.pemohon', 'like', '%'.$v.'%')))
+            ->when($f['jenis'] ?? null, fn ($q, $v) => $q->where('u.jenis', $v))
+            ->when($f['dari'] ?? null, fn ($q, $v) => $q->whereDate('u.tanggal', '>=', $v))
+            ->when($f['sampai'] ?? null, fn ($q, $v) => $q->whereDate('u.tanggal', '<=', $v));
     }
 
     /** @return array{jumlah:int,total:string,per_jenis:array<string,array{jumlah:int,total:string}>} ringkasan di atas daftar (BR-RP-07) */
     public static function summary(Builder $query): array
     {
-        $rows = (clone $query)->reorder()->select('h.jenis')->selectRaw('count(*) as jumlah, sum(h.total) as total')->groupBy('h.jenis')->get();
+        $rows = (clone $query)->reorder()->select('u.jenis')->selectRaw('count(*) as jumlah, sum(u.total) as total')->groupBy('u.jenis')->get();
         $out = ['jumlah' => 0, 'total' => '0.00', 'per_jenis' => []];
         $sum = BigDecimal::zero();
-        foreach (array_keys(self::JENIS) as $jenis) {
+        foreach (array_keys(RpSources::KATEGORI) as $jenis) {
             $out['per_jenis'][$jenis] = ['jumlah' => 0, 'total' => '0.00'];
         }
         foreach ($rows as $row) {
@@ -160,11 +80,20 @@ class RequestPayments
         return $out;
     }
 
-    /** Riwayat penolakan satu pengajuan biaya, terbaru dulu (BR-RP-09). */
-    public static function history(int $idPengajuanBiaya): array
+    /** Riwayat penolakan satu dokumen (referensi numerik; Pengajuan Biaya = id), terbaru dulu (BR-RP-09). */
+    public static function history(int $ref): array
     {
+        [$sumber, $id] = RpSources::decode($ref);
+
         return DB::table('rp_reject_log as l')->join('rp_pengajuan as b', 'b.id', '=', 'l.id_rp_pengajuan')->leftJoin('users as u', 'u.id_user', '=', 'l.oleh')
-            ->where('l.id_pengajuan_biaya', $idPengajuanBiaya)->orderByDesc('l.id')->get(['l.alasan', 'l.tanggal', 'b.nomor as batch', 'u.nm_lengkap as oleh'])->all();
+            ->where(function ($z) use ($sumber, $id) {
+                $z->where(fn ($y) => $y->where('l.sumber', $sumber)->where('l.id_sumber', $id));
+                if ($sumber === RpSources::PENGAJUAN_BIAYA) {
+                    $z->orWhere('l.id_pengajuan_biaya', $id);
+                } elseif ($sumber === RpSources::REFILL) {
+                    $z->orWhere('l.id_refill', $id);
+                }
+            })->orderByDesc('l.id')->get(['l.alasan', 'l.tanggal', 'b.nomor as batch', 'u.nm_lengkap as oleh'])->all();
     }
 
     // ---- pajak -----------------------------------------------------------------------------------------------------------------
@@ -292,22 +221,22 @@ class RequestPayments
     }
 
     /**
-     * Susunan bawaan bila klien tidak mengirim transfer (API, tes): 1 pengajuan = 1 transfer dengan rekening dari Pengajuan Biaya, admin kosong.
+     * Susunan bawaan bila klien tidak mengirim transfer (API, tes): 1 dokumen = 1 transfer dengan rekening dari dokumen sumber, admin kosong. Dokumen tanpa rekening (refill) wajib diisi eksplisit.
      *
-     * @param  iterable<object>  $rows  baris pengajuan_biaya
+     * @param  iterable<array{ref:int,row:object}>  $rows
      */
     public static function defaultTransfers(iterable $rows): array
     {
         $plan = [];
-        foreach ($rows as $row) {
-            $plan[] = self::account(['bank' => $row->bank, 'no_rek' => $row->no_rekening, 'nama' => $row->nama_rekening]) + ['docs' => [(int) $row->id], 'admin' => '0.00', 'bearer' => 'recipient'];
+        foreach ($rows as ['ref' => $ref, 'row' => $row]) {
+            $plan[] = self::account(['bank' => $row->bank, 'no_rek' => $row->no_rekening, 'nama' => $row->nama_rekening]) + ['docs' => [$ref], 'admin' => '0.00', 'bearer' => 'recipient'];
         }
 
         return $plan;
     }
 
     /**
-     * Pengajuan untuk halaman Atur Pembayaran (RP-FR-16), urutan mengikuti $ids. Null bila ada yang sudah tidak tersedia
+     * Dokumen untuk halaman Atur Pembayaran (RP-FR-16), urutan mengikuti $ids (referensi numerik). Null bila ada yang sudah tidak tersedia
      * (bukan Waiting Payment atau sudah terkunci di batch lain).
      *
      * @param  list<int>  $ids
@@ -315,16 +244,18 @@ class RequestPayments
      */
     public static function atur(array $ids): ?array
     {
-        $rows = self::available()->join('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')->leftJoin('users as u', 'u.id_user', '=', 'h.request_by')->whereIn('h.id', $ids)
-            ->get(['h.id', 'h.nomor', 'h.jenis', 'h.tanggal', 'h.deskripsi', 'h.total', 'h.bank', 'h.no_rekening', 'h.nama_rekening', 'p.nomor as program_nomor', 'p.revisi as program_revisi', 'u.nm_lengkap as pemohon'])
-            ->keyBy('id');
         $out = [];
-        foreach ($ids as $id) {
-            $row = $rows->get($id);
-            if (! $row) {
+        foreach ($ids as $ref) {
+            [$sumber, $id] = RpSources::decode($ref);
+            $row = RpSources::find($sumber, $id);
+            if (! $row || RpSources::locked($sumber, $id)) {
                 return null;
             }
-            $row->program = Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]);
+            $row->id = $ref;
+            $row->sumber = $sumber;
+            $row->kategori = RpSources::kategori($row->jenis);
+            $row->taxable = RpSources::taxable($sumber);
+            $row->program = $row->program_nomor === null ? ($sumber === RpSources::REFILL ? self::REFILL_LABEL : '') : Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]);
             $out[] = $row;
         }
 
@@ -362,10 +293,11 @@ class RequestPayments
 
     /**
      * Ajukan batch (RP-FR-03, RP-FR-17). Satu transaksi: gagal sebagian membatalkan seluruhnya dan berkas yang sudah tersimpan dihapus.
+     * Dokumen dari semua sumber (RpSources) boleh dicampur dalam satu batch, kecuali refill Petty Cash yang hanya boleh bersama sesama refill (RP Sendigs: Rp_transfer::isRefillTransfer).
      *
-     * @param  list<array{id:int,ppn?:mixed,pph21?:mixed,pph23?:mixed,keterangan_finance?:?string}>  $items
+     * @param  list<array{id:int,ppn?:mixed,pph21?:mixed,pph23?:mixed,keterangan_finance?:?string}>  $items  id = referensi numerik dokumen (RpSources::ref; Pengajuan Biaya = id)
      * @param  array<int,list<UploadedFile>>  $files  lampiran per indeks item
-     * @param  list<array<string,mixed>>|null  $transfers  susunan transfer dari klien; null = 1 pengajuan 1 transfer dengan rekening dari Pengajuan Biaya
+     * @param  list<array<string,mixed>>|null  $transfers  susunan transfer dari klien; null = 1 dokumen 1 transfer dengan rekening dari dokumen sumber
      */
     public static function submit(array $items, array $files = [], ?array $transfers = null): object
     {
@@ -380,6 +312,11 @@ class RequestPayments
         if (in_array(0, $ids, true) || count(array_unique($ids)) !== count($ids)) {
             self::fail('items', 'Daftar pengajuan tidak valid atau ada pengajuan yang dipilih dua kali.');
         }
+        $decoded = array_map(fn ($ref) => RpSources::decode($ref), $ids);
+        $refill = array_filter($decoded, fn ($d) => RpSources::isRefill($d[0]));
+        if ($refill && count($refill) !== count($decoded)) {
+            self::fail('items', 'Refill Petty Cash hanya dapat diajukan bersama sesama refill.');
+        }
         $plan = $transfers === null ? null : self::transfers($transfers, $ids);
         $stored = [];
         try {
@@ -392,26 +329,32 @@ class RequestPayments
                 }
             }
 
-            return DB::transaction(function () use ($items, $ids, $stored, $plan) {
-                // Baris dikunci berurutan menurut id agar dua batch yang beririsan tidak saling menunggu (deadlock).
-                $rows = DB::table('pengajuan_biaya')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-                $locked = DB::table('rp_pengajuan_detail')->whereIn('id_pengajuan_biaya', $ids)->where('kunci', 1)->pluck('id_pengajuan_biaya')->map(fn ($v) => (int) $v)->all();
+            return DB::transaction(function () use ($items, $ids, $decoded, $stored, $plan) {
+                // Baris sumber dikunci berurutan menurut referensi agar dua batch yang beririsan tidak saling menunggu (deadlock).
+                $order = $ids;
+                sort($order);
+                foreach ($order as $ref) {
+                    RpSources::lockRow(...RpSources::decode($ref));
+                }
                 $calc = [];
                 foreach ($items as $index => $item) {
-                    $row = $rows->get($ids[$index]) ?? self::fail('items', 'Pengajuan #'.$ids[$index].' tidak ditemukan.');
-                    if ($row->status !== 'disetujui') {
+                    [$sumber, $id] = $decoded[$index];
+                    $row = RpSources::row($sumber, $id) ?? self::fail('items', 'Pengajuan #'.$id.' tidak ditemukan.');
+                    if (! $row->siap) {
                         self::fail('items', 'Pengajuan '.$row->nomor.' tidak berstatus Waiting Payment.');
                     }
-                    if (in_array((int) $row->id, $locked, true)) {
+                    if (RpSources::locked($sumber, $id)) {
                         self::fail('items', 'Pengajuan '.$row->nomor.' sudah berada di batch Request Payment lain.');
                     }
-                    $ppn = filter_var($item['ppn'] ?? false, FILTER_VALIDATE_BOOLEAN);
-                    $calc[$index] = ['row' => $row, 'ppn' => $ppn, 'tax' => self::taxes((string) $row->total, $ppn, filter_var($item['pph21'] ?? false, FILTER_VALIDATE_BOOLEAN), filter_var($item['pph23'] ?? false, FILTER_VALIDATE_BOOLEAN))];
+                    $tax = RpSources::taxable($sumber);
+                    $ppn = $tax && filter_var($item['ppn'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    $calc[$index] = ['row' => $row, 'sumber' => $sumber, 'id' => $id, 'ppn' => $ppn, 'tax' => self::taxes((string) $row->total, $ppn, $tax && filter_var($item['pph21'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                        $tax && filter_var($item['pph23'] ?? false, FILTER_VALIDATE_BOOLEAN))];
                 }
-                $plan ??= self::defaultTransfers(array_map(fn ($c) => $c['row'], $calc));
+                $plan ??= self::defaultTransfers(array_map(fn ($c, $i) => ['ref' => $ids[$i], 'row' => $c['row']], $calc, array_keys($calc)));
                 $netOf = [];
-                foreach ($calc as $c) {
-                    $netOf[(int) $c['row']->id] = $c['tax']['dibayarkan'];
+                foreach ($calc as $index => $c) {
+                    $netOf[$ids[$index]] = $c['tax']['dibayarkan'];
                 }
                 $number = self::nextNumber();
                 $now = now();
@@ -435,9 +378,9 @@ class RequestPayments
                 $total = BigDecimal::zero();
                 $logged = [];
                 foreach ($items as $index => $item) {
-                    ['row' => $row, 'ppn' => $ppn, 'tax' => $tax] = $calc[$index];
+                    ['row' => $row, 'sumber' => $sumber, 'id' => $id, 'ppn' => $ppn, 'tax' => $tax] = $calc[$index];
                     $note = trim((string) ($item['keterangan_finance'] ?? ''));
-                    $detail = DB::table('rp_pengajuan_detail')->insertGetId(['id_rp_pengajuan' => $batch, 'id_pengajuan_biaya' => $row->id, 'id_rp_transfer' => $transferOf[(int) $row->id],
+                    $detail = DB::table('rp_pengajuan_detail')->insertGetId(RpSources::keys($sumber, $id) + ['id_rp_pengajuan' => $batch, 'id_rp_transfer' => $transferOf[$ids[$index]],
                         'dpp' => (string) BigDecimal::of((string) $row->total)->toScale(2), 'flag_ppn' => (int) $ppn, 'flag_pph21' => $tax['flag_pph21'], 'flag_pph23' => $tax['flag_pph23'],
                         'nilai_ppn' => $tax['nilai_ppn'], 'nilai_pph' => $tax['nilai_pph'], 'dibayarkan' => $tax['dibayarkan'], 'keterangan_finance' => $note === '' ? null : mb_substr($note, 0, 500),
                         'keputusan' => 'menunggu', 'kunci' => 1, 'created_by' => Auth::id(), 'created_date' => $now]);
@@ -470,22 +413,35 @@ class RequestPayments
     }
 
     /**
-     * Pengajuan di dalam batch beserta data pengajuan biaya, rekening tujuan, dan lampiran (RP-FR-07).
+     * Dokumen di dalam batch beserta data sumber, rekening tujuan, dan lampiran (RP-FR-07). id = id baris detail; `ref` = referensi numerik dokumen sumber.
      *
      * @return list<object>
      */
     public static function items(int $batchId): array
     {
-        $rows = DB::table('rp_pengajuan_detail as d')->leftJoin('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')->leftJoin('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')
-            ->leftJoin('petty_cash_refill as rf', 'rf.id', '=', 'd.id_refill')->leftJoin('ms_petty_cash as pm', 'pm.id', '=', 'rf.id_petty_cash')
-            ->leftJoin('users as u', DB::raw('u.id_user'), '=', DB::raw('coalesce(h.request_by, rf.request_by)'))->where('d.id_rp_pengajuan', $batchId)->orderBy('d.id')
-            ->get(['d.id', 'd.id_pengajuan_biaya', 'd.id_refill', 'd.id_rp_transfer', 'd.dpp', 'd.flag_ppn', 'd.flag_pph21', 'd.flag_pph23', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan', 'd.keterangan_finance',
-                'd.keputusan', 'd.alasan_tolak', DB::raw('coalesce(h.nomor, rf.nomor) as nomor'), DB::raw("coalesce(h.jenis, '".self::REFILL."') as jenis"), DB::raw('coalesce(h.tanggal, rf.tanggal) as tanggal'),
-                DB::raw('coalesce(h.deskripsi, pm.nama) as deskripsi'), DB::raw('coalesce(h.status, rf.status) as status_pengajuan'), 'h.bank', 'h.no_rekening', 'h.nama_rekening',
-                DB::raw('coalesce(h.request_by, rf.request_by) as request_by'), 'p.nomor as program_nomor', 'p.revisi as program_revisi', 'u.nm_lengkap as pemohon']);
+        $rows = DB::table('rp_pengajuan_detail as d')->where('d.id_rp_pengajuan', $batchId)->orderBy('d.id')
+            ->get(['d.id', 'd.sumber', 'd.id_sumber', 'd.id_pengajuan_biaya', 'd.id_refill', 'd.id_rp_transfer', 'd.dpp', 'd.flag_ppn', 'd.flag_pph21', 'd.flag_pph23', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan',
+                'd.keterangan_finance', 'd.keputusan', 'd.alasan_tolak']);
         $files = DB::table('rp_pengajuan_lampiran')->whereIn('id_rp_pengajuan_detail', $rows->pluck('id'))->orderBy('id')->get(['id', 'id_rp_pengajuan_detail', 'nama_file'])->groupBy('id_rp_pengajuan_detail');
         foreach ($rows as $row) {
-            $row->program = $row->program_nomor === null ? ($row->id_refill ? self::REFILL_LABEL : '') : Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]);
+            [$sumber, $idSumber] = RpSources::of($row);
+            $doc = RpSources::row($sumber, $idSumber);
+            $row->sumber = $sumber;
+            $row->ref = RpSources::ref($sumber, $idSumber);
+            $row->id_pengajuan_biaya = $sumber === RpSources::PENGAJUAN_BIAYA ? $idSumber : null;
+            $row->nomor = $doc->nomor ?? '-';
+            $row->jenis = $doc->jenis ?? $sumber;
+            $row->kategori = RpSources::kategori($row->jenis);
+            $row->tanggal = $doc->tanggal ?? null;
+            $row->deskripsi = $doc->deskripsi ?? '';
+            $row->status_pengajuan = ($doc->siap ?? false) ? 'disetujui' : 'lain';
+            $row->bank = $doc->bank ?? null;
+            $row->no_rekening = $doc->no_rekening ?? null;
+            $row->nama_rekening = $doc->nama_rekening ?? null;
+            $row->request_by = $doc->pemohon_id ?? null;
+            $row->pemohon = $doc->pemohon ?? null;
+            $row->print_url = RpSources::printUrl($sumber, $idSumber);
+            $row->program = ($doc->program_nomor ?? null) === null ? ($sumber === RpSources::REFILL ? self::REFILL_LABEL : '') : Sales::display(['nomor' => $doc->program_nomor, 'revisi' => $doc->program_revisi]);
             $row->lampiran = ($files[$row->id] ?? collect())->map(fn ($f) => ['id' => $f->id, 'nama_file' => $f->nama_file])->all();
         }
 
@@ -553,9 +509,14 @@ class RequestPayments
                 self::fail('status', 'Batch '.$old->nomor.' sudah diputuskan.');
             }
             $details = DB::table('rp_pengajuan_detail')->where('id_rp_pengajuan', $id)->orderBy('id')->lockForUpdate()->get();
-            $docs = DB::table('pengajuan_biaya')->whereIn('id', $details->pluck('id_pengajuan_biaya')->filter())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-            $refills = DB::table('petty_cash_refill')->whereIn('id', $details->pluck('id_refill')->filter())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-            if (! self::mayDecide($old, $docs->pluck('request_by')->merge($refills->pluck('request_by')))) {
+            $keyOf = fn ($d) => RpSources::of($d);
+            $docs = [];
+            foreach ($details as $d) {
+                [$sumber, $idSumber] = $keyOf($d);
+                RpSources::lockRow($sumber, $idSumber);
+                $docs[$d->id] = RpSources::row($sumber, $idSumber) ?? self::fail('keputusan', 'Dokumen sumber salah satu pengajuan tidak ditemukan.');
+            }
+            if (! self::mayDecide($old, array_map(fn ($d) => $d->pemohon_id, $docs))) {
                 self::fail('pembuat', 'Anda tidak dapat memutuskan batch yang Anda ajukan atau yang memuat pengajuan Anda sendiri.');
             }
             $given = array_map('intval', array_keys($in['keputusan'] ?? []));
@@ -574,7 +535,7 @@ class RequestPayments
             $plan = [];
             foreach ($details as $detail) {
                 $choice = $in['keputusan'][$detail->id] ?? $in['keputusan'][(string) $detail->id];
-                $doc = $detail->id_refill ? $refills->get($detail->id_refill) : $docs->get($detail->id_pengajuan_biaya);
+                $doc = $docs[$detail->id];
                 $verdict = $choice['keputusan'] ?? '';
                 if (! in_array($verdict, ['setuju', 'tolak'], true)) {
                     self::fail('keputusan', 'Keputusan pengajuan '.$doc->nomor.' harus Setuju atau Tolak.');
@@ -583,7 +544,7 @@ class RequestPayments
                     self::fail('keputusan', 'Alasan tolak wajib diisi untuk pengajuan '.$doc->nomor.'.');
                 }
                 if ($verdict === 'setuju') {
-                    if ($doc->status !== 'disetujui') {
+                    if (! $doc->siap) {
                         self::fail('keputusan', 'Pengajuan '.$doc->nomor.' sudah tidak berstatus Waiting Payment.');
                     }
                 }
@@ -609,7 +570,7 @@ class RequestPayments
                 } else {
                     $rejected++;
                     DB::table('rp_pengajuan_detail')->where('id', $detail->id)->update(['keputusan' => 'ditolak', 'alasan_tolak' => mb_substr($reason, 0, 1000), 'kunci' => null, 'updated_by' => Auth::id(), 'updated_date' => $now]);
-                    DB::table('rp_reject_log')->insert(['id_pengajuan_biaya' => $detail->id_refill ? null : $doc->id, 'id_refill' => $detail->id_refill, 'id_rp_pengajuan' => $id, 'alasan' => mb_substr($reason, 0, 1000), 'oleh' => Auth::id(), 'tanggal' => $now]);
+                    DB::table('rp_reject_log')->insert(RpSources::keys(...RpSources::of($detail)) + ['id_rp_pengajuan' => $id, 'alasan' => mb_substr($reason, 0, 1000), 'oleh' => Auth::id(), 'tanggal' => $now]);
                 }
             }
             $transferOk = 0;

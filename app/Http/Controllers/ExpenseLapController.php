@@ -148,7 +148,7 @@ class ExpenseLapController extends Controller
     /** Akses detail dan cetak: pemegang hak Input Expense, Expense List, atau approver; data dokumen sendiri atau hak lihat-semua diperiksa di ExpenseLap::find(). */
     private function authorizeView(): void
     {
-        abort_unless(Gate::allows('menu', [self::MENU, 'View']) || Gate::allows('menu', [self::LIST_MENU, 'View']) || ExpenseLap::approver(), 403);
+        abort_unless(Gate::allows('menu', [self::MENU, 'View']) || Gate::allows('menu', [self::LIST_MENU, 'View']) || ExpenseLap::approver() || \App\Support\RpSources::viewer(), 403);
     }
 
     public function show(int $id)

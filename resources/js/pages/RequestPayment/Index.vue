@@ -1,25 +1,25 @@
 <script setup lang="ts">
-// Request Payment (RP-FR-01 – RP-FR-06, RP-FR-11): Pengajuan Biaya Waiting Payment dipilih, diberi pajak, lalu diajukan sebagai batch PGJ.
+// Request Payment (RP-FR-01 – RP-FR-06, RP-FR-11): dokumen semua sumber (Pengajuan Biaya, Kasbon PR, Expense, Reimburse, Transport, Periodik, Refill Petty Cash) Waiting Payment dipilih, diberi pajak, lalu diajukan sebagai batch PGJ.
 import { appUrl } from '../../composables/appUrl';
 import { rupiah } from '../../composables/costing';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
-import RpRefill from '../../components/RpRefill.vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { tanggal } from '../../types/prDepartemen';
-import { JENIS_LABEL, previewTax, type RpHistory, type RpRefillRow, type RpRow, type RpSummary } from '../../types/requestPayment';
+import { JENIS_LABEL, previewTax, type RpHistory, type RpRow, type RpSummary } from '../../types/requestPayment';
 
 const MAX_DOCS = 200;
-const props = defineProps<{ filters: Record<string, string>; jenis: Record<string, string>; canAdd: boolean; refills: RpRefillRow[]; banks: string[] }>();
+const props = defineProps<{ filters: Record<string, string>; jenis: Record<string, string>; canAdd: boolean }>();
 const f = reactive({ q: '', jenis: '', dari: '', sampai: '', ...props.filters });
 let timer: ReturnType<typeof setTimeout> | undefined;
 watch(f, () => { clearTimeout(timer); timer = setTimeout(() => router.get(appUrl('/request-payment'), { ...f }, { preserveState: true, preserveScroll: true, replace: true }), 300); });
 onBeforeUnmount(() => clearTimeout(timer));
 
-const columns = ['Pilih', '#', 'Nomor Pengajuan', 'Program', 'Jenis', 'Pemohon', 'Tanggal', 'Deskripsi', 'Total (DPP)', 'PPN 11%', 'PPh 23 2%', 'PPh 21 2,5%', 'Dibayarkan', 'Disetujui', 'Penolakan Terakhir', 'Action'].map(title => ({ title, orderable: false }));
+const columns = ['Pilih', '#', 'Nomor Dokumen', 'Program', 'Kategori', 'Pemohon', 'Tanggal', 'Deskripsi', 'Total (DPP)', 'PPN 11%', 'PPh 23 2%', 'PPh 21 2,5%', 'Dibayarkan', 'Disetujui', 'Penolakan Terakhir', 'Action'].map(title => ({ title, orderable: false }));
+const exportUrl = computed(() => appUrl(`/request-payment/export?${new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v))).toString()}`));
 const hasFilter = computed(() => !!(f.q || f.jenis || f.dari || f.sampai));
 function resetFilter() { f.q = ''; f.jenis = ''; f.dari = ''; f.sampai = ''; }
 const summary = ref<RpSummary | null>(null);
@@ -55,13 +55,21 @@ function setTax(row: RpRow, key: keyof TaxFlags, event: Event) {
     if (cell) cell.textContent = rupiah(net(row).dibayarkan);
 }
 const notice = ref('');
-function toggle(row: RpRow, on: boolean) {
-    notice.value = '';
-    if (!on) { delete selected.value[row.id]; return; }
-    if (chosen.value.length >= MAX_DOCS) { notice.value = `Maksimal ${MAX_DOCS} pengajuan per batch.`; return; }
+// Mengembalikan false bila dokumen ditolak masuk pilihan (batas 200 dokumen atau campuran refill); pesan di `notice`.
+function toggle(row: RpRow, on: boolean): boolean {
+    if (!on) { delete selected.value[row.id]; return true; }
+    if (chosen.value.length >= MAX_DOCS) { notice.value = `Maksimal ${MAX_DOCS} pengajuan per batch.`; return false; }
+    if (chosen.value.length && (chosen.value[0].sumber === 'refill_petty_cash') !== (row.sumber === 'refill_petty_cash')) { notice.value = 'Refill Petty Cash hanya dapat diajukan bersama sesama refill.'; return false; }
     selected.value[row.id] = row;
+    return true;
+}
+function onPick(row: RpRow, event: Event) {
+    const box = event.target as HTMLInputElement;
+    notice.value = '';
+    if (!toggle(row, box.checked)) box.checked = false;
 }
 function pickPage(on: boolean) {
+    notice.value = '';
     for (const row of rowsOnPage.value) toggle(row, on);
     document.querySelectorAll<HTMLInputElement>('input.rp-pick').forEach(box => { box.checked = !!selected.value[Number(box.dataset.id)]; });
 }
@@ -92,20 +100,19 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
 
 <template>
     <Head title="Request Payment" /><AppLayout title="Request Payment" full-width>
-        <PageHead title="Request Payment" />
-        <p class="notice">Daftar Pengajuan Biaya berstatus <strong>Waiting Payment</strong> yang belum diajukan. Pilih beberapa pengajuan, atur pajak, lalu ajukan sebagai satu batch <strong>PGJ</strong> untuk diputuskan approver.</p>
+        <PageHead title="Request Payment"><a class="btn btn-outline" :href="exportUrl">Export Excel</a></PageHead>
+        <p class="notice">Daftar dokumen berstatus <strong>Waiting Payment</strong> dari semua sumber yang belum diajukan. Refill Petty Cash hanya dapat diajukan bersama sesama refill. Pilih beberapa pengajuan, atur pajak, lalu ajukan sebagai satu batch <strong>PGJ</strong> untuk diputuskan approver.</p>
         <div v-if="summary" class="rp-cards" aria-label="Ringkasan daftar">
             <div><span>Jumlah pengajuan</span><strong>{{ summary.jumlah }}</strong></div>
             <div><span>Total DPP</span><strong>{{ rupiah(Number(summary.total)) }}</strong></div>
             <div v-for="(label, key) in jenis" :key="key"><span>{{ label }}</span><strong>{{ summary.per_jenis[key]?.jumlah ?? 0 }}</strong><small>{{ rupiah(Number(summary.per_jenis[key]?.total ?? 0)) }}</small></div>
         </div>
         <p v-if="pageErrors" class="error" role="alert">{{ pageErrors }}</p>
-        <RpRefill :refills="refills" :banks="banks" :can-add="canAdd" />
-        <div class="batch-card">
+                <div class="batch-card">
             <form class="toolbar rp-toolbar" role="search" @submit.prevent>
                 <label class="search"><span class="sr-only">Cari pengajuan</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
                     <input v-model="f.q" class="input" type="search" maxlength="100" placeholder="Cari nomor, program, pemohon, deskripsi…" /></label>
-                <label><span class="sr-only">Filter jenis</span><select v-model="f.jenis" class="input sm"><option value="">Semua jenis</option><option v-for="(label, key) in jenis" :key="key" :value="key">{{ label }}</option></select></label>
+                <label><span class="sr-only">Filter kategori</span><select v-model="f.jenis" class="input sm"><option value="">Semua kategori</option><option v-for="(label, key) in jenis" :key="key" :value="key">{{ label }}</option></select></label>
                 <div class="rp-range" role="group" aria-label="Tanggal pengajuan">
                     <span>Tanggal pengajuan</span>
                     <input v-model="f.dari" class="input sm" type="date" aria-label="Dari tanggal" :max="f.sampai || undefined" />
@@ -124,25 +131,26 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
                 </span>
                 <span v-if="notice" class="error" role="alert">{{ notice }}</span>
             </div>
-            <ServerTable :url="appUrl('/request-payment/data')" label="Pengajuan Biaya siap bayar" :keyword="filters.q || ''" :filters="filters" :columns="columns" refresh-on-visit @loaded="loaded">
-                <template #cell-0="{ row }"><input v-if="canAdd" class="rp-pick" type="checkbox" :data-id="row.id" :checked="!!selected[row.id]" :aria-label="`Pilih ${row.nomor}`" @change="toggle(row, ($event.target as HTMLInputElement).checked)" /></template>
+            <ServerTable :url="appUrl('/request-payment/data')" label="Dokumen siap bayar" :keyword="filters.q || ''" :filters="filters" :columns="columns" refresh-on-visit @loaded="loaded">
+                <template #cell-0="{ row }"><input v-if="canAdd" class="rp-pick" type="checkbox" :data-id="row.id" :checked="!!selected[row.id]" :aria-label="`Pilih ${row.nomor}`" @change="onPick(row, $event)" /></template>
                 <template #cell-1="{ number }">{{ number }}</template>
                 <template #cell-2="{ row }"><span class="code"><b>{{ row.nomor }}</b></span></template>
                 <template #cell-3="{ row }">{{ row.program }}</template>
-                <template #cell-4="{ row }"><span class="badge st-final">{{ JENIS_LABEL[row.jenis] ?? row.jenis }}</span></template>
+                <template #cell-4="{ row }"><span class="badge st-final">{{ row.kategori }}</span></template>
                 <template #cell-5="{ row }">{{ row.pemohon || '—' }}</template>
                 <template #cell-6="{ row }">{{ tanggal(row.tanggal) }}</template>
                 <template #cell-7="{ row }">{{ row.deskripsi }}</template>
                 <template #cell-8="{ row }"><span class="num">{{ rupiah(Number(row.total)) }}</span></template>
-                <template #cell-9="{ row }"><input v-if="canAdd" class="rp-tax" type="checkbox" :data-id="row.id" data-k="ppn" :checked="flags(row.id).ppn" :aria-label="`PPN ${row.nomor}`" @change="setTax(row, 'ppn', $event)" /></template>
-                <template #cell-10="{ row }"><input v-if="canAdd" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph23" :checked="flags(row.id).pph23" :aria-label="`PPh 23 ${row.nomor}`" @change="setTax(row, 'pph23', $event)" /></template>
-                <template #cell-11="{ row }"><input v-if="canAdd" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph21" :checked="flags(row.id).pph21" :aria-label="`PPh 21 ${row.nomor}`" @change="setTax(row, 'pph21', $event)" /></template>
+                <template #cell-9="{ row }"><input v-if="canAdd && row.taxable" class="rp-tax" type="checkbox" :data-id="row.id" data-k="ppn" :checked="flags(row.id).ppn" :aria-label="`PPN ${row.nomor}`" @change="setTax(row, 'ppn', $event)" /></template>
+                <template #cell-10="{ row }"><input v-if="canAdd && row.taxable" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph23" :checked="flags(row.id).pph23" :aria-label="`PPh 23 ${row.nomor}`" @change="setTax(row, 'pph23', $event)" /></template>
+                <template #cell-11="{ row }"><input v-if="canAdd && row.taxable" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph21" :checked="flags(row.id).pph21" :aria-label="`PPh 21 ${row.nomor}`" @change="setTax(row, 'pph21', $event)" /></template>
                 <template #cell-12="{ row }"><b class="num rp-net" :data-id="row.id">{{ rupiah(net(row).dibayarkan) }}</b></template>
                 <template #cell-13="{ row }">{{ tanggal(row.approved_date) }}</template>
                 <template #cell-14="{ row }"><span v-if="row.alasan_tolak_terakhir" class="rp-reject">{{ row.alasan_tolak_terakhir }}</span><span v-else class="muted">—</span></template>
-                <template #cell-15="{ row }"><button type="button" class="btn btn-outline sm" @click="openHistory(row)">Riwayat</button></template>
+                <template #cell-15="{ row }"><div class="rp-act"><button type="button" class="btn btn-outline sm" @click="openHistory(row)">Riwayat</button>
+                    <a v-if="row.print_url" class="btn btn-outline sm" :href="appUrl(row.print_url)" target="_blank" rel="noopener" :aria-label="`Cetak ${row.nomor}`">Cetak</a><button v-else type="button" class="btn btn-outline sm" disabled title="Tidak ada dokumen cetak">Cetak</button></div></template>
             </ServerTable>
-            <p v-if="summary && !summary.jumlah" class="rp-empty">{{ hasFilter ? 'Tidak ada pengajuan yang cocok dengan filter ini.' : 'Belum ada Pengajuan Biaya yang menunggu pembayaran. Pengajuan muncul di sini setelah disetujui di menu Pengajuan Biaya (status Waiting Payment).' }}</p>
+            <p v-if="summary && !summary.jumlah" class="rp-empty">{{ hasFilter ? 'Tidak ada pengajuan yang cocok dengan filter ini.' : 'Belum ada dokumen yang menunggu pembayaran. Dokumen muncul di sini setelah disetujui di modul sumbernya (status Waiting Payment).' }}</p>
         </div>
 
 
@@ -155,7 +163,8 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
 </template>
 
 <style scoped>
-.rp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.rp-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
+@media (max-width: 900px) { .rp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .rp-cards > div { display: grid; gap: 1px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .rp-cards span { color: var(--ink-70); font-size: 12px; }
 .rp-cards strong { color: var(--navy); font-size: 17px; line-height: 1.3; font-variant-numeric: tabular-nums; }
@@ -167,6 +176,7 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
 .rp-tax, .rp-pick { width: 18px; height: 18px; cursor: pointer; }
 .rp-net { white-space: nowrap; }
 .rp-reject { color: #9C2636; }
+.rp-act { display: flex; gap: 6px; flex-wrap: wrap; }
 .rp-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .rp-history p { margin: 4px 0 0; }
 .num { font-variant-numeric: tabular-nums; }

@@ -94,7 +94,7 @@ return [
 
     // Payment (fr-nfr-payment.md, USULAN menunggu BA, Q-PAY-02/05): akun jurnal tetap diwarisi dari Sendigs dan jenis COA Expense per jenis Pengajuan Biaya; penandatangan voucher.
     'payment' => [
-        'coa' => ['ppn' => '1106-01-06', 'pph21' => '2104-01-02', 'pph23' => '2104-01-03', 'biaya_transfer' => '7201-01-04'],
+        'coa' => ['ppn' => '1106-01-06', 'pph21' => '2104-01-02', 'pph23' => '2104-01-03', 'biaya_transfer' => '7201-01-04', 'hutang_reimburse' => '9999-99-99', 'piutang_kasbon' => '1103-01-14'],
         'coa_jenis' => ['kasbon' => 'Kasbon', 'direct_payment' => 'Expense'],
         'penandatangan' => ['disetujui' => '', 'kasir' => ''],
     ],

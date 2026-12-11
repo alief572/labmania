@@ -98,3 +98,34 @@ Kode COA tetap (usulan, diwarisi Sendigs, disimpan di `config/labmania.php`): PP
 | Q-PAY-04 | Apakah jurnal staging diposting oleh modul lain, dan apa status setelah diposting? |
 | Q-PAY-05 | Siapa penandatangan voucher (Disetujui, Kasir)? |
 | Q-PAY-06 | Apakah payment boleh dibatalkan atau dikoreksi setelah disimpan? (Sendigs tidak menyediakan.) |
+
+## 9. Draf 3 — jurnal Payment per sumber (PAY-SRC) · 11-12-2026
+
+**Sumber:** reverse engineering `pembayaran_material` (`Pembayaran_material_model::set_jurnal` 763-2110, `Rp_transfer_payment`, `Bbk_voucher`) Sendigs `[RE-K]`. Jalur form lama, jalur PO (`purchase_order_request_payment`), posting langsung `jurnaltras`/`DBACC`, dan bagian `db_consultant_new` tidak dikloning.
+
+| ID | Kebutuhan | Sumber |
+|---|---|---|
+| PAY-SRC-01 | Satu Payment = satu transfer untuk dokumen semua sumber. Jurnal dibangun server, seimbang, dan diperiksa terhadap Master COA GL; gagal di mana pun membatalkan seluruh Payment | `[RE]` PAY-FR-08 |
+| PAY-SRC-02 | Debit pokok per sumber: **Pengajuan Biaya** akun beban dipilih kasir (Master COA Expense); **Kasbon PR** `kasbon_pr.coa` (cadangan `piutang_kasbon` 1103-01-14); **Expense Direct** per COA baris realisasi; **Reimburse** `hutang_reimburse` 9999-99-99; **Transport** per COA catatan; **Periodik** `coa` item; **Refill Petty Cash** COA kas kecil master. Jumlah rincian harus sama dengan nilai pengajuan, bila tidak Payment ditolak (dokumen sumber berubah) | `[RE-K]` set_jurnal per tipe |
+| PAY-SRC-03 | PPN Dr 1106-01-06; PPh 21 Cr 2104-01-02; PPh 23 Cr 2104-01-03; selisih dan biaya bank seperti draf 2 (Dr/Cr 7201-01-04, Cr bank) | `[RE]` |
+| PAY-SRC-04 | Setelah dibayar, Pengajuan Biaya dan Refill ditandai Paid (kolom paid yang ada); sumber lain tidak diubah: status Dibayar diturunkan dari `rp_payment_dokumen` | `[USULAN]` |
+| PAY-SRC-05 | Hak menu `payment` dan `record_payment` tidak berubah; Record Payment memuat dokumen semua sumber dengan kolom Kategori | `[USULAN]` |
+
+### Jurnal Expense Report (di modul Expense, bukan Payment)
+Approval Management Expense Report dari kasbon membentuk jurnal dalam transaksi yang sama (`tr_jurnal`, `jenis_transaksi = Expense Report`): Dr COA beban per baris realisasi, Cr COA kasbon sebesar `min(kasbon, expense)`, Cr Hutang Reimburse (9999-99-99) sebesar kekurangan. COA kasbon kosong atau COA hilang di GL menggagalkan approval. Direct Expense tidak dijurnal saat approval (dijurnal saat Payment).
+
+### Perbedaan dari Sendigs (draf 3)
+| # | Sendigs | Labmania |
+|---|---|---|
+| 1 | Jurnal pokok `jurnal_ls` dari klien hanya dicek seimbang | Seluruh jurnal dibangun server dari dokumen sumber |
+| 2 | `save_payment` lama tanpa `status=1` dan `affected_rows` (bayar ganda); jurnal ke `jurnaltras`/`DBACC`/`tr_kartu_hutang` sekaligus | Satu transaksi, kunci baris sumber dan transfer, hanya `tr_jurnal` staging |
+| 3 | `generate_id_invoice_jurnal` memakai pola `--` sehingga urutan selalu mulai 1; nomor jurnal tidak atomik | Tanpa nomor jurnal sendiri (posting oleh Jurnal All kelak) |
+| 4 | Upload `allowed_types='*'` ke folder publik; Payment tetap sukses walau upload gagal | Bukti wajib, divalidasi, privat |
+| 5 | Pajak transport memakai Cr `1106-01-01` | Cr PPh 21/23 seperti sumber lain |
+| 6 | Hutang Petty Cash dua blok jurnal dengan `no_transaksi` berbeda; `id_company` hardcode 1 | Tidak ada (satu entitas, bukan cakupan) |
+
+### Pertanyaan untuk BA (draf 3)
+| ID | Pertanyaan |
+|---|---|
+| Q-PAY-08 | Expense Report yang sudah Approved sebelum jurnal approval ada tidak punya jurnal; backfill diperlukan (usulan: perintah sekali jalan atas persetujuan). |
+| Q-PAY-09 | COA piutang kasbon cadangan 1103-01-14 dipakai bila kasbon tanpa COA; atau kasbon wajib punya COA saat approval Finance (sudah opsional di form)? |

@@ -4,6 +4,7 @@
 import { appUrl } from '../../composables/appUrl';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import PageHead from '../../components/PageHead.vue';
+import RpState, { type RpStateInfo } from '../../components/RpState.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
@@ -13,7 +14,7 @@ import { tanggal } from '../../types/prDepartemen';
 type Row = { id: number; no_doc: string; tgl_doc: string; nopol: string; keperluan: string; rute: string; coa: string; nm_coa: string; bensin: string; tol: string; parkir: string; lainnya: string;
     km_awal: number; km_akhir: number; total_km: number; total: string; bukti: { name: string; href: string } };
 type Log = { aksi: string; label: string; by: string | null; date: string; note: string | null };
-type P = { id: number; no_doc: string; tgl_doc: string; date1: string; date2: string; bank: string; no_rekening: string; nama_rekening: string; total: string; jumlah_input: number; phase: string; phase_label: string;
+type P = { id: number; no_doc: string; tgl_doc: string; date1: string; date2: string; bank: string; no_rekening: string; nama_rekening: string; total: string; jumlah_input: number; rp?: RpStateInfo | null; phase: string; phase_label: string;
     nama: string | null; app_finance_by: number | null; app_finance_date: string | null; catatan_finance: string | null; tolak_by: number | null; tolak_date: string | null; tolak_alasan: string | null; closed_by: number | null;
     closed_date: string | null; alasan_close: string | null; inputs: Row[]; log: Log[]; people: Record<string, string> };
 const props = defineProps<{ pengajuan: P; can: { edit: boolean; cancel: boolean; decide: boolean } }>();
@@ -49,7 +50,7 @@ function tolak() {
         <form class="batch-card ps-form" @submit.prevent>
             <div class="ps-grid">
                 <label class="fld"><span>No Dokumen</span><input :value="pengajuan.no_doc" readonly /></label>
-                <div class="fld"><span>Status</span><div class="ps-st"><span class="badge" :class="pill(pengajuan.phase)">{{ pengajuan.phase_label }}</span>
+                <div class="fld"><span>Status</span><div class="ps-st"><span class="badge" :class="pill(pengajuan.phase)">{{ pengajuan.phase_label }}</span><RpState :rp="pengajuan.rp" />
                     <small v-if="pengajuan.app_finance_by" class="muted">&nbsp;Finance: {{ who(pengajuan.app_finance_by) }} ({{ stamp(pengajuan.app_finance_date) }})</small></div></div>
                 <label class="fld"><span>Tanggal</span><input :value="tanggal(pengajuan.tgl_doc)" readonly /></label>
                 <label class="fld"><span>Nama Pemohon</span><input :value="pengajuan.nama || '—'" readonly /></label>

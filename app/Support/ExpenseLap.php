@@ -9,6 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -90,7 +91,7 @@ class ExpenseLap
     {
         $user = Auth::user();
 
-        return self::own($row) || self::superadmin() || ($user && Permissions::allows($user, 'expense_lap_list', 'View')) || self::approver();
+        return self::own($row) || self::superadmin() || ($user && Permissions::allows($user, 'expense_lap_list', 'View')) || self::approver() || RpSources::viewer();
     }
 
     public static function editable(string $phase): bool
@@ -131,11 +132,31 @@ class ExpenseLap
         $q = DB::table('kasbon_pr as k')->where('k.phase', 'disetujui')->whereNotExists(function ($z) {
             $z->select(DB::raw(1))->from('expense_lap as e')->whereColumn('e.id_kasbon', 'k.id')->whereNotNull('e.aktif_key');
         });
+        if (self::rpAktif()) {
+            // Expense Report hanya dari kasbon yang sudah Dibayar lewat Request Payment dan Payment (Sendigs Expense.php:860-866).
+            $q->whereExists(function ($z) {
+                $z->select(DB::raw(1))->from('rp_pengajuan_detail as d')->join('rp_payment_dokumen as x', 'x.id_rp_pengajuan_detail', '=', 'd.id')->where('d.sumber', RpSources::KASBON_PR)->whereColumn('d.id_sumber', 'k.id');
+            });
+        }
         if (! self::superadmin()) {
             $q->where('k.created_by', Auth::id());
         }
 
         return $q;
+    }
+
+    /** Status Request Payment untuk Direct Expense (dibayar penuh) dan Expense Report kurang bayar (reimburse); null bila tidak ada pembayaran. */
+    private static function rpState(string $phase, string $jenis, int $id, mixed $selisih): ?array
+    {
+        $payable = $jenis === 'direct' || self::dec($selisih)->isNegative();
+
+        return $payable ? RpSources::stateFor($jenis === 'direct' ? RpSources::EXPENSE_DIRECT : RpSources::EXPENSE_REIMBURSE, $id, $phase === 'disetujui') : null;
+    }
+
+    /** Modul Request Payment dan Payment sudah terpasang: kasbon harus Dibayar dan approval Management menjurnal Expense Report. */
+    private static function rpAktif(): bool
+    {
+        return Schema::hasTable('rp_payment_dokumen') && Schema::hasTable('tr_jurnal');
     }
 
     /** @return list<array<string,mixed>> */
@@ -398,7 +419,7 @@ class ExpenseLap
     {
         return ['id' => (int) $r->id, 'no_doc' => $r->no_doc, 'jenis' => $r->jenis, 'jenis_label' => self::JENIS_LABEL[$r->jenis] ?? $r->jenis, 'no_kasbon' => $r->no_kasbon, 'tgl_doc' => $r->tgl_doc,
             'informasi' => $r->informasi, 'total_expense' => self::plain($r->total_expense), 'selisih' => self::plain($r->selisih), 'phase' => $r->phase,
-            'phase_label' => self::PHASE_LABEL[$r->phase] ?? $r->phase, 'selisih_note' => self::selisihNote($r->phase, $r->selisih), 'nama' => $r->nama,
+            'phase_label' => self::PHASE_LABEL[$r->phase] ?? $r->phase, 'selisih_note' => self::selisihNote($r->phase, $r->selisih), 'rp' => self::rpState($r->phase, $r->jenis, (int) $r->id, $r->selisih), 'nama' => $r->nama,
             'approver' => $r->approver_management ?: $r->approver_finance, 'approval_date' => $r->phase === 'disetujui' ? $r->app_management_date : null, 'tolak_alasan' => $r->tolak_alasan];
     }
 
@@ -428,7 +449,7 @@ class ExpenseLap
         return ['id' => (int) $e->id, 'no_doc' => $e->no_doc, 'jenis' => $e->jenis, 'jenis_label' => self::JENIS_LABEL[$e->jenis] ?? $e->jenis, 'id_kasbon' => $e->id_kasbon ? (int) $e->id_kasbon : null,
             'no_kasbon' => $e->no_kasbon, 'tgl_doc' => $e->tgl_doc, 'informasi' => $e->informasi, 'bank' => $e->bank, 'no_rekening' => $e->no_rekening, 'nama_rekening' => $e->nama_rekening,
             'total_kasbon' => self::plain($e->total_kasbon), 'total_expense' => self::plain($e->total_expense), 'selisih' => self::plain($e->selisih), 'keterangan_selisih' => $e->keterangan_selisih,
-            'selisih_note' => self::selisihNote($e->phase, $e->selisih), 'phase' => $e->phase, 'phase_label' => self::PHASE_LABEL[$e->phase] ?? $e->phase, 'nama' => $e->nama,
+            'selisih_note' => self::selisihNote($e->phase, $e->selisih), 'rp' => self::rpState($e->phase, $e->jenis, (int) $e->id, $e->selisih), 'phase' => $e->phase, 'phase_label' => self::PHASE_LABEL[$e->phase] ?? $e->phase, 'nama' => $e->nama,
             'created_by' => (int) $e->created_by, 'created_date' => $e->created_date, 'app_finance_by' => $e->app_finance_by, 'app_finance_date' => $e->app_finance_date,
             'catatan_finance' => $e->catatan_finance, 'app_management_by' => $e->app_management_by, 'app_management_date' => $e->app_management_date, 'catatan_management' => $e->catatan_management,
             'tolak_by' => $e->tolak_by, 'tolak_date' => $e->tolak_date, 'tolak_alasan' => $e->tolak_alasan, 'closed_by' => $e->closed_by, 'closed_date' => $e->closed_date,
@@ -508,6 +529,9 @@ class ExpenseLap
                     $kasbon = DB::table('kasbon_pr')->where('id', $idKasbon)->lockForUpdate()->first() ?? self::fail('id_kasbon', 'Kasbon tidak ditemukan.');
                     if ($kasbon->phase !== 'disetujui') {
                         self::fail('id_kasbon', 'Kasbon '.$kasbon->no_doc.' belum berstatus Approved.');
+                    }
+                    if (self::rpAktif() && RpSources::state(RpSources::KASBON_PR, $idKasbon)['state'] !== 'dibayar') {
+                        self::fail('id_kasbon', 'Kasbon '.$kasbon->no_doc.' belum dibayar (status Request Payment: '.RpSources::state(RpSources::KASBON_PR, $idKasbon)['label'].').');
                     }
                     if (! (self::own($kasbon) || self::superadmin())) {
                         self::fail('id_kasbon', 'Kasbon '.$kasbon->no_doc.' bukan milik Anda.');
@@ -686,11 +710,50 @@ class ExpenseLap
                 $set = ['phase' => 'ditolak_'.$level, 'tolak_by' => $by, 'tolak_date' => $now, 'tolak_alasan' => $note];
             }
             DB::table('expense_lap')->where('id', $id)->update($set + ['updated_by' => $by, 'updated_date' => $now]);
+            if ($aksi === 'setuju' && $level === 'management' && $old->jenis === 'kasbon' && self::rpAktif()) {
+                self::journal($old, $now);
+            }
             self::log($id, ($aksi === 'setuju' ? 'setuju_' : 'tolak_').$level, $aksi === 'tolak' ? $note : ($note === '' ? null : $note));
             write_log('Approval Expense '.$cfg['label'], $aksi === 'setuju' ? 'Approve' : 'Reject', ($aksi === 'setuju' ? 'Setujui ' : 'Tolak ').strtolower(self::JENIS_LABEL[$old->jenis]).' '.$old->no_doc.' ('.$cfg['label'].')',
                 ['old' => (array) $old, 'new' => (array) DB::table('expense_lap')->where('id', $id)->first()], 'expense_lap', $id, $old->no_doc);
 
             return (object) ['id' => $id, 'no_doc' => $old->no_doc, 'phase' => $set['phase'], 'setuju' => $aksi === 'setuju'];
         }, self::ATTEMPTS);
+    }
+
+    /**
+     * Jurnal Expense Report dari kasbon saat approval Management (satu transaksi dengan keputusan): Dr COA beban per baris realisasi, Cr COA kasbon sebesar yang dipakai
+     * (min kasbon, expense), Cr Hutang Reimburse (9999-99-99) sebesar kekurangan. Tanpa COA kasbon atau COA hilang di GL, approval ditolak (jurnal tidak boleh tidak lengkap).
+     */
+    private static function journal(object $e, mixed $now): void
+    {
+        $coaKasbon = trim((string) (DB::table('kasbon_pr')->where('id', $e->id_kasbon)->value('coa') ?? ''));
+        if ($coaKasbon === '') {
+            self::fail('id', 'Kasbon '.$e->no_kasbon.' belum punya COA; Finance harus mengisinya sebelum Expense Report disetujui.');
+        }
+        $hutang = (string) config('labmania.payment.coa.hutang_reimburse', '9999-99-99');
+        $lines = DB::table('expense_lap_detail')->where('id_expense', $e->id)->orderBy('id')->get(['coa', 'deskripsi', 'total']);
+        $names = PettyCash::coaNames(array_values(array_unique(array_merge($lines->pluck('coa')->all(), [$coaKasbon, $hutang]))));
+        foreach ([...$lines->pluck('coa')->all(), $coaKasbon, $hutang] as $c) {
+            if (! isset($names[$c])) {
+                self::fail('coa', 'COA '.$c.' belum tersedia di Master COA GL, jurnal Expense Report tidak dapat dibentuk.');
+            }
+        }
+        $expense = self::dec($e->total_expense);
+        $kasbon = self::dec($e->total_kasbon);
+        $used = $expense->isLessThan($kasbon) ? $expense : $kasbon;
+        $short = $expense->minus($used);
+        $row = fn (string $coa, string $ket, BigDecimal $dr, BigDecimal $cr) => ['tgl_jurnal' => $now->toDateString(), 'coa' => $coa, 'nm_coa' => mb_substr((string) $names[$coa], 0, 150), 'keterangan' => mb_substr($ket, 0, 255),
+            'debit' => self::money($dr), 'kredit' => self::money($cr), 'sts' => '0', 'no_transaksi' => $e->no_doc, 'jenis_transaksi' => 'Expense Report', 'created_by' => (string) Auth::id(), 'created_date' => $now];
+        $zero = BigDecimal::zero();
+        foreach ($lines as $l) {
+            DB::table('tr_jurnal')->insert($row($l->coa, $e->no_doc.' - '.$l->deskripsi, self::dec($l->total), $zero));
+        }
+        if ($used->isPositive()) {
+            DB::table('tr_jurnal')->insert($row($coaKasbon, $e->no_doc.' - Pelunasan kasbon '.$e->no_kasbon, $zero, $used));
+        }
+        if ($short->isPositive()) {
+            DB::table('tr_jurnal')->insert($row($hutang, $e->no_doc.' - Hutang reimburse', $zero, $short));
+        }
     }
 }

@@ -6,6 +6,7 @@ import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import { rupiah } from '../../composables/costing';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
+import RpState, { type RpStateInfo } from '../../components/RpState.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
@@ -80,7 +81,7 @@ function send() {
                 <template #cell-6="{ row }">{{ tanggal(row.approval_date) }}</template>
                 <template #cell-7="{ row }">{{ row.informasi }}</template>
                 <template #cell-8="{ row }"><span class="badge" :class="pill(row.phase)">{{ row.phase_label }}</span>
-                    <small v-if="row.selisih_note" class="el-sub">{{ row.selisih_note }}: {{ rupiah(Math.abs(Number(row.selisih))) }}</small>
+                    <RpState :rp="row.rp" /><small v-if="row.selisih_note && !row.rp" class="el-sub">{{ row.selisih_note }}: {{ rupiah(Math.abs(Number(row.selisih))) }}</small>
                     <small v-if="row.phase.startsWith('ditolak') && row.tolak_alasan" class="el-sub el-bad">{{ row.tolak_alasan }}</small></template>
                 <template #cell-9="{ row }"><div class="el-actions">
                     <a class="el-ic" :href="appUrl(`/expense/${row.id}/print`)" target="_blank" rel="noopener" title="Print" aria-label="Cetak expense">

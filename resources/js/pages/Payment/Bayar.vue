@@ -83,7 +83,7 @@ function problem(): string {
     if (!received.value) return 'Nominal diterima harus lebih dari 0.';
     if (form.actual_bearer === 'free' && charge.value) return 'Biaya bank harus 0 bila penanggung Gratis.';
     if (difference.value && !form.keterangan.trim()) return 'Keterangan pembayaran wajib diisi karena pembayaran berbeda dari rencana.';
-    for (const d of props.docs) if (d.jenis !== 'refill_petty_cash' && !form.coa[d.id]) return `Akun beban untuk ${d.nomor} belum diatur di Master COA Expense.`;
+    for (const d of props.docs) if (!d.fixed_coa && !form.coa[d.id]) return `Akun beban untuk ${d.nomor} belum diatur di Master COA Expense.`;
     if (!form.bukti.length) return 'Unggah minimal 1 bukti pembayaran.';
     return '';
 }

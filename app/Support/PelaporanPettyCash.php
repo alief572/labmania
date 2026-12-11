@@ -65,7 +65,7 @@ class PelaporanPettyCash
     {
         $user = Auth::user();
 
-        return $user && (self::superadmin() || Permissions::allows($user, self::MENU, 'View') || Permissions::allows($user, ExpensePettyCash::MENU, 'View') || self::approver());
+        return $user && (self::superadmin() || Permissions::allows($user, self::MENU, 'View') || Permissions::allows($user, ExpensePettyCash::MENU, 'View') || self::approver() || RpSources::viewer());
     }
 
     /** Boleh memutuskan: waiting, approver yang ditunjuk master (atau siapa pun pemegang hak bila master tanpa approver), bukan pembuat sendiri kecuali Superadmin. */

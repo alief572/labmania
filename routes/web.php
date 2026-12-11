@@ -397,6 +397,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/{id}/voucher', [RecordPaymentController::class, 'voucher'])->whereNumber('id');
     });
     Route::prefix('record-request-payment')->group(function () {
+        Route::get('/export-item', [RecordRequestPaymentController::class, 'exportItems']);
         Route::get('/data', [RecordRequestPaymentController::class, 'index'])->defaults('datatable', true);
         Route::get('/', [RecordRequestPaymentController::class, 'index']);
         Route::get('/{id}', [RecordRequestPaymentController::class, 'show'])->whereNumber('id');
@@ -405,9 +406,9 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/data', [RequestPaymentController::class, 'index'])->defaults('datatable', true);
         Route::get('/', [RequestPaymentController::class, 'index']);
         Route::post('/', [RequestPaymentController::class, 'store']);
-        Route::post('/refill', [RequestPaymentController::class, 'storeRefill']);
         Route::get('/riwayat/{id}', [RequestPaymentController::class, 'history'])->whereNumber('id');
         Route::get('/atur', [RequestPaymentController::class, 'atur']);
+        Route::get('/export', [RequestPaymentController::class, 'export']);
     });
     Route::prefix('pengajuan-biaya')->group(function () {
         Route::get('/monitoring', [MonitoringBudgetController::class, 'index']);

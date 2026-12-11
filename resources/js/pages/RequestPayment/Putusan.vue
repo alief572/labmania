@@ -139,7 +139,7 @@ const lists = computed(() => [
                         <thead><tr><th>No. dokumen / kategori</th><th>Transfer</th><th>Request by</th><th>Keperluan</th><th class="r">DPP</th><th class="r">PPN</th><th class="r">PPh 23</th><th class="r">PPh 21</th><th class="r">Dibayarkan</th><th v-if="s.key === 'no'">Alasan reject</th><th v-if="canDecide" class="c">Aksi</th></tr></thead>
                         <tbody>
                             <tr v-for="i in s.list" :key="i.id">
-                                <td><span class="rp-tag">{{ JENIS_LABEL[i.jenis] ?? i.jenis }}</span><b class="block">{{ i.nomor }}</b><small class="muted">{{ i.program }}</small></td>
+                                <td><span class="rp-tag">{{ JENIS_LABEL[i.jenis] ?? i.jenis }}</span><b class="block">{{ i.nomor }}</b><small class="muted">{{ i.program }}</small><a v-if="i.print_url" class="btn btn-outline sm" :href="appUrl(i.print_url)" target="_blank" rel="noopener">Cetak</a></td>
                                 <td><span v-if="transferNo(i)" class="rp-tag dark">Transfer {{ transferNo(i) }}</span><span v-else class="muted">—</span></td>
                                 <td>{{ i.pemohon || '—' }}</td>
                                 <td class="note">{{ i.keterangan_finance || i.deskripsi }}<small v-if="i.keterangan_finance" class="muted block">Keterangan asli: {{ i.deskripsi }}</small>

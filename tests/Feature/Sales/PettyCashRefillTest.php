@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Coa;
 use App\Support\ExpensePettyCash;
 use App\Support\PettyCash;
+use App\Support\RpSources;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -48,9 +49,23 @@ class PettyCashRefillTest extends PaymentTestCase
             'tanggal' => '2026-12-11', 'request_by' => $this->maker->id_user, 'created_by' => 1, 'created_date' => now()]);
     }
 
+    private function ref(?int $id = null): int
+    {
+        return RpSources::ref(RpSources::REFILL, $id ?? $this->refill);
+    }
+
+    /** Payload RP umum untuk refill: item per referensi dokumen, satu transfer dengan rekening yang diisi Finance. */
     private function body(array $o = []): array
     {
-        return $o + ['ids' => [$this->refill], 'bank' => 'BCA', 'no_rek' => '1234567890', 'nama' => 'Kasir Kantor', 'admin' => '', 'bearer' => 'recipient'];
+        $ids = $o['ids'] ?? [$this->ref()];
+
+        return ['items' => array_map(fn ($r) => ['id' => $r, 'keterangan_finance' => $o['keterangan'] ?? null], $ids),
+            'transfers' => [['docs' => $ids, 'bank' => $o['bank'] ?? 'BCA', 'no_rek' => $o['no_rek'] ?? '1234567890', 'nama' => $o['nama'] ?? 'Kasir Kantor', 'admin' => $o['admin'] ?? '', 'bearer' => $o['bearer'] ?? 'recipient']]];
+    }
+
+    private function rp(?User $by, array $body)
+    {
+        return $this->login($by ?? $this->finance)->post('/request-payment', $body);
     }
 
     private function batchId(): int
@@ -70,37 +85,38 @@ class PettyCashRefillTest extends PaymentTestCase
 
     public function test_refill_tampil_di_request_payment_dan_diajukan_tanpa_pajak(): void
     {
-        $this->login($this->finance)->get('/request-payment')->assertOk()->assertInertia(fn ($p) => $p->has('refills', 1)->where('refills.0.nomor', 'RFC-2026-0001')->where('refills.0.master', 'Petty Kantor'));
-        $this->login($this->finance)->post('/request-payment/refill', $this->body(['admin' => '6500']))->assertSessionHasNoErrors();
+        $row = $this->login($this->finance)->getJson('/request-payment/data?draw=1&start=0&length=25')->assertOk()->json('data.0');
+        $this->assertSame(['RFC-2026-0001', 'refill_petty_cash', 'Refill Petty Cash', 'Petty Kantor', $this->ref()], [$row['nomor'], $row['jenis'], $row['kategori'], $row['deskripsi'], $row['id']]);
+        $this->rp(null, $this->body(['admin' => '6500']))->assertSessionHasNoErrors();
         $b = DB::table('rp_pengajuan')->first();
         $this->assertSame([1, 300000.0], [(int) $b->jumlah_dokumen, (float) $b->total_dibayarkan]);
         $d = DB::table('rp_pengajuan_detail')->first();
         $this->assertSame([null, $this->refill, 300000.0, 0.0, 0.0, 300000.0, 1], [$d->id_pengajuan_biaya, (int) $d->id_refill, (float) $d->dpp, (float) $d->nilai_ppn, (float) $d->nilai_pph, (float) $d->dibayarkan, (int) $d->kunci]);
         $t = DB::table('rp_transfer')->first();
         $this->assertSame(['BCA', '1234567890', 'Kasir Kantor', 6500.0, 'recipient'], [$t->bank, $t->no_rek, $t->nama, (float) $t->admin, $t->bearer]);
-        $this->login($this->finance)->get('/request-payment')->assertInertia(fn ($p) => $p->has('refills', 0)); // terkunci
+        $this->assertSame(0, $this->login($this->finance)->getJson('/request-payment/data?draw=1&start=0&length=25')->json('recordsTotal')); // terkunci
     }
 
     public function test_pengajuan_refill_divalidasi_dan_tidak_bisa_ganda(): void
     {
         $as = fn () => $this->login($this->finance);
-        $as()->post('/request-payment/refill', $this->body(['ids' => []]))->assertSessionHasErrors('ids');
-        $as()->post('/request-payment/refill', $this->body(['ids' => [99999]]))->assertSessionHasErrors('items');
-        $as()->post('/request-payment/refill', $this->body(['bank' => '']))->assertSessionHasErrors('bank');
-        $as()->post('/request-payment/refill', $this->body(['no_rek' => 'abc']))->assertSessionHasErrors('transfers');
-        $as()->post('/request-payment/refill', $this->body(['bearer' => 'lain']))->assertSessionHasErrors('transfers');
-        $as()->post('/request-payment/refill', $this->body(['admin' => '999999999']))->assertSessionHasErrors('transfers'); // admin penerima melebihi nominal
+        $as()->post('/request-payment', $this->body(['ids' => []]))->assertSessionHasErrors('items');
+        $as()->post('/request-payment', $this->body(['ids' => [99999]]))->assertSessionHasErrors('items');
+        $as()->post('/request-payment', $this->body(['bank' => '']))->assertSessionHasErrors('transfers');
+        $as()->post('/request-payment', $this->body(['no_rek' => 'abc']))->assertSessionHasErrors('transfers');
+        $as()->post('/request-payment', $this->body(['bearer' => 'lain']))->assertSessionHasErrors('transfers');
+        $as()->post('/request-payment', $this->body(['admin' => '999999999']))->assertSessionHasErrors('transfers'); // admin penerima melebihi nominal
         $this->assertSame(0, DB::table('rp_pengajuan')->count());
-        $as()->post('/request-payment/refill', $this->body())->assertSessionHasNoErrors();
-        $as()->post('/request-payment/refill', $this->body())->assertSessionHasErrors('items'); // sudah di batch lain
+        $as()->post('/request-payment', $this->body())->assertSessionHasNoErrors();
+        $as()->post('/request-payment', $this->body())->assertSessionHasErrors('items'); // sudah di batch lain
         $this->assertSame(1, DB::table('rp_pengajuan')->count());
-        $this->login($this->viewer)->post('/request-payment/refill', $this->body())->assertForbidden();
-        $this->login($this->staf)->post('/request-payment/refill', $this->body())->assertForbidden();
+        $this->rp($this->viewer, $this->body())->assertForbidden();
+        $this->rp($this->staf, $this->body())->assertForbidden();
     }
 
     public function test_putusan_menampilkan_refill_dan_pemohon_tidak_memutuskan_sendiri(): void
     {
-        $this->login($this->finance)->post('/request-payment/refill', $this->body())->assertSessionHasNoErrors();
+        $this->rp(null, $this->body())->assertSessionHasNoErrors();
         $b = $this->batchId();
         $this->login($this->approver)->get("/approval/request-payment/{$b}")->assertOk()->assertInertia(fn ($p) => $p->where('items.0.jenis', 'refill_petty_cash')->where('items.0.nomor', 'RFC-2026-0001')
             ->where('items.0.program', 'Refill Petty Cash')->where('canDecide', true));
@@ -114,20 +130,20 @@ class PettyCashRefillTest extends PaymentTestCase
 
     public function test_tolak_refill_membuka_kunci_dan_mencatat_riwayat(): void
     {
-        $this->login($this->finance)->post('/request-payment/refill', $this->body())->assertSessionHasNoErrors();
+        $this->rp(null, $this->body())->assertSessionHasNoErrors();
         $b = $this->batchId();
         $d = DB::table('rp_pengajuan_detail')->value('id');
         $this->login($this->approver)->post("/approval/request-payment/{$b}", ['keputusan' => [$d => ['keputusan' => 'tolak', 'alasan' => 'Rekening salah']]])->assertSessionHasNoErrors();
         $this->assertNull(DB::table('rp_pengajuan_detail')->value('kunci'));
         $log = DB::table('rp_reject_log')->first();
         $this->assertSame([null, $this->refill, 'Rekening salah'], [$log->id_pengajuan_biaya, (int) $log->id_refill, $log->alasan]);
-        $this->login($this->finance)->get('/request-payment')->assertInertia(fn ($p) => $p->has('refills', 1)); // muncul lagi
-        $this->login($this->finance)->post('/request-payment/refill', $this->body())->assertSessionHasNoErrors(); // bisa diajukan ulang
+        $this->assertSame(1, $this->login($this->finance)->getJson('/request-payment/data?draw=1&start=0&length=25')->json('recordsTotal')); // muncul lagi
+        $this->rp(null, $this->body())->assertSessionHasNoErrors(); // bisa diajukan ulang
     }
 
     public function test_bayar_refill_jurnal_dr_kas_kecil_cr_bank_dan_budget_terbebas(): void
     {
-        $this->login($this->finance)->post('/request-payment/refill', $this->body(['admin' => '6500']))->assertSessionHasNoErrors();
+        $this->rp(null, $this->body(['admin' => '6500']))->assertSessionHasNoErrors();
         $b = $this->batchId();
         $this->approve($b);
         $t = (int) DB::table('rp_transfer')->value('id');
@@ -158,7 +174,7 @@ class PettyCashRefillTest extends PaymentTestCase
 
     public function test_record_request_payment_dan_record_payment_memuat_refill(): void
     {
-        $this->login($this->finance)->post('/request-payment/refill', $this->body())->assertSessionHasNoErrors();
+        $this->rp(null, $this->body())->assertSessionHasNoErrors();
         $b = $this->batchId();
         $this->approve($b);
         $this->grant($this->finance, 'record_request_payment', 'lihat');

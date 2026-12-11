@@ -140,3 +140,44 @@ Perubahan tabel yang sudah ada: tidak ada kolom baru di `pengajuan_biaya`; statu
 | Q-RP-05 | Kapan voucher BBK dan jurnal pembayaran dibutuhkan, dan dengan aturan COA apa (`ms_bank.coa_bank`)? Mode transfer sudah ditiru (D-RP-02: aktif di Sendigs); pertanyaan tersisa hanya sesudah transfer disetujui. Apakah nominal admin dan penanggung admin berlaku untuk Labmania, dan apakah approver boleh mengoreksi rekening (RP-FR-20)? |
 | Q-RP-06 | Nama header sidebar dan penempatan tiga menu (Pembayaran › Request Payment, Approval Request Payment, Record Request Payment), atau Approval masuk ke menu utama **Approval** seperti approval lain? |
 | Q-RP-07 | Print Pengajuan (PB-FR-24) tetap tersedia dari Pengajuan Biaya setelah modul ini ada, atau pindah ke Request Payment? |
+
+## 10. Draf 3 — semua sumber transaksi non operasi (RP-SRC) · 11-12-2026
+
+**Sumber:** reverse engineering `request_payment`, `approval_request_payment`, `record_request_payment`, dan view `v_request_payment` Sendigs `[RE-K]`. Keputusan pengguna 11-12-2026: Request Payment dan Payment menangani semua sumber yang sudah ada di Labmania; bagian yang membaca `db_consultant_new` (Direct Payment konsultan, kasbon/expense konsultan, `kons_tr_company`, cetak SPK/penawaran) **dilewati**; alur lama Sendigs tidak dikloning.
+
+| ID | Kebutuhan | Sumber |
+|---|---|---|
+| RP-SRC-01 | Daftar Request menggabungkan dokumen **Approved** semua sumber yang belum terkunci: Pengajuan Biaya (Kasbon, Direct Payment), **Kasbon PR**, **Expense** (Direct Expense, dan Reimburse = Expense Report kasbon dengan selisih negatif), **Transport** (pengajuan), **Periodik** (per item `PI-`), **Refill Petty Cash**. Kolom Kategori, No. Dokumen, tanggal, pemohon, DPP, pajak, dibayarkan; filter Kategori, cari, rentang tanggal; kartu ringkasan per kategori | `[RE-K]` `v_request_payment` |
+| RP-SRC-02 | Nilai (DPP) selalu dibaca server dari dokumen sumber: nominal kasbon, total expense, `-selisih` untuk reimburse, total pengajuan transport, nilai item periodik, total refill. Expense Report dengan selisih ≥ 0 (kelebihan kasbon) bukan sumber RP | `[RE-K]` + `[USULAN]` |
+| RP-SRC-03 | Pajak (PPN 11%, PPh 21 2,5%, PPh 23 2%, bulat ke atas, PPh 21 menang) berlaku untuk semua kategori kecuali refill (dibayar penuh) | `[RE]` BR-RP-12 |
+| RP-SRC-04 | Satu batch boleh berisi beberapa sumber; **refill hanya bersama sesama refill**; satu dokumen hanya satu batch aktif (UNIQUE `(sumber, id_sumber, kunci)`) | `[RE-K]` `Rp_transfer::isRefillTransfer` |
+| RP-SRC-05 | Rekening tujuan bawaan dari dokumen sumber (kasbon, expense, transport, periodik per item, pengajuan biaya); refill tanpa rekening, diisi Finance di Atur Pembayaran | `[RE-K]` `resolve_bank_info` |
+| RP-SRC-06 | Tolak mencatat riwayat per `(sumber, id_sumber)` dan membuka kunci; dokumen muncul lagi di daftar dengan alasan terakhir | `[RE]` BR-RP-09 |
+| RP-SRC-07 | **Status di modul sumber diturunkan dari RP, sumber tidak diubah**: Menunggu Request Payment, Diajukan, Waiting Payment (disetujui approver RP), Ditolak Request Payment (+ alasan), Dibayar (+ nomor PGJ dan Payment). Tampil di Kasbon PR, Expense, Transport; Periodik dan Petty Cash memakai info yang ada | `[USULAN]` (Sendigs membaca `tr_rp_*` langsung) |
+| RP-SRC-08 | Tombol cetak dokumen sumber di daftar RP, Approval, dan Record (Kasbon PR, Expense, Transport, Pelaporan Petty Cash); hak menu RP/Approval RP/Record/Payment ikut diizinkan membuka cetak dan detail dokumen sumber; Pengajuan Biaya dan Periodik tanpa cetak | `[RE-K]` `print_url` |
+| RP-SRC-09 | **Expense Report hanya dari kasbon yang sudah Dibayar** lewat RP dan Payment; kasbon belum dibayar tidak tampil dan ditolak server | `[RE-K]` `Expense.php:860-866` |
+| RP-SRC-10 | Export Excel daftar Request dan Record per transaksi memuat kolom Kategori | `[RE-K]` |
+
+### Rancangan database (draf 3)
+`rp_pengajuan_detail` dan `rp_reject_log` mendapat `sumber` (varchar 20) dan `id_sumber` (bigint) mulai migrasi `2026_12_29_090000_rp_sumber.php`, diisi dari kolom lama (`id_pengajuan_biaya`, `id_refill`) yang dipertahankan dan tetap ditulis (dual-write). UNIQUE `uk_rp_detail_sumber_kunci (sumber, id_sumber, kunci)`. Tanpa FK ke sumber baru (polimorfik): integritas lewat kunci baris. Nilai `sumber`: `pengajuan_biaya`, `kasbon_pr`, `expense_direct`, `expense_reimburse`, `transport`, `periodik`, `refill_petty_cash`. Satu referensi numerik dokumen untuk UI = indeks sumber × 10^12 + id (Pengajuan Biaya memakai id apa adanya).
+
+### Perbedaan dari Sendigs (draf 3)
+| # | Sendigs | Labmania |
+|---|---|---|
+| 1 | Hampir semua endpoint RP/Approval/Record/Payment tanpa cek izin (`save_approval`, `save_payment`, `get_data_*`, `set_jurnal`) | Setiap endpoint cek izin menu |
+| 2 | Pengaju batch boleh menyetujui batch sendiri | Dilarang untuk pengaju batch dan pemohon dokumen (kecuali Superadmin) |
+| 3 | View `v_request_payment` `GROUP BY no_dokumen` memilih baris acak; filter metode bayar/jumlah tidak diterapkan | Query per sumber tanpa GROUP BY, syarat Approved dan layak bayar eksplisit |
+| 4 | `tr_rp_pengajuan_d.no_dokumen` tanpa UNIQUE; nomor PGJ tanpa kunci di jalur lama | UNIQUE `(sumber, id_sumber, kunci)`; nomor dikunci |
+| 5 | `total_dibayarkan` header tidak dihitung ulang setelah reject parsial | Ditampilkan dari item yang disetujui |
+| 6 | Nominal, rekening, kategori dari klien di alur lama | Dibaca server dari sumber |
+| 7 | Lampiran BLOB di DB, charset latin1 | Berkas privat, utf8mb4 |
+| 8 | Perusahaan, company-lock, dan peta HRIS, nama company dari `kons_tr_company` (`db_consultant_new`) | Satu entitas; semua bagian `db_consultant_new` dilewati |
+| 9 | Menu Approval/Record terdaftar dengan izin `Request_Payment.View` | Menu sendiri dengan aksi sendiri |
+
+### Pertanyaan untuk BA (draf 3)
+| ID | Pertanyaan |
+|---|---|
+| Q-RP-08 | Pajak untuk Kasbon PR, Transport, dan Periodik boleh dipotong (Sendigs mengizinkan semua kategori kecuali Pengembalian PPh)? |
+| Q-RP-09 | Kelebihan kasbon (selisih Expense Report positif, karyawan mengembalikan uang) dicatat di modul mana? Bukan sumber RP. |
+| Q-RP-10 | Cash/PR non-PO, Hutang Petty Cash VUCA/Sustain, dan Pengembalian PPh Sendigs belum ada di Labmania; ditambahkan sebagai sumber bila modulnya dikloning. |
+| Q-RP-11 | Plan Cash Flow per PGJ dan paket PDF dokumen (Record Sendigs) ditunda; perlu? |

@@ -5,6 +5,7 @@ import { appUrl } from '../../composables/appUrl';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import { rupiah } from '../../composables/costing';
 import PageHead from '../../components/PageHead.vue';
+import RpState, { type RpStateInfo } from '../../components/RpState.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import DocList from '../../components/DocList.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
@@ -14,7 +15,7 @@ import { tanggal } from '../../types/prDepartemen';
 
 type Log = { aksi: string; label: string; by: string | null; date: string; note: string | null };
 type E = { id: number; no_doc: string; jenis: string; jenis_label: string; no_kasbon: string | null; tgl_doc: string; informasi: string; bank: string | null; no_rekening: string | null; nama_rekening: string | null;
-    total_kasbon: string; total_expense: string; selisih: string; keterangan_selisih: string | null; selisih_note: string | null; phase: string; phase_label: string; nama: string | null; created_date: string;
+    total_kasbon: string; total_expense: string; selisih: string; keterangan_selisih: string | null; selisih_note: string | null; rp?: RpStateInfo | null; phase: string; phase_label: string; nama: string | null; created_date: string;
     app_finance_by: number | null; app_finance_date: string | null; catatan_finance: string | null; app_management_by: number | null; app_management_date: string | null; catatan_management: string | null;
     tolak_by: number | null; tolak_date: string | null; tolak_alasan: string | null; closed_by: number | null; closed_date: string | null; alasan_close: string | null;
     lines: { id: number; tanggal: string; deskripsi: string; qty: string; harga: string; total: string; coa: string; nm_coa: string; keterangan: string | null; bukti: { name: string; href: string }[] }[];
@@ -76,7 +77,7 @@ function tolak() {
                 <h2 class="sd-h">Informasi</h2>
                 <div class="sd-grid">
                     <div class="sd-row"><span class="sd-l">No. Dokumen</span><div class="static code">{{ expense.no_doc }}</div></div>
-                    <div class="sd-row"><span class="sd-l">Status</span><div class="static"><span class="badge" :class="pill(expense.phase)">{{ expense.phase_label }}</span></div></div>
+                    <div class="sd-row"><span class="sd-l">Status</span><div class="static"><span class="badge" :class="pill(expense.phase)">{{ expense.phase_label }}</span><RpState :rp="expense.rp" /></div></div>
                     <div class="sd-row"><span class="sd-l">Jenis</span><div class="static">{{ expense.jenis_label }}</div></div>
                     <div v-if="expense.no_kasbon" class="sd-row"><span class="sd-l">No. Kasbon</span><div class="static code">{{ expense.no_kasbon }}</div></div>
                     <div class="sd-row"><span class="sd-l">Nama Pemohon</span><div class="static">{{ expense.nama || '—' }}</div></div>

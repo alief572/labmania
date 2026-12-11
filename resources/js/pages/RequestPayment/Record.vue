@@ -6,7 +6,7 @@ import { rupiah } from '../../composables/costing';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { onBeforeUnmount, reactive, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { tanggal } from '../../types/prDepartemen';
 import { JENIS_LABEL } from '../../types/requestPayment';
@@ -20,21 +20,22 @@ onBeforeUnmount(() => clearTimeout(timer));
 function pick(tab: 'batch' | 'pengajuan') { f.tab = tab; visit({ tab }); }
 // Tab Per Transaksi hanya memuat pengajuan yang disetujui.
 const itemFilters = () => ({ ...props.filters, keputusan: 'disetujui' });
+const exportUrl = computed(() => appUrl(`/record-request-payment/export-item?${new URLSearchParams(Object.fromEntries(Object.entries({ q: f.q, dari: f.dari, sampai: f.sampai, keputusan: 'disetujui' }).filter(([, v]) => v))).toString()}`));
 const waktu = (v: string | null) => (v ? `${tanggal(v)} ${v.slice(11, 16)}` : '—');
 const batchColumns = ['No. Pengajuan', 'Tanggal Pengajuan', 'Tanggal Diputuskan', 'Jumlah Transfer', 'Total Dibayarkan', 'Status', 'Action'].map(title => ({ title, orderable: false }));
-const itemColumns = ['No. Pengajuan', 'Batch', 'Jenis', 'Pemohon', 'Deskripsi', 'Tanggal Bayar', 'DPP', 'PPN', 'PPh', 'Dibayarkan', 'Action'].map(title => ({ title, orderable: false }));
+const itemColumns = ['No. Dokumen', 'Batch', 'Kategori', 'Pemohon', 'Deskripsi', 'Tanggal Bayar', 'DPP', 'PPN', 'PPh', 'Dibayarkan', 'Action'].map(title => ({ title, orderable: false }));
 </script>
 
 <template>
     <Head title="Record Request Payment" /><AppLayout title="Record Request Payment" full-width>
-        <PageHead title="Record Request Payment" />
+        <PageHead title="Record Request Payment"><a v-if="f.tab === 'pengajuan'" class="btn btn-outline" :href="exportUrl">Export Excel</a></PageHead>
         <div class="batch-card">
             <nav class="tabs" aria-label="Tampilan Record">
                 <button type="button" :class="{ active: f.tab === 'batch' }" :aria-current="f.tab === 'batch' ? 'page' : undefined" @click="pick('batch')">Pengajuan Baru (Batch)</button>
                 <button type="button" :class="{ active: f.tab === 'pengajuan' }" :aria-current="f.tab === 'pengajuan' ? 'page' : undefined" @click="pick('pengajuan')">Per Transaksi (Approved)</button>
             </nav>
             <form class="toolbar rp-toolbar" role="search" @submit.prevent>
-                <p class="rp-intro muted">{{ f.tab === 'batch' ? 'Riwayat seluruh batch pengajuan yang sudah diputuskan (final).' : 'Riwayat transaksi (pengajuan biaya) yang disetujui dan sudah ditandai Paid.' }}</p>
+                <p class="rp-intro muted">{{ f.tab === 'batch' ? 'Riwayat seluruh batch pengajuan yang sudah diputuskan (final).' : 'Riwayat transaksi semua sumber (Pengajuan Biaya, Kasbon PR, Expense, Transport, Periodik, Refill) yang disetujui; tanggal bayar terisi setelah dibayar di Payment.' }}</p>
                 <label class="search"><span class="sr-only">Cari</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
                     <input v-model="f.q" class="input" type="search" maxlength="100" :placeholder="f.tab === 'batch' ? 'Cari no. pengajuan atau pengaju…' : 'Cari no. pengajuan, batch, pemohon, deskripsi…'" /></label>
                 <div class="rp-range" role="group" aria-label="Tanggal diputuskan">

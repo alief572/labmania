@@ -81,7 +81,7 @@ class PelaporanPettyCashController extends Controller
 
     public function print(int $id)
     {
-        abort_unless(Gate::allows('menu', [self::MENU, 'View']) || PelaporanPettyCash::approver(), 403);
+        abort_unless(Gate::allows('menu', [self::MENU, 'View']) || PelaporanPettyCash::approver() || \App\Support\RpSources::viewer(), 403);
         $p = PelaporanPettyCash::find($id);
         $pdf = PettyCashPdf::make($p);
         write_log('Pelaporan Petty Cash', 'Cetak', 'Cetak pelaporan petty cash '.$p['no_pelaporan'], null, 'tr_pelaporan_petty_cash', $id, $p['no_pelaporan']);

@@ -87,7 +87,7 @@ class KasbonPr
     {
         $user = Auth::user();
 
-        return self::own($row) || self::superadmin() || ($user && Permissions::allows($user, 'kasbon_pr_list', 'View')) || self::approver();
+        return self::own($row) || self::superadmin() || ($user && Permissions::allows($user, 'kasbon_pr_list', 'View')) || self::approver() || RpSources::viewer();
     }
 
     public static function editable(string $phase): bool
@@ -440,7 +440,8 @@ class KasbonPr
         return ['id' => (int) $r->id, 'no_doc' => $r->no_doc, 'jenis' => $r->jenis_pr, 'jenis_label' => PrMetode::JENIS[$r->jenis_pr]['label'] ?? $r->jenis_pr, 'no_pr' => $r->no_pr,
             'tgl_doc' => $r->tgl_doc, 'keperluan' => $r->keperluan, 'keterangan' => $r->keterangan, 'nominal' => self::plain($r->nominal), 'phase' => $r->phase,
             'phase_label' => self::PHASE_LABEL[$r->phase] ?? $r->phase, 'nama' => $r->nama, 'dept_name' => $r->dept_name, 'created_date' => $r->created_date,
-            'approval_date' => $r->phase === 'disetujui' ? $r->app_management_date : null, 'tolak_alasan' => $r->tolak_alasan, 'laporan_no' => $r->laporan_no ?? null];
+            'approval_date' => $r->phase === 'disetujui' ? $r->app_management_date : null, 'tolak_alasan' => $r->tolak_alasan, 'laporan_no' => $r->laporan_no ?? null,
+            'rp' => RpSources::stateFor(RpSources::KASBON_PR, (int) $r->id, $r->phase === 'disetujui')];
     }
 
     public static function search(Builder $query, ?string $term): void
@@ -463,7 +464,7 @@ class KasbonPr
         $log = DB::table('kasbon_pr_log as l')->leftJoin('users as u', 'u.id_user', '=', 'l.actor')->where('l.id_kasbon', $id)->orderBy('l.id')->get(['l.aksi', 'l.date', 'l.note', 'u.nm_lengkap as by_name'])
             ->map(fn ($l) => ['aksi' => $l->aksi, 'label' => self::LOG_LABEL[$l->aksi] ?? $l->aksi, 'by' => $l->by_name, 'date' => $l->date, 'note' => $l->note])->all();
 
-        return ['id' => (int) $k->id, 'no_doc' => $k->no_doc, 'jenis' => $k->jenis_pr, 'jenis_label' => PrMetode::JENIS[$k->jenis_pr]['label'] ?? $k->jenis_pr, 'id_pr' => (int) $k->id_pr, 'no_pr' => $k->no_pr,
+        return ['rp' => RpSources::stateFor(RpSources::KASBON_PR, (int) $k->id, $k->phase === 'disetujui'), 'id' => (int) $k->id, 'no_doc' => $k->no_doc, 'jenis' => $k->jenis_pr, 'jenis_label' => PrMetode::JENIS[$k->jenis_pr]['label'] ?? $k->jenis_pr, 'id_pr' => (int) $k->id_pr, 'no_pr' => $k->no_pr,
             'tgl_doc' => $k->tgl_doc, 'keperluan' => $k->keperluan, 'keterangan' => $k->keterangan, 'nominal' => self::plain($k->nominal), 'nilai_pr' => self::plain($k->nilai_pr),
             'alasan_lebih' => $k->alasan_lebih, 'bank' => $k->bank, 'no_rekening' => $k->no_rekening, 'nama_rekening' => $k->nama_rekening, 'coa' => $k->coa, 'nm_coa' => $k->nm_coa,
             'phase' => $k->phase, 'phase_label' => self::PHASE_LABEL[$k->phase] ?? $k->phase, 'nama' => $k->nama, 'dept_name' => $k->dept_name, 'created_by' => (int) $k->created_by,

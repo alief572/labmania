@@ -6,6 +6,7 @@ import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import { rupiah } from '../../composables/costing';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
+import RpState, { type RpStateInfo } from '../../components/RpState.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -49,7 +50,7 @@ function send() {
                 <template #cell-2="{ row }">{{ tanggal(row.tgl_doc) }}</template>
                 <template #cell-3="{ row }">{{ row.nama || '—' }}</template>
                 <template #cell-4="{ row }">{{ rupiah(Number(row.total)) }}</template>
-                <template #cell-5="{ row }"><span class="badge" :class="pill(row.phase)">{{ row.phase_label }}</span><small v-if="row.tolak_alasan" class="pj-sub pj-bad">{{ row.tolak_alasan }}</small></template>
+                <template #cell-5="{ row }"><span class="badge" :class="pill(row.phase)">{{ row.phase_label }}</span><small v-if="row.tolak_alasan" class="pj-sub pj-bad">{{ row.tolak_alasan }}</small><RpState :rp="row.rp" /></template>
                 <template #cell-6="{ row }"><div class="pj-actions">
                     <a class="pj-ic" :href="appUrl(`/transport-pengajuan/${row.id}/print`)" target="_blank" rel="noopener" title="Print" aria-label="Cetak pengajuan">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z" /></svg></a>
@@ -68,7 +69,7 @@ function send() {
                 <template #cell-3="{ row }">{{ row.nama || '—' }}</template>
                 <template #cell-4="{ row }">{{ tanggal(row.approval_date) }}</template>
                 <template #cell-5="{ row }">{{ rupiah(Number(row.total)) }}</template>
-                <template #cell-6="{ row }"><span class="badge" :class="pill(row.phase)">{{ row.phase_label }}</span><small v-if="row.tolak_alasan" class="pj-sub pj-bad">{{ row.tolak_alasan }}</small></template>
+                <template #cell-6="{ row }"><span class="badge" :class="pill(row.phase)">{{ row.phase_label }}</span><small v-if="row.tolak_alasan" class="pj-sub pj-bad">{{ row.tolak_alasan }}</small><RpState :rp="row.rp" /></template>
                 <template #cell-7="{ row }"><div class="pj-actions">
                     <a class="pj-ic" :href="appUrl(`/transport-pengajuan/${row.id}/print`)" target="_blank" rel="noopener" title="Print" aria-label="Cetak pengajuan">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z" /></svg></a>

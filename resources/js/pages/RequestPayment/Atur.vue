@@ -30,7 +30,8 @@ const bankTotal = computed(() => sums.value.reduce((sum, s) => sum + s.bank, 0))
 const sourceText = (g: Group) => g.source === 'doc' ? 'Terisi otomatis dari rekening di pengajuan, bisa diedit.' : g.source === 'edit' ? 'Diubah dari rekening di pengajuan.'
     : g.docs.length > 1 ? 'Transfer gabungan: isi ulang rekening tujuan.' : 'Pengajuan tidak membawa rekening: isi rekening tujuan.';
 const heading = (g: Group) => g.nama.trim() ? `Transfer ke ${g.nama.trim()}` : `${g.docs.length > 1 ? 'Penerima pengajuan: ' : ''}${[...new Set(g.docs.map(id => byId[id].pemohon || '—'))].join(', ')}`;
-const kinds = (g: Group) => [...new Set(g.docs.map(id => JENIS_LABEL[byId[id].jenis] ?? byId[id].jenis))].join(' + ');
+const kinds = (g: Group) => [...new Set(g.docs.map(id => byId[id].kategori || JENIS_LABEL[byId[id].jenis] || byId[id].jenis))].join(' + ');
+const taxed = (g: Group) => g.docs.some(id => byId[id].taxable);
 
 function merge() {
     const sel = new Set(picked.value);
@@ -119,17 +120,17 @@ const money = (v: number) => (v ? rupiah(v) : '-');
                 <div class="rp-trf-body">
                     <div class="rp-scroll">
                         <table>
-                            <thead><tr><th>Pilih</th><th>No. pengajuan / jenis</th><th>Pemohon</th><th>Keperluan</th><th class="r">DPP</th><th class="r">PPN</th><th class="r">PPh 23</th><th class="r">PPh 21</th><th class="r">Dibayarkan</th><th>Lampiran tambahan (opsional)</th></tr></thead>
+                            <thead><tr><th>Pilih</th><th>No. pengajuan / jenis</th><th>Pemohon</th><th>Keperluan</th><th class="r">DPP</th><th v-if="taxed(g)" class="r">PPN</th><th v-if="taxed(g)" class="r">PPh 23</th><th v-if="taxed(g)" class="r">PPh 21</th><th class="r">Dibayarkan</th><th>Lampiran tambahan (opsional)</th></tr></thead>
                             <tbody>
                                 <tr v-for="id in g.docs" :key="id">
                                     <td class="c"><input v-model="picked" type="checkbox" :value="id" :aria-label="`Pilih ${byId[id].nomor}`" /></td>
-                                    <td><span class="rp-tag">{{ JENIS_LABEL[byId[id].jenis] ?? byId[id].jenis }}</span><b class="block">{{ byId[id].nomor }}</b><small class="muted">{{ byId[id].program }}</small></td>
+                                    <td><span class="rp-tag">{{ byId[id].kategori }}</span><b class="block">{{ byId[id].nomor }}</b><small class="muted">{{ byId[id].program }}</small></td>
                                     <td>{{ byId[id].pemohon || '—' }}</td>
-                                    <td class="note"><textarea v-model="byId[id].note" rows="3" maxlength="500" :aria-label="`Keperluan ${byId[id].nomor}`" /><small class="muted">Bisa dilengkapi. Pengajuan Biaya tetap memakai keterangan asli.</small></td>
+                                    <td class="note"><textarea v-model="byId[id].note" rows="3" maxlength="500" :aria-label="`Keperluan ${byId[id].nomor}`" /><small class="muted">Bisa dilengkapi. Dokumen sumber tetap memakai keterangan asli.</small></td>
                                     <td class="r">{{ rupiah(Number(byId[id].total)) }}</td>
-                                    <td class="r">{{ money(net(id).ppn) }}</td>
-                                    <td class="r">{{ byId[id].pph23 ? money(net(id).pph) : '-' }}</td>
-                                    <td class="r">{{ byId[id].pph21 ? money(net(id).pph) : '-' }}</td>
+                                    <td v-if="taxed(g)" class="r">{{ money(net(id).ppn) }}</td>
+                                    <td v-if="taxed(g)" class="r">{{ byId[id].pph23 ? money(net(id).pph) : '-' }}</td>
+                                    <td v-if="taxed(g)" class="r">{{ byId[id].pph21 ? money(net(id).pph) : '-' }}</td>
                                     <td class="r"><b>{{ rupiah(net(id).dibayarkan) }}</b></td>
                                     <td class="files">
                                         <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" :aria-label="`Lampiran ${byId[id].nomor}`" @change="pickFiles(byId[id], $event)" />

@@ -5,6 +5,7 @@ import { appUrl } from '../../composables/appUrl';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import { rupiah } from '../../composables/costing';
 import PageHead from '../../components/PageHead.vue';
+import RpState, { type RpStateInfo } from '../../components/RpState.vue';
 import CoaPicker from '../../components/CoaPicker.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import DocList from '../../components/DocList.vue';
@@ -16,7 +17,7 @@ import { tanggal } from '../../types/prDepartemen';
 
 type Log = { aksi: string; label: string; by: string | null; date: string; note: string | null };
 type K = { id: number; no_doc: string; jenis: string; jenis_label: string; no_pr: string; tgl_doc: string; keperluan: string; keterangan: string; nominal: string; nilai_pr: string; alasan_lebih: string | null;
-    bank: string; no_rekening: string; nama_rekening: string; coa: string | null; nm_coa: string | null; phase: string; phase_label: string; nama: string | null; dept_name: string | null; created_date: string;
+    bank: string; no_rekening: string; nama_rekening: string; coa: string | null; nm_coa: string | null; rp?: RpStateInfo | null; phase: string; phase_label: string; nama: string | null; dept_name: string | null; created_date: string;
     app_finance_by: number | null; app_finance_date: string | null; catatan_finance: string | null; app_management_by: number | null; app_management_date: string | null; catatan_management: string | null;
     tolak_by: number | null; tolak_date: string | null; tolak_alasan: string | null; closed_by: number | null; closed_date: string | null; alasan_close: string | null;
     lines: { id: number; nm_barang: string; spec: string | null; qty: string; unit: string | null; harga: string; total: string }[]; lampiran: { name: string; href: string }[];
@@ -63,7 +64,7 @@ function tolak() {
         <form class="batch-card ks-form" @submit.prevent>
             <div class="ks-grid">
                 <label class="fld"><span>No Dokumen</span><input :value="kasbon.no_doc" readonly aria-readonly="true" /></label>
-                <div class="fld"><span>Status</span><div class="ks-doc"><span class="badge" :class="pill(kasbon.phase)">{{ kasbon.phase_label }}</span>
+                <div class="fld"><span>Status</span><div class="ks-doc"><span class="badge" :class="pill(kasbon.phase)">{{ kasbon.phase_label }}</span><RpState :rp="kasbon.rp" />
                     <small v-if="kasbon.app_finance_by" class="muted">&nbsp;Finance: {{ who(kasbon.app_finance_by) }} ({{ stamp(kasbon.app_finance_date) }})</small>
                     <small v-if="kasbon.app_management_by" class="muted">&nbsp;Management: {{ who(kasbon.app_management_by) }} ({{ stamp(kasbon.app_management_date) }})</small></div></div>
                 <label class="fld"><span>Tanggal</span><input :value="tanggal(kasbon.tgl_doc)" readonly aria-readonly="true" /></label>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\RequestPayments;
+use App\Support\RpSources;
 use App\Support\ServerDataTable;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
@@ -30,12 +31,14 @@ class RecordRequestPaymentController extends Controller
 
     private function items()
     {
-        return DB::table('rp_pengajuan_detail as d')->join('rp_pengajuan as b', 'b.id', '=', 'd.id_rp_pengajuan')->leftJoin('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')
-            ->leftJoin('petty_cash_refill as rf', 'rf.id', '=', 'd.id_refill')->leftJoin('ms_petty_cash as pm', 'pm.id', '=', 'rf.id_petty_cash')
-            ->leftJoin('users as u', DB::raw('u.id_user'), '=', DB::raw('coalesce(h.request_by, rf.request_by)'))->where('b.status', 'selesai')
-            ->select(['d.id', 'b.id as id_batch', 'b.nomor as batch', 'b.decided_date', DB::raw('coalesce(h.nomor, rf.nomor) as nomor'), DB::raw("coalesce(h.jenis, 'refill_petty_cash') as jenis"),
-                DB::raw('coalesce(h.deskripsi, pm.nama) as deskripsi'), DB::raw('coalesce(h.paid_date, rf.paid_date) as paid_date'), 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan',
-                'd.keputusan', 'd.alasan_tolak', 'u.nm_lengkap as pemohon']);
+        $paid = \Illuminate\Support\Facades\Schema::hasTable('rp_payment_dokumen')
+            ? DB::table('rp_payment_dokumen as pd')->join('rp_payment as pp', 'pp.id', '=', 'pd.id_payment')->whereColumn('pd.id_rp_pengajuan_detail', 'd.id')->select('pp.tgl_bayar')->limit(1)
+            : DB::query()->selectRaw('null');
+
+        return DB::table('rp_pengajuan_detail as d')->join('rp_pengajuan as b', 'b.id', '=', 'd.id_rp_pengajuan')
+            ->joinSub(RpSources::any(), 'x', fn ($j) => $j->whereRaw("x.sumber = coalesce(d.sumber, case when d.id_refill is not null then 'refill_petty_cash' else 'pengajuan_biaya' end)")->whereRaw('x.id = coalesce(d.id_sumber, d.id_refill, d.id_pengajuan_biaya)'))->where('b.status', 'selesai')
+            ->select(['d.id', 'b.id as id_batch', 'b.nomor as batch', 'b.decided_date', 'x.nomor', 'x.jenis', 'x.deskripsi', 'x.pemohon', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan', 'd.keputusan', 'd.alasan_tolak'])
+            ->selectSub($paid, 'paid_date');
     }
 
     private function transfers()
@@ -80,6 +83,28 @@ class RecordRequestPaymentController extends Controller
         return $out;
     }
 
+    /** Export Excel Record per transaksi (kolom Kategori, No. Dokumen, PGJ, DPP, pajak, dibayarkan, keputusan); filter sama dengan tab Per Transaksi. */
+    public function exportItems(Request $r)
+    {
+        Gate::authorize('menu', ['record_request_payment', 'View']);
+        $f = $r->validate(['q' => 'nullable|string|max:100', 'keputusan' => ['nullable', Rule::in(['disetujui', 'ditolak'])], 'dari' => 'nullable|date', 'sampai' => 'nullable|date']);
+        $q = $this->items();
+        $q->when($f['q'] ?? null, fn ($w, $v) => $w->where(fn ($z) => $z->where('x.nomor', 'like', '%'.$v.'%')->orWhere('b.nomor', 'like', '%'.$v.'%')->orWhere('x.deskripsi', 'like', '%'.$v.'%')->orWhere('x.pemohon', 'like', '%'.$v.'%')))
+            ->when($f['keputusan'] ?? null, fn ($w, $v) => $w->where('d.keputusan', $v))->when($f['dari'] ?? null, fn ($w, $v) => $w->whereDate('b.decided_date', '>=', $v))
+            ->when($f['sampai'] ?? null, fn ($w, $v) => $w->whereDate('b.decided_date', '<=', $v))->orderByDesc('b.decided_date')->orderByDesc('d.id');
+        $rows = (function () use ($q) {
+            yield ['#', 'PGJ', 'Diputuskan', 'Kategori', 'No. Dokumen', 'Pemohon', 'Keperluan', 'DPP (Rp)', 'PPN', 'PPh', 'Dibayarkan', 'Keputusan', 'Alasan Tolak', 'Tgl Bayar'];
+            $n = 0;
+            foreach ($q->cursor() as $row) {
+                yield [++$n, $row->batch, $row->decided_date, RpSources::kategori($row->jenis), $row->nomor, $row->pemohon, $row->deskripsi, (float) $row->dpp, (float) $row->nilai_ppn, (float) $row->nilai_pph,
+                    (float) $row->dibayarkan, $row->keputusan, $row->alasan_tolak, $row->paid_date];
+            }
+        })();
+        write_log('Record Request Payment', 'Export', 'Export Record Request Payment per transaksi', ['filters' => $f], 'rp_pengajuan', 0, '');
+
+        return \App\Support\Xlsx::response('Record_Request_Payment_'.now()->format('Y-m-d'), $rows);
+    }
+
     public function index(Request $r)
     {
         Gate::authorize('menu', ['record_request_payment', 'View']);
@@ -96,7 +121,7 @@ class RecordRequestPaymentController extends Controller
             ServerDataTable::scope($r, $q);
             $columns = match ($tab) {
                 'batch' => ['b.nomor', 's.nm_lengkap', 'd.nm_lengkap'],
-                'pengajuan' => ['h.nomor', 'rf.nomor', 'b.nomor', 'h.deskripsi', 'pm.nama', 'u.nm_lengkap'],
+                'pengajuan' => ['x.nomor', 'b.nomor', 'x.deskripsi', 'x.pemohon'],
                 default => ['t.nama', 't.bank', 't.no_rek', 'b.nomor'],
             };
             $q->when($f['q'] ?? null, fn ($w, $v) => $w->where(function ($z) use ($columns, $v) {

@@ -70,7 +70,7 @@ class TransportPengajuan
     {
         $user = Auth::user();
 
-        return self::own($row) || self::superadmin() || ($user && Permissions::allows($user, self::LIST_MENU, 'View')) || self::approver();
+        return self::own($row) || self::superadmin() || ($user && Permissions::allows($user, self::LIST_MENU, 'View')) || self::approver() || RpSources::viewer();
     }
 
     public static function editable(string $phase): bool
@@ -262,7 +262,8 @@ class TransportPengajuan
     public static function rowView(object $r): array
     {
         return ['id' => (int) $r->id, 'no_doc' => $r->no_doc, 'tgl_doc' => $r->tgl_doc, 'nama' => $r->nama, 'total' => self::plain($r->total), 'jumlah_input' => (int) $r->jumlah_input, 'phase' => $r->phase,
-            'phase_label' => self::PHASE_LABEL[$r->phase] ?? $r->phase, 'approval_date' => $r->phase === 'disetujui' ? $r->app_finance_date : null, 'tolak_alasan' => $r->phase === 'ditolak' ? $r->tolak_alasan : null];
+            'phase_label' => self::PHASE_LABEL[$r->phase] ?? $r->phase, 'approval_date' => $r->phase === 'disetujui' ? $r->app_finance_date : null, 'tolak_alasan' => $r->phase === 'ditolak' ? $r->tolak_alasan : null,
+            'rp' => RpSources::stateFor(RpSources::TRANSPORT, (int) $r->id, $r->phase === 'disetujui')];
     }
 
     /**
@@ -284,7 +285,7 @@ class TransportPengajuan
             return TransportInput::view($r);
         })->all();
 
-        return ['id' => (int) $p->id, 'no_doc' => $p->no_doc, 'tgl_doc' => $p->tgl_doc, 'date1' => $p->date1, 'date2' => $p->date2, 'bank' => $p->bank, 'no_rekening' => $p->no_rekening,
+        return ['rp' => RpSources::stateFor(RpSources::TRANSPORT, (int) $p->id, $p->phase === 'disetujui'), 'id' => (int) $p->id, 'no_doc' => $p->no_doc, 'tgl_doc' => $p->tgl_doc, 'date1' => $p->date1, 'date2' => $p->date2, 'bank' => $p->bank, 'no_rekening' => $p->no_rekening,
             'nama_rekening' => $p->nama_rekening, 'total' => self::plain($p->total), 'jumlah_input' => (int) $p->jumlah_input, 'phase' => $p->phase, 'phase_label' => self::PHASE_LABEL[$p->phase] ?? $p->phase,
             'nama' => $p->nama, 'created_by' => (int) $p->created_by, 'created_date' => $p->created_date, 'app_finance_by' => $p->app_finance_by, 'app_finance_date' => $p->app_finance_date,
             'catatan_finance' => $p->catatan_finance, 'tolak_by' => $p->tolak_by, 'tolak_date' => $p->tolak_date, 'tolak_alasan' => $p->tolak_alasan, 'closed_by' => $p->closed_by,
