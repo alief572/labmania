@@ -5,7 +5,7 @@
 - **Catatan sumber:** materi `[RE]` ada di `specs_non_operation_cloning/docs/modules/budget_periodik/` (belum di-commit); stub `specs/context/files/budget_periodik-re.txt`.
 - **Status:** **DRAF USULAN, menunggu pengesahan BA Labmania.** Sendigs menetapkan clone identik 100% termasuk celah; Labmania meniru perilaku yang terlihat pengguna dan menutup celahnya (bagian 6).
 - **Paket:** Non Operation. Sidebar: **Budget › Budget Periodik**; **Approval Non Operation › Approval Perubahan Budget**.
-- **Modul terkait:** Master Departemen (`ms_departemen`), Master COA (GL level 5), Role & Permission, Activity Log. Modul hilir `pengajuan_rutin` (pembayaran periodik) dan pembaca `ms_budget` **belum ada** di Labmania.
+- **Modul terkait:** Master Departemen (`ms_departemen`), Master COA (GL level 5), Role & Permission, Activity Log. Modul hilir Pengajuan Pembayaran Periodik (`pengajuan_rutin`, lihat `fr-nfr-pengajuan-periodik.md`) sudah ada sejak 11-12-2026; pembaca `ms_budget` lain **belum ada** di Labmania.
 - **Database:** `ms_budget_rutin`, `tr_budget_bg`, `tr_budget_bg_line`, `ms_budget` (migrasi `2026_12_20_090000_budget_periodik.php`).
 
 Penomoran memakai awalan **BP-**. Penanda: `[RE]` perilaku Sendigs, `[RE-K]` dibaca dari kode, `[STD]` standar `AGENTS.md`, `[USULAN]` usulan analis.
@@ -83,13 +83,13 @@ Proses Budget ─► ms_budget tahun berjalan (kategori PEMBAYARAN PERIODIK)
 | 10 | SQL disambung mentah, `trans_complete` ganda (F-BP-07) | Query berparameter, satu transaksi |
 | 11 | Alokasi persen per `kode_id` dipakai Proses Budget tanpa UI | Tidak dibawa; item dianggarkan ke COA-nya |
 | 12 | Pelaku berupa username | `id_user`; pengaju dan pemutus tercatat di master item baru (F-BP-10) |
-| 13 | Pemakaian pembayaran dari `pengajuan_rutin` | Nol sampai modul itu ada; satu titik ganti `BudgetPeriodik::usage()` |
+| 13 | Pemakaian pembayaran dari `pengajuan_rutin` | Terisi dari Pengajuan Pembayaran Periodik lewat `BudgetPeriodik::usage()` (sebelumnya nol); tanpa pengajuan tetap nol |
 | 14 | Izin Add untuk form dan Manage untuk Proses Budget | lihat, tambah (form + ajukan), ubah (Proses Budget); approval: lihat, approve |
 | 15 | HTML mentah di beberapa tempat | Di-escape |
 
 ## 7. Di luar cakupan
 
-Modul `pengajuan_rutin` dan `pembayaran_rutin` (pemakaian, penolakan pembayaran, `in_sys`), alokasi persen (`ms_budget_rutin_alokasi`), pembaca `ms_budget` lain (monitoring anggaran), migrasi data Sendigs, dan jurnal periodik.
+Modul `pembayaran_rutin` legacy, alokasi persen (`ms_budget_rutin_alokasi`), pembaca `ms_budget` lain (monitoring anggaran), migrasi data Sendigs, dan jurnal periodik.
 
 ## 8. Pertanyaan untuk BA
 

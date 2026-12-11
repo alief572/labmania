@@ -309,6 +309,8 @@ progress { accent-color: var(--gold); height: 8px; }
 .badge.st-final::before, .badge.st-deal::before, .badge.st-disetujui::before { background: var(--gold); }
 .badge.st-terkirim, .badge.st-menunggu { background: var(--orange-50); color: var(--ink); }
 .badge.st-terkirim::before, .badge.st-menunggu::before { background: var(--gold); }
+.badge.st-sebagian { background: #E3ECF7; color: var(--navy); }
+.badge.st-sebagian::before { background: var(--navy); }
 .badge.st-selesai { background: var(--navy); color: white; }
 .badge.st-selesai::before { background: var(--gold); }
 .badge.st-batal, .badge.st-keluar, .badge.st-ditolak { background: #E9ECF2; color: var(--ink-70); }

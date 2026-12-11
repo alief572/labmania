@@ -262,14 +262,14 @@ class BudgetPeriodik
 
     /**
      * Pemakaian pembayaran periodik per item master: in_sys (pembayaran disetujui), pend (menunggu), rej (penolakan terakhir).
-     * Sumbernya modul pengajuan_rutin Sendigs yang belum ada di Labmania, jadi nol; ganti isi fungsi ini saat modul itu di-clone.
+     * Sumbernya modul Pengajuan Pembayaran Periodik (PengajuanPeriodik::usage); nol selama belum ada pengajuan.
      *
      * @param  list<int>  $ids
      * @return array<int,array{in_sys:int,pend:int,rej:?array}>
      */
     public static function usage(array $ids): array
     {
-        return array_fill_keys($ids, ['in_sys' => 0, 'pend' => 0, 'rej' => null]);
+        return PengajuanPeriodik::usage($ids);
     }
 
     /**

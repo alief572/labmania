@@ -66,6 +66,8 @@ return [
     ['label' => 'Pengajuan Transportasi', 'url' => '/transport-pengajuan', 'menu' => 'transport_pengajuan', 'group' => 'Transportasi'],
     ['label' => 'List Transportasi', 'url' => '/transport-pengajuan/semua', 'menu' => 'transport_list', 'group' => 'Transportasi'],
     ['label' => 'Approval Transportasi', 'url' => '/approval/transport', 'menu' => 'approval_transport', 'group' => 'Approval Non Operation'],
+    ['label' => 'Pengajuan Pembayaran Periodik', 'url' => '/pengajuan-periodik', 'menu' => 'pengajuan_periodik', 'group' => 'Pembayaran Periodik'],
+    ['label' => 'Approval Pengajuan Periodik', 'url' => '/approval/pengajuan-periodik', 'menu' => 'approval_pengajuan_periodik', 'group' => 'Approval Non Operation'],
     ['label' => 'Master Petty Cash','url' => '/master/petty-cash', 'menu' => 'master_data.petty_cash', 'group' => 'Budget'],
     ['label' => 'Budget Periodik', 'url' => '/budget-periodik', 'menu' => 'budget_periodik', 'group' => 'Budget'],
     ['label' => 'Approval Perubahan Budget', 'url' => '/approval/perubahan-budget', 'menu' => 'approval_perubahan_budget', 'group' => 'Approval Non Operation'],

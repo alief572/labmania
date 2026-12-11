@@ -23,6 +23,7 @@ use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PesertaController;
 use App\Http\Controllers\ApprovalAssetPlanningController;
 use App\Http\Controllers\ApprovalPerubahanBudgetController;
+use App\Http\Controllers\ApprovalPengajuanPeriodikController;
 use App\Http\Controllers\ApprovalPrAssetController;
 use App\Http\Controllers\AssetPlanningController;
 use App\Http\Controllers\ApprovalExpenseLapController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\TransportInputController;
 use App\Http\Controllers\TransportPengajuanController;
 use App\Http\Controllers\KasbonPrController;
 use App\Http\Controllers\MetodePembelianController;
+use App\Http\Controllers\PengajuanPeriodikController;
 use App\Http\Controllers\PrAssetController;
 use App\Http\Controllers\BudgetPeriodikController;
 use App\Http\Controllers\BudgetStockController;
@@ -259,6 +261,26 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}', [TransportPengajuanController::class, 'update'])->whereNumber('id');
         Route::post('/{id}/batal', [TransportPengajuanController::class, 'cancel'])->whereNumber('id');
         Route::get('/{id}/print', [TransportPengajuanController::class, 'print'])->whereNumber('id');
+    });
+
+    // Pengajuan Pembayaran Periodik + Approval (USULAN menunggu BA).
+    Route::prefix('pengajuan-periodik')->group(function () {
+        Route::get('/data', [PengajuanPeriodikController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [PengajuanPeriodikController::class, 'index']);
+        Route::get('/create', [PengajuanPeriodikController::class, 'create']);
+        Route::post('/', [PengajuanPeriodikController::class, 'store']);
+        Route::get('/{id}/detail', [PengajuanPeriodikController::class, 'detail'])->whereNumber('id');
+        Route::get('/{id}/edit', [PengajuanPeriodikController::class, 'edit'])->whereNumber('id');
+        Route::post('/{id}', [PengajuanPeriodikController::class, 'update'])->whereNumber('id');
+        Route::post('/{id}/batal', [PengajuanPeriodikController::class, 'cancel'])->whereNumber('id');
+        Route::post('/item/{id}/tutup', [PengajuanPeriodikController::class, 'closeItem'])->whereNumber('id');
+    });
+
+    Route::prefix('approval/pengajuan-periodik')->group(function () {
+        Route::get('/data', [ApprovalPengajuanPeriodikController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [ApprovalPengajuanPeriodikController::class, 'index']);
+        Route::get('/{id}', [ApprovalPengajuanPeriodikController::class, 'proses'])->whereNumber('id');
+        Route::post('/{id}', [ApprovalPengajuanPeriodikController::class, 'decide'])->whereNumber('id');
     });
 
     Route::prefix('approval/transport')->group(function () {

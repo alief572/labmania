@@ -57,7 +57,7 @@ function switchTab(t: 'wait' | 'rec') { tab.value = t; keyword.value = ''; }
 .at-tabs button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 0; border-radius: 8px; background: transparent; font-weight: 600; font-size: 13px; color: var(--navy); cursor: pointer; }
 .at-tabs button:hover:not(.on) { background: #E4EAF2; }
 .at-tabs button.on { background: var(--navy); color: #fff; }
-.at-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #D99A1E; color: #fff; font-size: 12px; text-align: center; }
+.at-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #D99A1E; color: #231800; font-size: 12px; text-align: center; }
 .at-search input { width: 320px; max-width: 100%; margin: 0; }
 .at-sub { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-70); }
 .at-bad { color: #9C2636; }
