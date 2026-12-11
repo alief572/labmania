@@ -26,7 +26,10 @@ use App\Http\Controllers\ApprovalPerubahanBudgetController;
 use App\Http\Controllers\ApprovalPengajuanPeriodikController;
 use App\Http\Controllers\ApprovalPrAssetController;
 use App\Http\Controllers\AssetPlanningController;
+use App\Http\Controllers\AlokasiController;
+use App\Http\Controllers\AlokasiPenampungController;
 use App\Http\Controllers\ApprovalExpenseLapController;
+use App\Http\Controllers\HistoricalAlokasiController;
 use App\Http\Controllers\ApprovalPettyCashController;
 use App\Http\Controllers\ExpensePettyCashController;
 use App\Http\Controllers\PelaporanPettyCashController;
@@ -284,6 +287,24 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/', [ApprovalPengajuanPeriodikController::class, 'index']);
         Route::get('/{id}', [ApprovalPengajuanPeriodikController::class, 'proses'])->whereNumber('id');
         Route::post('/{id}', [ApprovalPengajuanPeriodikController::class, 'decide'])->whereNumber('id');
+    });
+
+    // Alokasi rekening koran: daftar, unggah, manual, split, penampung, dan Historical (USULAN menunggu BA).
+    Route::prefix('alokasi')->group(function () {
+        Route::get('/data', [AlokasiController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [AlokasiController::class, 'index']);
+        Route::post('/preview', [AlokasiController::class, 'preview']);
+        Route::post('/', [AlokasiController::class, 'store']);
+        Route::post('/manual', [AlokasiController::class, 'manual']);
+        Route::get('/historical/data', [HistoricalAlokasiController::class, 'index'])->defaults('datatable', true);
+        Route::get('/historical', [HistoricalAlokasiController::class, 'index']);
+        foreach (['pengembalian-kasbon' => 3, 'mutasi' => 4, 'transaksi-bank' => 5, 'pembayaran' => 6, 'kalibrasi' => 7] as $slug => $jenis) {
+            Route::get("/{$slug}/data", [AlokasiPenampungController::class, 'index'])->defaults('jenis', $jenis)->defaults('datatable', true);
+            Route::get("/{$slug}", [AlokasiPenampungController::class, 'index'])->defaults('jenis', $jenis);
+        }
+        Route::get('/{id}/split', [AlokasiController::class, 'split'])->whereNumber('id');
+        Route::post('/{id}/split', [AlokasiController::class, 'saveSplit'])->whereNumber('id');
+        Route::get('/{id}', [AlokasiController::class, 'show'])->whereNumber('id');
     });
 
     // Petty Cash: Transaksi, Pelaporan, dan Approval Pelaporan (USULAN menunggu BA).
