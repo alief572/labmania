@@ -30,9 +30,11 @@ class RecordRequestPaymentController extends Controller
 
     private function items()
     {
-        return DB::table('rp_pengajuan_detail as d')->join('rp_pengajuan as b', 'b.id', '=', 'd.id_rp_pengajuan')->join('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')
-            ->leftJoin('users as u', 'u.id_user', '=', 'h.request_by')->where('b.status', 'selesai')
-            ->select(['d.id', 'b.id as id_batch', 'b.nomor as batch', 'b.decided_date', 'h.nomor', 'h.jenis', 'h.deskripsi', 'h.paid_date', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan',
+        return DB::table('rp_pengajuan_detail as d')->join('rp_pengajuan as b', 'b.id', '=', 'd.id_rp_pengajuan')->leftJoin('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')
+            ->leftJoin('petty_cash_refill as rf', 'rf.id', '=', 'd.id_refill')->leftJoin('ms_petty_cash as pm', 'pm.id', '=', 'rf.id_petty_cash')
+            ->leftJoin('users as u', DB::raw('u.id_user'), '=', DB::raw('coalesce(h.request_by, rf.request_by)'))->where('b.status', 'selesai')
+            ->select(['d.id', 'b.id as id_batch', 'b.nomor as batch', 'b.decided_date', DB::raw('coalesce(h.nomor, rf.nomor) as nomor'), DB::raw("coalesce(h.jenis, 'refill_petty_cash') as jenis"),
+                DB::raw('coalesce(h.deskripsi, pm.nama) as deskripsi'), DB::raw('coalesce(h.paid_date, rf.paid_date) as paid_date'), 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan',
                 'd.keputusan', 'd.alasan_tolak', 'u.nm_lengkap as pemohon']);
     }
 
@@ -94,7 +96,7 @@ class RecordRequestPaymentController extends Controller
             ServerDataTable::scope($r, $q);
             $columns = match ($tab) {
                 'batch' => ['b.nomor', 's.nm_lengkap', 'd.nm_lengkap'],
-                'pengajuan' => ['h.nomor', 'b.nomor', 'h.deskripsi', 'u.nm_lengkap'],
+                'pengajuan' => ['h.nomor', 'rf.nomor', 'b.nomor', 'h.deskripsi', 'pm.nama', 'u.nm_lengkap'],
                 default => ['t.nama', 't.bank', 't.no_rek', 'b.nomor'],
             };
             $q->when($f['q'] ?? null, fn ($w, $v) => $w->where(function ($z) use ($columns, $v) {

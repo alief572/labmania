@@ -5,14 +5,15 @@ import { rupiah } from '../../composables/costing';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
+import RpRefill from '../../components/RpRefill.vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { tanggal } from '../../types/prDepartemen';
-import { JENIS_LABEL, previewTax, type RpHistory, type RpRow, type RpSummary } from '../../types/requestPayment';
+import { JENIS_LABEL, previewTax, type RpHistory, type RpRefillRow, type RpRow, type RpSummary } from '../../types/requestPayment';
 
 const MAX_DOCS = 200;
-const props = defineProps<{ filters: Record<string, string>; jenis: Record<string, string>; canAdd: boolean }>();
+const props = defineProps<{ filters: Record<string, string>; jenis: Record<string, string>; canAdd: boolean; refills: RpRefillRow[]; banks: string[] }>();
 const f = reactive({ q: '', jenis: '', dari: '', sampai: '', ...props.filters });
 let timer: ReturnType<typeof setTimeout> | undefined;
 watch(f, () => { clearTimeout(timer); timer = setTimeout(() => router.get(appUrl('/request-payment'), { ...f }, { preserveState: true, preserveScroll: true, replace: true }), 300); });
@@ -99,6 +100,7 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
             <div v-for="(label, key) in jenis" :key="key"><span>{{ label }}</span><strong>{{ summary.per_jenis[key]?.jumlah ?? 0 }}</strong><small>{{ rupiah(Number(summary.per_jenis[key]?.total ?? 0)) }}</small></div>
         </div>
         <p v-if="pageErrors" class="error" role="alert">{{ pageErrors }}</p>
+        <RpRefill :refills="refills" :banks="banks" :can-add="canAdd" />
         <div class="batch-card">
             <form class="toolbar rp-toolbar" role="search" @submit.prevent>
                 <label class="search"><span class="sr-only">Cari pengajuan</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>

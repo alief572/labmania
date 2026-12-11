@@ -33,7 +33,7 @@ Satu halaman daftar **master petty cash** dengan modal tambah, ubah, dan lihat. 
 | PCM-FR-07 | Total budget = jumlah nominal, dihitung server; nilai dari klien diabaikan | `[RE]` BR-PCM-08 |
 | PCM-FR-08 | Ubah mengganti seluruh baris detail dan mencatat pengubah dan waktu; id yang tidak ada ditolak (404), tanpa detail yatim | `[RE]` BR-PCM-11 + `[USULAN]` (F-PCM-05) |
 | PCM-FR-09 | Nama master unik di antara master yang belum dihapus (tanpa beda huruf besar/kecil) | `[USULAN]` |
-| PCM-FR-10 | Hapus lunak lewat DELETE: master hilang dari daftar, baris tetap tersimpan, nama dapat dipakai lagi; pemeriksaan pemakaian oleh modul pencatatan menyusul bila modulnya ada | `[RE]` BR-PCM-13 + `[USULAN]` (F-PCM-07) |
+| PCM-FR-10 | Hapus lunak lewat DELETE: master hilang dari daftar, baris tetap tersimpan, nama dapat dipakai lagi; master yang sudah dipakai pencatatan Petty Cash ditolak dihapus (modul `expense_petty_cash` ada) | `[RE]` BR-PCM-13 + `[USULAN]` (F-PCM-07) |
 | PCM-FR-11 | Setiap tambah, ubah, dan hapus tercatat di Activity Log | `[STD]` (F-PCM-08) |
 
 ## 4. Kebutuhan non-fungsional

@@ -19,8 +19,7 @@ class PaymentController extends Controller
 {
     private function history()
     {
-        $docs = fn () => fn ($q) => $q->from('rp_payment_dokumen as x')->join('rp_pengajuan_detail as xd', 'xd.id', '=', 'x.id_rp_pengajuan_detail')
-            ->join('pengajuan_biaya as xh', 'xh.id', '=', 'xd.id_pengajuan_biaya')->whereColumn('x.id_payment', 'p.id')->selectRaw('count(*)');
+        $docs = fn () => fn ($q) => $q->from('rp_payment_dokumen as x')->whereColumn('x.id_payment', 'p.id')->selectRaw('count(*)');
 
         return DB::table('rp_payment as p')->join('rp_transfer as t', 't.id', '=', 'p.id_rp_transfer')->join('rp_pengajuan as b', 'b.id', '=', 't.id_rp_pengajuan')
             ->select(['p.id', 'p.no_payment', 'p.tgl_bayar', 'p.payment_bank', 'p.bank_charge', 'p.ada_perbedaan', 'p.keterangan', 'p.bbk_no', 'b.nomor as batch', 't.urutan', 't.nama', 't.bank'])

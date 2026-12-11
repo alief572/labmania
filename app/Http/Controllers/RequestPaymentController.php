@@ -43,7 +43,19 @@ class RequestPaymentController extends Controller
             return ServerDataTable::result($r, $page, ['summary' => $summary]);
         }
 
-        return Inertia::render('RequestPayment/Index', ['filters' => array_filter($f, fn ($v) => $v !== null && $v !== ''), 'jenis' => RequestPayments::JENIS, 'canAdd' => Gate::allows('menu', ['request_payment', 'Add'])]);
+        return Inertia::render('RequestPayment/Index', ['filters' => array_filter($f, fn ($v) => $v !== null && $v !== ''), 'jenis' => RequestPayments::JENIS, 'canAdd' => Gate::allows('menu', ['request_payment', 'Add']),
+            'refills' => RequestPayments::refills(), 'banks' => RequestPayments::banks()]);
+    }
+
+    /** Ajukan refill Petty Cash terpilih sebagai satu batch PGJ dengan satu transfer; rekening tujuan diisi Finance di sini (master Petty Cash tidak menyimpan rekening). */
+    public function storeRefill(Request $r)
+    {
+        Gate::authorize('menu', ['request_payment', 'Add']);
+        $d = $r->validate(['ids' => 'required|array|min:1|max:'.RequestPayments::MAX_DOCS, 'ids.*' => 'integer', 'bank' => 'required|string|max:100', 'no_rek' => 'required|string|max:80', 'nama' => 'required|string|max:160',
+            'admin' => 'nullable', 'bearer' => 'required|string|max:20', 'keterangan' => 'nullable|string|max:500'], ['ids.required' => 'Pilih minimal 1 refill.', 'ids.min' => 'Pilih minimal 1 refill.']);
+        $batch = RequestPayments::submitRefill($d['ids'], ['bank' => $d['bank'], 'no_rek' => $d['no_rek'], 'nama' => $d['nama']], $d['admin'] ?? '', $d['bearer'], $d['keterangan'] ?? null);
+
+        return redirect('/request-payment')->with('success', 'Request Payment '.$batch->nomor.' diajukan ('.$batch->jumlah_dokumen.' refill petty cash) dan menunggu keputusan approver.');
     }
 
     /** Halaman Atur Pembayaran (RP-FR-16): pengajuan yang dicentang beserta pajaknya dibawa lewat alamat, jadi tahan muat ulang. */

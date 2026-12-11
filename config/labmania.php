@@ -54,6 +54,8 @@ return [
         'transport' => ['table' => 'transport_input', 'path' => 'bukti_path', 'name' => 'bukti_nama', 'menu' => 'transport_input', 'prefix' => 'uploads/transport/'],
         // Dokumen item Pengajuan Pembayaran Periodik (satu per item): hak View menu pengajuan_periodik atau approval; hak data (departemen/approver/Superadmin) diperiksa di PrivateDocumentController.
         'pengajuan_periodik' => ['table' => 'tr_pengajuan_rutin_detail', 'path' => 'doc_path', 'name' => 'doc_nama', 'menu' => 'pengajuan_periodik', 'prefix' => 'uploads/pengajuan_periodik/'],
+        // Bukti per baris Transaksi Petty Cash: hak View menu petty_cash_transaksi, petty_cash_pelaporan, atau approval petty cash; hak data diperiksa di PrivateDocumentController.
+        'petty_cash' => ['table' => 'tr_expense_petty_cash_evidence', 'path' => 'file_path', 'name' => 'nama_asli', 'menu' => 'petty_cash_transaksi', 'prefix' => 'uploads/petty_cash/'],
         // Lampiran Request Payment: hak View menu request_payment; hak menu approval/record ditambahkan di PrivateDocumentController saat menunya ada.
         'request_payment' => ['table' => 'rp_pengajuan_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'request_payment', 'prefix' => 'uploads/request_payment/'],
         // Bukti bayar Payment: hak View menu payment atau record_payment (diperiksa di PrivateDocumentController).

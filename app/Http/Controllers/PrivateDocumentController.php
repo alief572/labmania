@@ -7,6 +7,7 @@ use App\Support\ExpenseReports;
 use App\Support\Expenses;
 use App\Support\KasbonPr;
 use App\Support\Participants;
+use App\Support\PelaporanPettyCash;
 use App\Support\PengajuanPeriodik;
 use App\Support\PrAsset;
 use App\Support\PrDepartemen;
@@ -45,6 +46,8 @@ class PrivateDocumentController extends Controller
             abort_unless(Gate::allows('menu', ['pr_asset', 'View']) || PrAsset::approver() || $metode, 403);
         } elseif ($source === 'kasbon_pr') {
             abort_unless(Gate::allows('menu', ['kasbon_pr', 'View']) || Gate::allows('menu', ['kasbon_pr_list', 'View']) || KasbonPr::approver(), 403);
+        } elseif ($source === 'petty_cash') {
+            abort_unless(Gate::allows('menu', ['petty_cash_transaksi', 'View']) || Gate::allows('menu', ['petty_cash_pelaporan', 'View']) || PelaporanPettyCash::approver(), 403);
         } elseif ($source === 'pengajuan_periodik') {
             abort_unless(Gate::allows('menu', ['pengajuan_periodik', 'View']) || PengajuanPeriodik::approver(), 403);
         } elseif ($source === 'transport') {
@@ -75,6 +78,10 @@ class PrivateDocumentController extends Controller
         }
         if ($source === 'kasbon_pr') {
             KasbonPr::find((int) $document->id_kasbon); // memeriksa pemilik atau hak lihat-semua; 403 bila tidak berhak
+        }
+        if ($source === 'petty_cash') {
+            $pid = DB::table('tr_expense_petty_cash_detail')->where('id', $document->id_detail)->value('id_pencatatan') ?? abort(404);
+            \App\Support\ExpensePettyCash::find((int) $pid); // 404 bila hilang; hak lihat sudah dijaga menu di atas
         }
         if ($source === 'pengajuan_periodik') {
             PengajuanPeriodik::find((int) $document->id_pengajuan); // memeriksa departemen atau hak approval; 403 bila tidak berhak

@@ -6,6 +6,7 @@ use Brick\Math\BigDecimal;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -172,11 +173,14 @@ class PettyCash
             'detail' => $detail->map(fn ($d) => ['coa_code' => $d->coa_code, 'coa_label' => $label($d->coa_code), 'jenis_pengeluaran' => $d->jenis_pengeluaran, 'nominal' => (string) (int) $d->nominal])->all()];
     }
 
-    /** Hapus lunak (BR-PCM-13 menjadi lunak); pemeriksaan pemakaian menunggu modul pencatatan Petty Cash. */
+    /** Hapus lunak (BR-PCM-13 menjadi lunak); master yang sudah dipakai pencatatan Petty Cash tidak boleh dihapus. */
     public static function delete(int $id): object
     {
         return DB::transaction(function () use ($id) {
             $old = self::base()->where('id', $id)->lockForUpdate()->first() ?? abort(404);
+            if (Schema::hasTable('tr_expense_petty_cash') && DB::table('tr_expense_petty_cash')->where('id_petty_cash', $id)->exists()) {
+                self::fail('id', 'Master petty cash "'.$old->nama.'" sudah dipakai pencatatan sehingga tidak bisa dihapus.');
+            }
             $new = ['deleted_by' => Auth::id(), 'deleted_date' => now()];
             DB::table('ms_petty_cash')->where('id', $id)->update($new);
             write_log('Master Petty Cash', 'Hapus', 'Hapus master petty cash '.$old->nama, ['old' => (array) $old, 'new' => array_merge((array) $old, $new)], 'ms_petty_cash', $id, $old->nama);

@@ -27,6 +27,9 @@ use App\Http\Controllers\ApprovalPengajuanPeriodikController;
 use App\Http\Controllers\ApprovalPrAssetController;
 use App\Http\Controllers\AssetPlanningController;
 use App\Http\Controllers\ApprovalExpenseLapController;
+use App\Http\Controllers\ApprovalPettyCashController;
+use App\Http\Controllers\ExpensePettyCashController;
+use App\Http\Controllers\PelaporanPettyCashController;
 use App\Http\Controllers\ApprovalTransportController;
 use App\Http\Controllers\ApprovalKasbonPrController;
 use App\Http\Controllers\ExpenseLapController;
@@ -283,6 +286,36 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}', [ApprovalPengajuanPeriodikController::class, 'decide'])->whereNumber('id');
     });
 
+    // Petty Cash: Transaksi, Pelaporan, dan Approval Pelaporan (USULAN menunggu BA).
+    Route::prefix('petty-cash')->group(function () {
+        Route::get('/data', [ExpensePettyCashController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [ExpensePettyCashController::class, 'index']);
+        Route::get('/create', [ExpensePettyCashController::class, 'create']);
+        Route::post('/', [ExpensePettyCashController::class, 'store']);
+        Route::get('/{id}', [ExpensePettyCashController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/edit', [ExpensePettyCashController::class, 'edit'])->whereNumber('id');
+        Route::post('/{id}', [ExpensePettyCashController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [ExpensePettyCashController::class, 'destroy'])->whereNumber('id');
+    });
+
+    Route::prefix('petty-cash-pelaporan')->group(function () {
+        Route::get('/data', [PelaporanPettyCashController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [PelaporanPettyCashController::class, 'index']);
+        Route::post('/', [PelaporanPettyCashController::class, 'store']);
+        Route::get('/{id}', [PelaporanPettyCashController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/konfirmasi', [PelaporanPettyCashController::class, 'confirm'])->whereNumber('id');
+        Route::post('/{id}/ajukan', [PelaporanPettyCashController::class, 'submit'])->whereNumber('id');
+        Route::get('/{id}/print', [PelaporanPettyCashController::class, 'print'])->whereNumber('id');
+    });
+
+    Route::prefix('approval/petty-cash')->group(function () {
+        Route::get('/data', [ApprovalPettyCashController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [ApprovalPettyCashController::class, 'index']);
+        Route::get('/{id}', [ApprovalPettyCashController::class, 'show'])->whereNumber('id');
+        Route::post('/{id}/setuju', [ApprovalPettyCashController::class, 'approve'])->whereNumber('id');
+        Route::post('/{id}/tolak', [ApprovalPettyCashController::class, 'reject'])->whereNumber('id');
+    });
+
     Route::prefix('approval/transport')->group(function () {
         Route::get('/data', [ApprovalTransportController::class, 'index'])->defaults('datatable', true);
         Route::get('/', [ApprovalTransportController::class, 'index']);
@@ -372,6 +405,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/data', [RequestPaymentController::class, 'index'])->defaults('datatable', true);
         Route::get('/', [RequestPaymentController::class, 'index']);
         Route::post('/', [RequestPaymentController::class, 'store']);
+        Route::post('/refill', [RequestPaymentController::class, 'storeRefill']);
         Route::get('/riwayat/{id}', [RequestPaymentController::class, 'history'])->whereNumber('id');
         Route::get('/atur', [RequestPaymentController::class, 'atur']);
     });

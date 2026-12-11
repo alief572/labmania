@@ -61,6 +61,10 @@ abstract class RequestPaymentTestCase extends MasterTestCase
         (require base_path('database/migrations/2026_12_14_090000_request_payment.php'))->up();
         (require base_path('database/migrations/2026_12_15_090000_request_payment_transfer.php'))->up();
         (require base_path('database/migrations/2026_12_14_100000_menu_approval_request_payment.php'))->up();
+        // Skema sumber refill Petty Cash (rp_pengajuan_detail.id_pengajuan_biaya nullable + id_refill) ikut diuji oleh seluruh tes Request Payment dan Payment.
+        foreach (['2026_12_19_090000_petty_cash_master', '2026_12_28_090000_expense_petty_cash', '2026_12_28_100000_petty_cash_refill_rp'] as $m) {
+            (require base_path("database/migrations/{$m}.php"))->up();
+        }
         $this->program = DB::table('penjualan_program')->insertGetId(['nomor' => 'PJP-2611-001']);
         $this->travelTo(now()->setDate(2026, 12, 14)->startOfDay());
         $this->docRoot = storage_path('framework/testing-rp-'.getmypid());

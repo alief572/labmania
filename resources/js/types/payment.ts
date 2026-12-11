@@ -1,7 +1,7 @@
 // Bentuk data Payment dari PaymentController (antrean, riwayat, form bayar) dan hitungan pratinjau; angka resmi dihitung ulang server (Payments).
 export type PayBank = { id: number; nama_bank: string | null; rekening: string; nama: string; coa_bank: string };
 export type PayDoc = {
-    id: number; id_pengajuan_biaya: number; nomor: string; jenis: 'kasbon' | 'direct_payment'; deskripsi: string; tanggal: string; pemohon: string | null;
+    id: number; id_pengajuan_biaya: number | null; nomor: string; jenis: 'kasbon' | 'direct_payment' | 'refill_petty_cash'; deskripsi: string; tanggal: string; pemohon: string | null;
     dpp: string; nilai_ppn: string; nilai_pph: string; flag_pph21: number; flag_pph23: number; dibayarkan: string; coa_options: Record<string, string>;
 };
 export type PayTransfer = { id: number; urutan: number; bank: string; no_rek: string; nama: string; admin: string; bearer: 'recipient' | 'company'; batch: string };

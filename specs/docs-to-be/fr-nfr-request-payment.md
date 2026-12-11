@@ -124,7 +124,7 @@ Perubahan tabel yang sudah ada: tidak ada kolom baru di `pengajuan_biaya`; statu
 
 ## 8. Di luar cakupan irisan ini
 
-- **Sumber lain:** Expense Report lebih-expense (ER-FR-11), PR Departemen, Transport, Periodik, Petty Cash, Pengembalian PPh. Ditambahkan sebagai sumber setelah modulnya siap.
+- **Sumber lain:** Expense Report lebih-expense (ER-FR-11), PR Departemen, Transport, Periodik, Pengembalian PPh. **Refill Petty Cash sudah menjadi sumber** (EPC-RF-01 – EPC-RF-03 di `fr-nfr-expense-petty-cash.md`: kolom `id_refill`, tanpa pajak, rekening diisi Finance, jurnal Dr kas kecil/Cr bank). Ditambahkan sebagai sumber setelah modulnya siap.
 - **Voucher BBK, jurnal, dan modul pembayaran** (di Sendigs: `pembayaran_material`, `jurnal_all`); kolom `id_payment` dan `actual_bearer`, serta status transfer `paid`, tidak dibuat.
 - **Alur lama Sendigs** (checker, management, `save_payment`, Payment List, Pengembalian Expense), `request_payment_backup`, dan folder root `approval_request_payment`: kode mati atau usang, tidak ditiru.
 - **Ekspor Excel dan cetak** dari Record: ditunda.

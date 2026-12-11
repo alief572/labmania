@@ -18,15 +18,16 @@ export function previewTax(dpp: string | number, ppn: boolean, pph21: boolean, p
     return { ppn: vat, pph: withholding, dibayarkan: (base + vat * 100 - withholding * 100) / 100 };
 }
 
-export const JENIS_LABEL: Record<string, string> = { kasbon: 'Kasbon', direct_payment: 'Direct Payment' };
+export const JENIS_LABEL: Record<string, string> = { kasbon: 'Kasbon', direct_payment: 'Direct Payment', refill_petty_cash: 'Refill Petty Cash' };
+export type RpRefillRow = { id: number; nomor: string; tanggal: string; total: string; master: string; no_pelaporan: string; pemohon: string | null };
 
 export type RpBatch = {
     id: number; nomor: string; status: 'menunggu' | 'selesai'; jumlah_dokumen: number; total_dibayarkan: string;
     submitted_date: string | null; decided_date: string | null; pengaju: string | null; pemutus: string | null;
 };
 export type RpItem = {
-    id: number; id_pengajuan_biaya: number; dpp: string; flag_ppn: number; flag_pph21: number; flag_pph23: number; nilai_ppn: string; nilai_pph: string; dibayarkan: string;
-    id_rp_transfer: number | null; keterangan_finance: string | null; keputusan: 'menunggu' | 'disetujui' | 'ditolak'; alasan_tolak: string | null; nomor: string; jenis: 'kasbon' | 'direct_payment';
+    id: number; id_pengajuan_biaya: number | null; id_refill?: number | null; dpp: string; flag_ppn: number; flag_pph21: number; flag_pph23: number; nilai_ppn: string; nilai_pph: string; dibayarkan: string;
+    id_rp_transfer: number | null; keterangan_finance: string | null; keputusan: 'menunggu' | 'disetujui' | 'ditolak'; alasan_tolak: string | null; nomor: string; jenis: 'kasbon' | 'direct_payment' | 'refill_petty_cash';
     tanggal: string; deskripsi: string; status_pengajuan: string; bank: string; no_rekening: string; nama_rekening: string; request_by: number; program: string;
     pemohon: string | null; lampiran: { id: number; nama_file: string }[];
 };

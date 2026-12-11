@@ -61,10 +61,12 @@ class Payments
     {
         $transfer = DB::table('rp_transfer as t')->join('rp_pengajuan as b', 'b.id', '=', 't.id_rp_pengajuan')->where('t.id', $id)
             ->first(['t.*', 'b.nomor as batch', 'b.status as status_batch']) ?? abort(404);
-        $docs = DB::table('rp_pengajuan_detail as d')->join('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')->leftJoin('users as u', 'u.id_user', '=', 'h.request_by')
+        $docs = DB::table('rp_pengajuan_detail as d')->leftJoin('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')->leftJoin('petty_cash_refill as rf', 'rf.id', '=', 'd.id_refill')
+            ->leftJoin('ms_petty_cash as pm', 'pm.id', '=', 'rf.id_petty_cash')->leftJoin('users as u', DB::raw('u.id_user'), '=', DB::raw('coalesce(h.request_by, rf.request_by)'))
             ->where('d.id_rp_transfer', $id)->where('d.keputusan', 'disetujui')->orderBy('d.id')
-            ->get(['d.id', 'd.id_pengajuan_biaya', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.flag_pph21', 'd.flag_pph23', 'd.dibayarkan', 'h.nomor', 'h.jenis', 'h.deskripsi', 'h.tanggal',
-                'h.status as status_pengajuan', 'u.nm_lengkap as pemohon'])->all();
+            ->get(['d.id', 'd.id_pengajuan_biaya', 'd.id_refill', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.flag_pph21', 'd.flag_pph23', 'd.dibayarkan', DB::raw('coalesce(h.nomor, rf.nomor) as nomor'),
+                DB::raw("coalesce(h.jenis, '".RequestPayments::REFILL."') as jenis"), DB::raw('coalesce(h.deskripsi, pm.nama) as deskripsi'), DB::raw('coalesce(h.tanggal, rf.tanggal) as tanggal'),
+                DB::raw('coalesce(h.status, rf.status) as status_pengajuan'), 'pm.coa_petty_cash as coa_kas', 'u.nm_lengkap as pemohon'])->all();
         $net = array_reduce($docs, fn ($sum, $d) => $sum->plus((string) $d->dibayarkan), BigDecimal::zero());
 
         return ['transfer' => $transfer, 'docs' => $docs, 'plan' => RequestPayments::totals($net, (string) $transfer->admin, $transfer->bearer)];
@@ -73,6 +75,9 @@ class Payments
     /** Akun beban yang boleh dipilih untuk jenis Pengajuan Biaya itu (Master COA Expense, Q-PAY-01): nomor => nama. */
     public static function coaOptions(string $jenis): array
     {
+        if ($jenis === RequestPayments::REFILL) {
+            return []; // refill tidak memilih akun beban: Dr kas kecil master (Master Petty Cash)
+        }
         $numbers = CoaExpense::numbers((string) (config('labmania.payment.coa_jenis')[$jenis] ?? ''));
         if ($numbers === []) {
             return [];
@@ -92,7 +97,7 @@ class Payments
     {
         $issues = [];
         foreach (array_values(array_unique(array_map(fn ($d) => $d->jenis, $docs))) as $jenis) {
-            if (self::coaOptions($jenis) === []) {
+            if ($jenis !== RequestPayments::REFILL && self::coaOptions($jenis) === []) {
                 $label = (string) (config('labmania.payment.coa_jenis')[$jenis] ?? $jenis);
                 $issues[] = ['kode' => 'coa_expense', 'pesan' => 'COA untuk jenis '.$label.' belum diatur di Master COA Expense (atau COA-nya tidak ada di Master COA GL).', 'menu' => 'master_data.coa_expense', 'link' => '/master/coa-expense'];
             }
@@ -191,6 +196,13 @@ class Payments
         };
         $zero = BigDecimal::zero();
         foreach ($docs as $doc) {
+            if ($doc->jenis === RequestPayments::REFILL) {
+                // Refill Petty Cash: Dr COA kas kecil master sebesar total; tanpa PPN/PPh dan tanpa pilihan akun beban.
+                $kas = trim((string) $doc->coa_kas) !== '' ? trim((string) $doc->coa_kas) : PelaporanPettyCash::KAS_KECIL;
+                $add($kas, 'Refill Petty Cash - '.$doc->nomor, BigDecimal::of((string) $doc->dpp), $zero);
+
+                continue;
+            }
             $code = trim((string) ($coa[$doc->id] ?? $coa[(string) $doc->id] ?? ''));
             if ($code === '' || ! array_key_exists($code, self::coaOptions($doc->jenis))) {
                 self::fail('coa', 'Akun beban untuk '.$doc->nomor.' belum dipilih atau tidak termasuk Master COA Expense.');
@@ -375,9 +387,11 @@ class Payments
     {
         $payment = self::recordQuery()->leftJoin('ms_bank as mb', 'mb.id', '=', 'p.id_bank')->leftJoin('list_bank as lb', 'lb.id', '=', 'mb.bank')->where('p.id', $id)
             ->addSelect(['p.id_bank', 'p.bbk_periode', 'p.created_date', 'p.created_by', 'mb.rekening as rek_pembayar', 'mb.nama as nama_pembayar', 'mb.coa_bank', 'lb.nama_bank as bank_pembayar'])->first() ?? abort(404);
-        $docs = DB::table('rp_payment_dokumen as x')->join('rp_pengajuan_detail as d', 'd.id', '=', 'x.id_rp_pengajuan_detail')->join('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')
-            ->leftJoin('users as u', 'u.id_user', '=', 'h.request_by')->where('x.id_payment', $id)->orderBy('d.id')
-            ->get(['d.id', 'h.nomor', 'h.jenis', 'h.deskripsi', 'u.nm_lengkap as pemohon', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan', 'x.coa_beban'])->all();
+        $docs = DB::table('rp_payment_dokumen as x')->join('rp_pengajuan_detail as d', 'd.id', '=', 'x.id_rp_pengajuan_detail')->leftJoin('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan_biaya')
+            ->leftJoin('petty_cash_refill as rf', 'rf.id', '=', 'd.id_refill')->leftJoin('ms_petty_cash as pm', 'pm.id', '=', 'rf.id_petty_cash')
+            ->leftJoin('users as u', DB::raw('u.id_user'), '=', DB::raw('coalesce(h.request_by, rf.request_by)'))->where('x.id_payment', $id)->orderBy('d.id')
+            ->get(['d.id', DB::raw('coalesce(h.nomor, rf.nomor) as nomor'), DB::raw("coalesce(h.jenis, '".RequestPayments::REFILL."') as jenis"), DB::raw('coalesce(h.deskripsi, pm.nama) as deskripsi'),
+                'u.nm_lengkap as pemohon', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan', 'x.coa_beban'])->all();
         $plan = self::planOf($payment);
 
         return ['payment' => $payment, 'docs' => $docs, 'plan' => $plan, 'differences' => self::differences($payment, $plan),
@@ -406,7 +420,8 @@ class Payments
             return DB::transaction(function () use ($id, $in, $stored) {
                 $transferRow = DB::table('rp_transfer')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
                 DB::table('rp_pengajuan_detail')->where('id_rp_transfer', $id)->orderBy('id')->lockForUpdate()->get();
-                DB::table('pengajuan_biaya')->whereIn('id', DB::table('rp_pengajuan_detail')->where('id_rp_transfer', $id)->pluck('id_pengajuan_biaya'))->orderBy('id')->lockForUpdate()->get();
+                DB::table('pengajuan_biaya')->whereIn('id', DB::table('rp_pengajuan_detail')->where('id_rp_transfer', $id)->pluck('id_pengajuan_biaya')->filter())->orderBy('id')->lockForUpdate()->get();
+                DB::table('petty_cash_refill')->whereIn('id', DB::table('rp_pengajuan_detail')->where('id_rp_transfer', $id)->pluck('id_refill')->filter())->orderBy('id')->lockForUpdate()->get();
                 $data = self::transfer($id);
                 self::ensurePayable($data);
                 $docs = $data['docs'];
@@ -423,7 +438,7 @@ class Payments
                     'ada_perbedaan' => $actual['difference'] ? 1 : 0, 'keterangan' => $actual['note'] === '' ? null : $actual['note'], 'bbk_no' => $bbk['no'], 'bbk_periode' => $bbk['periode'],
                     'bbk_urut' => $bbk['urut'], 'created_by' => Auth::id(), 'created_date' => $now]);
                 foreach ($docs as $doc) {
-                    DB::table('rp_payment_dokumen')->insert(['id_payment' => $paymentId, 'id_rp_pengajuan_detail' => $doc->id, 'coa_beban' => trim((string) ($coa[$doc->id] ?? $coa[(string) $doc->id]))]);
+                    DB::table('rp_payment_dokumen')->insert(['id_payment' => $paymentId, 'id_rp_pengajuan_detail' => $doc->id, 'coa_beban' => $doc->jenis === RequestPayments::REFILL ? trim((string) $doc->coa_kas) : trim((string) ($coa[$doc->id] ?? $coa[(string) $doc->id]))]);
                 }
                 foreach ($rows as $row) {
                     DB::table('tr_jurnal')->insert(['tgl_jurnal' => $date, 'coa' => $row['coa'], 'nm_coa' => mb_substr($row['nm_coa'], 0, 150), 'keterangan' => $row['keterangan'], 'debit' => $row['debit'],
@@ -434,6 +449,12 @@ class Payments
                 }
                 DB::table('rp_transfer')->where('id', $id)->update(['status' => 'dibayar', 'updated_by' => Auth::id(), 'updated_date' => $now]);
                 foreach ($docs as $doc) {
+                    if ($doc->id_refill) {
+                        DB::table('petty_cash_refill')->where('id', $doc->id_refill)->update(['status' => 'paid', 'paid_by' => Auth::id(), 'paid_date' => $date, 'paid_keterangan' => mb_substr($number, 0, 150), 'updated_by' => Auth::id(), 'updated_date' => $now]);
+                        write_log('Petty Cash Refill', 'Tandai Paid', 'Tandai Paid refill '.$doc->nomor.' (Payment '.$number.')', ['old' => ['status' => 'disetujui'], 'new' => ['status' => 'paid', 'paid_date' => $date]], 'petty_cash_refill', $doc->id_refill, $doc->nomor);
+
+                        continue;
+                    }
                     $new = ['status' => 'paid', 'paid_by' => Auth::id(), 'paid_date' => $date, 'paid_keterangan' => mb_substr($number, 0, 150), 'updated_by' => Auth::id(), 'updated_date' => $now];
                     $old = (array) DB::table('pengajuan_biaya')->where('id', $doc->id_pengajuan_biaya)->first();
                     DB::table('pengajuan_biaya')->where('id', $doc->id_pengajuan_biaya)->update($new);
