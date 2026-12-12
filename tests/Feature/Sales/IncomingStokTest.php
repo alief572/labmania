@@ -111,7 +111,6 @@ class IncomingStokTest extends MasterTestCase
         $this->assertSame(['/incoming-stok', 13], [$m->link, (int) $m->kelompok]);
         $this->assertSame(['lihat', 'tambah'], DB::table('ms_menu_aksi')->where('id_menu', $m->id)->orderBy('aksi')->pluck('aksi')->all());
         $this->assertSame(0, DB::table('ms_group_akses')->count());
-        $this->assertSame('Warehouse Stock', config('navigation-groups.m_non_operation')[13]);
         (require base_path('database/migrations/2026_12_31_090000_incoming_stok.php'))->up();
         $this->assertSame(1, DB::table('ms_menu')->where('kode', 'incoming_stok')->count(), 'idempoten');
     }

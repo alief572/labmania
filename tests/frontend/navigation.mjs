@@ -54,3 +54,14 @@ try {
     assert.deepEqual(navigationBreadcrumb(items, '/labmania/master/user'), ['Master Data DB']);
 } finally { delete globalThis.document; }
 console.log('LULUS: navigasi dengan prefix /labmania.');
+
+// Judul grup: dibawa ke section, ikut pencarian, dan tampil di breadcrumb.
+const headed = [
+    { ...items[0] },
+    { ...items[1], heading: 'Operation', headingKey: '1' },
+    { ...items[6], heading: 'Non Operation', headingKey: '2' },
+];
+assert.deepEqual(navigationSections(headed, '/').map(s => s.heading), ['', 'Operation', 'Non Operation']);
+assert.deepEqual(entries(navigationSections(headed, '/', 'non operation')).map(i => i.url), ['/manage-peserta']);
+assert.deepEqual(navigationBreadcrumb(headed, '/manage-peserta'), ['Non Operation', 'Operasional']);
+console.log('LULUS: judul grup sidebar.');

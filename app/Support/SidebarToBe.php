@@ -47,44 +47,39 @@ class SidebarToBe
             'm_refund' => ['Refund', [1 => ['refund_daftar' => 'Daftar Refund']]],
             'm_manage_peserta' => ['Manage Peserta', [1 => ['manage_peserta' => 'Manage Peserta', 'monitoring_peserta' => 'Monitoring Peserta']]],
             'm_pengajuan_biaya' => ['Pengajuan Biaya', [1 => ['pengajuan_biaya' => 'Pengajuan Biaya', 'expense_report' => 'Expense Report', 'monitoring_budget' => 'Monitoring Budget']]],
-            // Non Operation: sub-menu Pembayaran (kelompok 1) berisi Request Payment sampai Record Payment (USULAN menunggu BA) dan Purchase Request (kelompok 2); label di config/navigation-groups.php.
-            'm_non_operation' => ['Non Operation', [
-                1 => ['request_payment' => 'Request Payment', 'approval_request_payment' => 'Approval Request Payment', 'record_request_payment' => 'Record Request Payment', 'payment' => 'Payment', 'record_payment' => 'Record Payment'],
-                // PR Departemen (fr-nfr-pr-departemen.md, USULAN menunggu BA): sub-menu Purchase Request, dulu header Procurement.
-                2 => ['pr_departemen' => 'PR Departemen', 'pr_stok' => 'PR Stok', 'pr_asset' => 'PR Asset'],
-                // Approval non operasional (dulu di header Approval): sub-menu Approval Non Operation.
-                3 => ['approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management', 'approval_pr_stok_management' => 'Approval PR Stok Management', 'approval_pr_asset_management' => 'Approval PR Asset Management', 'approval_kasbon_pr_finance' => 'Approval Kasbon Finance', 'approval_kasbon_pr_management' => 'Approval Kasbon Management', 'approval_expense_lap_finance' => 'Approval Expense Finance', 'approval_expense_lap_management' => 'Approval Expense Management', 'approval_transport' => 'Approval Transportasi', 'approval_pengajuan_periodik' => 'Approval Pengajuan Periodik', 'approval_petty_cash' => 'Approval Pelaporan Petty Cash','approval_perubahan_budget' => 'Approval Perubahan Budget', 'approval_price_barang_stok' => 'Approval Price Reference'],
-                // Master Unit dan Unit Packing (spec unit) dan master non operasional lain (dulu header Master Data Non Op): sub-menu Master Data Non Op.
-                4 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing', 'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master',
-                    'master_data.coa_expense' => 'Master COA', 'master_data.price_sup' => 'Price Reference', 'master_data.bank' => 'Master Bank', 'master_data.warehouse' => 'Master Gudang'],
-                // Budget: Budget Stock (usulan, menunggu BA); label di config/navigation-groups.php.
-                5 => ['budget_stock' => 'Budget Stock', 'master_data.petty_cash' => 'Master Petty Cash', 'budget_periodik' => 'Budget Periodik',
-                    'asset_planning' => 'Asset Planning', 'approval_asset_planning_finance' => 'Approval Asset Planning Finance', 'approval_asset_planning_management' => 'Approval Asset Planning Management'],
-                // Purchase Order: Metode Pembelian (usulan, menunggu BA); PO dan modul sejenis kelak bergabung di sub-menu ini.
-                6 => ['metode_pembelian' => 'Metode Pembelian'],
-                // Kasbon dari PR (usulan, menunggu BA): Input Kasbon dan Kasbon List; approval di sub-menu Approval Non Operation (kelompok 3).
-                7 => ['kasbon_pr' => 'Input Kasbon', 'kasbon_pr_list' => 'Kasbon List'],
-                // Laporan Expense (usulan, menunggu BA): Input Expense dan Expense List; approval di sub-menu Approval Non Operation (kelompok 3).
-                8 => ['expense_lap' => 'Input Expense', 'expense_lap_list' => 'Expense List'],
-                // Transportasi (usulan, menunggu BA): Input, Pengajuan, dan List; approval di sub-menu Approval Non Operation (kelompok 3).
-                9 => ['transport_input' => 'Input Transportasi', 'transport_pengajuan' => 'Pengajuan Transportasi', 'transport_list' => 'List Transportasi'],
-                // Pengajuan Pembayaran Periodik (usulan, menunggu BA); approval di sub-menu Approval Non Operation (kelompok 3).
-                10 => ['pengajuan_periodik' => 'Pengajuan Pembayaran Periodik'],
-                // Petty Cash (usulan, menunggu BA): Transaksi dan Pelaporan; approval di sub-menu Approval Non Operation (kelompok 3).
-                11 => ['petty_cash_transaksi' => 'Transaksi Petty Cash', 'petty_cash_pelaporan' => 'Pelaporan Petty Cash'],
-                // Penerimaan (usulan, menunggu BA): Alokasi rekening koran, empat penampung, Kalibrasi, dan Historical.
-                12 => ['alokasi' => 'Alokasi', 'penerimaan_piutang' => 'Penerimaan Piutang', 'alokasi_pengembalian_kasbon' => 'Alokasi Pengembalian Kasbon', 'alokasi_mutasi' => 'Alokasi Mutasi', 'alokasi_transaksi_bank' => 'Alokasi Transaksi Bank',
-                    'alokasi_pembayaran' => 'Alokasi Pembayaran', 'alokasi_kalibrasi' => 'Alokasi Kalibrasi', 'historical_alokasi' => 'Historical Alokasi'],
-                // Warehouse Stock (usulan, menunggu BA): Incoming Stok.
-                13 => ['incoming_stok' => 'Incoming Stok', 'outgoing_stok_atk' => 'Outgoing', 'adjustment_stock' => 'Adjustment Stock', 'stok_gudang_barang' => 'Stock'],
-                // Accounting (usulan, menunggu BA): antrean posting jurnal ke accounting dan laporannya.
-                14 => ['jurnal_all' => 'Jurnal All', 'report_jurnal_all' => 'Report Jurnal All'],
-            ]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',
                 'verifikasi_pengembalian_kasbon' => 'Verifikasi Pengembalian Kasbon', 'refund_approval' => 'Approval Refund']]],
-            'm_activity_log' => ['Activity Log', [1 => ['activity_log' => 'Activity Log']]],
-            'm_pengaturan' => ['Pengaturan', [1 => ['menu_labmania' => 'Menu Sidebar']]],
+            // Grup Non Operation (kelompok modul 2): bekas sub-menu header Non Operation (migrasi 2027_01_06_090000). Modul tanpa angka ketiga = grup Operation.
+            'm_non_op_pembayaran' => ['Pembayaran', [1 => ['request_payment' => 'Request Payment', 'approval_request_payment' => 'Approval Request Payment', 'record_request_payment' => 'Record Request Payment', 'payment' => 'Payment', 'record_payment' => 'Record Payment']], 2],
+            // PR Departemen (fr-nfr-pr-departemen.md, USULAN menunggu BA): modul Purchase Request, dulu header Procurement.
+            'm_non_op_purchase_request' => ['Purchase Request', [1 => ['pr_departemen' => 'PR Departemen', 'pr_stok' => 'PR Stok', 'pr_asset' => 'PR Asset']], 2],
+            // Approval non operasional (dulu di header Approval): modul Approval Non Operation.
+            'm_non_op_approval' => ['Approval Non Operation', [1 => ['approval_pr_dept_finance' => 'Approval PR Dept Finance', 'approval_pr_dept_management' => 'Approval PR Dept Management', 'approval_pr_stok_management' => 'Approval PR Stok Management', 'approval_pr_asset_management' => 'Approval PR Asset Management', 'approval_kasbon_pr_finance' => 'Approval Kasbon Finance', 'approval_kasbon_pr_management' => 'Approval Kasbon Management', 'approval_expense_lap_finance' => 'Approval Expense Finance', 'approval_expense_lap_management' => 'Approval Expense Management', 'approval_transport' => 'Approval Transportasi', 'approval_pengajuan_periodik' => 'Approval Pengajuan Periodik', 'approval_petty_cash' => 'Approval Pelaporan Petty Cash','approval_perubahan_budget' => 'Approval Perubahan Budget', 'approval_price_barang_stok' => 'Approval Price Reference']], 2],
+            // Master Unit dan Unit Packing (spec unit) dan master non operasional lain (dulu header Master Data Non Op): modul Master Data Non Op.
+            'm_non_op_master_data' => ['Master Data Non Op', [1 => ['master_data.unit' => 'Master Unit', 'master_data.unit_packing' => 'Master Unit Packing', 'master_data.stock_category' => 'Stock Category', 'master_data.stock_master' => 'Stock Master', 'master_data.coa_expense' => 'Master COA', 'master_data.price_sup' => 'Price Reference', 'master_data.bank' => 'Master Bank', 'master_data.warehouse' => 'Master Gudang']], 2],
+            // Budget: Budget Stock (usulan, menunggu BA); label di config/navigation-groups.php.
+            'm_non_op_budget' => ['Budget', [1 => ['budget_stock' => 'Budget Stock', 'master_data.petty_cash' => 'Master Petty Cash', 'budget_periodik' => 'Budget Periodik', 'asset_planning' => 'Asset Planning', 'approval_asset_planning_finance' => 'Approval Asset Planning Finance', 'approval_asset_planning_management' => 'Approval Asset Planning Management']], 2],
+            // Purchase Order: Metode Pembelian (usulan, menunggu BA); PO dan modul sejenis kelak bergabung di modul ini.
+            'm_non_op_purchase_order' => ['Purchase Order', [1 => ['metode_pembelian' => 'Metode Pembelian']], 2],
+            // Kasbon dari PR (usulan, menunggu BA): Input Kasbon dan Kasbon List; approval di modul Approval Non Operation.
+            'm_non_op_kasbon' => ['Kasbon', [1 => ['kasbon_pr' => 'Input Kasbon', 'kasbon_pr_list' => 'Kasbon List']], 2],
+            // Laporan Expense (usulan, menunggu BA): Input Expense dan Expense List; approval di modul Approval Non Operation.
+            'm_non_op_expense' => ['Expense', [1 => ['expense_lap' => 'Input Expense', 'expense_lap_list' => 'Expense List']], 2],
+            // Transportasi (usulan, menunggu BA): Input, Pengajuan, dan List; approval di modul Approval Non Operation.
+            'm_non_op_transportasi' => ['Transportasi', [1 => ['transport_input' => 'Input Transportasi', 'transport_pengajuan' => 'Pengajuan Transportasi', 'transport_list' => 'List Transportasi']], 2],
+            // Pengajuan Pembayaran Periodik (usulan, menunggu BA); approval di modul Approval Non Operation.
+            'm_non_op_periodik' => ['Pembayaran Periodik', [1 => ['pengajuan_periodik' => 'Pengajuan Pembayaran Periodik']], 2],
+            // Petty Cash (usulan, menunggu BA): Transaksi dan Pelaporan; approval di modul Approval Non Operation.
+            'm_non_op_petty_cash' => ['Petty Cash', [1 => ['petty_cash_transaksi' => 'Transaksi Petty Cash', 'petty_cash_pelaporan' => 'Pelaporan Petty Cash']], 2],
+            // Penerimaan (usulan, menunggu BA): Alokasi rekening koran, empat penampung, Kalibrasi, dan Historical.
+            'm_non_op_penerimaan' => ['Penerimaan', [1 => ['alokasi' => 'Alokasi', 'penerimaan_piutang' => 'Penerimaan Piutang', 'alokasi_pengembalian_kasbon' => 'Alokasi Pengembalian Kasbon', 'alokasi_mutasi' => 'Alokasi Mutasi', 'alokasi_transaksi_bank' => 'Alokasi Transaksi Bank', 'alokasi_pembayaran' => 'Alokasi Pembayaran', 'alokasi_kalibrasi' => 'Alokasi Kalibrasi', 'historical_alokasi' => 'Historical Alokasi']], 2],
+            // Warehouse Stock (usulan, menunggu BA): Incoming Stok.
+            'm_non_op_warehouse_stock' => ['Warehouse Stock', [1 => ['incoming_stok' => 'Incoming Stok', 'outgoing_stok_atk' => 'Outgoing', 'adjustment_stock' => 'Adjustment Stock', 'stok_gudang_barang' => 'Stock']], 2],
+            // Accounting (usulan, menunggu BA): antrean posting jurnal ke accounting dan laporannya.
+            'm_non_op_accounting' => ['Accounting', [1 => ['jurnal_all' => 'Jurnal All', 'report_jurnal_all' => 'Report Jurnal All']], 2],
+            'm_activity_log' => ['Activity Log', [1 => ['activity_log' => 'Activity Log']], 3],
+            'm_pengaturan' => ['Pengaturan', [1 => ['menu_labmania' => 'Menu Sidebar']], 3],
         ];
 
         return DB::transaction(function () use ($apply, $modules) {
@@ -131,8 +126,9 @@ class SidebarToBe
             };
             $update('dashboard', ['parent_id' => 0, 'kelompok' => 1, 'urutan' => 10]);
             $position = 10;
-            foreach ($modules as $code => [$title, $groups]) {
-                $parent = $update($code, ['judul' => $title, 'parent_id' => 0, 'kelompok' => 1, 'urutan' => $position += 10]);
+            foreach ($modules as $code => $module) {
+                [$title, $groups] = $module;
+                $parent = $update($code, ['judul' => $title, 'parent_id' => 0, 'kelompok' => $module[2] ?? 1, 'urutan' => $position += 10]);
                 foreach ($groups as $group => $members) {
                     $order = 0;
                     foreach ($members as $child => $label) {

@@ -148,7 +148,6 @@ class MetodePembelianTest extends MasterTestCase
         $this->assertSame(['/metode-pembelian', 6], [$m->link, (int) $m->kelompok]);
         $this->assertSame(['lihat', 'tambah'], DB::table('ms_menu_aksi')->where('id_menu', $m->id)->orderBy('aksi')->pluck('aksi')->all());
         $this->assertSame(0, DB::table('ms_group_akses')->count());
-        $this->assertSame('Purchase Order', config('navigation-groups.m_non_operation')[6]);
         (require base_path('database/migrations/2026_12_23_090000_metode_pembelian.php'))->up();
         $this->assertSame(1, DB::table('ms_menu')->where('kode', 'metode_pembelian')->count(), 'migrasi idempoten');
     }

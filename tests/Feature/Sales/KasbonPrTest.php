@@ -208,7 +208,6 @@ class KasbonPrTest extends MasterTestCase
         $this->assertSame([['hapus', 'lihat', 'tambah', 'ubah'], ['lihat'], ['approve', 'lihat'], ['approve', 'lihat']], [$aksi('kasbon_pr'), $aksi('kasbon_pr_list'), $aksi('approval_kasbon_pr_finance'),
             $aksi('approval_kasbon_pr_management')]);
         $this->assertSame(0, DB::table('ms_group_akses')->count());
-        $this->assertSame('Kasbon', config('navigation-groups.m_non_operation')[7]);
         (require base_path('database/migrations/2026_12_24_090000_kasbon_pr.php'))->up();
         $this->assertSame(1, DB::table('ms_menu')->where('kode', 'kasbon_pr')->count(), 'migrasi idempoten');
     }

@@ -137,7 +137,6 @@ class PengajuanPeriodikTest extends MasterTestCase
         $aksi = fn (string $k) => DB::table('ms_menu_aksi')->where('id_menu', $menu($k)->id)->orderBy('aksi')->pluck('aksi')->all();
         $this->assertSame([['hapus', 'lihat', 'tambah', 'ubah'], ['approve', 'lihat']], [$aksi('pengajuan_periodik'), $aksi('approval_pengajuan_periodik')]);
         $this->assertSame(0, DB::table('ms_group_akses')->count());
-        $this->assertSame('Pembayaran Periodik', config('navigation-groups.m_non_operation')[10]);
         (require base_path('database/migrations/2026_12_27_090000_pengajuan_periodik.php'))->up();
         $this->assertSame(1, DB::table('ms_menu')->where('kode', 'pengajuan_periodik')->count(), 'migrasi idempoten');
     }

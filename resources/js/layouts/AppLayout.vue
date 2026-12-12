@@ -91,7 +91,11 @@ onBeforeUnmount(() => window.removeEventListener('resize', resized));
             <button class="nav-hide" type="button" aria-controls="sidebar" aria-label="Sembunyikan menu" title="Sembunyikan menu" @click="collapsed = true; nextTick(() => toggleButton?.focus())"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" /><path d="m16 9-3 3 3 3" /></svg></button>
             <label class="nav-search"><span class="sr-only">Cari menu</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><input v-model="search" type="search" placeholder="Cari menu…" @keydown="searchKey" /></label>
             <nav aria-label="Menu utama">
-                <template v-for="section in menus" :key="section.key">
+                <template v-for="(section, index) in menus" :key="section.key">
+                    <template v-if="section.headingKey !== menus[index - 1]?.headingKey">
+                        <p v-if="section.heading" class="nav-group">{{ section.heading }}</p>
+                        <hr v-else-if="menus[index - 1]?.heading" class="nav-divider" />
+                    </template>
                     <template v-if="!section.label">
                         <Link v-for="item in section.groups[0].items" :key="item.url" class="nav-home" :href="appUrl(item.url)" :aria-current="item.active ? 'page' : undefined" @click="open = false">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7" /></svg><span><Highlight :text="item.label" :query="searchQuery" /></span>

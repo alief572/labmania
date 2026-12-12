@@ -5,7 +5,7 @@ namespace Tests\Feature\Sales;
 use App\Support\Navigation;
 use Illuminate\Support\Facades\DB;
 
-/** Menu utama Non Operation > sub-menu Pembayaran (Request Payment sampai Record Payment). */
+/** Penyusunan bertahap menu Non Operation (Request Payment sampai Record Payment dan sub-menu lain) hingga menjadi modul di grup Non Operation. */
 class NonOperationMenuTest extends PaymentTestCase
 {
     private const KODE = ['request_payment', 'approval_request_payment', 'record_request_payment', 'payment', 'record_payment'];
@@ -39,10 +39,11 @@ class NonOperationMenuTest extends PaymentTestCase
     public function test_navigation_shows_the_five_items_under_the_pembayaran_subgroup_of_non_operation(): void
     {
         $this->migrate();
+        (require base_path('database/migrations/2027_01_06_090000_sidebar_grup_operation.php'))->up();
         $items = Navigation::items(array_fill_keys(self::KODE, ['View']));
         $this->assertCount(5, $items);
         foreach ($items as $item) {
-            $this->assertSame(['Non Operation', 'Pembayaran', '1'], [$item['group'], $item['subgroupLabel'], $item['subgroupKey']], $item['menu']);
+            $this->assertSame(['Non Operation', 'Pembayaran'], [$item['heading'], $item['group']], $item['menu']);
         }
         $menus = array_column($items, 'menu');
         sort($menus);
@@ -65,8 +66,9 @@ class NonOperationMenuTest extends PaymentTestCase
         $this->assertSame([DB::table('ms_menu')->where('kode', 'm_non_operation')->value('id'), 2, 'PR Departemen'], [$menu->parent_id, (int) $menu->kelompok, $menu->judul]);
         $this->assertFalse(DB::table('ms_menu')->where('kode', 'm_procurement')->exists());
         $this->assertSame($rights, DB::table('ms_user_akses')->count());
+        (require base_path('database/migrations/2027_01_06_090000_sidebar_grup_operation.php'))->up();
         $item = collect(Navigation::items(['pr_departemen' => ['View']]))->firstWhere('menu', 'pr_departemen');
-        $this->assertSame(['Non Operation', 'Purchase Request', '2'], [$item['group'], $item['subgroupLabel'], $item['subgroupKey']]);
+        $this->assertSame(['Non Operation', 'Purchase Request'], [$item['heading'], $item['group']]);
     }
 
     public function test_the_three_non_operation_approvals_move_into_non_operation(): void
@@ -84,7 +86,6 @@ class NonOperationMenuTest extends PaymentTestCase
         $this->assertSame([$target, $target, $target], DB::table('ms_menu')->whereIn('kode', $codes)->orderBy('urutan')->pluck('parent_id')->map(fn ($v) => (int) $v)->all());
         $this->assertSame($codes, DB::table('ms_menu')->whereIn('kode', $codes)->orderBy('urutan')->pluck('kode')->all());
         $this->assertSame([3, 3, 3], DB::table('ms_menu')->whereIn('kode', $codes)->pluck('kelompok')->map(fn ($v) => (int) $v)->all());
-        $this->assertSame('Approval Non Operation', config('navigation-groups')['m_non_operation'][3]);
     }
 
     public function test_master_data_non_op_moves_into_non_operation_and_keeps_ids_and_rights(): void
@@ -111,6 +112,5 @@ class NonOperationMenuTest extends PaymentTestCase
         $this->assertSame(array_values($ids), $rows->pluck('id')->all());
         $this->assertFalse(DB::table('ms_menu')->where('kode', 'm_master_data_non_op')->exists());
         $this->assertSame(1, DB::table('ms_user_akses')->where('id_menu', $ids['master_data.bank'])->count());
-        $this->assertSame('Master Data Non Op', config('navigation-groups')['m_non_operation'][4]);
     }
 }

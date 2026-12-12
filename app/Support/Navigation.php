@@ -114,13 +114,16 @@ class Navigation
                 'group' => $parent?->judul, 'sectionKey' => (string) ($parent?->id ?? $menu->id),
                 'subgroupKey' => (string) $menu->kelompok,
                 'subgroupLabel' => config('navigation-groups')[$parent?->kode ?? ''][(int) $menu->kelompok] ?? '',
-                'icon' => $parent?->ikon ?? $menu->ikon];
+                'icon' => $parent?->ikon ?? $menu->ikon,
+                'heading' => $parent ? config('navigation-groups.headings')[(int) $parent->kelompok] ?? '' : '',
+                'headingKey' => $parent ? (string) $parent->kelompok : ''];
             if (($count = self::count($menu->kode)) !== null) {
                 $item['count'] = $count;
             }
             $items[] = $item;
         };
-        foreach ($rows[0] ?? [] as $top) {
+        // Tingkat atas diurutkan per grup judul (kelompok) lalu urutan.
+        foreach (collect($rows[0] ?? [])->sortBy(fn ($menu) => [(int) $menu->kelompok, (int) $menu->urutan, (int) $menu->id]) as $top) {
             if ($top->link !== '#') {
                 $append($top);
 

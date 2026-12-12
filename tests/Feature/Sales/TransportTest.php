@@ -129,7 +129,6 @@ class TransportTest extends MasterTestCase
         $this->assertSame([['hapus', 'lihat', 'tambah', 'ubah'], ['hapus', 'lihat', 'tambah', 'ubah'], ['lihat'], ['approve', 'lihat']], [$aksi('transport_input'), $aksi('transport_pengajuan'),
             $aksi('transport_list'), $aksi('approval_transport')]);
         $this->assertSame(0, DB::table('ms_group_akses')->count());
-        $this->assertSame('Transportasi', config('navigation-groups.m_non_operation')[9]);
         (require base_path('database/migrations/2026_12_26_090000_transport.php'))->up();
         $this->assertSame(1, DB::table('ms_menu')->where('kode', 'transport_input')->count(), 'migrasi idempoten');
     }

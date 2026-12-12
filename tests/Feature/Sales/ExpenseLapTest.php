@@ -149,7 +149,6 @@ class ExpenseLapTest extends MasterTestCase
         $this->assertSame([['hapus', 'lihat', 'tambah', 'ubah'], ['lihat'], ['approve', 'lihat'], ['approve', 'lihat']], [$aksi('expense_lap'), $aksi('expense_lap_list'),
             $aksi('approval_expense_lap_finance'), $aksi('approval_expense_lap_management')]);
         $this->assertSame(0, DB::table('ms_group_akses')->count());
-        $this->assertSame('Expense', config('navigation-groups.m_non_operation')[8]);
         (require base_path('database/migrations/2026_12_25_090000_expense_lap.php'))->up();
         $this->assertSame(1, DB::table('ms_menu')->where('kode', 'expense_lap')->count(), 'migrasi idempoten');
     }

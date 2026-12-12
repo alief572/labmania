@@ -97,7 +97,6 @@ class AlokasiTest extends MasterTestCase
         }
         $this->assertSame(7, DB::table('ms_menu')->where('kelompok', 12)->count());
         $this->assertSame(0, DB::table('ms_group_akses')->count());
-        $this->assertSame('Penerimaan', config('navigation-groups.m_non_operation')[12]);
         $aksi = DB::table('ms_menu_aksi')->where('id_menu', DB::table('ms_menu')->where('kode', 'alokasi')->value('id'))->orderBy('aksi')->pluck('aksi')->all();
         $this->assertSame(['lihat', 'tambah', 'ubah'], $aksi);
         (require base_path('database/migrations/2026_12_30_090000_alokasi.php'))->up();

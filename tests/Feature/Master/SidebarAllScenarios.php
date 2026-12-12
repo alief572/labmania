@@ -36,7 +36,9 @@ trait SidebarAllScenarios
         foreach ($grants as $table => $rows) {
             $this->assertSame($rows, DB::table($table)->orderBy('id_menu')->orderBy('aksi')->get()->toJson());
         }
-        $expected = ['Dashboard', 'Master Data', 'Penjualan Program', 'Quotation', 'Invoice', 'Refund', 'Manage Peserta', 'Pengajuan Biaya', 'Non Operation', 'Approval', 'Activity Log', 'Pengaturan'];
+        $expected = ['Dashboard', 'Master Data', 'Penjualan Program', 'Quotation', 'Invoice', 'Refund', 'Manage Peserta', 'Pengajuan Biaya', 'Approval',
+            'Pembayaran', 'Purchase Request', 'Approval Non Operation', 'Master Data Non Op', 'Budget', 'Purchase Order', 'Kasbon', 'Expense', 'Transportasi', 'Pembayaran Periodik', 'Petty Cash', 'Penerimaan', 'Warehouse Stock', 'Accounting',
+            'Activity Log', 'Pengaturan'];
         $this->assertSame($expected, DB::table('ms_menu')->where('parent_id', 0)->where('aktif', 1)->orderBy('urutan')->pluck('judul')->all());
         $items = Navigation::items(['refund_daftar' => ['View'], 'refund_approval' => ['View'], 'sales_order' => ['View']]);
         // Approval Refund pindah ke menu utama Approval (ER-FR-14).

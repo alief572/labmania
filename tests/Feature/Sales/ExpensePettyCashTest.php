@@ -139,7 +139,6 @@ class ExpensePettyCashTest extends MasterTestCase
         $aksi = fn (string $k) => DB::table('ms_menu_aksi')->where('id_menu', $menu($k)->id)->orderBy('aksi')->pluck('aksi')->all();
         $this->assertSame([['hapus', 'lihat', 'tambah', 'ubah'], ['lihat', 'tambah'], ['approve', 'lihat']], [$aksi('petty_cash_transaksi'), $aksi('petty_cash_pelaporan'), $aksi('approval_petty_cash')]);
         $this->assertSame(0, DB::table('ms_group_akses')->count());
-        $this->assertSame('Petty Cash', config('navigation-groups.m_non_operation')[11]);
         (require base_path('database/migrations/2026_12_28_090000_expense_petty_cash.php'))->up();
         $this->assertSame(1, DB::table('ms_menu')->where('kode', 'petty_cash_transaksi')->count(), 'migrasi idempoten');
     }

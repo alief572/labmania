@@ -148,7 +148,6 @@ class JurnalAllTest extends MasterTestCase
         $this->assertSame(['lihat', 'ubah'], DB::table('ms_menu_aksi')->where('id_menu', $m[0]->id)->orderBy('aksi')->pluck('aksi')->all());
         $this->assertSame(['lihat'], DB::table('ms_menu_aksi')->where('id_menu', $m[1]->id)->pluck('aksi')->all());
         $this->assertSame(0, DB::table('ms_group_akses')->count());
-        $this->assertSame('Accounting', config('navigation-groups.m_non_operation')[14]);
         (require base_path('database/migrations/2027_01_05_090000_jurnal_all.php'))->up();
         $this->assertSame(2, DB::table('ms_menu')->whereIn('kode', ['jurnal_all', 'report_jurnal_all'])->count(), 'idempoten');
     }
