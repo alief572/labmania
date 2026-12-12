@@ -4,7 +4,7 @@
 - **Sumber:** hasil reverse engineering modul `alokasi`, `alokasi_pengembalian_kasbon`, `alokasi_mutasi`, `alokasi_transaksi_bank`, `alokasi_pembayaran`, `alokasi_kalibrasi`, dan `historical_alokasi` aplikasi Sendigs Finance `[RE-K]` (`Alokasi.php`, `Alokasi_model.php`, `Rekening_koran_parser.php`, view `index.php` dan `penampung.php`, spec `specs/docs/alokasi-penerimaan/README.md`). Bukan permintaan BA Labmania.
 - **Status:** **DRAF USULAN, menunggu pengesahan BA Labmania.** Labmania meniru perilaku yang terlihat pengguna dan menutup sebagian celah Sendigs (bagian 6).
 - **Paket:** Non Operation. Sidebar: sub-menu **Penerimaan** berisi Alokasi, Alokasi Pengembalian Kasbon, Alokasi Mutasi, Alokasi Transaksi Bank, Alokasi Pembayaran, Alokasi Kalibrasi, Historical Alokasi.
-- **Modul terkait:** Master Bank (`ms_bank`, `list_bank`), Role & Permission, Activity Log. Modul lanjutan Sendigs yang **belum ada** di Labmania: Penerimaan Piutang, Unlocated Penerimaan, Kwitansi Deposit.
+- **Modul terkait:** Master Bank (`ms_bank`, `list_bank`), Role & Permission, Activity Log. Modul lanjutan Sendigs: **Penerimaan Piutang** (jenis 1) sudah ada di Labmania (`fr-nfr-penerimaan-piutang.md`, hanya jalur Invoice); **belum ada**: Unlocated Penerimaan (jenis 2) dan Kwitansi Deposit (jenis 8).
 - **Database:** `tr_alokasi`, `tr_alokasi_detail`, `tr_alokasi_split`, `log_alokasi_history` (migrasi `2026_12_30_090000_alokasi.php`).
 
 Penomoran memakai awalan **ALK-**. Penanda: `[RE-K]` dibaca dari kode Sendigs, `[STD]` standar `AGENTS.md`, `[USULAN]` usulan analis, `[KEP]` keputusan pengguna 11-12-2026.

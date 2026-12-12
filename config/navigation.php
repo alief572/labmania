@@ -75,6 +75,7 @@ return [
     ['label' => 'Jurnal All', 'url' => '/jurnal-all', 'menu' => 'jurnal_all', 'group' => 'Accounting'],
     ['label' => 'Report Jurnal All', 'url' => '/report-jurnal-all', 'menu' => 'report_jurnal_all', 'group' => 'Accounting'],
     ['label' => 'Alokasi', 'url' => '/alokasi', 'menu' => 'alokasi', 'group' => 'Penerimaan'],
+    ['label' => 'Penerimaan Piutang', 'url' => '/penerimaan-piutang', 'menu' => 'penerimaan_piutang', 'group' => 'Penerimaan'],
     ['label' => 'Alokasi Pengembalian Kasbon', 'url' => '/alokasi/pengembalian-kasbon', 'menu' => 'alokasi_pengembalian_kasbon', 'group' => 'Penerimaan'],
     ['label' => 'Alokasi Mutasi', 'url' => '/alokasi/mutasi', 'menu' => 'alokasi_mutasi', 'group' => 'Penerimaan'],
     ['label' => 'Alokasi Transaksi Bank', 'url' => '/alokasi/transaksi-bank', 'menu' => 'alokasi_transaksi_bank', 'group' => 'Penerimaan'],

@@ -36,6 +36,7 @@ use App\Http\Controllers\ReportJurnalAllController;
 use App\Http\Controllers\OutgoingStokAtkController;
 use App\Http\Controllers\AdjustmentStockController;
 use App\Http\Controllers\StokGudangBarangController;
+use App\Http\Controllers\PenerimaanPiutangController;
 use App\Http\Controllers\ApprovalPettyCashController;
 use App\Http\Controllers\ExpensePettyCashController;
 use App\Http\Controllers\PelaporanPettyCashController;
@@ -351,6 +352,19 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/export', [ReportJurnalAllController::class, 'export']);
     });
 
+    // Penerimaan Piutang: pelunasan Invoice dari split Alokasi jenis 1 dengan PPh 23, Biaya Admin, dan Sisa Piutang (USULAN menunggu BA).
+    Route::prefix('penerimaan-piutang')->group(function () {
+        Route::get('/', [PenerimaanPiutangController::class, 'index']);
+        Route::get('/draft', [PenerimaanPiutangController::class, 'draft'])->defaults('datatable', true);
+        Route::get('/report', [PenerimaanPiutangController::class, 'report'])->defaults('datatable', true);
+        Route::get('/export', [PenerimaanPiutangController::class, 'export']);
+        Route::get('/proses/{split}', [PenerimaanPiutangController::class, 'create'])->whereNumber('split');
+        Route::get('/proses/{split}/invoice', [PenerimaanPiutangController::class, 'invoices'])->whereNumber('split');
+        Route::post('/preview', [PenerimaanPiutangController::class, 'preview']);
+        Route::post('/', [PenerimaanPiutangController::class, 'store']);
+        Route::get('/{id}', [PenerimaanPiutangController::class, 'show'])->whereNumber('id');
+        Route::post('/{id}/rollback', [PenerimaanPiutangController::class, 'rollback'])->whereNumber('id');
+    });
 
     // Alokasi rekening koran: daftar, unggah, manual, split, penampung, dan Historical (USULAN menunggu BA).
     Route::prefix('alokasi')->group(function () {

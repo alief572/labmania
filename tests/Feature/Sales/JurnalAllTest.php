@@ -28,6 +28,7 @@ class JurnalAllTest extends MasterTestCase
         $this->travelTo(now()->setDate(2026, 12, 20)->setTime(9, 0));
         (require base_path('database/migrations/2026_12_16_110000_tr_jurnal.php'))->up();
         (require base_path('database/migrations/2027_01_05_090000_jurnal_all.php'))->up();
+        $this->invoiceTables();
         config(['database.connections.gl_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''], 'labmania.coa_connection' => 'gl_test']);
         $gl = DB::connection('gl_test');
         $gl->statement('CREATE TABLE coa_master (id INTEGER PRIMARY KEY, no_perkiraan TEXT, nama TEXT, kdcab TEXT, level TEXT)');
@@ -47,6 +48,45 @@ class JurnalAllTest extends MasterTestCase
         $this->grant($this->poster, 'jurnal_all', 'lihat', 'ubah');
         $this->grant($this->viewer, 'jurnal_all', 'lihat');
         $this->grant($this->reporter, 'report_jurnal_all', 'lihat');
+    }
+
+    /** Tabel invoice dan invoice_jurnal versi minimal (kolom yang dipakai Jurnal All); migrasi aslinya butuh Sales Order dan master lain. */
+    private function invoiceTables(): void
+    {
+        if (! Schema::hasTable('invoice')) {
+            Schema::create('invoice', function ($t) {
+                $t->increments('id');
+                $t->string('nomor', 30)->unique();
+                $t->date('tanggal');
+                $t->integer('id_sales_order');
+                $t->integer('id_quotation');
+                $t->integer('id_penjualan');
+                $t->string('cara_tagih');
+                $t->string('perlakuan_ppn');
+                foreach (['penjualan', 'dpp', 'ppn', 'biaya_lain', 'total_tagihan', 'piutang'] as $c) {
+                    $t->decimal($c, 18, 0);
+                }
+                $t->integer('coa_penjualan');
+                $t->string('status')->default('invoiced');
+                $t->longText('snapshot');
+            });
+        }
+        if (! Schema::hasTable('invoice_jurnal')) {
+            Schema::create('invoice_jurnal', function ($t) {
+                $t->increments('id');
+                $t->unsignedInteger('id_invoice');
+                $t->string('jenis');
+                $t->integer('urutan');
+                $t->date('tanggal');
+                $t->string('company', 150);
+                $t->integer('coa');
+                $t->string('no_coa', 10);
+                $t->string('nama_coa', 255);
+                $t->string('deskripsi', 500);
+                $t->decimal('debit', 18, 0);
+                $t->decimal('credit', 18, 0);
+            });
+        }
     }
 
     protected function tearDown(): void
@@ -279,5 +319,71 @@ class JurnalAllTest extends MasterTestCase
         $this->assertSame(['Belum posting', 'Pembayaran', '2026-12-10', 'BK-1226-0001', '6101-01-01', 'Akun 6101-01-01', 'Ket BK-1226-0001', 100000.0, 0.0], $rows[1]);
         $this->assertSame(3, count($rows));
         $this->assertSame(1, count(JurnalAll::exportRows(true, null, null, null, null)), 'report tanpa data terposting hanya berisi header');
+    }
+
+    /** Invoice minimal dengan jurnal Invoice (Piutang/Penjualan); jurnal Bukti Setor WAPU ikut dibuat bila diminta untuk membuktikan tidak masuk antrean. */
+    private function invoice(string $nomor, bool $buktiSetor = false, string $status = 'invoiced'): int
+    {
+        $id = DB::table('invoice')->insertGetId(['nomor' => $nomor, 'tanggal' => '2026-12-10', 'id_sales_order' => 1, 'id_quotation' => 1, 'id_penjualan' => 1, 'cara_tagih' => 'satu', 'perlakuan_ppn' => 'WAPU',
+            'penjualan' => 100000, 'dpp' => 100000, 'ppn' => 11000, 'biaya_lain' => 0, 'total_tagihan' => 100000, 'piutang' => 100000, 'coa_penjualan' => 1, 'status' => $status, 'snapshot' => '{}']);
+        $rows = [['invoice', 1, '1103-01-14', 100000, 0], ['invoice', 2, '6101-01-01', 0, 100000]];
+        if ($buktiSetor) {
+            $rows = [...$rows, ['bukti_setor', 1, '2101-01-01', 11000, 0], ['bukti_setor', 2, '1101-01-01', 0, 11000]];
+        }
+        foreach ($rows as [$jenis, $urutan, $coa, $d, $k]) {
+            DB::table('invoice_jurnal')->insert(['id_invoice' => $id, 'jenis' => $jenis, 'urutan' => $urutan, 'tanggal' => '2026-12-10', 'company' => 'LMI', 'coa' => 1, 'no_coa' => $coa, 'nama_coa' => 'Akun '.$coa,
+                'deskripsi' => 'Jurnal '.$nomor, 'debit' => $d, 'credit' => $k]);
+        }
+
+        return $id;
+    }
+
+    public function test_invoice_masuk_antrean_diposting_sebagai_jv_dan_tabel_invoice_tidak_berubah_bukti_setor_tidak_ikut(): void
+    {
+        DB::statement('PRAGMA foreign_keys = OFF');
+        $this->invoice('INV-1226-0001', true);
+        $this->invoice('INV-1226-0002', false, 'batal');
+        $a = $this->login($this->poster);
+        $q = $a->getJson(...array_values($this->dt('/jurnal-all/data')))->assertOk()->assertJsonPath('recordsTotal', 1);
+        $this->assertSame([['INV-1226-0001', 'Invoice', 'INV']], collect($q->json('data'))->map(fn ($r) => [$r['no_transaksi'], $r['jenis_transaksi'], $r['tab']])->all(), 'invoice batal dan Bukti Setor WAPU tidak masuk antrean');
+        $a->getJson('/jurnal-all/data?tab=BST')->assertStatus(422);
+        $cards = collect($q->json('meta.summary'))->keyBy('code');
+        $this->assertSame([1, '100000.00', false], [$cards['INV']['jumlah'], $cards['INV']['debit'], $cards->has('BST')]);
+        $d = $a->getJson('/jurnal-all/detail?no=INV-1226-0001&jenis=Invoice')->assertOk();
+        $this->assertSame([true, true, 'JV', 2], [$d->json('balance'), $d->json('dapat_diposting'), $d->json('tipe'), count($d->json('baris'))]);
+
+        $before = DB::table('invoice_jurnal')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
+        $this->posting('INV-1226-0001', 'Invoice')->assertSessionHasNoErrors();
+        $this->posting('INV-1226-0001', 'Bukti Setor')->assertStatus(422)->assertJsonValidationErrors('jurnal');
+        $this->assertSame(['101-AJV2600001'], $this->gl()->table('javh')->pluck('nomor')->all());
+        $this->assertSame('INV-1226-0001', $this->gl()->table('jurnal')->where('nomor', '101-AJV2600001')->value('no_reff'));
+        $this->assertSame($before, DB::table('invoice_jurnal')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all(), 'invoice_jurnal tidak diubah');
+        $this->assertSame(1, DB::table('tr_jurnal_postings')->count());
+        $this->assertSame(0, DB::table('tr_jurnal')->count());
+        $a->getJson(...array_values($this->dt('/jurnal-all/data')))->assertJsonPath('recordsTotal', 0);
+
+        $r = $this->login($this->reporter)->getJson(...array_values($this->dt('/report-jurnal-all/data', ['tab' => 'INV'], 9)))->assertOk()->assertJsonPath('recordsTotal', 1);
+        $this->assertSame(['INV-1226-0001', '101-AJV2600001'], [$r->json('data.0.no_transaksi'), $r->json('data.0.no_accounting')]);
+        $this->assertSame('Sudah diposting', $this->login($this->reporter)->getJson('/report-jurnal-all/detail?no=INV-1226-0001&jenis=Invoice')->assertOk()->json('status'));
+        $this->assertSame(3, count(JurnalAll::exportRows(true, 'INV', null, null, null)), 'export Invoice terposting berisi 2 baris + header');
+
+        $this->posting('INV-1226-0001', 'Invoice')->assertStatus(422)->assertJsonValidationErrors('jurnal');
+        $this->assertSame(1, $this->gl()->table('javh')->count(), 'posting ulang tidak menulis GL');
+    }
+
+    public function test_invoice_batal_atau_tidak_balance_atau_tanpa_jurnal_ditolak(): void
+    {
+        DB::statement('PRAGMA foreign_keys = OFF');
+        $id = $this->invoice('INV-1226-0003');
+        DB::table('invoice_jurnal')->where('id_invoice', $id)->where('urutan', 2)->update(['credit' => 90000]);
+        $this->invoice('INV-1226-0004');
+        DB::table('invoice')->where('nomor', 'INV-1226-0004')->update(['status' => 'batal']);
+        $row = collect($this->login($this->poster)->getJson(...array_values($this->dt('/jurnal-all/data')))->json('data'))->firstWhere('no_transaksi', 'INV-1226-0003');
+        $this->assertSame([false, 'Jurnal tidak balance.'], [$row['dapat_diposting'], $row['alasan']]);
+        $this->posting('INV-1226-0003', 'Invoice')->assertStatus(422)->assertJsonValidationErrors('jurnal');
+        $this->posting('INV-1226-0004', 'Invoice')->assertStatus(422)->assertJsonValidationErrors('jurnal');
+        $this->posting('INV-TIDAK-ADA', 'Invoice')->assertNotFound();
+        $this->assertSame([0, 0, 0, 0], $this->glCounts());
+        $this->assertSame(0, DB::table('tr_jurnal_postings')->count());
     }
 }

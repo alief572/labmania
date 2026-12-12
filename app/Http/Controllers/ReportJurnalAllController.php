@@ -15,7 +15,7 @@ class ReportJurnalAllController extends Controller
 {
     private const MENU = JurnalAll::MENU_REPORT;
 
-    private const RULES = ['tab' => 'nullable|string|in:ALL,PAY,RCV,EXP,PCS,LAIN', 'q' => 'nullable|string|max:100', 'year' => 'nullable|integer|min:2000|max:2200', 'month' => 'nullable|integer|min:1|max:12'];
+    private const RULES = ['tab' => 'nullable|string|in:ALL,PAY,RCV,EXP,PCS,INV,LAIN', 'q' => 'nullable|string|max:100', 'year' => 'nullable|integer|min:2000|max:2200', 'month' => 'nullable|integer|min:1|max:12'];
 
     private function args(array $f): array
     {
@@ -41,9 +41,9 @@ class ReportJurnalAllController extends Controller
 
             return ServerDataTable::result($r, $page, ['summary' => $summary]);
         }
-        $years = DB::table('tr_jurnal')->where('sts', '1')->whereNotNull('tgl_jurnal')->pluck('tgl_jurnal')->map(fn ($d) => (int) substr((string) $d, 0, 4))->unique()->sortDesc()->values()->all();
+        $years = JurnalAll::years(true);
 
-        return Inertia::render('JurnalAll/Report', ['tabs' => JurnalAll::tabList(), 'years' => $years]);
+        return Inertia::render('JurnalAll/Report', ['tabs' => array_values(array_filter(JurnalAll::tabList(), fn ($t) => $t['code'] !== 'LAIN')), 'years' => $years]);
     }
 
     public function show(Request $r)

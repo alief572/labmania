@@ -62,8 +62,13 @@ function post() {
 </template>
 
 <style scoped>
-.jd-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; margin: 0 0 14px; }
-.jd-dl dt { font-size: 11px; color: var(--ink-70); text-transform: uppercase; } .jd-dl dd { margin: 0; font-weight: 600; word-break: break-word; }
+.jd-dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 16px; padding: 4px 0; background: var(--navy-50); border: 1px solid var(--line); border-radius: 8px; }
+.jd-dl > div { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 10px 16px; border: 0; border-left: 1px solid var(--line); background: transparent; }
+.jd-dl > div:nth-child(4n + 1) { border-left: 0; }
+.jd-dl > div:nth-child(n + 5) { border-top: 1px solid var(--line); }
+.jd-dl dt { margin: 0; padding: 0; border: 0; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--ink-70); text-transform: uppercase; }
+.jd-dl dd { margin: 0; padding: 0; border: 0; min-height: 22px; font-size: 14px; font-weight: 600; word-break: break-word; display: flex; align-items: center; }
+@media (max-width: 900px) { .jd-dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .jd-dl > div:nth-child(n) { border-left: 0; border-top: 0; } .jd-dl > div:nth-child(even) { border-left: 1px solid var(--line); } .jd-dl > div:nth-child(n + 3) { border-top: 1px solid var(--line); } }
 .jd-st { display: inline-block; padding: 2px 10px; border-radius: 10px; background: #fff3cd; color: #7a5b00; font-size: 12px; } .jd-st.ok { background: #dff3e4; color: #1b5e20; }
 .jd-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .jd-tbl th, .jd-tbl td { padding: 7px 9px; border: 1px solid var(--line); text-align: left; } .jd-tbl thead th { background: var(--navy); color: #fff; } .jd-tbl tfoot th { background: var(--navy-50); }

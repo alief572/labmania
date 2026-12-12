@@ -338,6 +338,7 @@ class Quotation
                 foreach (DB::table('invoice')->where('id_quotation', $q->id)->where('status', 'invoiced')->whereNull('tanggal_bayar')->lockForUpdate()->get() as $open) {
                     $remaining = DB::table('invoice_peserta as ip')->join('quotation_peserta as x', 'x.id', '=', 'ip.id_quotation_peserta')->where('ip.id_invoice', $open->id)->where('x.status', 'deal')->exists();
                     if (! $remaining) {
+                        PenerimaanPiutang::assertNoReceipt((int) $open->id, 'pembatalan invoice');
                         DB::table('invoice')->where('id', $open->id)->update(['status' => 'batal', 'batal_by' => Auth::id(), 'batal_date' => now(), 'batal_alasan' => 'Peserta tidak ikut jadwal baru', 'updated_by' => Auth::id(), 'updated_date' => now()]);
                         write_log('Invoice', 'Batal', 'Batal '.$open->nomor.': peserta tidak ikut jadwal baru', ['old' => ['status' => 'invoiced'], 'new' => ['status' => 'batal']], 'invoice', $open->id, $open->nomor);
                     }

@@ -23,6 +23,10 @@ const columns = ['No.', 'Tgl Jurnal', 'No. Transaksi', 'Keterangan', 'Debit', 'K
 const filters = computed(() => ({ tab: tab.value, year: applied.year, month: applied.month }));
 const exportUrl = computed(() => appUrl('/jurnal-all/export') + '?' + new URLSearchParams({ tab: tab.value, year: applied.year, month: applied.month, q: q.value }).toString());
 const badge = (code: string) => (code === 'ALL' ? cards.value.reduce((a, c) => a + c.jumlah, 0) : (cards.value.find(c => c.code === code)?.jumlah ?? 0));
+// Jenis yang belum dipetakan (Lainnya) hanya tampil bila ada isinya; selain itu menambah kartu dan tab kosong.
+const shown = (code: string) => code !== 'LAIN' || badge('LAIN') > 0 || tab.value === 'LAIN';
+const visibleCards = computed(() => cards.value.filter(c => shown(c.code)));
+const visibleTabs = computed(() => props.tabs.filter(t => shown(t.code)));
 function loaded(r: { recordsFiltered: number; meta?: Record<string, unknown> }) { cards.value = (r.meta?.summary as Card[]) ?? []; total.value = r.recordsFiltered; }
 function apply() { applied.year = draft.year; applied.month = draft.month; }
 function reset() { draft.year = ''; draft.month = ''; applied.year = ''; applied.month = ''; q.value = ''; }
@@ -34,7 +38,7 @@ function posted() { open.value = null; table.value?.reload(); }
         <PageHead title="Jurnal All" />
         <p class="notice">Antrean jurnal yang menunggu diposting ke accounting. Buka <b>Detail</b> untuk memeriksa jurnal, lalu <b>Posting</b>. Jurnal yang sudah diposting ada di Report Jurnal All.</p>
         <div class="ja-cards">
-            <button v-for="c in cards" :key="c.code" type="button" class="ja-card" :class="{ on: tab === c.code }" :aria-pressed="tab === c.code" :aria-label="`${c.label}: ${c.jumlah} belum posting, buka antrean`" @click="tab = c.code">
+            <button v-for="c in visibleCards" :key="c.code" type="button" class="ja-card" :class="{ on: tab === c.code }" :aria-pressed="tab === c.code" :aria-label="`${c.label}: ${c.jumlah} belum posting, buka antrean`" @click="tab = c.code">
                 <span class="ja-label">{{ c.label }}</span><b>{{ c.jumlah }}</b><span class="ja-label">belum posting</span><span>Debit Rp {{ idr(c.debit) }}</span>
                 <small>{{ c.tertua ? `Tertua: ${dmy(c.tertua)} (${c.umur_hari} hari)` : 'Tidak ada antrean' }}</small>
             </button>
@@ -42,7 +46,7 @@ function posted() { open.value = null; table.value?.reload(); }
         <p v-if="!cards.length" class="notice" role="status">Memuat ringkasan…</p>
         <div class="batch-card">
             <div class="ja-tabs" role="group" aria-label="Jenis jurnal">
-                <button v-for="t in tabs" :key="t.code" type="button" :aria-pressed="tab === t.code" :class="{ on: tab === t.code }" @click="tab = t.code">{{ t.label }} <span class="ja-cnt">{{ cards.length ? badge(t.code) : '…' }}</span></button>
+                <button v-for="t in visibleTabs" :key="t.code" type="button" :aria-pressed="tab === t.code" :class="{ on: tab === t.code }" @click="tab = t.code">{{ t.label }} <span class="ja-cnt">{{ cards.length ? badge(t.code) : '…' }}</span></button>
             </div>
             <div class="ja-bar">
                 <label class="ja-f"><span>Tahun</span><select v-model="draft.year" aria-label="Tahun"><option value="">Semua Tahun</option><option v-for="y in years" :key="y" :value="y">{{ y }}</option></select></label>

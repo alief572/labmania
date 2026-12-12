@@ -115,6 +115,7 @@ class Reconfirmation
     {
         $unpaid = DB::table('invoice')->where('id_quotation', $q->id)->where('status', 'invoiced')->whereNull('tanggal_bayar')->orderBy('id')->lockForUpdate()->get();
         foreach ($unpaid as $old) {
+            PenerimaanPiutang::assertNoReceipt((int) $old->id, 'pembatalan invoice');
             DB::table('invoice')->where('id', $old->id)->update(['status' => 'batal', 'batal_by' => Auth::id(), 'batal_date' => now(), 'batal_alasan' => $reason, 'updated_by' => Auth::id(), 'updated_date' => now()]);
             write_log('Invoice', 'Batal', 'Batal '.$old->nomor.': '.$reason, ['old' => ['status' => $old->status], 'new' => ['status' => 'batal'], 'alasan' => $reason], 'invoice', $old->id, $old->nomor);
         }
@@ -189,6 +190,7 @@ class Reconfirmation
                 if ($old->tanggal_bayar !== null) {
                     throw ValidationException::withMessages(['invoice' => 'Invoice sudah dibayar; muat ulang untuk opsi Refund.']);
                 }
+                PenerimaanPiutang::assertNoReceipt((int) $old->id, 'pembatalan invoice');
                 $changes = ['status' => 'batal', 'batal_by' => Auth::id(), 'batal_date' => now(), 'batal_alasan' => $reason, 'updated_by' => Auth::id(), 'updated_date' => now()];
                 DB::table('invoice')->where('id', $old->id)->update($changes);
                 write_log('Invoice', 'Batal', 'Batal '.$old->nomor.': '.$reason, ['old' => ['status' => $old->status], 'new' => ['status' => 'batal'], 'alasan' => $reason], 'invoice', $old->id, $old->nomor);

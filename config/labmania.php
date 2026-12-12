@@ -24,6 +24,11 @@ return [
             'kode_dokumen' => env('INVOICE_KODE_DOKUMEN', 'FR/LMI-FN-01/01'),
         ],
     ],
+    // Penerimaan Piutang: PPh 23 dipotong customer (dibayar di muka) dan biaya admin bank. Piutang memakai invoice.coa.piutang; akun bank dari ms_bank.coa_bank.
+    'penerimaan' => ['coa' => [
+        'pph23_dimuka' => ['id' => env('PENERIMAAN_COA_PPH23_DIMUKA_ID'), 'number' => '1106-01-02'],
+        'biaya_admin' => ['id' => env('PENERIMAAN_COA_BIAYA_ADMIN_ID'), 'number' => '7201-01-04'],
+    ]],
     'audit_retention_enabled' => env('AUDIT_RETENTION_ENABLED', false),
     'activity_log_role_ids' => array_values(array_filter(array_map('intval', explode(',', (string) env('ACTIVITY_LOG_ROLE_IDS', ''))), fn ($id) => $id > 0)),
     'legacy_document_root' => env('LEGACY_DOCUMENT_ROOT'),

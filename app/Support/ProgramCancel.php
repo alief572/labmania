@@ -58,6 +58,7 @@ class ProgramCancel
             }
             foreach (DB::table('invoice')->where('id_quotation', $q->id)->where('status', 'invoiced')->orderBy('id')->lockForUpdate()->get() as $invoice) {
                 if ($invoice->tanggal_bayar === null) {
+                    PenerimaanPiutang::assertNoReceipt((int) $invoice->id, 'pembatalan invoice');
                     DB::table('invoice')->where('id', $invoice->id)->update(['status' => 'batal', 'batal_by' => $by, 'batal_date' => $now, 'batal_alasan' => mb_substr($text, 0, 500), 'updated_by' => $by, 'updated_date' => $now]);
                     write_log('Invoice', 'Batal', 'Batal '.$invoice->nomor.': '.$text, ['old' => ['status' => 'invoiced'], 'new' => ['status' => 'batal'], 'alasan' => $text], 'invoice', $invoice->id, $invoice->nomor);
 

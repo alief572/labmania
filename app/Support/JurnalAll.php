@@ -33,7 +33,11 @@ class JurnalAll
         'RCV' => ['Penerimaan Piutang', 'Penerimaan', 'BUM'],
         'EXP' => ['Expense Report', 'Expense Report', 'JV'],
         'PCS' => ['Petty Cash', 'Petty Cash', 'JV'],
+        'INV' => ['Invoice', 'Invoicing', 'JV'],
     ];
+
+    /** Sumber di luar tr_jurnal: jenis_transaksi => jenis di invoice_jurnal. Status posting dibaca dari tr_jurnal_postings (invoice_jurnal tidak diubah). Bukti Setor WAPU belum dibawa (menunggu BA, Q-JAL-06). */
+    public const EXTERNAL = ['Invoice' => 'invoice'];
 
     /** Tipe => [tabel header GL, kolom counter, format nomor]. */
     private const TIPE = [
@@ -82,10 +86,37 @@ class JurnalAll
 
     // ---- daftar ------------------------------------------------------------------------------------------------------------------
 
+    /** Baris jurnal semua sumber berbentuk tr_jurnal: tr_jurnal + invoice_jurnal (hanya jenis Invoice; sts dari tr_jurnal_postings). */
+    public static function source(): Builder
+    {
+        $cols = ['id', 'no_transaksi', 'jenis_transaksi', 'tgl_jurnal', 'coa', 'nm_coa', 'keterangan', 'debit', 'kredit', 'sts', 'no_jurnal', 'tgl_posting', 'posted_by'];
+        $q = DB::table('tr_jurnal')->select($cols);
+        foreach (self::EXTERNAL as $jenis => $kind) {
+            $q->unionAll(DB::table('invoice_jurnal as ij')->join('invoice as i', 'i.id', '=', 'ij.id_invoice')
+                ->leftJoin('tr_jurnal_postings as p', fn ($j) => $j->on('p.no_transaksi', '=', 'i.nomor')->where('p.jenis_transaksi', '=', $jenis))
+                ->where('ij.jenis', $kind)->where(fn ($w) => $w->where('i.status', 'invoiced')->orWhereNotNull('p.id'))
+                ->select([DB::raw('ij.id as id'), 'i.nomor as no_transaksi', DB::raw("'".$jenis."' as jenis_transaksi"), 'ij.tanggal as tgl_jurnal', 'ij.no_coa as coa', 'ij.nama_coa as nm_coa', 'ij.deskripsi as keterangan',
+                    'ij.debit as debit', 'ij.credit as kredit', DB::raw("case when p.id is null then '0' else '1' end as sts"), 'p.no_accounting as no_jurnal', 'p.posted_at as tgl_posting', 'p.posted_by as posted_by']));
+        }
+
+        return $q;
+    }
+
+    public static function from(string $alias = 'j'): Builder
+    {
+        return DB::query()->fromSub(self::source(), $alias);
+    }
+
+    /** Tahun yang punya jurnal antrean ($posted false) atau terposting. @return list<int> */
+    public static function years(bool $posted): array
+    {
+        return self::from()->where('sts', $posted ? '1' : '0')->whereNotNull('tgl_jurnal')->pluck('tgl_jurnal')->map(fn ($d) => (int) substr((string) $d, 0, 4))->unique()->sortDesc()->values()->all();
+    }
+
     /** Satu baris per transaksi (no_transaksi + jenis_transaksi). $posted: sts 1 (report) atau sts 0 (antrean). */
     public static function groupQuery(bool $posted): Builder
     {
-        return DB::table('tr_jurnal as j')->where('j.sts', $posted ? '1' : '0')->groupBy('j.no_transaksi', 'j.jenis_transaksi')
+        return self::from()->where('j.sts', $posted ? '1' : '0')->groupBy('j.no_transaksi', 'j.jenis_transaksi')
             ->select(['j.no_transaksi', 'j.jenis_transaksi', DB::raw('min(j.tgl_jurnal) as tgl'), DB::raw('sum(j.debit) as debit_total'), DB::raw('sum(j.kredit) as kredit_total'), DB::raw('count(*) as baris'),
                 DB::raw('max(j.keterangan) as ket'), DB::raw('max(j.no_jurnal) as no_accounting'), DB::raw('max(j.tgl_posting) as tgl_posting'), DB::raw('max(j.posted_by) as posted_by')]);
     }
@@ -138,7 +169,7 @@ class JurnalAll
     /** Kartu antrean per tab: jumlah transaksi, total debit, tanggal tertua dan umurnya. @return list<array<string,mixed>> */
     public static function summary(): array
     {
-        $rows = DB::table('tr_jurnal')->where('sts', '0')->groupBy('jenis_transaksi', 'no_transaksi')
+        $rows = self::from()->where('sts', '0')->groupBy('jenis_transaksi', 'no_transaksi')
             ->get(['jenis_transaksi', 'no_transaksi', DB::raw('min(tgl_jurnal) as tgl'), DB::raw('sum(debit) as debit')]);
         $acc = [];
         foreach ([...array_keys(self::TABS), 'LAIN'] as $code) {
@@ -174,7 +205,7 @@ class JurnalAll
     /** Baris jurnal satu transaksi, saldo, dan status posting; 404 bila tidak ada. @return array<string,mixed> */
     public static function detail(string $no, string $jenis): array
     {
-        $rows = DB::table('tr_jurnal')->where('no_transaksi', $no)->where('jenis_transaksi', $jenis)->orderBy('id')->get(['id', 'tgl_jurnal', 'coa', 'nm_coa', 'keterangan', 'debit', 'kredit', 'sts', 'no_jurnal', 'tgl_posting', 'posted_by']);
+        $rows = self::from()->where('no_transaksi', $no)->where('jenis_transaksi', $jenis)->orderBy('id')->get(['id', 'tgl_jurnal', 'coa', 'nm_coa', 'keterangan', 'debit', 'kredit', 'sts', 'no_jurnal', 'tgl_posting', 'posted_by']);
         abort_if($rows->isEmpty(), 404);
         $tab = self::tabOf($jenis);
         $posted = $rows->every(fn ($r) => $r->sts === '1');
@@ -273,7 +304,17 @@ class JurnalAll
         $written = null;
         try {
             return DB::transaction(function () use ($no, $jenis, $tab, $tipe, &$written) {
-                $rows = DB::table('tr_jurnal')->where('no_transaksi', $no)->where('jenis_transaksi', $jenis)->orderBy('id')->lockForUpdate()->get();
+                if ($external = isset(self::EXTERNAL[$jenis])) {
+                    // Kunci baris invoice agar dua pengguna tidak memposting bersamaan; UNIQUE tr_jurnal_postings menjadi pengaman terakhir.
+                    $inv = DB::table('invoice')->where('nomor', $no)->lockForUpdate()->first();
+                    abort_if(! $inv, 404);
+                    if ($inv->status !== 'invoiced') {
+                        self::fail('Invoice '.$no.' sudah dibatalkan dan tidak dapat diposting.');
+                    }
+                    $rows = self::from()->where('no_transaksi', $no)->where('jenis_transaksi', $jenis)->orderBy('id')->get();
+                } else {
+                    $rows = DB::table('tr_jurnal')->where('no_transaksi', $no)->where('jenis_transaksi', $jenis)->orderBy('id')->lockForUpdate()->get();
+                }
                 if ($rows->isEmpty()) {
                     abort(404);
                 }
@@ -294,10 +335,12 @@ class JurnalAll
                     }
                 }
                 $written = self::writeGl($tipe, $no, $tgl, $lines);
-                DB::table('tr_jurnal')->whereIn('id', $rows->pluck('id'))->where('sts', '0')->update(['sts' => '1', 'no_jurnal' => $written['nomor'], 'tgl_posting' => now(), 'posted_by' => Auth::id()]);
+                if (! $external) {
+                    DB::table('tr_jurnal')->whereIn('id', $rows->pluck('id'))->where('sts', '0')->update(['sts' => '1', 'no_jurnal' => $written['nomor'], 'tgl_posting' => now(), 'posted_by' => Auth::id()]);
+                }
                 DB::table('tr_jurnal_postings')->insert(['jenis_transaksi' => $jenis, 'no_transaksi' => $no, 'tipe' => $tipe, 'no_accounting' => $written['nomor'], 'jumlah_baris' => $lines->count(),
                     'total_debit' => self::money(self::sum($lines, 'debit')), 'posted_at' => now(), 'posted_by' => Auth::id(), 'posted_by_name' => Auth::user()->nm_lengkap ?? null]);
-                write_log('Jurnal All', 'Posting', 'Posting jurnal '.$jenis.' '.$no.' ke accounting '.$written['nomor'], ['tipe' => $tipe, 'baris' => $lines->count()], 'tr_jurnal', null, $no);
+                write_log('Jurnal All', 'Posting', 'Posting jurnal '.$jenis.' '.$no.' ke accounting '.$written['nomor'], ['tipe' => $tipe, 'baris' => $lines->count()], $external ? 'invoice' : 'tr_jurnal', null, $no);
 
                 return (object) ['nomor' => $written['nomor'], 'tipe' => $tipe];
             }, 1);
@@ -396,12 +439,12 @@ class JurnalAll
             : ['Status', 'Jenis Jurnal', 'Tgl Jurnal', 'No. Transaksi', 'No. COA', 'Nama COA', 'Keterangan', 'Debit', 'Kredit'];
         $out = [$head];
         foreach ($keys->chunk(200) as $chunk) {
-            $q = DB::table('tr_jurnal as j')->where('j.sts', $posted ? '1' : '0')->where(function ($w) use ($chunk) {
+            $q = self::from()->where('j.sts', $posted ? '1' : '0')->where(function ($w) use ($chunk) {
                 foreach ($chunk as $k) {
                     $w->orWhere(fn ($z) => $z->where('j.no_transaksi', $k->no_transaksi)->where('j.jenis_transaksi', $k->jenis_transaksi));
                 }
             })->orderBy('j.tgl_jurnal')->orderBy('j.no_transaksi')->orderBy('j.id');
-            foreach ($q->get(['j.*']) as $r) {
+            foreach ($q->get() as $r) {
                 if (count($out) > self::MAX_EXPORT) {
                     self::fail('Data melebihi '.self::MAX_EXPORT.' baris. Persempit filter lalu export ulang.', 'export');
                 }

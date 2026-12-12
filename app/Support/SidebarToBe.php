@@ -73,7 +73,7 @@ class SidebarToBe
                 // Petty Cash (usulan, menunggu BA): Transaksi dan Pelaporan; approval di sub-menu Approval Non Operation (kelompok 3).
                 11 => ['petty_cash_transaksi' => 'Transaksi Petty Cash', 'petty_cash_pelaporan' => 'Pelaporan Petty Cash'],
                 // Penerimaan (usulan, menunggu BA): Alokasi rekening koran, empat penampung, Kalibrasi, dan Historical.
-                12 => ['alokasi' => 'Alokasi', 'alokasi_pengembalian_kasbon' => 'Alokasi Pengembalian Kasbon', 'alokasi_mutasi' => 'Alokasi Mutasi', 'alokasi_transaksi_bank' => 'Alokasi Transaksi Bank',
+                12 => ['alokasi' => 'Alokasi', 'penerimaan_piutang' => 'Penerimaan Piutang', 'alokasi_pengembalian_kasbon' => 'Alokasi Pengembalian Kasbon', 'alokasi_mutasi' => 'Alokasi Mutasi', 'alokasi_transaksi_bank' => 'Alokasi Transaksi Bank',
                     'alokasi_pembayaran' => 'Alokasi Pembayaran', 'alokasi_kalibrasi' => 'Alokasi Kalibrasi', 'historical_alokasi' => 'Historical Alokasi'],
                 // Warehouse Stock (usulan, menunggu BA): Incoming Stok.
                 13 => ['incoming_stok' => 'Incoming Stok', 'outgoing_stok_atk' => 'Outgoing', 'adjustment_stock' => 'Adjustment Stock', 'stok_gudang_barang' => 'Stock'],

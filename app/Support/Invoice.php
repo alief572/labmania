@@ -296,6 +296,7 @@ class Invoice
                 $changes = ['Jurnal bukti setor' => ['old' => [], 'new' => $journals], 'Bukti setor' => ['old' => null, 'new' => $input]];
                 $update = [];
             } else {
+                PenerimaanPiutang::assertNoReceipt($id, 'Catat Lunas manual');
                 if ($old->tanggal_bayar !== null) {
                     self::same($old->tanggal_bayar === $input['tanggal'] && ($old->keterangan_bayar ?? '') === ($input['keterangan'] ?? ''));
 
