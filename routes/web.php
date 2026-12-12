@@ -30,6 +30,10 @@ use App\Http\Controllers\AlokasiController;
 use App\Http\Controllers\AlokasiPenampungController;
 use App\Http\Controllers\ApprovalExpenseLapController;
 use App\Http\Controllers\HistoricalAlokasiController;
+use App\Http\Controllers\IncomingStokController;
+use App\Http\Controllers\OutgoingStokAtkController;
+use App\Http\Controllers\AdjustmentStockController;
+use App\Http\Controllers\StokGudangBarangController;
 use App\Http\Controllers\ApprovalPettyCashController;
 use App\Http\Controllers\ExpensePettyCashController;
 use App\Http\Controllers\PelaporanPettyCashController;
@@ -287,6 +291,47 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/', [ApprovalPengajuanPeriodikController::class, 'index']);
         Route::get('/{id}', [ApprovalPengajuanPeriodikController::class, 'proses'])->whereNumber('id');
         Route::post('/{id}', [ApprovalPengajuanPeriodikController::class, 'decide'])->whereNumber('id');
+    });
+
+    // Incoming Stok: penerimaan barang stok dari Kasbon atau Pembelian Cash (PR stok) (USULAN menunggu BA).
+    Route::prefix('incoming-stok')->group(function () {
+        Route::get('/data', [IncomingStokController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [IncomingStokController::class, 'index']);
+        Route::get('/create', [IncomingStokController::class, 'create']);
+        Route::get('/sumber/{sumber}', [IncomingStokController::class, 'documents'])->where('sumber', 'kasbon|cash');
+        Route::get('/sumber/{sumber}/{id}', [IncomingStokController::class, 'items'])->where('sumber', 'kasbon|cash')->whereNumber('id');
+        Route::post('/', [IncomingStokController::class, 'store']);
+        Route::get('/{kode}/print', [IncomingStokController::class, 'print'])->where('kode', 'TRA\d{8}');
+        Route::get('/{kode}', [IncomingStokController::class, 'show'])->where('kode', 'TRA\d{8}');
+    });
+
+    // Adjustment Stock: koreksi stok PLUS/MINUS satu barang dengan No BA (USULAN menunggu BA).
+    Route::prefix('adjustment-stock')->group(function () {
+        Route::get('/data', [AdjustmentStockController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [AdjustmentStockController::class, 'index']);
+        Route::get('/create', [AdjustmentStockController::class, 'create']);
+        Route::post('/', [AdjustmentStockController::class, 'store']);
+    });
+
+    // Stock (Stok Gudang Barang): laporan stok per gudang, riwayat kartu stok, dan unduh Excel (USULAN menunggu BA).
+    Route::prefix('stok-gudang-barang')->group(function () {
+        Route::get('/data', [StokGudangBarangController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [StokGudangBarangController::class, 'index']);
+        Route::get('/export', [StokGudangBarangController::class, 'export']);
+        Route::get('/history/{gudang}/{material}', [StokGudangBarangController::class, 'history'])->whereNumber(['gudang', 'material']);
+        Route::get('/history/{gudang}/{material}/export', [StokGudangBarangController::class, 'exportHistory'])->whereNumber(['gudang', 'material']);
+    });
+
+    // Outgoing ATK Household: pengeluaran barang stok untuk Department (USULAN menunggu BA).
+    Route::prefix('outgoing-stok-atk')->group(function () {
+        Route::get('/data', [OutgoingStokAtkController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [OutgoingStokAtkController::class, 'index']);
+        Route::get('/create', [OutgoingStokAtkController::class, 'create']);
+        Route::get('/barang', [OutgoingStokAtkController::class, 'barang'])->defaults('datatable', true);
+        Route::get('/export', [OutgoingStokAtkController::class, 'export']);
+        Route::post('/', [OutgoingStokAtkController::class, 'store']);
+        Route::get('/{kode}/print', [OutgoingStokAtkController::class, 'print'])->where('kode', 'TRM\d{8}');
+        Route::get('/{kode}', [OutgoingStokAtkController::class, 'show'])->where('kode', 'TRM\d{8}');
     });
 
     // Alokasi rekening koran: daftar, unggah, manual, split, penampung, dan Historical (USULAN menunggu BA).

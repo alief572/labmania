@@ -75,6 +75,8 @@ class SidebarToBe
                 // Penerimaan (usulan, menunggu BA): Alokasi rekening koran, empat penampung, Kalibrasi, dan Historical.
                 12 => ['alokasi' => 'Alokasi', 'alokasi_pengembalian_kasbon' => 'Alokasi Pengembalian Kasbon', 'alokasi_mutasi' => 'Alokasi Mutasi', 'alokasi_transaksi_bank' => 'Alokasi Transaksi Bank',
                     'alokasi_pembayaran' => 'Alokasi Pembayaran', 'alokasi_kalibrasi' => 'Alokasi Kalibrasi', 'historical_alokasi' => 'Historical Alokasi'],
+                // Warehouse Stock (usulan, menunggu BA): Incoming Stok.
+                13 => ['incoming_stok' => 'Incoming Stok', 'outgoing_stok_atk' => 'Outgoing', 'adjustment_stock' => 'Adjustment Stock', 'stok_gudang_barang' => 'Stock'],
             ]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',
