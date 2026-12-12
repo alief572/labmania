@@ -77,6 +77,8 @@ class SidebarToBe
                     'alokasi_pembayaran' => 'Alokasi Pembayaran', 'alokasi_kalibrasi' => 'Alokasi Kalibrasi', 'historical_alokasi' => 'Historical Alokasi'],
                 // Warehouse Stock (usulan, menunggu BA): Incoming Stok.
                 13 => ['incoming_stok' => 'Incoming Stok', 'outgoing_stok_atk' => 'Outgoing', 'adjustment_stock' => 'Adjustment Stock', 'stok_gudang_barang' => 'Stock'],
+                // Accounting (usulan, menunggu BA): antrean posting jurnal ke accounting dan laporannya.
+                14 => ['jurnal_all' => 'Jurnal All', 'report_jurnal_all' => 'Report Jurnal All'],
             ]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
             'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',

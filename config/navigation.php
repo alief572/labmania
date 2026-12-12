@@ -72,6 +72,8 @@ return [
     ['label' => 'Outgoing', 'url' => '/outgoing-stok-atk', 'menu' => 'outgoing_stok_atk', 'group' => 'Warehouse Stock'],
     ['label' => 'Adjustment Stock', 'url' => '/adjustment-stock', 'menu' => 'adjustment_stock', 'group' => 'Warehouse Stock'],
     ['label' => 'Stock', 'url' => '/stok-gudang-barang', 'menu' => 'stok_gudang_barang', 'group' => 'Warehouse Stock'],
+    ['label' => 'Jurnal All', 'url' => '/jurnal-all', 'menu' => 'jurnal_all', 'group' => 'Accounting'],
+    ['label' => 'Report Jurnal All', 'url' => '/report-jurnal-all', 'menu' => 'report_jurnal_all', 'group' => 'Accounting'],
     ['label' => 'Alokasi', 'url' => '/alokasi', 'menu' => 'alokasi', 'group' => 'Penerimaan'],
     ['label' => 'Alokasi Pengembalian Kasbon', 'url' => '/alokasi/pengembalian-kasbon', 'menu' => 'alokasi_pengembalian_kasbon', 'group' => 'Penerimaan'],
     ['label' => 'Alokasi Mutasi', 'url' => '/alokasi/mutasi', 'menu' => 'alokasi_mutasi', 'group' => 'Penerimaan'],

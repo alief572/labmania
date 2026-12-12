@@ -31,6 +31,8 @@ use App\Http\Controllers\AlokasiPenampungController;
 use App\Http\Controllers\ApprovalExpenseLapController;
 use App\Http\Controllers\HistoricalAlokasiController;
 use App\Http\Controllers\IncomingStokController;
+use App\Http\Controllers\JurnalAllController;
+use App\Http\Controllers\ReportJurnalAllController;
 use App\Http\Controllers\OutgoingStokAtkController;
 use App\Http\Controllers\AdjustmentStockController;
 use App\Http\Controllers\StokGudangBarangController;
@@ -333,6 +335,22 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/{kode}/print', [OutgoingStokAtkController::class, 'print'])->where('kode', 'TRM\d{8}');
         Route::get('/{kode}', [OutgoingStokAtkController::class, 'show'])->where('kode', 'TRM\d{8}');
     });
+
+    // Jurnal All dan Report Jurnal All: antrean posting jurnal ke DB GL dan laporan yang sudah diposting (USULAN menunggu BA).
+    Route::prefix('jurnal-all')->group(function () {
+        Route::get('/', [JurnalAllController::class, 'index']);
+        Route::get('/data', [JurnalAllController::class, 'index'])->defaults('datatable', true);
+        Route::get('/detail', [JurnalAllController::class, 'show']);
+        Route::get('/export', [JurnalAllController::class, 'export']);
+        Route::post('/post', [JurnalAllController::class, 'post']);
+    });
+    Route::prefix('report-jurnal-all')->group(function () {
+        Route::get('/', [ReportJurnalAllController::class, 'index']);
+        Route::get('/data', [ReportJurnalAllController::class, 'index'])->defaults('datatable', true);
+        Route::get('/detail', [ReportJurnalAllController::class, 'show']);
+        Route::get('/export', [ReportJurnalAllController::class, 'export']);
+    });
+
 
     // Alokasi rekening koran: daftar, unggah, manual, split, penampung, dan Historical (USULAN menunggu BA).
     Route::prefix('alokasi')->group(function () {
