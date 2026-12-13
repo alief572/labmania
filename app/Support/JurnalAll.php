@@ -34,6 +34,8 @@ class JurnalAll
         'EXP' => ['Expense Report', 'Expense Report', 'JV'],
         'PCS' => ['Petty Cash', 'Petty Cash', 'JV'],
         'INV' => ['Invoice', 'Invoicing', 'JV'],
+        'RIV' => ['Receive Invoice', 'Receive Invoice', 'JV'],
+        'INC' => ['Incoming PO', 'Incoming PO', 'JV'],
     ];
 
     /** Sumber di luar tr_jurnal: jenis_transaksi => jenis di invoice_jurnal. Status posting dibaca dari tr_jurnal_postings (invoice_jurnal tidak diubah). Bukti Setor WAPU belum dibawa (menunggu BA, Q-JAL-06). */

@@ -89,6 +89,10 @@ return [
     // Pilihan Master User: daftar contoh (Q-25 belum final); isi final menyusul dari data Labmania.
     'user_options' => ['gender' => ['Laki-laki', 'Perempuan'], 'agama' => ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'], 'tipe' => ['Tetap', 'Kontrak', 'Magang', 'Freelance']],
     // Jurnal Expense Report (ER-FR-12) hanya tampilan; nomor COA PLACEHOLDER sampai daftar COA Labmania ada (Q-ER-06, [ERS]).
+    // Receive Invoice PO: akun jurnal (USULAN pemetaan, menunggu BA).
+    'po_invoice' => ['coa' => ['uang_muka' => '1105-01-07', 'persediaan' => '1104-01-01', 'ppn' => '1106-01-06', 'hutang' => '2101-01-01', 'belum_tagih' => '2103-01-01']],
+    // Purchase Order: PPN per baris bila ditandai Y.
+    'po' => ['ppn_persen' => 11],
     'expense_coa' => ['company' => 'PT LabMania Indonesia Jaya',
         'biaya_fixed' => ['coa' => 'COA-PLACEHOLDER-01', 'akun' => 'Biaya Program (Fixed Cost)'], 'biaya_variable' => ['coa' => 'COA-PLACEHOLDER-02', 'akun' => 'Biaya Program (Variable Cost)'],
         'piutang_kasbon' => ['coa' => 'COA-PLACEHOLDER-03', 'akun' => 'Piutang Kelebihan Kasbon'], 'uang_muka_kasbon' => ['coa' => 'COA-PLACEHOLDER-04', 'akun' => 'Uang Muka Kasbon'],

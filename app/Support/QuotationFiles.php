@@ -46,7 +46,7 @@ class QuotationFiles
             }
         }
         $prefix ??= $customer ? 'uploads/quotation_dokumen/' : 'uploads/konfirmasi_kehadiran/';
-        abort_unless(in_array($prefix, ['uploads/quotation_dokumen/', 'uploads/konfirmasi_kehadiran/', 'uploads/penjualan_program_reschedule/', 'uploads/refund/', 'uploads/pengajuan_biaya/', 'uploads/sertifikat/', 'uploads/expense_report/', 'uploads/price_sup/', 'uploads/pr_departemen/', 'uploads/pr_asset/', 'uploads/kasbon_pr/', 'uploads/expense_lap/', 'uploads/transport/', 'uploads/pengajuan_periodik/', 'uploads/petty_cash/', 'uploads/request_payment/', 'uploads/payment/'], true), 500);
+        abort_unless(in_array($prefix, ['uploads/quotation_dokumen/', 'uploads/konfirmasi_kehadiran/', 'uploads/penjualan_program_reschedule/', 'uploads/refund/', 'uploads/pengajuan_biaya/', 'uploads/sertifikat/', 'uploads/expense_report/', 'uploads/price_sup/', 'uploads/pr_departemen/', 'uploads/pr_asset/', 'uploads/kasbon_pr/', 'uploads/expense_lap/', 'uploads/transport/', 'uploads/pengajuan_periodik/', 'uploads/petty_cash/', 'uploads/request_payment/', 'uploads/payment/', 'uploads/po_invoice/'], true), 500);
         $path = $prefix.bin2hex(random_bytes(16)).'.'.$ext;
         Storage::build(['driver' => 'local', 'root' => config('labmania.document_root'), 'throw' => true])->put($path, file_get_contents($file->getRealPath()));
 

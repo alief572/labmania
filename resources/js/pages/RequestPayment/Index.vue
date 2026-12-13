@@ -39,7 +39,7 @@ const chosenTotal = computed(() => chosen.value.reduce((sum, r) => sum + Number(
 type TaxFlags = { ppn: boolean; pph21: boolean; pph23: boolean };
 const tax = ref<Record<number, TaxFlags>>({});
 const flags = (id: number): TaxFlags => tax.value[id] ?? { ppn: false, pph21: false, pph23: false };
-const net = (row: RpRow) => previewTax(row.total, flags(row.id).ppn, flags(row.id).pph21, flags(row.id).pph23);
+const net = (row: RpRow) => previewTax(row.total, flags(row.id).ppn, flags(row.id).pph21, flags(row.id).pph23, row.pph_base);
 const chosenNet = computed(() => chosen.value.reduce((sum, r) => sum + net(r).dibayarkan, 0));
 function setTax(row: RpRow, key: keyof TaxFlags, event: Event) {
     const on = (event.target as HTMLInputElement).checked;
@@ -141,7 +141,7 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
                 <template #cell-6="{ row }">{{ tanggal(row.tanggal) }}</template>
                 <template #cell-7="{ row }">{{ row.deskripsi }}</template>
                 <template #cell-8="{ row }"><span class="num">{{ rupiah(Number(row.total)) }}</span></template>
-                <template #cell-9="{ row }"><input v-if="canAdd && row.taxable" class="rp-tax" type="checkbox" :data-id="row.id" data-k="ppn" :checked="flags(row.id).ppn" :aria-label="`PPN ${row.nomor}`" @change="setTax(row, 'ppn', $event)" /></template>
+                <template #cell-9="{ row }"><input v-if="canAdd && row.taxable && row.ppn_allowed !== false" class="rp-tax" type="checkbox" :data-id="row.id" data-k="ppn" :checked="flags(row.id).ppn" :aria-label="`PPN ${row.nomor}`" @change="setTax(row, 'ppn', $event)" /></template>
                 <template #cell-10="{ row }"><input v-if="canAdd && row.taxable" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph23" :checked="flags(row.id).pph23" :aria-label="`PPh 23 ${row.nomor}`" @change="setTax(row, 'pph23', $event)" /></template>
                 <template #cell-11="{ row }"><input v-if="canAdd && row.taxable" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph21" :checked="flags(row.id).pph21" :aria-label="`PPh 21 ${row.nomor}`" @change="setTax(row, 'pph21', $event)" /></template>
                 <template #cell-12="{ row }"><b class="num rp-net" :data-id="row.id">{{ rupiah(net(row).dibayarkan) }}</b></template>

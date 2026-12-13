@@ -29,11 +29,14 @@ class RpSources
 
     public const REFILL = 'refill_petty_cash';
 
-    public const ALL = [self::PENGAJUAN_BIAYA, self::KASBON_PR, self::EXPENSE_DIRECT, self::EXPENSE_REIMBURSE, self::TRANSPORT, self::PERIODIK, self::REFILL];
+    public const PO_INVOICE = 'po_invoice';
+
+    /** Urutan tetap: referensi numerik memakai indeksnya, jadi sumber baru selalu ditambahkan di akhir. */
+    public const ALL = [self::PENGAJUAN_BIAYA, self::KASBON_PR, self::EXPENSE_DIRECT, self::EXPENSE_REIMBURSE, self::TRANSPORT, self::PERIODIK, self::REFILL, self::PO_INVOICE];
 
     /** Label kategori per `jenis` (Pengajuan Biaya memakai jenisnya sendiri; sumber lain memakai kode sumber). */
     public const KATEGORI = ['kasbon' => 'Kasbon', 'direct_payment' => 'Direct Payment', self::KASBON_PR => 'Kasbon PR', self::EXPENSE_DIRECT => 'Expense', self::EXPENSE_REIMBURSE => 'Reimburse Expense',
-        self::TRANSPORT => 'Transport', self::PERIODIK => 'Periodik', self::REFILL => 'Refill Petty Cash'];
+        self::TRANSPORT => 'Transport', self::PERIODIK => 'Periodik', self::REFILL => 'Refill Petty Cash', self::PO_INVOICE => 'Invoice PO'];
 
     /** Skala referensi dokumen numerik: ref = indeks sumber × REF_SCALE + id. Pengajuan Biaya (indeks 0) tetap memakai id apa adanya, jadi payload dan UI lama tidak berubah. */
     public const REF_SCALE = 1000000000000;
@@ -95,6 +98,9 @@ class RpSources
             self::REFILL => DB::table('petty_cash_refill as s')->join('ms_petty_cash as m', 'm.id', '=', 's.id_petty_cash')->leftJoin('users as u', 'u.id_user', '=', 's.request_by')
                 ->select([self::lit($sumber, 'sumber'), 's.id', 's.nomor', 's.tanggal', 'm.nama as deskripsi', 's.total', 's.request_by as pemohon_id', 'u.nm_lengkap as pemohon', self::nul('bank'), self::nul('no_rekening'),
                     self::nul('nama_rekening'), 's.created_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi')]),
+            self::PO_INVOICE => DB::table('tr_po_invoice as s')->join('tr_purchase_order as p', 'p.id', '=', 's.id_po')->leftJoin('users as u', 'u.id_user', '=', 's.created_by')
+                ->select([self::lit($sumber, 'sumber'), 's.id', 's.no_invoice as nomor', 's.tgl_terima as tanggal', 'p.supplier_nama as deskripsi', 's.total', 's.created_by as pemohon_id', 'u.nm_lengkap as pemohon',
+                    's.bank', 's.no_rekening', 's.nama_rekening', 's.created_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi')]),
             default => self::fail('sumber', 'Sumber dokumen tidak dikenal.'),
         };
     }
@@ -109,6 +115,8 @@ class RpSources
             self::EXPENSE_REIMBURSE => $q->where('s.phase', 'disetujui')->where('s.selisih', '<', 0),
             self::PERIODIK => $q->where('s.item_status', 1)->where('h.phase', 'aktif'),
             self::REFILL => $q->where('s.status', 'disetujui'),
+            // Invoice PO tidak punya approval sendiri; approval terjadi di Request Payment.
+            self::PO_INVOICE => $q->where('s.status', 'aktif'),
             default => self::fail('sumber', 'Sumber dokumen tidak dikenal.'),
         };
     }
@@ -117,7 +125,7 @@ class RpSources
     public static function active(): array
     {
         $need = [self::PENGAJUAN_BIAYA => 'pengajuan_biaya', self::KASBON_PR => 'kasbon_pr', self::EXPENSE_DIRECT => 'expense_lap', self::EXPENSE_REIMBURSE => 'expense_lap', self::TRANSPORT => 'transport_pengajuan',
-            self::PERIODIK => 'tr_pengajuan_rutin_detail', self::REFILL => 'petty_cash_refill'];
+            self::PERIODIK => 'tr_pengajuan_rutin_detail', self::REFILL => 'petty_cash_refill', self::PO_INVOICE => 'tr_po_invoice'];
 
         return array_values(array_filter(self::ALL, fn ($s) => \Illuminate\Support\Facades\Schema::hasTable($need[$s])));
     }
@@ -239,6 +247,7 @@ class RpSources
             self::TRANSPORT => 'transport_pengajuan',
             self::PERIODIK => 'tr_pengajuan_rutin_detail',
             self::REFILL => 'petty_cash_refill',
+            self::PO_INVOICE => 'tr_po_invoice',
             default => self::fail('sumber', 'Sumber dokumen tidak dikenal.'),
         };
     }
@@ -269,6 +278,7 @@ class RpSources
             self::KASBON_PR => '/kasbon-pr/'.$id.'/print',
             self::EXPENSE_DIRECT, self::EXPENSE_REIMBURSE => '/expense/'.$id.'/print',
             self::TRANSPORT => '/transport-pengajuan/'.$id.'/print',
+            self::PO_INVOICE => '/receive-invoice/'.$id,
             self::REFILL => ($pl = DB::table('petty_cash_refill')->where('id', $id)->value('id_pelaporan')) ? '/petty-cash-pelaporan/'.$pl.'/print' : null,
             default => null,
         };
@@ -291,6 +301,18 @@ class RpSources
         return $sumber !== self::REFILL;
     }
 
+    /** PPN sudah termasuk di total dan sudah dijurnal (Invoice PO), jadi Request Payment tidak menambah PPN. */
+    public static function ppnIncluded(string $sumber): bool
+    {
+        return $sumber === self::PO_INVOICE;
+    }
+
+    /** Dasar PPh: DPP invoice untuk Invoice PO, selain itu nilai dokumen. */
+    public static function pphBase(string $sumber, int $id, string $total): string
+    {
+        return $sumber === self::PO_INVOICE ? (string) DB::table('tr_po_invoice')->where('id', $id)->value('dpp') : $total;
+    }
+
     // ---- jurnal pokok -----------------------------------------------------------------------------------------------------------
 
     /**
@@ -304,6 +326,7 @@ class RpSources
         $coaConfig = (array) config('labmania.payment.coa');
         $lines = match ($sumber) {
             self::PENGAJUAN_BIAYA => null,
+            self::PO_INVOICE => [[PoInvoice::coa('hutang'), 'Hutang dagang '.$nomor, $dpp]],
             self::KASBON_PR => [[trim((string) (DB::table('kasbon_pr')->where('id', $id)->value('coa') ?: ($coaConfig['piutang_kasbon'] ?? ''))), 'Kasbon '.$nomor, $dpp]],
             self::EXPENSE_REIMBURSE => [[(string) ($coaConfig['hutang_reimburse'] ?? '9999-99-99'), 'Reimburse '.$nomor, $dpp]],
             self::REFILL => [[trim((string) (DB::table('petty_cash_refill as r')->join('ms_petty_cash as m', 'm.id', '=', 'r.id_petty_cash')->where('r.id', $id)->value('m.coa_petty_cash') ?: PelaporanPettyCash::KAS_KECIL)), 'Refill Petty Cash - '.$nomor, $dpp]],

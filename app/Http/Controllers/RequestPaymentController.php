@@ -40,7 +40,7 @@ class RequestPaymentController extends Controller
                 return (object) ['id' => $ref, 'sumber' => $row->sumber, 'source_id' => (int) $row->id, 'nomor' => $row->nomor, 'jenis' => $row->jenis, 'kategori' => RpSources::kategori($row->jenis), 'tanggal' => $row->tanggal,
                     'deskripsi' => $row->deskripsi, 'total' => $row->total, 'approved_date' => $row->tgl_disetujui, 'bank' => $row->bank, 'no_rekening' => $row->no_rekening, 'nama_rekening' => $row->nama_rekening,
                     'program' => $row->program_nomor === null ? ($row->sumber === RpSources::REFILL ? RequestPayments::REFILL_LABEL : '') : Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]),
-                    'pemohon' => $row->pemohon, 'taxable' => RpSources::taxable($row->sumber), 'print_url' => RpSources::printUrl($row->sumber, (int) $row->id), 'alasan_tolak_terakhir' => $last->alasan ?? null];
+                    'pemohon' => $row->pemohon, 'taxable' => RpSources::taxable($row->sumber), 'ppn_allowed' => RpSources::taxable($row->sumber) && ! RpSources::ppnIncluded($row->sumber), 'pph_base' => RpSources::pphBase($row->sumber, (int) $row->id, (string) $row->total), 'print_url' => RpSources::printUrl($row->sumber, (int) $row->id), 'alasan_tolak_terakhir' => $last->alasan ?? null];
             });
 
             return ServerDataTable::result($r, $page, ['summary' => $summary]);

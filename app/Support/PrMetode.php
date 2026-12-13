@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -77,6 +78,9 @@ class PrMetode
         if ($code === '2') {
             return self::kasbonProgress($p, $r, $jenis, $date);
         }
+        if ($code === '1' && $jenis !== null && isset($r->id) && Schema::hasTable('tr_purchase_order') && ($po = PurchaseOrder::prStatus($jenis, (int) $r->id))) {
+            return self::poProgress($p, $po);
+        }
         $stages = $p['stages'];
         $stages[count($stages) - 1]['state'] = 'done';
         [$name, $text] = self::TAIL[$code];
@@ -84,6 +88,23 @@ class PrMetode
         $stages[] = ['no' => $no, 'name' => $name, 'state' => 'active'];
 
         return ['stage' => $no, 'state' => 'active', 'text' => $text, 'meta' => 'Metode: '.self::METODE[$code].($date !== '' ? ' · dipilih '.$date : ''), 'reason' => null, 'stages' => $stages];
+    }
+
+    /**
+     * Progress PR bermetode PO sesudah PO dibuat: tahap PO mengikuti status PO terbaru PR itu.
+     *
+     * @param  array{stage:int,state:string,text:string,meta:string,reason:?string,stages:list<array{no:int,name:string,state:string}>}  $p
+     * @param  array{no:string,state:string,text:string,alasan:?string}  $po
+     * @return array{stage:int,state:string,text:string,meta:string,reason:?string,stages:list<array{no:int,name:string,state:string}>}
+     */
+    private static function poProgress(array $p, array $po): array
+    {
+        $stages = $p['stages'];
+        $stages[count($stages) - 1]['state'] = 'done';
+        $no = count($stages) + 1;
+        $stages[] = ['no' => $no, 'name' => 'PO', 'state' => $po['state']];
+
+        return ['stage' => $no, 'state' => $po['state'], 'text' => $po['text'], 'meta' => 'PO '.$po['no'], 'reason' => $po['alasan'], 'stages' => $stages];
     }
 
     /**

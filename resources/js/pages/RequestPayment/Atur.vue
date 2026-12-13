@@ -24,7 +24,7 @@ function draft(docs: number[]): Group {
 const groups = ref<Group[]>(props.documents.map(d => draft([d.id])));
 const picked = ref<number[]>([]);
 
-const net = (id: number) => previewTax(byId[id].total, byId[id].ppn, byId[id].pph21, byId[id].pph23);
+const net = (id: number) => previewTax(byId[id].total, byId[id].ppn, byId[id].pph21, byId[id].pph23, byId[id].pph_base);
 const sums = computed(() => groups.value.map(g => transferTotals(g.docs.reduce((sum, id) => sum + net(id).dibayarkan, 0), Number(digits(g.admin) || 0), g.bearer)));
 const bankTotal = computed(() => sums.value.reduce((sum, s) => sum + s.bank, 0));
 const sourceText = (g: Group) => g.source === 'doc' ? 'Terisi otomatis dari rekening di pengajuan, bisa diedit.' : g.source === 'edit' ? 'Diubah dari rekening di pengajuan.'

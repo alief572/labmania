@@ -19,7 +19,12 @@ class IncomingStok
 {
     public const MENU = 'incoming_stok';
 
-    public const SUMBER = ['kasbon' => 'Kasbon', 'cash' => 'Pembelian Cash'];
+    public const SUMBER = ['kasbon' => 'Kasbon', 'cash' => 'Pembelian Cash', 'po' => 'Purchase Order'];
+
+    /** Kolom baris sumber yang menunjuk dokumennya. */
+    private const DOC_KEY = ['kasbon' => 'id_kasbon', 'cash' => 'id_pr_stok', 'po' => 'id_po'];
+
+    private const DOC_TABLE = ['kasbon' => 'kasbon_pr', 'cash' => 'pr_stok_header', 'po' => 'tr_purchase_order'];
 
     public const MAX_LINES = 200;
 
@@ -55,10 +60,24 @@ class IncomingStok
                 ->leftJoin('ms_satuan as u', 'u.id', '=', 'a.id_unit')->where('h.jenis_pr', 'stok')->where('h.phase', 'disetujui')
                 ->select(['d.id', 'd.id_kasbon as id_dokumen', 'a.id as id_material', 'a.id_stock as kode', 'a.stock_name as nama', 'u.nama as unit', 'd.qty', 'd.harga', 'a.konversi', $received('kasbon', 'd.id')]);
         }
+        if ($sumber === 'po') {
+            // PO stok yang disetujui dan belum closed; harga HPP sudah setelah diskon dikali kurs (tanpa PPN dan biaya kirim).
+            return DB::table('tr_purchase_order_detail as d')->join('tr_purchase_order as h', 'h.id', '=', 'd.id_po')->join('accessories as a', 'a.id', '=', 'd.id_material')
+                ->leftJoin('ms_satuan as u', 'u.id', '=', 'a.id_unit')->where('h.jenis', 'stok')->where('h.status', 'disetujui')->whereNull('h.closed_date')
+                ->select(['d.id', 'd.id_po as id_dokumen', 'a.id as id_material', 'a.id_stock as kode', 'a.stock_name as nama', 'u.nama as unit', 'd.qty', 'd.harga_hpp as harga', 'd.konversi', $received('po', 'd.id')]);
+        }
 
         return DB::table('pr_stok_detail as d')->join('pr_stok_header as h', 'h.id', '=', 'd.id_pr_stok')->join('accessories as a', 'a.id', '=', 'd.id_barang')->leftJoin('ms_satuan as u', 'u.id', '=', 'a.id_unit')
             ->where('h.metode_pembelian', '3')->whereNotNull('h.app_by')->whereNull('h.tolak_by')->whereNull('h.closed_date')->where('d.status_app', 'Y')->where('d.qty', '>', 0)
             ->select(['d.id', 'd.id_pr_stok as id_dokumen', 'a.id as id_material', 'a.id_stock as kode', 'a.stock_name as nama', 'u.nama as unit', 'd.qty', 'd.harga', 'a.konversi', $received('cash', 'd.id')]);
+    }
+
+    /** Nomor PR yang termuat di PO, dipotong agar muat di kolom no_pr penerimaan (30 karakter). */
+    private static function poPr(int $idPo): string
+    {
+        $all = DB::table('tr_purchase_order_detail')->where('id_po', $idPo)->orderBy('id')->pluck('no_pr')->unique()->implode(', ');
+
+        return mb_strlen($all) > 30 ? mb_substr($all, 0, 29).'…' : $all;
     }
 
     private static function lineRow(object $r): array
@@ -79,6 +98,9 @@ class IncomingStok
         if (! isset(self::SUMBER[$sumber])) {
             self::fail('sumber', 'Sumber tidak dikenal.');
         }
+        if ($sumber === 'po' && ! \Illuminate\Support\Facades\Schema::hasTable('tr_purchase_order')) {
+            return [];
+        }
         $open = fn (Builder $q) => $q->whereRaw('(d.qty - (select coalesce(sum(w.qty_oke), 0) from warehouse_adjustment_detail w where w.tipe = ? and w.id_sumber_detail = d.id)) > 0', [$sumber]);
         $ids = $open(self::lineQuery($sumber))->distinct()->pluck('id_dokumen')->all();
         if ($ids === []) {
@@ -87,6 +109,11 @@ class IncomingStok
         if ($sumber === 'kasbon') {
             return DB::table('kasbon_pr')->whereIn('id', $ids)->orderByDesc('id')->limit(500)->get(['id', 'no_doc', 'no_pr', 'tgl_doc'])
                 ->map(fn ($r) => ['id' => (int) $r->id, 'no_dokumen' => $r->no_doc, 'no_pr' => $r->no_pr, 'tanggal' => $r->tgl_doc])->all();
+        }
+
+        if ($sumber === 'po') {
+            return DB::table('tr_purchase_order')->whereIn('id', $ids)->orderByDesc('id')->limit(500)->get(['id', 'no_surat', 'tanggal'])
+                ->map(fn ($r) => ['id' => (int) $r->id, 'no_dokumen' => $r->no_surat, 'no_pr' => self::poPr((int) $r->id), 'tanggal' => $r->tanggal])->all();
         }
 
         return DB::table('pr_stok_header')->whereIn('id', $ids)->orderByDesc('id')->limit(500)->get(['id', 'no_pr', 'tgl_pr'])
@@ -99,7 +126,7 @@ class IncomingStok
         if (! isset(self::SUMBER[$sumber])) {
             self::fail('sumber', 'Sumber tidak dikenal.');
         }
-        $q = self::lineQuery($sumber)->where('d.'.($sumber === 'kasbon' ? 'id_kasbon' : 'id_pr_stok'), $idDokumen)->orderBy('d.id');
+        $q = self::lineQuery($sumber)->where('d.'.self::DOC_KEY[$sumber], $idDokumen)->orderBy('d.id');
 
         return array_values(array_filter(array_map(fn ($r) => self::lineRow($r), $q->get()->all()), fn ($l) => self::dec($l['sisa'])->isPositive()));
     }
@@ -215,17 +242,20 @@ class IncomingStok
 
         return DB::transaction(function () use ($sumber, $idDokumen, $tgl, $gudang, $pic, $note, $items) {
             $wh = DB::table('warehouse')->where('id', $gudang)->where('jenis', 'stok')->where('status', 'Y')->whereNull('deleted_date')->first() ?? self::fail('id_gudang', 'Warehouse belum dipilih atau bukan gudang stok aktif.');
-            $doc = $sumber === 'kasbon' ? DB::table('kasbon_pr')->where('id', $idDokumen)->lockForUpdate()->first() : DB::table('pr_stok_header')->where('id', $idDokumen)->lockForUpdate()->first();
+            $doc = DB::table(self::DOC_TABLE[$sumber])->where('id', $idDokumen)->lockForUpdate()->first();
             if (! $doc) {
                 self::fail('id_dokumen', 'Dokumen tidak ditemukan.');
             }
-            $noDok = $sumber === 'kasbon' ? $doc->no_doc : $doc->no_pr;
-            $lines = self::lineQuery($sumber)->whereIn('d.id', array_keys($items))->where('d.'.($sumber === 'kasbon' ? 'id_kasbon' : 'id_pr_stok'), $idDokumen)->orderBy('d.id')
+            $noDok = match ($sumber) {
+                'kasbon' => $doc->no_doc, 'po' => $doc->no_surat, default => $doc->no_pr
+            };
+            $noPr = $sumber === 'po' ? self::poPr($idDokumen) : $doc->no_pr;
+            $lines = self::lineQuery($sumber)->whereIn('d.id', array_keys($items))->where('d.'.self::DOC_KEY[$sumber], $idDokumen)->orderBy('d.id')
                 ->lockForUpdate()->get()->keyBy('id');
             $now = now();
             $kode = self::nextKode();
             $adj = DB::table('warehouse_adjustment')->insertGetId(['kode_trans' => $kode, 'tanggal' => $tgl, 'category' => 'incoming stok', 'sumber' => $sumber, 'id_dokumen' => $idDokumen, 'no_dokumen' => $noDok,
-                'no_pr' => $doc->no_pr, 'id_gudang_ke' => $wh->id, 'pic' => $pic, 'note' => $note === '' ? null : $note, 'jumlah_mat' => 0, 'created_by' => Auth::id(), 'created_date' => $now]);
+                'no_pr' => $noPr, 'id_gudang_ke' => $wh->id, 'pic' => $pic, 'note' => $note === '' ? null : $note, 'jumlah_mat' => 0, 'created_by' => Auth::id(), 'created_date' => $now]);
             $totalGudang = BigDecimal::zero();
             foreach ($items as $id => $it) {
                 $line = $lines->get($id) ?? self::fail('items', 'Barang #'.$id.' bukan bagian dari dokumen '.$noDok.' atau sudah tidak dapat diterima.');
@@ -259,6 +289,10 @@ class IncomingStok
                 $totalGudang = $totalGudang->plus($qtyGudang);
             }
             DB::table('warehouse_adjustment')->where('id', $adj)->update(['jumlah_mat' => (string) $totalGudang]);
+            if ($sumber === 'po') {
+                // Jurnal persediaan penerimaan PO (seperti Sendigs); sumber lain belum menjurnal (Q-INS-01).
+                PoInvoice::journalReceipt($idDokumen, $kode, $tgl, array_map(fn ($it) => (string) $it['qty'], $items));
+            }
             write_log('Incoming Stok', 'Tambah', 'Incoming stok '.$kode.' dari '.self::SUMBER[$sumber].' '.$noDok.' ke '.$wh->nm_gudang, ['new' => (array) DB::table('warehouse_adjustment')->where('id', $adj)->first(), 'items' => count($items)],
                 'warehouse_adjustment', $adj, $kode);
 

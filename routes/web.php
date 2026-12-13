@@ -32,6 +32,8 @@ use App\Http\Controllers\ApprovalExpenseLapController;
 use App\Http\Controllers\HistoricalAlokasiController;
 use App\Http\Controllers\IncomingStokController;
 use App\Http\Controllers\JurnalAllController;
+use App\Http\Controllers\PoInvoiceController;
+use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\ReportJurnalAllController;
 use App\Http\Controllers\OutgoingStokAtkController;
 use App\Http\Controllers\AdjustmentStockController;
@@ -46,6 +48,7 @@ use App\Http\Controllers\ExpenseLapController;
 use App\Http\Controllers\TransportInputController;
 use App\Http\Controllers\TransportPengajuanController;
 use App\Http\Controllers\KasbonPrController;
+use App\Http\Controllers\MasterSupplierController;
 use App\Http\Controllers\MetodePembelianController;
 use App\Http\Controllers\PengajuanPeriodikController;
 use App\Http\Controllers\PrAssetController;
@@ -296,13 +299,56 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}', [ApprovalPengajuanPeriodikController::class, 'decide'])->whereNumber('id');
     });
 
+    // Master Supplier, Purchase Order, Approval PO, dan Closed PO (USULAN menunggu BA).
+    Route::prefix('master-supplier')->group(function () {
+        Route::get('/data', [MasterSupplierController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [MasterSupplierController::class, 'index']);
+        Route::post('/', [MasterSupplierController::class, 'store']);
+        Route::post('/{id}', [MasterSupplierController::class, 'update'])->whereNumber('id');
+        Route::post('/{id}/status', [MasterSupplierController::class, 'status'])->whereNumber('id');
+    });
+    Route::prefix('purchase-order')->group(function () {
+        Route::get('/data', [PurchaseOrderController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [PurchaseOrderController::class, 'index']);
+        Route::get('/pilih-pr', [PurchaseOrderController::class, 'pick']);
+        Route::get('/create', [PurchaseOrderController::class, 'create']);
+        Route::post('/', [PurchaseOrderController::class, 'store']);
+        Route::get('/{id}', [PurchaseOrderController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/edit', [PurchaseOrderController::class, 'edit'])->whereNumber('id');
+        Route::post('/{id}', [PurchaseOrderController::class, 'update'])->whereNumber('id');
+        Route::post('/{id}/close', [PurchaseOrderController::class, 'close'])->whereNumber('id');
+        Route::get('/{id}/print', [PurchaseOrderController::class, 'print'])->whereNumber('id');
+    });
+    Route::prefix('approval-po')->group(function () {
+        Route::get('/data', [PurchaseOrderController::class, 'approvalIndex'])->defaults('datatable', true);
+        Route::get('/', [PurchaseOrderController::class, 'approvalIndex']);
+        Route::get('/{id}', [PurchaseOrderController::class, 'approvalShow'])->whereNumber('id');
+        Route::post('/{id}', [PurchaseOrderController::class, 'decide'])->whereNumber('id');
+    });
+    Route::prefix('closed-po')->group(function () {
+        Route::get('/data', [PurchaseOrderController::class, 'closedIndex'])->defaults('datatable', true);
+        Route::get('/', [PurchaseOrderController::class, 'closedIndex']);
+        Route::get('/{id}', [PurchaseOrderController::class, 'closedShow'])->whereNumber('id');
+    });
+
+    // Receive Invoice PO: tagihan supplier per termin TOP (USULAN menunggu BA).
+    Route::prefix('receive-invoice')->group(function () {
+        Route::get('/data', [PoInvoiceController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [PoInvoiceController::class, 'index']);
+        Route::get('/create', [PoInvoiceController::class, 'create']);
+        Route::post('/', [PoInvoiceController::class, 'store']);
+        Route::get('/{id}', [PoInvoiceController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/file', [PoInvoiceController::class, 'file'])->whereNumber('id');
+        Route::post('/{id}/batal', [PoInvoiceController::class, 'cancel'])->whereNumber('id');
+    });
+
     // Incoming Stok: penerimaan barang stok dari Kasbon atau Pembelian Cash (PR stok) (USULAN menunggu BA).
     Route::prefix('incoming-stok')->group(function () {
         Route::get('/data', [IncomingStokController::class, 'index'])->defaults('datatable', true);
         Route::get('/', [IncomingStokController::class, 'index']);
         Route::get('/create', [IncomingStokController::class, 'create']);
-        Route::get('/sumber/{sumber}', [IncomingStokController::class, 'documents'])->where('sumber', 'kasbon|cash');
-        Route::get('/sumber/{sumber}/{id}', [IncomingStokController::class, 'items'])->where('sumber', 'kasbon|cash')->whereNumber('id');
+        Route::get('/sumber/{sumber}', [IncomingStokController::class, 'documents'])->where('sumber', 'kasbon|cash|po');
+        Route::get('/sumber/{sumber}/{id}', [IncomingStokController::class, 'items'])->where('sumber', 'kasbon|cash|po')->whereNumber('id');
         Route::post('/', [IncomingStokController::class, 'store']);
         Route::get('/{kode}/print', [IncomingStokController::class, 'print'])->where('kode', 'TRA\d{8}');
         Route::get('/{kode}', [IncomingStokController::class, 'show'])->where('kode', 'TRA\d{8}');

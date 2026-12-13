@@ -17,7 +17,7 @@ class JurnalAllController extends Controller
 {
     private const MENU = JurnalAll::MENU_POSTING;
 
-    private const RULES = ['tab' => 'nullable|string|in:ALL,PAY,RCV,EXP,PCS,INV,LAIN', 'q' => 'nullable|string|max:100', 'year' => 'nullable|integer|min:2000|max:2200', 'month' => 'nullable|integer|min:1|max:12'];
+    private const RULES = ['tab' => 'nullable|string|in:ALL,PAY,RCV,EXP,PCS,INV,RIV,INC,LAIN', 'q' => 'nullable|string|max:100', 'year' => 'nullable|integer|min:2000|max:2200', 'month' => 'nullable|integer|min:1|max:12'];
 
     private function args(array $f): array
     {

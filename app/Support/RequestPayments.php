@@ -102,15 +102,17 @@ class RequestPayments
      * Pajak per pengajuan (BR-RP-12): PPN 11% ditambahkan; PPh 21 2,5% atau PPh 23 2% dipotong, PPh 21 menang bila keduanya.
      * Tiap pajak dibulatkan ke atas ke rupiah penuh; dibayarkan = DPP + PPN − PPh.
      *
+     * @param  ?string  $pphBase  dasar PPh bila berbeda dari nilai dokumen (Invoice PO: DPP, karena totalnya sudah termasuk PPN)
      * @return array{nilai_ppn:string,nilai_pph:string,dibayarkan:string,flag_pph21:int,flag_pph23:int}
      */
-    public static function taxes(string|BigDecimal $dpp, bool $ppn, bool $pph21, bool $pph23): array
+    public static function taxes(string|BigDecimal $dpp, bool $ppn, bool $pph21, bool $pph23, ?string $pphBase = null): array
     {
         $dpp = BigDecimal::of((string) $dpp);
+        $base = $pphBase === null ? $dpp : BigDecimal::of($pphBase);
         $vat = $ppn ? $dpp->multipliedBy(11)->dividedBy(100, 0, RoundingMode::Up) : BigDecimal::zero();
         $withholding = match (true) {
-            $pph21 => $dpp->multipliedBy(25)->dividedBy(1000, 0, RoundingMode::Up),
-            $pph23 => $dpp->multipliedBy(2)->dividedBy(100, 0, RoundingMode::Up),
+            $pph21 => $base->multipliedBy(25)->dividedBy(1000, 0, RoundingMode::Up),
+            $pph23 => $base->multipliedBy(2)->dividedBy(100, 0, RoundingMode::Up),
             default => BigDecimal::zero(),
         };
 
@@ -255,6 +257,8 @@ class RequestPayments
             $row->sumber = $sumber;
             $row->kategori = RpSources::kategori($row->jenis);
             $row->taxable = RpSources::taxable($sumber);
+            $row->ppn_allowed = $row->taxable && ! RpSources::ppnIncluded($sumber);
+            $row->pph_base = RpSources::pphBase($sumber, $id, (string) $row->total);
             $row->program = $row->program_nomor === null ? ($sumber === RpSources::REFILL ? self::REFILL_LABEL : '') : Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]);
             $out[] = $row;
         }
@@ -347,9 +351,9 @@ class RequestPayments
                         self::fail('items', 'Pengajuan '.$row->nomor.' sudah berada di batch Request Payment lain.');
                     }
                     $tax = RpSources::taxable($sumber);
-                    $ppn = $tax && filter_var($item['ppn'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    $ppn = $tax && ! RpSources::ppnIncluded($sumber) && filter_var($item['ppn'] ?? false, FILTER_VALIDATE_BOOLEAN);
                     $calc[$index] = ['row' => $row, 'sumber' => $sumber, 'id' => $id, 'ppn' => $ppn, 'tax' => self::taxes((string) $row->total, $ppn, $tax && filter_var($item['pph21'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                        $tax && filter_var($item['pph23'] ?? false, FILTER_VALIDATE_BOOLEAN))];
+                        $tax && filter_var($item['pph23'] ?? false, FILTER_VALIDATE_BOOLEAN), RpSources::pphBase($sumber, $id, (string) $row->total))];
                 }
                 $plan ??= self::defaultTransfers(array_map(fn ($c, $i) => ['ref' => $ids[$i], 'row' => $c['row']], $calc, array_keys($calc)));
                 $netOf = [];
