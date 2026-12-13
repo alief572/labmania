@@ -14,7 +14,8 @@ const format = (v: string | number) => {
 const parse = (text: string) => {
     const [a, ...rest] = text.replace(/\./g, '').replace(/[^\d,]/g, '').split(',');
     const int = a.replace(/^0+(?=\d)/, '');
-    return rest.length ? `${int || '0'}.${rest.join('').slice(0, props.decimals)}` : int;
+    // Bilangan bulat: koma dan sesudahnya dibuang, bukan disimpan sebagai "1.".
+    return rest.length && props.decimals > 0 ? `${int || '0'}.${rest.join('').slice(0, props.decimals)}` : int;
 };
 const text = ref(format(props.modelValue));
 watch(() => props.modelValue, v => { if (parse(text.value) !== String(v ?? '')) text.value = format(v); });

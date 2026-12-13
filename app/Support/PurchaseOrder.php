@@ -95,15 +95,21 @@ class PurchaseOrder
                 DB::raw('null as deskripsi'), DB::raw('null as unit'), DB::raw('null as unit_packing'), DB::raw('1 as konversi'), 'd.qty as qty_pr', DB::raw('null as harga_acuan')]);
     }
 
-    /** Total qty diterima per baris PO (dari penerimaan Incoming Stok). @param  list<int>  $ids  @return array<int,string> */
+    /** Total qty diterima per baris PO (Incoming Stok, Incoming Departemen, dan Incoming Asset). @param  list<int>  $ids  @return array<int,string> */
     public static function received(array $ids): array
     {
         if ($ids === []) {
             return [];
         }
 
-        return DB::table('warehouse_adjustment_detail')->where('tipe', 'po')->whereIn('id_sumber_detail', $ids)->groupBy('id_sumber_detail')
+        $got = DB::table('warehouse_adjustment_detail')->where('tipe', 'po')->whereIn('id_sumber_detail', $ids)->groupBy('id_sumber_detail')
             ->get(['id_sumber_detail', DB::raw('sum(qty_oke) as q')])->mapWithKeys(fn ($r) => [(int) $r->id_sumber_detail => (string) $r->q])->all();
+        // Satu baris PO hanya berasal dari satu jenis, jadi stok, departemen, dan aset tidak pernah tumpang tindih.
+        foreach (IncomingDepartemen::received('po', $ids) + IncomingAsset::received($ids) as $id => $q) {
+            $got[$id] = (string) self::dec($got[$id] ?? 0)->plus($q);
+        }
+
+        return $got;
     }
 
     /**
@@ -578,6 +584,14 @@ class PurchaseOrder
         $detailIds = $details->flatten(1)->pluck('id')->map(fn ($v) => (int) $v)->all();
         $got = self::received($detailIds);
         $incoming = $detailIds === [] ? collect() : DB::table('warehouse_adjustment_detail')->where('tipe', 'po')->whereIn('id_sumber_detail', $detailIds)->get(['id_sumber_detail', 'kode_trans']);
+        if ($detailIds !== [] && IncomingDepartemen::installed()) {
+            $incoming = $incoming->concat(DB::table('tr_incoming_departemen_detail as d')->join('tr_incoming_departemen as h', 'h.id', '=', 'd.id_incoming')->where('h.sumber', 'po')
+                ->whereIn('d.id_sumber_detail', $detailIds)->get(['d.id_sumber_detail', 'h.kode_trans']));
+        }
+        if ($detailIds !== [] && IncomingAsset::installed()) {
+            $incoming = $incoming->concat(DB::table('tr_incoming_asset_detail as d')->join('tr_incoming_asset as h', 'h.id', '=', 'd.id_incoming')->where('d.diterima', 'Y')
+                ->whereIn('d.id_po_detail', $detailIds)->get(['d.id_po_detail as id_sumber_detail', 'h.kode_trans']));
+        }
 
         return $rows->map(function ($p) use ($details, $got, $incoming) {
             $d = $details->get($p->id, collect());

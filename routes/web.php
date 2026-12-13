@@ -30,6 +30,8 @@ use App\Http\Controllers\AlokasiController;
 use App\Http\Controllers\AlokasiPenampungController;
 use App\Http\Controllers\ApprovalExpenseLapController;
 use App\Http\Controllers\HistoricalAlokasiController;
+use App\Http\Controllers\IncomingAssetController;
+use App\Http\Controllers\IncomingDepartemenController;
 use App\Http\Controllers\IncomingStokController;
 use App\Http\Controllers\JurnalAllController;
 use App\Http\Controllers\PoInvoiceController;
@@ -340,6 +342,31 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/{id}', [PoInvoiceController::class, 'show'])->whereNumber('id');
         Route::get('/{id}/file', [PoInvoiceController::class, 'file'])->whereNumber('id');
         Route::post('/{id}/batal', [PoInvoiceController::class, 'cancel'])->whereNumber('id');
+    });
+
+    // Incoming Departemen: tanda terima barang/jasa dari PO Departemen dan Kasbon PR Departemen (USULAN menunggu BA).
+    Route::prefix('incoming-departemen')->group(function () {
+        Route::get('/data', [IncomingDepartemenController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [IncomingDepartemenController::class, 'index']);
+        Route::get('/create', [IncomingDepartemenController::class, 'create']);
+        Route::get('/sumber/{supplier}', [IncomingDepartemenController::class, 'documents'])->where('supplier', 'non-po|[1-9]\d{0,9}');
+        Route::get('/sumber/{supplier}/{id}', [IncomingDepartemenController::class, 'items'])->where('supplier', 'non-po|[1-9]\d{0,9}')->whereNumber('id');
+        Route::post('/', [IncomingDepartemenController::class, 'store']);
+        Route::get('/{kode}/print', [IncomingDepartemenController::class, 'print'])->where('kode', 'TRD\d{8}');
+        Route::get('/{kode}/file', [IncomingDepartemenController::class, 'file'])->where('kode', 'TRD\d{8}');
+        Route::get('/{kode}', [IncomingDepartemenController::class, 'show'])->where('kode', 'TRD\d{8}');
+    });
+
+    // Incoming Asset: tanda terima aset dari PO Asset (USULAN menunggu BA).
+    Route::prefix('incoming-asset')->group(function () {
+        Route::get('/data', [IncomingAssetController::class, 'index'])->defaults('datatable', true);
+        Route::get('/', [IncomingAssetController::class, 'index']);
+        Route::get('/create', [IncomingAssetController::class, 'create']);
+        Route::get('/sumber/{id}', [IncomingAssetController::class, 'items'])->whereNumber('id');
+        Route::post('/', [IncomingAssetController::class, 'store']);
+        Route::get('/{kode}/print', [IncomingAssetController::class, 'print'])->where('kode', 'TAS\d{8}');
+        Route::get('/{kode}/file', [IncomingAssetController::class, 'file'])->where('kode', 'TAS\d{8}');
+        Route::get('/{kode}', [IncomingAssetController::class, 'show'])->where('kode', 'TAS\d{8}');
     });
 
     // Incoming Stok: penerimaan barang stok dari Kasbon atau Pembelian Cash (PR stok) (USULAN menunggu BA).

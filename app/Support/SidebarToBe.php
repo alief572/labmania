@@ -61,7 +61,7 @@ class SidebarToBe
             // Budget: Budget Stock (usulan, menunggu BA); label di config/navigation-groups.php.
             'm_non_op_budget' => ['Budget', [1 => ['budget_stock' => 'Budget Stock', 'master_data.petty_cash' => 'Master Petty Cash', 'budget_periodik' => 'Budget Periodik', 'asset_planning' => 'Asset Planning', 'approval_asset_planning_finance' => 'Approval Asset Planning Finance', 'approval_asset_planning_management' => 'Approval Asset Planning Management']], 2],
             // Purchase Order: Metode Pembelian (usulan, menunggu BA); PO dan modul sejenis kelak bergabung di modul ini.
-            'm_non_op_purchase_order' => ['Purchase Order', [1 => ['metode_pembelian' => 'Metode Pembelian', 'purchase_order' => 'Purchase Order', 'closed_po' => 'Closed PO', 'po_invoice' => 'Receive Invoice']], 2],
+            'm_non_op_purchase_order' => ['Purchase Order', [1 => ['metode_pembelian' => 'Metode Pembelian', 'purchase_order' => 'Purchase Order', 'closed_po' => 'Closed PO', 'po_invoice' => 'Receive Invoice', 'incoming_departemen' => 'Incoming Departemen', 'incoming_asset' => 'Incoming Asset']], 2],
             // Kasbon dari PR (usulan, menunggu BA): Input Kasbon dan Kasbon List; approval di modul Approval Non Operation.
             'm_non_op_kasbon' => ['Kasbon', [1 => ['kasbon_pr' => 'Input Kasbon', 'kasbon_pr_list' => 'Kasbon List']], 2],
             // Laporan Expense (usulan, menunggu BA): Input Expense dan Expense List; approval di modul Approval Non Operation.

@@ -57,6 +57,8 @@ return [
     ['label' => 'Purchase Order', 'url' => '/purchase-order', 'menu' => 'purchase_order', 'group' => 'Purchase Order'],
     ['label' => 'Closed PO', 'url' => '/closed-po', 'menu' => 'closed_po', 'group' => 'Purchase Order'],
     ['label' => 'Receive Invoice', 'url' => '/receive-invoice', 'menu' => 'po_invoice', 'group' => 'Purchase Order'],
+    ['label' => 'Incoming Departemen', 'url' => '/incoming-departemen', 'menu' => 'incoming_departemen', 'group' => 'Purchase Order'],
+    ['label' => 'Incoming Asset', 'url' => '/incoming-asset', 'menu' => 'incoming_asset', 'group' => 'Purchase Order'],
     ['label' => 'Approval PO', 'url' => '/approval-po', 'menu' => 'approval_po', 'group' => 'Approval Non Operation'],
     ['label' => 'Master Supplier', 'url' => '/master-supplier', 'menu' => 'master_data.supplier', 'group' => 'Master Data'],
     ['label' => 'Input Kasbon', 'url' => '/kasbon-pr', 'menu' => 'kasbon_pr', 'group' => 'Kasbon'],
