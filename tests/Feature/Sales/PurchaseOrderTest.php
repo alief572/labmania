@@ -296,6 +296,11 @@ class PurchaseOrderTest extends MasterTestCase
     {
         $h = DB::table('pr_asset_header')->insertGetId(['no_pr' => 'PRA1', 'id_asset_planning' => 1, 'code_plan' => 'AP1', 'id_dept' => 1, 'tgl_pr' => '2026-12-18', 'dokumen_path' => 'x', 'dokumen_nama' => 'x', 'metode_pembelian' => '1', 'app_by' => 1, 'created_by' => 1, 'created_date' => now()]);
         $d = DB::table('pr_asset_detail')->insertGetId(['id_pr_asset' => $h, 'id_barang' => 'AP1', 'nm_barang' => '<script>x</script>', 'no_coa' => '1', 'nm_coa' => 'c', 'qty' => 2, 'nilai_pr' => 1000, 'tgl_dibutuhkan' => '2027-01-01']);
+        // Harga satuan acuan = nilai PR (total) dibagi qty, dibulatkan 2 desimal agar lolos validasi Unit Price.
+        $this->assertSame('500', PurchaseOrder::lines('asset', [$h])[0]['harga_acuan']);
+        DB::table('pr_asset_detail')->where('id', $d)->update(['qty' => 3]);
+        $this->assertSame('333.33', PurchaseOrder::lines('asset', [$h])[0]['harga_acuan']);
+        DB::table('pr_asset_detail')->where('id', $d)->update(['qty' => 2]);
         $this->create($this->body($d, ['jenis' => 'asset'], ['qty' => '2', 'harga' => '500', 'ppn' => 'N', 'disc_persen' => '0']))->assertRedirect();
         $data = PurchaseOrderPdf::data(PurchaseOrder::find((int) $this->po()->id));
         $this->assertSame(['1,500.00', 'PRA1'], [$data['grand'], $data['pr']]);

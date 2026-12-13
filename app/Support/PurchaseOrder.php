@@ -92,7 +92,9 @@ class PurchaseOrder
         return DB::table('pr_asset_detail as d')->join('pr_asset_header as h', 'h.id', '=', 'd.id_pr_asset')->leftJoin('users as r', 'r.id_user', '=', 'h.created_by')
             ->where('h.metode_pembelian', '1')->whereNotNull('h.app_by')->whereNull('h.tolak_by')->whereNull('h.closed_date')
             ->select(['d.id as id_detail', 'h.id as id_header', 'h.no_pr', 'h.tgl_pr', 'r.nm_lengkap as requestor', DB::raw('null as id_material'), 'd.id_barang as kode', 'd.nm_barang as nama',
-                DB::raw('null as deskripsi'), DB::raw('null as unit'), DB::raw('null as unit_packing'), DB::raw('1 as konversi'), 'd.qty as qty_pr', DB::raw('null as harga_acuan')]);
+                DB::raw('null as deskripsi'), DB::raw('null as unit'), DB::raw('null as unit_packing'), DB::raw('1 as konversi'), 'd.qty as qty_pr',
+                // nilai_pr aset adalah total budget rencana, bukan harga satuan; 2 desimal karena itu batas input Unit Price.
+                DB::raw('round(d.nilai_pr * 1.0 / nullif(d.qty, 0), 2) as harga_acuan')]);
     }
 
     /** Total qty diterima per baris PO (Incoming Stok, Incoming Departemen, dan Incoming Asset). @param  list<int>  $ids  @return array<int,string> */
