@@ -7,6 +7,13 @@ use Illuminate\Support\Facades\DB;
 
 class UserRoleTest extends MasterTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        (require base_path('database/migrations/2026_12_06_090000_pr_departemen.php'))->up();
+        (require base_path('database/migrations/2026_12_17_120000_departemen_divisi_deskripsi.php'))->up();
+    }
+
     private function payload(array $over = []): array
     {
         return $over + ['nama' => 'Budi Uji', 'id_group' => 2, 'akun' => true, 'username' => 'budi.uji', 'password' => 'rahasia-123', 'password_confirmation' => 'rahasia-123', 'telp' => '0812-3456-7890', 'email' => 'budi@uji.test'];
@@ -72,6 +79,30 @@ class UserRoleTest extends MasterTestCase
         $log = DB::table('logs')->where('action', 'Edit')->orderByDesc('id')->value('data');
         $this->assertStringNotContainsString('baru-12345', $log);
         $this->assertSame('Budi Uji', json_decode(DB::table('logs')->where('action', 'Edit')->orderBy('id')->value('data'), true)['old']['nama']);
+    }
+
+    public function test_departemen_user_disimpan_diubah_dikosongkan_dan_divalidasi(): void
+    {
+        $aktif = DB::table('ms_departemen')->insertGetId(['kode' => 'DP-001', 'nama' => 'Produksi', 'aktif' => 1]);
+        $mati = DB::table('ms_departemen')->insertGetId(['kode' => 'DP-002', 'nama' => 'Lama', 'aktif' => 0]);
+        $admin = $this->login($this->admin());
+        $admin->post('/master/user', $this->payload(['id_departemen' => $mati]))->assertSessionHasErrors('id_departemen');
+        $admin->post('/master/user', $this->payload(['id_departemen' => 999]))->assertSessionHasErrors('id_departemen');
+        $admin->post('/master/user', $this->payload(['id_departemen' => $aktif]))->assertSessionHasNoErrors();
+        $emp = DB::table('ms_user_karyawan')->first();
+        $dept = fn () => DB::table('users')->where('id_user', $emp->id_user)->value('department_id');
+        $this->assertSame((string) $aktif, $dept());
+        $this->getJson('/master/user/data')->assertOk()->assertJsonPath('data.0.id_departemen', $aktif)->assertJsonPath('data.0.departemen', 'Produksi');
+
+        $edit = fn (array $over) => $this->put("/master/user/{$emp->id}", $this->payload($over + ['password' => '', 'password_confirmation' => '']));
+        $edit([])->assertSessionHasNoErrors();
+        $this->assertSame((string) $aktif, $dept(), 'Field tidak dikirim: nilai tetap');
+        DB::table('ms_departemen')->where('id', $aktif)->update(['aktif' => 0]);
+        $edit(['id_departemen' => $aktif])->assertSessionHasNoErrors();
+        $edit(['id_departemen' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($dept());
+        $log = json_decode(DB::table('logs')->where('action', 'Edit')->orderByDesc('id')->value('data'), true);
+        $this->assertSame([(string) $aktif, null], [$log['old']['id_departemen'], $log['new']['id_departemen']]);
     }
 
     public function test_toggle_menonaktifkan_akun_login_dan_tidak_bisa_nonaktifkan_diri_sendiri(): void

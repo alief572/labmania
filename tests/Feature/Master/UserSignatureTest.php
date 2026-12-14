@@ -15,6 +15,8 @@ class UserSignatureTest extends MasterTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        (require base_path('database/migrations/2026_12_06_090000_pr_departemen.php'))->up();
+        (require base_path('database/migrations/2026_12_17_120000_departemen_divisi_deskripsi.php'))->up();
         $this->root = storage_path('framework/testing/ttd-'.bin2hex(random_bytes(6)));
         mkdir($this->root, 0777, true);
         config(['labmania.document_root' => $this->root, 'labmania.legacy_document_root' => null]);

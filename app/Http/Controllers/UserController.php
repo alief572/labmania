@@ -17,6 +17,7 @@ use Inertia\Inertia;
 
 /**
  * Master User = ms_user_karyawan + akun login (users) + role (user_groups) (FR-36..39, FR-65).
+ * Departemen disimpan di users.department_id (dibaca PrDepartemen::userDepartemen), jadi hanya untuk user ber-akun.
  * Override Permission tetap di halaman fase 1; Superadmin (role 1) terkunci. Password tidak pernah masuk log.
  */
 class UserController extends Controller
@@ -33,19 +34,21 @@ class UserController extends Controller
             $base = DB::table('ms_user_karyawan as e')
                 ->leftJoin('users as u', fn ($j) => $j->on('u.id_user', '=', 'e.id_user')->whereRaw('IFNULL(u.deleted, 0) = 0'))
                 ->leftJoin('groups as g', 'g.id_group', '=', 'e.id_group')
-                ->orderBy('e.id')->select('e.*', 'u.username', 'g.nm_group', DB::raw('(SELECT COUNT(*) FROM ms_user_akses o WHERE o.id_user = e.id_user) AS n_override'), DB::raw("(e.ttd_file IS NOT NULL AND e.ttd_file <> '') AS ada_ttd"));
+                ->leftJoin('ms_departemen as d', 'd.id', '=', 'u.department_id')
+                ->orderBy('e.id')->select('e.*', 'u.username', 'g.nm_group', 'd.id as id_departemen', 'd.nama as departemen',DB::raw('(SELECT COUNT(*) FROM ms_user_akses o WHERE o.id_user = e.id_user) AS n_override'), DB::raw("(e.ttd_file IS NOT NULL AND e.ttd_file <> '') AS ada_ttd"));
             $query = (clone $base)
                 ->when(($f['status'] ?? 'all') === 'on', fn ($q) => $q->where('e.aktif', 1))
                 ->when(($f['status'] ?? 'all') === 'off', fn ($q) => $q->where('e.aktif', 0))
                 ->when(($f['role'] ?? null) !== null, fn ($q) => $q->where('e.id_group', (int) $f['role']));
 
-            return ServerDataTable::response($request, $base, $query, [null, 'kode', 'nama', 'nm_group', 'username', 'aktif', null], ['id', 'kode', 'nama', 'nik', 'tmp_lahir', 'tgl_lahir', 'id_group', 'nm_group', 'gender', 'agama', 'telp', 'email', 'alamat', 'npwp', 'tgl_masuk', 'tipe', 'jobdesc', 'aktif', 'id_user', 'username', 'n_override', 'ada_ttd'], 'id', ['kode', 'nama', 'nm_group', 'username', 'tipe'], null);
+            return ServerDataTable::response($request, $base, $query, [null, 'kode', 'nama', 'nm_group', 'username', 'aktif', null], ['id', 'kode', 'nama', 'nik', 'tmp_lahir', 'tgl_lahir', 'id_group', 'nm_group', 'gender', 'agama', 'telp', 'email', 'alamat', 'npwp', 'tgl_masuk', 'tipe', 'jobdesc', 'aktif', 'id_user', 'username', 'n_override', 'ada_ttd', 'id_departemen', 'departemen'], 'id', ['kode', 'nama', 'nm_group', 'username', 'tipe'], null);
         }
         $actor = $request->user();
 
         return Inertia::render('Master/User', [
             'filters' => ['q' => $f['q'] ?? '', 'role' => $f['role'] ?? '', 'status' => $f['status'] ?? 'all'],
             'roles' => DB::table('groups')->orderBy('nm_group')->get(['id_group', 'nm_group']), 'superadmin' => self::SUPERADMIN,
+            'departments' => DB::table('ms_departemen')->orderBy('nama')->get(['id', 'nama', 'aktif']),
             'options' => config('labmania.user_options'), 'me' => $actor->id_user,
             'can' => ['add' => Gate::allows('menu', [self::MENU, 'Add']), 'manage' => Gate::allows('menu', [self::MENU, 'Manage'])],
         ]);
@@ -62,6 +65,7 @@ class UserController extends Controller
             'email' => 'nullable|email|max:100', 'alamat' => 'nullable|string|max:255', 'npwp' => 'nullable|string|max:25', 'jobdesc' => 'nullable|string|max:500',
             'akun' => 'sometimes|boolean', 'username' => ['nullable', 'regex:/^[a-z0-9._]{3,45}$/'], 'password' => 'nullable|string|min:8|max:200|confirmed',
             'override' => 'sometimes|array|max:5000', 'override.*' => 'required|string|distinct|max:80',
+            'id_departemen' => 'nullable|integer',
             'ttd' => 'nullable|file|mimes:png,jpg,jpeg|max:1024', 'hapus_ttd' => 'sometimes|boolean',
         ], [
             'ttd.mimes' => 'Tanda tangan harus berkas PNG atau JPG.', 'ttd.max' => 'Tanda tangan maksimal 1 MB.', 'ttd.uploaded' => 'Tanda tangan gagal diunggah.',
@@ -99,6 +103,11 @@ class UserController extends Controller
             if ($accountId === null && empty($in['password'])) {
                 throw ValidationException::withMessages(['password' => 'Password minimal 8 karakter.']);
             }
+            // Departemen nonaktif tetap boleh bila memang sudah tersimpan, agar edit data lain tidak terhalang.
+            $dept = (int) ($in['id_departemen'] ?? 0);
+            if ($dept && $dept !== (int) $this->departmentOf($accountId) && ! DB::table('ms_departemen')->where('id', $dept)->where('aktif', 1)->exists()) {
+                throw ValidationException::withMessages(['id_departemen' => 'Departemen tidak ditemukan atau nonaktif.']);
+            }
         }
         $n = fn ($k) => ($in[$k] ?? '') !== '' ? trim((string) $in[$k]) : null;
         // Tanda tangan sales (KRL-9): ganti bila ada berkas baru, kosongkan bila diminta; selain itu kolom tidak disentuh.
@@ -113,6 +122,11 @@ class UserController extends Controller
             'nama' => trim($in['nama']), 'nik' => $n('nik'), 'tmp_lahir' => $n('tmp_lahir'), 'tgl_lahir' => $n('tgl_lahir'), 'id_group' => $group, 'gender' => $n('gender'), 'agama' => $n('agama'),
             'telp' => $n('telp'), 'email' => $n('email'), 'alamat' => $n('alamat'), 'npwp' => $n('npwp'), 'tgl_masuk' => $n('tgl_masuk'), 'tipe' => $n('tipe'), 'jobdesc' => $n('jobdesc'),
         ] + $ttd];
+    }
+
+    private function departmentOf(?int $idUser): ?string
+    {
+        return $idUser ? DB::table('users')->where('id_user', $idUser)->value('department_id') : null;
     }
 
     private function ttdDirectory(): string
@@ -170,7 +184,7 @@ class UserController extends Controller
             if ($withAccount) {
                 $idUser = $this->saveAccount(null, $in, $emp, 1, $group);
                 DB::table('ms_user_karyawan')->where('id', $id)->update(['id_user' => $idUser]);
-                $log = ['username' => $in['username'], 'sandi_dibuat' => true];
+                $log = ['username' => $in['username'], 'sandi_dibuat' => true, 'id_departemen' => $this->departmentOf($idUser)];
             }
             write_log('Master User', 'Tambah', 'Tambah User '.$kode, $row + $log, 'ms_user_karyawan', $id, $kode);
 
@@ -205,15 +219,16 @@ class UserController extends Controller
             $emp += ['updated_by' => Auth::id(), 'updated_date' => now()];
             DB::table('ms_user_karyawan')->where('id', $id)->update($emp);
             $log = [];
+            $oldDept = $this->departmentOf($old->id_user ? (int) $old->id_user : null);
             if ($withAccount) {
                 $idUser = $this->saveAccount($old->id_user ? (int) $old->id_user : null, $in, $emp, (int) $old->aktif, $group);
                 if (! $old->id_user) {
                     DB::table('ms_user_karyawan')->where('id', $id)->update(['id_user' => $idUser]);
                 }
-                $log = ['username' => $in['username'], 'sandi_diganti' => ! empty($in['password'])];
+                $log = ['username' => $in['username'], 'sandi_diganti' => ! empty($in['password']), 'id_departemen' => $this->departmentOf($idUser)];
                 $log += $this->saveOverride($request, $in, $idUser, $group, $old);
             }
-            $oldArr = (array) $old;
+            $oldArr = (array) $old + ['id_departemen' => $oldDept];
             write_log('Master User', 'Edit', 'Update User '.$old->kode, ['old' => $oldArr, 'new' => array_merge($oldArr, $emp, $log)], 'ms_user_karyawan', $id, $old->kode);
         });
     }
@@ -278,6 +293,10 @@ class UserController extends Controller
     private function saveAccount(?int $idUser, array $in, array $emp, int $aktif, int $group): int
     {
         $account = ['username' => $in['username'], 'nm_lengkap' => $emp['nama'], 'email' => $emp['email'], 'hp' => $emp['telp'], 'alamat' => $emp['alamat'], 'st_aktif' => $aktif];
+        // Hanya ditulis bila form mengirim field-nya; nilai tersimpan tidak terhapus tanpa sengaja.
+        if (array_key_exists('id_departemen', $in)) {
+            $account['department_id'] = $in['id_departemen'] ? (string) (int) $in['id_departemen'] : null;
+        }
         if (! empty($in['password'])) {
             $account['password'] = password_hash($in['password'], PASSWORD_DEFAULT);
         }

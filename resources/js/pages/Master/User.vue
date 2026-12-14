@@ -16,15 +16,16 @@ import StatusBadge from '../../components/StatusBadge.vue';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 
-type Row = { id: number; kode: string; nama: string; nik: string | null; tmp_lahir: string | null; tgl_lahir: string | null; id_group: number | null; nm_group: string | null; gender: string | null; agama: string | null; telp: string | null; email: string | null; alamat: string | null; npwp: string | null; tgl_masuk: string | null; tipe: string | null; jobdesc: string | null; ada_ttd?: number | boolean; aktif: number; id_user: number | null; username: string | null; n_override: number };
+type Row = { id: number; kode: string; nama: string; nik: string | null; tmp_lahir: string | null; tgl_lahir: string | null; id_group: number | null; nm_group: string | null; gender: string | null; agama: string | null; telp: string | null; email: string | null; alamat: string | null; npwp: string | null; tgl_masuk: string | null; tipe: string | null; jobdesc: string | null; ada_ttd?: number | boolean; aktif: number; id_user: number | null; username: string | null; n_override: number; id_departemen: number | null; departemen: string | null };
 const props = defineProps<{
     filters: { q: string; role: string | number; status: string }; roles: { id_group: number; nm_group: string }[]; superadmin: number; me: number;
+    departments: { id: number; nama: string; aktif: number }[];
     options: { gender: string[]; agama: string[]; tipe: string[] };
     can: { add: boolean; manage: boolean };
 }>();
 const filter = ref({ ...props.filters });
 watch(() => [filter.value.role, filter.value.status], () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
-const blank = () => ({ nama: '', id_group: '' as string | number, nik: '', tmp_lahir: '', tgl_lahir: '', gender: '', agama: '', telp: '', email: '', alamat: '', npwp: '', tgl_masuk: '', tipe: '', jobdesc: '', akun: false, username: '', password: '', password_confirmation: '', ttd: null as File | null, hapus_ttd: false });
+const blank = () => ({ nama: '', id_group: '' as string | number, id_departemen: '' as string | number, nik: '', tmp_lahir: '', tgl_lahir: '', gender: '', agama: '', telp: '', email: '', alamat: '', npwp: '', tgl_masuk: '', tipe: '', jobdesc: '', akun: false, username: '', password: '', password_confirmation: '', ttd: null as File | null, hapus_ttd: false });
 const form = useForm({ ...blank(), override: undefined as string[] | undefined });
 // Override Permission (FR-65): matriks dimuat dari /permissions/users/{id} (JSON) hanya untuk user ber-akun yang sedang diedit.
 type Ovr = { menus: Menu[]; selected: string[]; inherited: string[]; editable: boolean };
@@ -72,7 +73,7 @@ const dateOnly = (v: unknown) => str(v).slice(0, 10);
 function openAdd() { ttdError.value = ''; form.reset(); form.clearErrors(); Object.assign(form, blank()); current.value = null; mode.value = 'add'; ovr.value = null; ovrError.value = ''; form.override = undefined; }
 function openEdit(row: Row) {
     ttdError.value = ''; form.clearErrors(); current.value = row; mode.value = 'edit'; loadOverride(row);
-    Object.assign(form, { ...blank(), nama: row.nama, id_group: row.id_group ?? '', nik: str(row.nik), tmp_lahir: str(row.tmp_lahir), tgl_lahir: dateOnly(row.tgl_lahir), gender: str(row.gender), agama: str(row.agama), telp: str(row.telp), email: str(row.email), alamat: str(row.alamat), npwp: str(row.npwp), tgl_masuk: dateOnly(row.tgl_masuk), tipe: str(row.tipe), jobdesc: str(row.jobdesc), akun: !!row.id_user, username: str(row.username) });
+    Object.assign(form, { ...blank(), nama: row.nama, id_group: row.id_group ?? '', id_departemen: row.id_departemen ?? '', nik: str(row.nik), tmp_lahir: str(row.tmp_lahir), tgl_lahir: dateOnly(row.tgl_lahir), gender: str(row.gender), agama: str(row.agama), telp: str(row.telp), email: str(row.email), alamat: str(row.alamat), npwp: str(row.npwp), tgl_masuk: dateOnly(row.tgl_masuk), tipe: str(row.tipe), jobdesc: str(row.jobdesc), akun: !!row.id_user, username: str(row.username) });
 }
 const close = () => { mode.value = null; };
 function save() {
@@ -109,6 +110,8 @@ const doReset = () => confirmation.form(resetForm, 'post', `/master/user/${reset
 }, { preserveScroll: true, onSuccess: () => { resetting.value = null; resetForm.reset(); reload(); } });
 const locked = () => current.value?.id_group === props.superadmin;
 const err = (k: string) => (form.errors as Record<string, string>)[k];
+// Departemen nonaktif hanya ditawarkan bila sudah dipakai user yang sedang diedit.
+const deptOptions = computed(() => props.departments.filter((d) => d.aktif || d.id === current.value?.id_departemen));
 
 const table = ref<InstanceType<typeof ServerTable> | null>(null);
 const reload = () => table.value?.reload();
@@ -130,7 +133,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Emp
             <template #cell-0="{ number }">{{ number }}</template>
             <template #cell-1="{ row }"><span class="code">{{ row.kode }}</span></template>
             <template #cell-2="{ row }">{{ row.nama }}<small v-if="row.email || row.telp">{{ row.email || row.telp }}</small></template>
-            <template #cell-3="{ row }">{{ row.nm_group ?? '—' }}<small v-if="row.tipe">{{ row.tipe }}</small></template>
+            <template #cell-3="{ row }">{{ row.nm_group ?? '—' }}<small v-if="row.departemen">{{ row.departemen }}</small><small v-if="row.tipe">{{ row.tipe }}</small></template>
             <template #cell-4="{ row }"><span v-if="row.username" class="code">{{ row.username }}</span><span v-else class="muted">Tanpa akun</span><small v-if="row.n_override" title="Hak menu tambahan di luar role">Override {{ row.n_override }} hak</small></template>
             <template #cell-5="{ row }"><StatusBadge :active="row.aktif" /></template>
             <template #cell-6="{ row }"><ActionMenu v-if="can.manage" >
@@ -151,6 +154,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Emp
                     <FormField id="utl" label="Birth Place" :error="form.errors.tmp_lahir" v-slot="{ describedBy, invalid }"><input id="utl" v-model="form.tmp_lahir" maxlength="50" placeholder="Birth Place" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="utg" label="Birth Date" :error="form.errors.tgl_lahir" v-slot="{ describedBy, invalid }"><input id="utg" v-model="form.tgl_lahir" type="date" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="urole" label="Role" hint="Dari Master Role; hak akses diatur di Role &amp; Permission" :error="form.errors.id_group" v-slot="{ describedBy, invalid }"><select id="urole" v-model="form.id_group" required :disabled="locked()" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">Choose one</option><option v-for="r in roles.filter((x) => x.id_group !== superadmin || locked())" :key="r.id_group" :value="r.id_group">{{ r.nm_group }}</option></select></FormField>
+                    <FormField id="udept" label="Departemen" :hint="form.akun ? 'Dari Master Departemen' : 'Centang akun login dulu untuk memilih departemen'" :error="form.errors.id_departemen" v-slot="{ describedBy, invalid }"><select id="udept" v-model="form.id_departemen" :disabled="!form.akun" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">Tanpa departemen</option><option v-for="d in deptOptions" :key="d.id" :value="d.id">{{ d.nama }}{{ d.aktif ? '' : ' (nonaktif)' }}</option></select></FormField>
                     <FormField id="ugen" label="Gender" :error="form.errors.gender" v-slot="{ describedBy, invalid }"><select id="ugen" v-model="form.gender"  :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">Choose one</option><option v-for="g in options.gender" :key="g" :value="g">{{ g }}</option></select></FormField>
                     <FormField id="uag" label="Religion" :error="form.errors.agama" v-slot="{ describedBy, invalid }"><select id="uag" v-model="form.agama"  :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">Choose one</option><option v-for="g in options.agama" :key="g" :value="g">{{ g }}</option></select></FormField>
                 </div>
