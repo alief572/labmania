@@ -368,15 +368,16 @@ class QuotationController extends Controller
     public function storeCompany(Request $r)
     {
         Gate::authorize('menu', [self::MENU, 'Add']);
-        $in = $r->validate(['nama' => 'required|string|max:150', 'alamat' => 'required|string|max:255', 'picNama' => 'nullable|string|max:100'],
-            ['nama.required' => 'Nama Company wajib diisi.', 'alamat.required' => 'Alamat wajib diisi.']);
+        $in = $r->validate(['nama' => 'required|string|max:100', 'alamat' => 'nullable|string|max:255', 'picNama' => 'nullable|string|max:100'],
+            ['nama.required' => 'Nama Company wajib diisi.']);
         $nama = trim($in['nama']);
         // Mockup qtnCoNew: nama yang sudah ada di Master Company ditolak agar tidak dobel; user diminta memilih dari daftar.
         if (DB::table('master_customer')->whereNull('deleted_date')->whereRaw('LOWER(TRIM(name_customer)) = ?', [mb_strtolower($nama)])->exists()) {
             throw ValidationException::withMessages(['nama' => 'Nama Company sudah ada di Master Company; pilih dari daftar.']);
         }
         $pic = trim((string) ($in['picNama'] ?? ''));
-        $kode = CompanyController::create(['name_customer' => $nama, 'address_office' => trim($in['alamat']), 'pic_name' => $pic !== '' ? $pic : null,
+        $alamat = trim((string) ($in['alamat'] ?? ''));
+        $kode = CompanyController::create(['name_customer' => $nama, 'address_office' => $alamat !== '' ? $alamat : null, 'pic_name' => $pic !== '' ? $pic : null,
             'jenis_instansi' => null, 'id_prov' => null, 'provinsi' => null, 'id_city' => null, 'kota' => null, 'telephone' => null, 'email' => null,
             'pic_jabatan' => null, 'pic_hp' => null, 'pic_email' => null, 'npwp' => null, 'perlakuan_ppn' => null], 'Company '.$nama.' ditambahkan dari form quotation (Belum lengkap)');
 

@@ -123,7 +123,7 @@ trait Phase3Scenarios
     {
         $this->login($this->admin());
         $before = DB::table('master_customer')->count();
-        $this->postJson('/quotation/company', ['nama' => '', 'alamat' => ''])->assertStatus(422)->assertJsonValidationErrors(['nama', 'alamat']);
+        $this->postJson('/quotation/company', ['nama' => '', 'alamat' => ''])->assertStatus(422)->assertJsonValidationErrors(['nama'])->assertJsonMissingValidationErrors(['alamat']);
         $this->assertSame($before, DB::table('master_customer')->count());
 
         $response = $this->postJson('/quotation/company', ['nama' => 'PT Baru Cepat', 'alamat' => 'Jl. Cepat 9', 'picNama' => 'Rina'])->assertCreated();
@@ -141,6 +141,8 @@ trait Phase3Scenarios
 
         $this->post('/quotation', $this->quotePayload($this->program(), ['tujuan' => 'company', 'id_customer' => $row->id_customer, 'kepada_nama' => null]))->assertSessionHasNoErrors();
         $this->assertSame($row->id_customer, DB::table('quotation')->value('id_customer'), 'Company baru dapat langsung dipakai di quotation');
+
+        $this->postJson('/quotation/company', ['nama' => 'PT Tanpa Alamat'])->assertCreated()->assertJsonPath('company.address_office', null);
     }
 
     public function test_company_baru_dari_form_quotation_menolak_user_tanpa_hak_add_quotation(): void

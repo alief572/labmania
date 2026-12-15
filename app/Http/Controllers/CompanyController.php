@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
- * Master Company = tabel master_customer (FR-30..32). Hanya Nama dan Alamat yang wajib; field lain opsional
+ * Master Company = tabel master_customer (FR-30..32). Hanya Nama yang wajib; field lain opsional
  * (NPWP bila diisi harus 15/16 digit, Perlakuan PPN kosong = PKP). Hapus = soft delete, ditolak bila dipakai.
  */
 class CompanyController extends Controller
@@ -58,14 +58,14 @@ class CompanyController extends Controller
     {
         $request->merge(['telp' => preg_replace('/[\s-]/', '', (string) $request->input('telp')), 'picTelp' => preg_replace('/[\s-]/', '', (string) $request->input('picTelp'))]);
         $in = $request->validate([
-            'nama' => 'required|string|max:150', 'alamat' => 'required|string|max:255',
+            'nama' => 'required|string|max:100', 'alamat' => 'nullable|string|max:255',
             'jenis' => ['nullable', Rule::in(config('labmania.jenis_instansi'))],
             'id_prov' => 'nullable|string|max:20', 'provinsi' => 'nullable|string|max:100', 'id_kab' => 'nullable|string|max:20', 'kabupaten' => 'nullable|string|max:100',
             'telp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'email' => 'nullable|email|max:150', 'picNama' => 'nullable|string|max:100', 'picJabatan' => 'nullable|string|max:100',
             'picTelp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'picEmail' => 'nullable|email|max:150', 'npwp' => 'nullable|string|max:40',
             'perlakuan_ppn' => 'nullable|in:PKP,WAPU,KB',
         ], [
-            'nama.required' => 'Nama Company wajib diisi.', 'alamat.required' => 'Alamat Lengkap wajib diisi.', 'jenis.in' => 'Jenis Instansi tidak valid.',
+            'nama.required' => 'Nama Company wajib diisi.', 'jenis.in' => 'Jenis Instansi tidak valid.',
             'telp.regex' => 'Nomor hanya angka, 9–15 digit.', 'email.email' => 'Format email tidak valid.',
             'picTelp.regex' => 'Nomor hanya angka, 9–15 digit.', 'picEmail.email' => 'Format email tidak valid.',
         ]);
@@ -77,7 +77,7 @@ class CompanyController extends Controller
         $opt = fn (string $k): ?string => ($v = trim((string) ($in[$k] ?? ''))) !== '' ? $v : null;
 
         return [
-            'name_customer' => trim($in['nama']), 'jenis_instansi' => $opt('jenis'), 'address_office' => trim($in['alamat']),
+            'name_customer' => trim($in['nama']), 'jenis_instansi' => $opt('jenis'), 'address_office' => $opt('alamat'),
             'id_prov' => $opt('id_prov'), 'provinsi' => $opt('provinsi'), 'id_city' => $opt('id_kab'), 'kota' => $opt('kabupaten'),
             'telephone' => $opt('telp'), 'email' => $opt('email'),
             'pic_name' => $opt('picNama'), 'pic_jabatan' => $opt('picJabatan'), 'pic_hp' => $opt('picTelp'), 'pic_email' => $opt('picEmail'),

@@ -30,10 +30,11 @@ class PesertaCompanyTest extends MasterTestCase
             'no_telp' => '0812-3456-7890', 'email' => 'siti@uji.test', 'nik' => '', 'npwp_instansi' => '', 'id_customer' => ''];
     }
 
-    public function test_company_hanya_nama_dan_alamat_wajib(): void
+    public function test_company_hanya_nama_wajib(): void
     {
-        $this->post('/master/company', ['nama' => 'PT Minimal', 'alamat' => 'Jl. Minimal 1'])->assertSessionHasNoErrors();
+        $this->post('/master/company', ['nama' => 'PT Minimal'])->assertSessionHasNoErrors();
         $row = DB::table('master_customer')->first();
+        $this->assertNull($row->address_office);
         $this->assertSame('PT Minimal', $row->name_customer);
         $this->assertNull($row->perlakuan_ppn);
         $this->assertNull($row->npwp);
@@ -67,9 +68,8 @@ class PesertaCompanyTest extends MasterTestCase
 
     public function test_company_validasi_wajib_dan_jenis(): void
     {
-        foreach (['nama', 'alamat'] as $field) {
-            $this->post('/master/company', $this->company([$field => '']))->assertSessionHasErrors($field);
-        }
+        $this->post('/master/company', $this->company(['nama' => '']))->assertSessionHasErrors('nama');
+        $this->post('/master/company', $this->company(['nama' => str_repeat('a', 101)]))->assertSessionHasErrors('nama');
         $this->post('/master/company', $this->company(['jenis' => 'Asing']))->assertSessionHasErrors('jenis');
         $this->post('/master/company', $this->company(['telp' => '123']))->assertSessionHasErrors('telp');
         $this->post('/master/company', $this->company(['email' => 'salah']))->assertSessionHasErrors('email');

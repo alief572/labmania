@@ -4,7 +4,7 @@
 @if ($company)
     <b>{{ $company->name_customer }}</b><br>
     @if ($company->pic_name)u.p. {{ $company->pic_name }}{{ $company->pic_jabatan ? ', '.$company->pic_jabatan : '' }}<br>@endif
-    {{ $company->address_office }}{{ $company->kota ? ', '.$company->kota : '' }}
+    {{ implode(', ', array_filter([$company->address_office, $company->kota])) }}
 @else
     calon peserta
 @endif
