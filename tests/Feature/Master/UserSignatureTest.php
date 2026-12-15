@@ -119,4 +119,13 @@ class UserSignatureTest extends MasterTestCase
         $this->assertNull($signature->invoke(null, 'tidak-ada.png'));
         $this->assertStringStartsWith('data:image/png;base64,', $signature->invoke(null, '../../'.$name), 'Hanya nama berkas yang dipakai, folder dikunci');
     }
+
+    public function test_preview_dokumen_mengizinkan_gambar_data_uri_agar_tanda_tangan_tampil(): void
+    {
+        $html = view('pdf.document-preview', ['header' => '', 'styles' => '', 'pages' => [['body' => '<img src="data:image/png;base64,AAAA">', 'footer' => '']]])->render();
+
+        $this->assertMatchesRegularExpression('/Content-Security-Policy"[^>]*img-src data:(?!.*https?:)/', $html);
+        $this->assertStringNotContainsString("img-src *", $html);
+        $this->assertStringContainsString('default-src \'none\'', $html);
+    }
 }
