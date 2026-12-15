@@ -66,6 +66,7 @@ class Payments
             $doc = RpSources::row($sumber, $idSumber);
             $d->sumber = $sumber;
             $d->id_sumber = $idSumber;
+            $d->print_url = RpSources::printUrl($sumber, $idSumber);
             $d->nomor = $doc->nomor ?? '-';
             $d->jenis = $doc->jenis ?? $sumber;
             $d->deskripsi = $doc->deskripsi ?? '';

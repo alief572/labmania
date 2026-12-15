@@ -3,6 +3,7 @@
 import { appUrl } from '../../composables/appUrl';
 import { rupiah } from '../../composables/costing';
 import PageHead from '../../components/PageHead.vue';
+import PrintButton from '../../components/PrintButton.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AppLayout from '../../layouts/AppLayout.vue';
@@ -14,7 +15,7 @@ type Diff = { label: string; rencana: string; aktual: string; beda: boolean };
 type Journal = { id: number; coa: string; nm_coa: string; keterangan: string; debit: string; kredit: string };
 const props = defineProps<{
     payment: Record<string, string | number | null>; plan: PayPlan; differences: Diff[]; jurnal: Journal[]; files: { id: number; nama_file: string }[];
-    docs: { id: number; nomor: string; jenis: string; deskripsi: string; pemohon: string | null; dpp: string; nilai_ppn: string; nilai_pph: string; dibayarkan: string; coa_beban: string }[];
+    docs: { id: number; nomor: string; print_url: string | null; jenis: string; deskripsi: string; pemohon: string | null; dpp: string; nilai_ppn: string; nilai_pph: string; dibayarkan: string; coa_beban: string }[];
 }>();
 const p = computed(() => props.payment as Record<string, string>);
 const money = (v: string | number) => (Number(v) ? rupiah(Number(v)) : '-');
@@ -63,7 +64,7 @@ const totalCredit = computed(() => props.jurnal.reduce((s, r) => s + Number(r.kr
                 <table>
                     <thead><tr><th>No. pengajuan</th><th>Jenis</th><th>Pemohon</th><th>Keperluan</th><th>Akun beban</th><th class="r">DPP</th><th class="r">PPN</th><th class="r">PPh</th><th class="r">Dibayarkan</th></tr></thead>
                     <tbody>
-                        <tr v-for="d in docs" :key="d.id"><td><b>{{ d.nomor }}</b></td><td>{{ JENIS_LABEL[d.jenis] ?? d.jenis }}</td><td>{{ d.pemohon || '—' }}</td><td>{{ d.deskripsi }}</td><td>{{ d.coa_beban }}</td>
+                        <tr v-for="d in docs" :key="d.id"><td><span class="rp-docnum"><PrintButton :url="d.print_url" :label="d.nomor" /><b>{{ d.nomor }}</b></span></td><td>{{ JENIS_LABEL[d.jenis] ?? d.jenis }}</td><td>{{ d.pemohon || '—' }}</td><td>{{ d.deskripsi }}</td><td>{{ d.coa_beban }}</td>
                             <td class="r">{{ rupiah(Number(d.dpp)) }}</td><td class="r">{{ money(d.nilai_ppn) }}</td><td class="r">{{ money(d.nilai_pph) }}</td><td class="r"><b>{{ rupiah(Number(d.dibayarkan)) }}</b></td></tr>
                     </tbody>
                 </table>

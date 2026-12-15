@@ -292,6 +292,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/{id}', [PengajuanPeriodikController::class, 'update'])->whereNumber('id');
         Route::post('/{id}/batal', [PengajuanPeriodikController::class, 'cancel'])->whereNumber('id');
         Route::post('/item/{id}/tutup', [PengajuanPeriodikController::class, 'closeItem'])->whereNumber('id');
+        Route::get('/item/{id}/print', [PengajuanPeriodikController::class, 'print'])->whereNumber('id');
     });
 
     Route::prefix('approval/pengajuan-periodik')->group(function () {
@@ -340,6 +341,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/create', [PoInvoiceController::class, 'create']);
         Route::post('/', [PoInvoiceController::class, 'store']);
         Route::get('/{id}', [PoInvoiceController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/print', [PoInvoiceController::class, 'print'])->whereNumber('id');
         Route::get('/{id}/file', [PoInvoiceController::class, 'file'])->whereNumber('id');
         Route::post('/{id}/batal', [PoInvoiceController::class, 'cancel'])->whereNumber('id');
     });
@@ -569,8 +571,13 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
     });
     Route::prefix('record-request-payment')->group(function () {
         Route::get('/export-item', [RecordRequestPaymentController::class, 'exportItems']);
+        Route::get('/export-pgj/data', [RecordRequestPaymentController::class, 'exportPgjList']);
+        Route::get('/export-pgj', [RecordRequestPaymentController::class, 'exportPgj']);
+        Route::post('/dokumen', [RecordRequestPaymentController::class, 'dokumenPgj']);
         Route::get('/data', [RecordRequestPaymentController::class, 'index'])->defaults('datatable', true);
         Route::get('/', [RecordRequestPaymentController::class, 'index']);
+        Route::get('/{id}/export', [RecordRequestPaymentController::class, 'exportBatch'])->whereNumber('id');
+        Route::get('/{id}/dokumen', [RecordRequestPaymentController::class, 'dokumen'])->whereNumber('id');
         Route::get('/{id}', [RecordRequestPaymentController::class, 'show'])->whereNumber('id');
     });
     Route::prefix('request-payment')->group(function () {

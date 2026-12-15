@@ -5,6 +5,7 @@ import { appUrl } from '../../composables/appUrl';
 import { rupiah } from '../../composables/costing';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import PageHead from '../../components/PageHead.vue';
+import PrintButton from '../../components/PrintButton.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppLayout from '../../layouts/AppLayout.vue';
@@ -146,7 +147,7 @@ const money = (v: string | number) => (Number(v) ? rupiah(Number(v)) : '-');
                     <tbody>
                         <tr v-for="d in docs" :key="d.id">
                             <td>{{ transfer.nama }}<small class="block muted">Request by: {{ d.pemohon || '—' }}</small><small v-if="d.deskripsi" class="block muted">Keperluan: {{ d.deskripsi }}</small></td>
-                            <td class="doc"><b>{{ d.nomor }}</b><small class="block muted">{{ JENIS_LABEL[d.jenis] ?? d.jenis }} · {{ tanggal(d.tanggal) }}</small></td>
+                            <td class="doc"><span class="rp-docnum"><PrintButton :url="d.print_url" :label="d.nomor" /><b>{{ d.nomor }}</b></span><small class="block muted">{{ JENIS_LABEL[d.jenis] ?? d.jenis }} · {{ tanggal(d.tanggal) }}</small></td>
                             <td class="r">{{ rupiah(Number(d.dpp)) }}</td>
                             <td class="r">{{ money(d.nilai_ppn) }}</td>
                             <td class="r">{{ d.flag_pph23 ? money(d.nilai_pph) : '-' }}</td>

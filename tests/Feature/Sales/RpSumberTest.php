@@ -291,6 +291,52 @@ class RpSumberTest extends PaymentTestCase
         $this->login($this->account('rp_nobody'))->get('/kasbon-pr/'.$this->kasbon.'/print')->assertForbidden();
     }
 
+    public function test_alamat_cetak_semua_sumber_dan_cetak_periodik(): void
+    {
+        $this->assertSame('/pengajuan-biaya/pengajuan/7/print', RpSources::printUrl(RpSources::PENGAJUAN_BIAYA, 7));
+        $this->assertSame('/pengajuan-periodik/item/7/print', RpSources::printUrl(RpSources::PERIODIK, 7));
+        $this->assertSame('/receive-invoice/7/print', RpSources::printUrl(RpSources::PO_INVOICE, 7));
+        $byKat = collect($this->listing()->json('data'))->keyBy('jenis');
+        $this->assertSame('/pengajuan-periodik/item/'.$this->periodik.'/print', $byKat['periodik']['print_url']);
+        foreach ($byKat as $row) {
+            $this->assertNotEmpty($row['print_url'], 'sumber '.$row['jenis'].' harus punya cetak');
+        }
+        $refs = implode(',', [$this->ref('kasbon_pr', $this->kasbon), $this->ref('periodik', $this->periodik)]);
+        $this->login($this->finance)->get('/request-payment/atur?ids='.$refs)->assertInertia(fn ($p) => $p->where('documents.0.print_url', '/kasbon-pr/'.$this->kasbon.'/print')->where('documents.1.print_url', '/pengajuan-periodik/item/'.$this->periodik.'/print'));
+        $data = \App\Support\RpDocPdf::dataPeriodik($this->periodik);
+        $this->assertSame('PI-2026-00001', $data['nomor']);
+        $this->assertSame('Sewa kantor', $data['sections']['Detail'][0][1]);
+        $this->assertNull(\App\Support\RpDocPdf::dataPeriodik(999999));
+        $this->login($this->approver)->get('/pengajuan-periodik/item/'.$this->periodik.'/print')->assertOk(); // hak RP/Approval RP boleh membuka cetak sumber
+        $this->login($this->approver)->get('/pengajuan-periodik/item/999999/print')->assertNotFound();
+        $this->login($this->account('rp_nobody'))->get('/pengajuan-periodik/item/'.$this->periodik.'/print')->assertForbidden();
+    }
+
+    public function test_rp_batch_pdf_menggabungkan_dokumen_sumber(): void
+    {
+        $this->login($this->approver);
+        $items = [(object) ['id' => 1, 'nomor' => 'PI-2026-00001', 'print_url' => '/pengajuan-periodik/item/'.$this->periodik.'/print'],
+            (object) ['id' => 2, 'nomor' => 'KB-2026-00001', 'print_url' => '/kasbon-pr/'.$this->kasbon.'/print'],
+            (object) ['id' => 3, 'nomor' => 'TANPA-CETAK', 'print_url' => null],
+            (object) ['id' => 4, 'nomor' => 'HILANG', 'print_url' => '/pengajuan-periodik/item/999999/print']];
+        $single = \App\Support\RpBatchPdf::sourcePdf('/pengajuan-periodik/item/'.$this->periodik.'/print');
+        $this->assertStringStartsWith('%PDF', $single);
+        $r = \App\Support\RpBatchPdf::make($items);
+        $this->assertStringStartsWith('%PDF', $r['pdf']);
+        $this->assertCount(2, $r['skipped']); // tanpa cetak dan id tidak ada dilaporkan, tidak menggagalkan berkas
+        $this->assertGreaterThanOrEqual(3, preg_match_all('#/Type\s*/Page[^s]#', $r['pdf'])); // 2 dokumen + halaman daftar yang dilewati
+        $this->assertNull(\App\Support\RpBatchPdf::make([$items[2]])['pdf']);
+    }
+
+    public function test_pdf_invoice_po_dirender(): void
+    {
+        $inv = ['no_invoice' => 'INV-2026-00001', 'no_po' => 'PO/001', 'supplier' => 'PT Maju', 'group' => 'DP', 'persen' => '30.00', 'mata_uang' => 'IDR', 'tgl_terima' => '2026-12-10', 'tgl_invoice' => '2026-12-09',
+            'tgl_faktur_pajak' => null, 'dpp' => '1000000.00', 'ppn' => '110000.00', 'total' => '1110000.00', 'bank' => 'BCA', 'no_rekening' => '123', 'nama_rekening' => 'PT Maju', 'keterangan' => '', 'status' => 'Open'];
+        $data = \App\Support\RpDocPdf::dataInvoicePo($inv);
+        $this->assertSame('INV-2026-00001', $data['nomor']);
+        $this->assertStringStartsWith('%PDF', \App\Support\RpDocPdf::make($data));
+    }
+
     public function test_status_rp_tampil_di_modul_sumber(): void
     {
         $show = fn () => $this->login($this->staf)->get('/kasbon-pr/'.$this->kasbon);

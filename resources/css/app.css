@@ -847,3 +847,6 @@ tr.is-off > td { color: var(--ink-50); }
 .driver-popover.lm-tour .lm-tour-enter button:hover { background:var(--orange-600); border-color:var(--orange-600); }
 .driver-popover.lm-tour .lm-tour-enter button:focus-visible, .driver-popover.lm-tour .lm-tour-jump select:focus-visible { outline:2px solid var(--navy); outline-offset:2px; }
 @media (max-width:600px) { .driver-popover.lm-tour .lm-tour-jump select, .driver-popover.lm-tour .lm-tour-enter button { min-height:44px; } }
+
+/* Ikon cetak di depan nomor dokumen (Request Payment, Record, Atur, Payment). */
+.rp-docnum { display: inline-flex; align-items: center; gap: 8px; }

@@ -275,10 +275,12 @@ class RpSources
     public static function printUrl(string $sumber, int $id): ?string
     {
         return match ($sumber) {
+            self::PENGAJUAN_BIAYA => '/pengajuan-biaya/pengajuan/'.$id.'/print',
             self::KASBON_PR => '/kasbon-pr/'.$id.'/print',
             self::EXPENSE_DIRECT, self::EXPENSE_REIMBURSE => '/expense/'.$id.'/print',
             self::TRANSPORT => '/transport-pengajuan/'.$id.'/print',
-            self::PO_INVOICE => '/receive-invoice/'.$id,
+            self::PERIODIK => '/pengajuan-periodik/item/'.$id.'/print',
+            self::PO_INVOICE => '/receive-invoice/'.$id.'/print',
             self::REFILL => ($pl = DB::table('petty_cash_refill')->where('id', $id)->value('id_pelaporan')) ? '/petty-cash-pelaporan/'.$pl.'/print' : null,
             default => null,
         };

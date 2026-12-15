@@ -37,7 +37,7 @@ export const KEPUTUSAN_LABEL: Record<string, string> = { menunggu: 'Menunggu', d
 
 // ---- halaman Atur Pembayaran ---------------------------------------------------------------------------------------------------
 export type RpAturDoc = {
-    id: number; nomor: string; jenis: string; sumber: string; kategori: string; taxable: boolean; ppn_allowed?: boolean; pph_base?: string; tanggal: string; deskripsi: string; total: string; bank: string; no_rekening: string;
+    id: number; nomor: string; jenis: string; sumber: string; kategori: string; taxable: boolean; ppn_allowed?: boolean; pph_base?: string; print_url?: string | null; tanggal: string; deskripsi: string; total: string; bank: string; no_rekening: string;
     nama_rekening: string; program: string; pemohon: string | null; ppn: boolean; pph21: boolean; pph23: boolean;
 };
 /** Digit polos dari isian bernominal ("16.500" -> "16500"); bagian setelah koma dibuang. */

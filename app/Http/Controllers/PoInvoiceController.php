@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Support\PoInvoice;
 use App\Support\QuotationFiles;
+use App\Support\QuotationPdf;
+use App\Support\RpDocPdf;
 use App\Support\RpSources;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
@@ -68,6 +70,15 @@ class PoInvoiceController extends Controller
         $this->authorizeView();
 
         return Inertia::render('PoInvoice/Show', ['inv' => PoInvoice::find($id)]);
+    }
+
+    public function print(int $id)
+    {
+        $this->authorizeView();
+        $inv = PoInvoice::find($id);
+        write_log('Receive Invoice PO', 'Cetak', 'Cetak '.$inv['no_invoice'], null, 'tr_po_invoice', $id, $inv['no_invoice']);
+
+        return QuotationPdf::response(RpDocPdf::make(RpDocPdf::dataInvoicePo($inv)), 'Invoice-PO-'.str_replace('/', '-', $inv['no_invoice']).'.pdf');
     }
 
     public function file(int $id)

@@ -259,6 +259,7 @@ class RequestPayments
             $row->taxable = RpSources::taxable($sumber);
             $row->ppn_allowed = $row->taxable && ! RpSources::ppnIncluded($sumber);
             $row->pph_base = RpSources::pphBase($sumber, $id, (string) $row->total);
+            $row->print_url = RpSources::printUrl($sumber, $id);
             $row->program = $row->program_nomor === null ? ($sumber === RpSources::REFILL ? self::REFILL_LABEL : '') : Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]);
             $out[] = $row;
         }

@@ -4,6 +4,7 @@ import { appUrl } from '../../composables/appUrl';
 import { rupiah } from '../../composables/costing';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import PageHead from '../../components/PageHead.vue';
+import PrintButton from '../../components/PrintButton.vue';
 import ServerTable from '../../components/ServerTable.vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
@@ -134,7 +135,7 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
             <ServerTable :url="appUrl('/request-payment/data')" label="Dokumen siap bayar" :keyword="filters.q || ''" :filters="filters" :columns="columns" refresh-on-visit @loaded="loaded">
                 <template #cell-0="{ row }"><input v-if="canAdd" class="rp-pick" type="checkbox" :data-id="row.id" :checked="!!selected[row.id]" :aria-label="`Pilih ${row.nomor}`" @change="onPick(row, $event)" /></template>
                 <template #cell-1="{ number }">{{ number }}</template>
-                <template #cell-2="{ row }"><span class="code"><b>{{ row.nomor }}</b></span></template>
+                <template #cell-2="{ row }"><span class="rp-docnum"><PrintButton :url="row.print_url" :label="row.nomor" /><span class="code"><b>{{ row.nomor }}</b></span></span></template>
                 <template #cell-3="{ row }">{{ row.program }}</template>
                 <template #cell-4="{ row }"><span class="badge st-final">{{ row.kategori }}</span></template>
                 <template #cell-5="{ row }">{{ row.pemohon || '—' }}</template>
@@ -147,8 +148,7 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
                 <template #cell-12="{ row }"><b class="num rp-net" :data-id="row.id">{{ rupiah(net(row).dibayarkan) }}</b></template>
                 <template #cell-13="{ row }">{{ tanggal(row.approved_date) }}</template>
                 <template #cell-14="{ row }"><span v-if="row.alasan_tolak_terakhir" class="rp-reject">{{ row.alasan_tolak_terakhir }}</span><span v-else class="muted">—</span></template>
-                <template #cell-15="{ row }"><div class="rp-act"><button type="button" class="btn btn-outline sm" @click="openHistory(row)">Riwayat</button>
-                    <a v-if="row.print_url" class="btn btn-outline sm" :href="appUrl(row.print_url)" target="_blank" rel="noopener" :aria-label="`Cetak ${row.nomor}`">Cetak</a><button v-else type="button" class="btn btn-outline sm" disabled title="Tidak ada dokumen cetak">Cetak</button></div></template>
+                <template #cell-15="{ row }"><div class="rp-act"><button type="button" class="btn btn-outline sm" @click="openHistory(row)">Riwayat</button></div></template>
             </ServerTable>
             <p v-if="summary && !summary.jumlah" class="rp-empty">{{ hasFilter ? 'Tidak ada pengajuan yang cocok dengan filter ini.' : 'Belum ada dokumen yang menunggu pembayaran. Dokumen muncul di sini setelah disetujui di modul sumbernya (status Waiting Payment).' }}</p>
         </div>

@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Support\RequestPayments;
+use App\Support\QuotationPdf;
+use App\Support\RpBatchPdf;
+use App\Support\RpPlanExport;
 use App\Support\RpSources;
 use App\Support\ServerDataTable;
 use Brick\Math\BigDecimal;
@@ -37,7 +40,7 @@ class RecordRequestPaymentController extends Controller
 
         return DB::table('rp_pengajuan_detail as d')->join('rp_pengajuan as b', 'b.id', '=', 'd.id_rp_pengajuan')
             ->joinSub(RpSources::any(), 'x', fn ($j) => $j->whereRaw("x.sumber = coalesce(d.sumber, case when d.id_refill is not null then 'refill_petty_cash' else 'pengajuan_biaya' end)")->whereRaw('x.id = coalesce(d.id_sumber, d.id_refill, d.id_pengajuan_biaya)'))->where('b.status', 'selesai')
-            ->select(['d.id', 'b.id as id_batch', 'b.nomor as batch', 'b.decided_date', 'x.nomor', 'x.jenis', 'x.deskripsi', 'x.pemohon', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan', 'd.keputusan', 'd.alasan_tolak'])
+            ->select(['d.id', 'b.id as id_batch', 'b.nomor as batch', 'b.decided_date', 'x.sumber', 'x.id as id_sumber', 'x.nomor', 'x.jenis', 'x.deskripsi', 'x.pemohon', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan', 'd.keputusan', 'd.alasan_tolak'])
             ->selectSub($paid, 'paid_date');
     }
 
@@ -148,6 +151,13 @@ class RecordRequestPaymentController extends Controller
                     return $row;
                 });
             }
+            if ($tab === 'pengajuan') {
+                $page->through(function ($row) {
+                    $row->print_url = RpSources::printUrl($row->sumber, (int) $row->id_sumber);
+
+                    return $row;
+                });
+            }
             if ($tab === 'transfer') {
                 $page->through(function ($row) {
                     $this->figures($row);
@@ -160,7 +170,92 @@ class RecordRequestPaymentController extends Controller
         }
 
         // Filter kosong divalidasi menjadi null; jangan diteruskan ke tabel, karena ServerTable mengirimnya sebagai teks "null" dan ditolak validasi.
-        return Inertia::render('RequestPayment/Record', ['filters' => array_filter($f, fn ($v) => $v !== null && $v !== '') + ['tab' => $tab]]);
+        return Inertia::render('RequestPayment/Record', ['kategori' => array_values(RpSources::KATEGORI), 'filters' => array_filter($f, fn ($v) => $v !== null && $v !== '') + ['tab' => $tab]]);
+    }
+
+    /** Rekap Excel satu batch format Plan Cash Flow (Sendigs: Print di baris Record): semua transfer yang disetujui atau dibayar di PGJ itu. */
+    public function exportBatch(int $id)
+    {
+        Gate::authorize('menu', ['record_request_payment', 'View']);
+        $batch = RequestPayments::batch($id);
+        abort_unless($batch->status === 'selesai', 404);
+        $groups = RpPlanExport::groups([], [$id]);
+        $sheet = RpPlanExport::sheet($groups, 'Pengajuan Pembayaran '.$batch->nomor.' ('.substr((string) $batch->decided_date, 0, 10).') - Pengajuan',
+            'Diputuskan: '.$batch->decided_date.' | Dicetak pada: '.now()->format('d-m-Y H:i:s'), true);
+        write_log('Record Request Payment', 'Export', 'Export Excel '.$batch->nomor, null, 'rp_pengajuan', $id, $batch->nomor);
+
+        return \App\Support\Xlsx::workbook('Record_Request_Payment_'.$batch->nomor, ['Record Payment' => $sheet]);
+    }
+
+    /** @return array{dari:string,sampai:string,status:string,kategori:string} filter modal Export Beberapa PGJ (periode tanggal diputuskan wajib) */
+    private function pgjFilter(Request $r): array
+    {
+        $f = $r->validate(['dari' => 'required|date_format:Y-m-d', 'sampai' => 'required|date_format:Y-m-d|after_or_equal:dari', 'status' => ['nullable', Rule::in(['belum', 'dibayar'])],
+            'kategori' => ['nullable', Rule::in(array_values(RpSources::KATEGORI))]]);
+
+        return ['dari' => $f['dari'], 'sampai' => $f['sampai'], 'status' => $f['status'] ?? '', 'kategori' => $f['kategori'] ?? ''];
+    }
+
+    /** Daftar PGJ untuk modal Export Excel Beberapa PGJ (JSON). */
+    public function exportPgjList(Request $r)
+    {
+        Gate::authorize('menu', ['record_request_payment', 'View']);
+
+        return response()->json(['batches' => RpPlanExport::batches($this->pgjFilter($r))]);
+    }
+
+    /** Excel Plan Cash Flow gabungan PGJ yang dicentang (Sendigs: export_transfer_batches), berurutan nomor PGJ. */
+    public function exportPgj(Request $r)
+    {
+        Gate::authorize('menu', ['record_request_payment', 'View']);
+        $f = $this->pgjFilter($r);
+        $ids = $r->validate(['batches' => ['required', 'string', 'max:4000', 'regex:/^\d+(,\d+)*$/']])['batches'];
+        $ids = array_values(array_unique(array_map('intval', explode(',', $ids))));
+        abort_if(count($ids) > RpBatchPdf::MAX_DOCS, 422, 'Maksimal '.RpBatchPdf::MAX_DOCS.' pengajuan per export.');
+        $groups = RpPlanExport::groups($f, $ids);
+        abort_if($groups === [], 422, 'Pengajuan yang dipilih sudah tidak cocok dengan filter.');
+        $numbers = array_values(array_unique(array_map(fn ($g) => $g['batch']->nomor, $groups)));
+        $sheet = RpPlanExport::sheet($groups, 'Pengajuan Pembayaran ('.$f['dari'].' s/d '.$f['sampai'].') - Pengajuan', 'Tanggal diputuskan: '.$f['dari'].' s/d '.$f['sampai']
+            .' | Status pembayaran: '.RpPlanExport::STATUS[$f['status']].' | Kategori: '.($f['kategori'] ?: 'Semua').' | No. Pengajuan: '.implode(', ', $numbers).' | Dicetak pada: '.now()->format('d-m-Y H:i:s'), false);
+        write_log('Record Request Payment', 'Export', 'Export Excel beberapa PGJ', ['filters' => $f, 'batches' => $numbers], 'rp_pengajuan', 0, '');
+
+        return \App\Support\Xlsx::workbook('Pengajuan_Pembayaran_'.$f['dari'].'_sd_'.$f['sampai'], ['Record Payment' => $sheet]);
+    }
+
+    /** PDF Dokumen satu batch (GET dari baris Record): dokumen sumber dan lampiran PDF pengajuan yang disetujui digabung jadi satu berkas (Sendigs: tombol PDF Dokumen). */
+    public function dokumen(int $id)
+    {
+        Gate::authorize('menu', ['record_request_payment', 'View']);
+        $batch = RequestPayments::batch($id);
+        abort_unless($batch->status === 'selesai', 404);
+        $items = array_values(array_filter(RequestPayments::items($id), fn ($i) => $i->keputusan === 'disetujui'));
+
+        return $this->mergedPdf($items, 'Dokumen-Pengajuan-'.$batch->nomor.'.pdf', [$batch->nomor], $id);
+    }
+
+    /** PDF Dokumen beberapa PGJ dari modal Export (POST): dokumen pada transfer yang cocok dengan filter modal. */
+    public function dokumenPgj(Request $r)
+    {
+        Gate::authorize('menu', ['record_request_payment', 'View']);
+        $f = $this->pgjFilter($r);
+        $ids = $r->validate(['batches' => 'required|array|min:1|max:'.RpBatchPdf::MAX_DOCS, 'batches.*' => 'integer|min:1'])['batches'];
+        $groups = RpPlanExport::groups($f, array_map('intval', $ids));
+        abort_if($groups === [], 422, 'Pengajuan yang dipilih sudah tidak cocok dengan filter.');
+        $items = array_merge(...array_map(fn ($g) => $g['docs'], $groups));
+
+        return $this->mergedPdf($items, 'Dokumen-Pengajuan-'.$f['dari'].'_sd_'.$f['sampai'].'.pdf', array_values(array_unique(array_map(fn ($g) => $g['batch']->nomor, $groups))), 0);
+    }
+
+    /** @param  list<object>  $items */
+    private function mergedPdf(array $items, string $filename, array $numbers, int $logId)
+    {
+        abort_if(count($items) > RpBatchPdf::MAX_DOCS, 422, 'Terlalu banyak dokumen untuk digabung (maksimal '.RpBatchPdf::MAX_DOCS.').');
+        set_time_limit(0);
+        $result = RpBatchPdf::make($items);
+        abort_if($result['pdf'] === null, 422, 'Tidak ada dokumen pengajuan yang dapat digabung: '.implode('; ', $result['skipped']));
+        write_log('Record Request Payment', 'Cetak', 'PDF Dokumen '.implode(', ', $numbers), ['dilewati' => $result['skipped']], 'rp_pengajuan', $logId, implode(', ', $numbers));
+
+        return QuotationPdf::response($result['pdf'], $filename);
     }
 
     public function show(int $id)

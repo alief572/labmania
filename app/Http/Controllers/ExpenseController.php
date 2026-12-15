@@ -180,9 +180,12 @@ class ExpenseController extends Controller
     /** Print Pengajuan (PB-FR-24, PB-NFR-09): hanya pengajuan yang sudah disetujui; hak dan cakupan diperiksa seperti Lihat; setiap cetak dicatat. */
     public function print(int $id)
     {
-        Gate::authorize('menu', ['pengajuan_biaya', 'View']);
         $h = DB::table('pengajuan_biaya')->where('id', $id)->first() ?? abort(404);
-        Expenses::access($h->id_penjualan, 'View');
+        // Pengguna Request Payment/Record/Payment boleh mencetak dokumen yang mereka proses, tanpa hak menu Pengajuan Biaya (pola cetak sumber lain).
+        if (! \App\Support\RpSources::viewer()) {
+            Gate::authorize('menu', ['pengajuan_biaya', 'View']);
+            Expenses::access($h->id_penjualan, 'View');
+        }
         abort_unless(in_array($h->status, ['disetujui', 'paid'], true), 422, 'Hanya pengajuan yang sudah disetujui yang dapat dicetak.');
         $pdf = ExpensePdf::make($h);
         write_log('Pengajuan Biaya', 'Cetak', 'Cetak '.$h->nomor, ['sub_module' => 'Pengajuan'], 'pengajuan_biaya', $id, $h->nomor);

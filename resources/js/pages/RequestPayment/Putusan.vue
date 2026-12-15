@@ -5,6 +5,7 @@ import { appUrl } from '../../composables/appUrl';
 import { rupiah } from '../../composables/costing';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
+import PrintButton from '../../components/PrintButton.vue';
 import PageHead from '../../components/PageHead.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
@@ -136,10 +137,10 @@ const lists = computed(() => [
                 <h2 class="rp-h">{{ s.title }} <span class="rp-count" :class="{ no: s.key === 'no' }">{{ s.list.length }}</span><small class="muted">— {{ s.hint }}</small></h2>
                 <div class="rp-scroll">
                     <table class="rp-tbl">
-                        <thead><tr><th>No. dokumen / kategori</th><th>Transfer</th><th>Request by</th><th>Keperluan</th><th class="r">DPP</th><th class="r">PPN</th><th class="r">PPh 23</th><th class="r">PPh 21</th><th class="r">Dibayarkan</th><th v-if="s.key === 'no'">Alasan reject</th><th v-if="canDecide" class="c">Aksi</th></tr></thead>
+                        <thead><tr><th>No. dokumen / kategori</th><th>Transfer</th><th>Request by</th><th>Keperluan</th><th class="r">DPP</th><th class="r">PPN</th><th class="r">PPh 23</th><th class="r">PPh 21</th><th class="r">Dibayarkan</th><th v-if="s.key === 'no'">Alasan reject</th><th class="c">Aksi</th></tr></thead>
                         <tbody>
                             <tr v-for="i in s.list" :key="i.id">
-                                <td><span class="rp-tag">{{ JENIS_LABEL[i.jenis] ?? i.jenis }}</span><b class="block">{{ i.nomor }}</b><small class="muted">{{ i.program }}</small><a v-if="i.print_url" class="btn btn-outline sm" :href="appUrl(i.print_url)" target="_blank" rel="noopener">Cetak</a></td>
+                                <td><span class="rp-tag">{{ JENIS_LABEL[i.jenis] ?? i.jenis }}</span><b class="block">{{ i.nomor }}</b><small class="muted">{{ i.program }}</small></td>
                                 <td><span v-if="transferNo(i)" class="rp-tag dark">Transfer {{ transferNo(i) }}</span><span v-else class="muted">—</span></td>
                                 <td>{{ i.pemohon || '—' }}</td>
                                 <td class="note">{{ i.keterangan_finance || i.deskripsi }}<small v-if="i.keterangan_finance" class="muted block">Keterangan asli: {{ i.deskripsi }}</small>
@@ -150,9 +151,9 @@ const lists = computed(() => [
                                 <td class="r">{{ i.flag_pph21 ? money(i.nilai_pph) : '-' }}</td>
                                 <td class="r"><b>{{ rupiah(Number(i.dibayarkan)) }}</b></td>
                                 <td v-if="s.key === 'no'" class="rp-reject">{{ reasonOf(i) || '—' }}</td>
-                                <td v-if="canDecide" class="c"><button v-if="s.key === 'ok'" type="button" class="btn btn-outline sm danger" @click="askReject(i)">Reject</button><button v-else type="button" class="btn btn-outline sm" @click="undoReject(i)">Batalkan reject</button></td>
+                                <td class="c"><span class="rp-docnum"><PrintButton :url="i.print_url" :label="i.nomor" /><template v-if="canDecide"><button v-if="s.key === 'ok'" type="button" class="btn btn-outline sm danger" @click="askReject(i)">Reject</button><button v-else type="button" class="btn btn-outline sm" @click="undoReject(i)">Batalkan reject</button></template></span></td>
                             </tr>
-                            <tr v-if="!s.list.length"><td :colspan="canDecide ? 10 : 9" class="empty">Semua pengajuan di-reject. Tidak ada yang akan disetujui.</td></tr>
+                            <tr v-if="!s.list.length"><td :colspan="s.key === 'no' ? 11 : 10" class="empty">Semua pengajuan di-reject. Tidak ada yang akan disetujui.</td></tr>
                         </tbody>
                     </table>
                 </div>

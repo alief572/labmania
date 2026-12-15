@@ -103,6 +103,75 @@ class RecordRequestPaymentTest extends RequestPaymentTestCase
         $this->login($this->reader)->post('/request-payment', ['items' => [['id' => $this->doc()]]])->assertForbidden();
     }
 
+    public function test_batch_export_and_pdf_dokumen_need_view_right_and_a_finished_batch(): void
+    {
+        [$done, $waiting] = $this->seeded();
+        foreach (['export', 'dokumen'] as $action) {
+            $this->login($this->staf)->get('/record-request-payment/'.$done->id.'/'.$action)->assertForbidden();
+            $this->login($this->reader)->get('/record-request-payment/'.$waiting->id.'/'.$action)->assertNotFound(); // batch belum diputuskan
+            $this->login($this->reader)->get('/record-request-payment/999999/'.$action)->assertNotFound();
+        }
+        if (class_exists(\ZipArchive::class)) {
+            $this->login($this->reader)->get('/record-request-payment/'.$done->id.'/export')->assertOk();
+        }
+    }
+
+    public function test_pdf_dokumen_menggabungkan_cetak_sumber_dan_lampiran_pdf(): void
+    {
+        $this->submit([$this->item($this->doc(), ['lampiran' => [$this->pdf('bukti.pdf')]])])->assertSessionHasNoErrors();
+        $batch = DB::table('rp_pengajuan')->first();
+        $detail = DB::table('rp_pengajuan_detail')->first();
+        $this->login($this->approver)->post('/approval/request-payment/'.$batch->id, ['keputusan' => [$detail->id => ['keputusan' => 'setuju']]])->assertSessionHasNoErrors();
+        $res = $this->login($this->reader)->get('/record-request-payment/'.$batch->id.'/dokumen');
+        $this->assertTrue(in_array($res->getStatusCode(), [200, 422], true), 'status '.$res->getStatusCode());
+        if ($res->getStatusCode() === 200) {
+            $this->assertStringStartsWith('%PDF', $res->getContent());
+        }
+    }
+
+    public function test_export_beberapa_pgj_daftar_filter_dan_isi_lembar_plan_cash_flow(): void
+    {
+        [$done, $waiting] = $this->seeded();
+        $q = ['dari' => '2000-01-01', 'sampai' => '2099-12-31'];
+        $list = fn (array $extra = []) => $this->login($this->reader)->getJson('/record-request-payment/export-pgj/data?'.http_build_query($q + $extra));
+        $res = $list(['status' => 'belum'])->assertOk()->json('batches');
+        $this->assertSame([$done->nomor], array_column($res, 'nomor')); // batch menunggu tidak ikut
+        $this->assertSame(1, $res[0]['count']);
+        $this->assertSame([], $list(['status' => 'dibayar'])->assertOk()->json('batches'));
+        $this->assertSame([$done->nomor], array_column($list(['kategori' => 'Kasbon'])->json('batches'), 'nomor'));
+        $this->assertSame([], $list(['kategori' => 'Transport'])->json('batches'));
+        $list(['kategori' => 'Tidak Ada'])->assertStatus(422);
+        $this->login($this->reader)->getJson('/record-request-payment/export-pgj/data?dari=2026-12-31&sampai=2026-01-01')->assertStatus(422);
+        $this->login($this->staf)->getJson('/record-request-payment/export-pgj/data?'.http_build_query($q))->assertForbidden();
+
+        $groups = \App\Support\RpPlanExport::groups($q + ['status' => '', 'kategori' => '']);
+        $this->assertCount(1, $groups);
+        $sheet = \App\Support\RpPlanExport::sheet($groups, 'Judul', 'Sub', false);
+        $this->assertSame('NO', $sheet['rows'][2][0]);
+        $this->assertSame($done->nomor, $sheet['rows'][3][14]); // kolom No. Pengajuan
+        $this->assertSame('Belum dibayar', $sheet['rows'][3][17]);
+        $this->assertSame('GRAND TOTAL', $sheet['rows'][4][4]);
+        $this->assertSame((float) $groups[0]['docs'][0]->dibayarkan, $sheet['rows'][4][10]);
+        $this->assertSame((float) $groups[0]['transfer']->bank_total, $sheet['rows'][4][11]);
+        $this->assertSame(\count($sheet['rows'][2]), \count($sheet['rows'][3]));
+    }
+
+    public function test_export_pgj_file_dan_pdf_gabungan_butuh_hak_dan_pilihan_yang_cocok(): void
+    {
+        [$done] = $this->seeded();
+        $q = http_build_query(['dari' => '2000-01-01', 'sampai' => '2099-12-31', 'status' => 'dibayar', 'batches' => (string) $done->id]);
+        $this->login($this->staf)->get('/record-request-payment/export-pgj?'.$q)->assertForbidden();
+        $this->login($this->reader)->get('/record-request-payment/export-pgj?'.$q)->assertStatus(422); // sudah tidak cocok filter
+        $this->login($this->reader)->get('/record-request-payment/export-pgj?dari=2000-01-01&sampai=2099-12-31&batches=abc')->assertStatus(302);
+        $this->login($this->staf)->postJson('/record-request-payment/dokumen', ['dari' => '2000-01-01', 'sampai' => '2099-12-31', 'batches' => [$done->id]])->assertForbidden();
+        $this->login($this->reader)->postJson('/record-request-payment/dokumen', ['dari' => '2000-01-01', 'sampai' => '2099-12-31', 'status' => 'dibayar', 'batches' => [$done->id]])->assertStatus(422);
+        if (class_exists(\ZipArchive::class)) {
+            $ok = http_build_query(['dari' => '2000-01-01', 'sampai' => '2099-12-31', 'status' => 'belum', 'batches' => (string) $done->id]);
+            $this->login($this->reader)->get('/record-request-payment/export-pgj?'.$ok)->assertOk();
+            $this->login($this->reader)->get('/record-request-payment/'.$done->id.'/export')->assertOk();
+        }
+    }
+
     public function test_record_readers_can_open_attachments(): void
     {
         $this->submit([$this->item($this->doc(), ['lampiran' => [$this->pdf('bukti.pdf')]])])->assertSessionHasNoErrors();

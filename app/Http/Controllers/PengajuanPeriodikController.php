@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Support\PengajuanPeriodik;
+use App\Support\QuotationPdf;
+use App\Support\RpDocPdf;
+use App\Support\RpSources;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +118,16 @@ class PengajuanPeriodikController extends Controller
         abort_unless(Gate::allows('menu', [self::MENU, 'View']) || PengajuanPeriodik::approver(), 403);
 
         return response()->json(PengajuanPeriodik::find($id));
+    }
+
+    /** Cetak satu item Periodik; dibuka juga dari Request Payment/Record/Payment (RpSources::viewer). */
+    public function print(int $id)
+    {
+        abort_unless(Gate::allows('menu', [self::MENU, 'View']) || PengajuanPeriodik::approver() || RpSources::viewer(), 403);
+        $data = RpDocPdf::dataPeriodik($id) ?? abort(404);
+        write_log('Pengajuan Periodik', 'Cetak', 'Cetak item '.$data['nomor'], null, 'tr_pengajuan_rutin_detail', $id, $data['nomor']);
+
+        return QuotationPdf::response(RpDocPdf::make($data), 'Periodik-'.str_replace('/', '-', $data['nomor']).'.pdf');
     }
 
     public function cancel(Request $r, int $id)

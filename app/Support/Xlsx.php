@@ -65,7 +65,7 @@ class Xlsx
      * Berkas XLSX multi-sheet (Monitoring Budget, MB-FR-07): sel int/float ditulis sebagai ANGKA, string tetap teks, baris pertama tiap sheet
      * dicetak tebal, dan kolom di `money` / `percent` diberi format ribuan / persen. Tanpa pustaka tambahan.
      *
-     * @param  array<string, array{rows: list<list<mixed>>, money?: list<int>, percent?: list<int>}>  $sheets  nama sheet (maks. 31 karakter) => isi
+     * @param  array<string, array{rows: list<list<mixed>>, money?: list<int>, percent?: list<int>, bold?: list<int>, widths?: list<int|float>}>  $sheets  nama sheet (maks. 31 karakter) => isi; bold = indeks baris yang dicetak tebal, widths = lebar kolom
      */
     public static function workbook(string $name, array $sheets)
     {
@@ -124,10 +124,23 @@ class Xlsx
     {
         $money = $sheet['money'] ?? [];
         $percent = $sheet['percent'] ?? [];
+        $bold = $sheet['bold'] ?? [];
         $xml = new \XMLWriter;
         $xml->openMemory();
         $xml->startDocument('1.0', 'UTF-8');
         $xml->startElementNS(null, 'worksheet', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+        if (! empty($sheet['widths'])) {
+            $xml->startElement('cols');
+            foreach (array_values($sheet['widths']) as $i => $width) {
+                $xml->startElement('col');
+                $xml->writeAttribute('min', (string) ($i + 1));
+                $xml->writeAttribute('max', (string) ($i + 1));
+                $xml->writeAttribute('width', (string) $width);
+                $xml->writeAttribute('customWidth', '1');
+                $xml->endElement();
+            }
+            $xml->endElement();
+        }
         $xml->startElement('sheetData');
         foreach ($sheet['rows'] as $r => $row) {
             $xml->startElement('row');
@@ -137,7 +150,7 @@ class Xlsx
                     $xml->writeAttribute('s', (string) (in_array($c, $percent, true) ? 3 : (in_array($c, $money, true) ? 1 : 0)));
                     $xml->writeElement('v', (string) $value);
                 } else {
-                    if ($r === 0) {
+                    if ($r === 0 || in_array($r, $bold, true)) {
                         $xml->writeAttribute('s', '2');
                     }
                     $xml->writeAttribute('t', 'inlineStr');
