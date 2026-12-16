@@ -124,7 +124,8 @@ class InvoiceController extends Controller
         Gate::authorize('menu', ['invoicing', 'Add']);
         $r->validate(['id_sales_order' => 'required|integer|min:1', 'coa_penjualan' => 'nullable|integer|min:1', 'tanggal' => 'nullable|date_format:Y-m-d']);
         $source = Invoice::source($r->integer('id_sales_order'));
-        if ($source['invoice']) {
+        // Redirect hanya bila tagihan SO sudah lengkap; SO TOP yang masih punya termin belum tertagih tetap membuka form.
+        if ($source['invoice'] && ! $source['termin']) {
             return redirect('/invoicing/'.$source['invoice']->id);
         }
         Invoice::requirePajak($source);

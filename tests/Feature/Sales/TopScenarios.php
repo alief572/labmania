@@ -69,6 +69,17 @@ trait TopScenarios
         $this->post('/invoicing', $this->invoiceInput(['termin_ke' => 3]))->assertSessionHasErrors('termin_ke');
     }
 
+    public function test_create_opens_form_for_next_termin_and_redirects_only_when_fully_billed(): void
+    {
+        $this->useTop([40, 60]);
+        $first = Invoice::save($this->so, $this->invoiceInput(['termin_ke' => 1]));
+        // Termin 1 sudah terbit, termin 2 belum: form terbuka untuk termin 2, bukan dialihkan ke invoice termin 1.
+        $this->get('/invoicing/create?id_sales_order='.$this->so)->assertOk()
+            ->assertInertia(fn ($p) => $p->component('Invoice/Form')->where('source.termin.ke', 2));
+        Invoice::save($this->so, $this->invoiceInput(['termin_ke' => 2]));
+        $this->get('/invoicing/create?id_sales_order='.$this->so)->assertRedirect('/invoicing/'.$first);
+    }
+
     public function test_top_requires_termin_ke_and_blocks_skipping(): void
     {
         $this->useTop([50, 50]);
