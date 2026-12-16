@@ -6,6 +6,7 @@ use App\Support\Invoice;
 use App\Support\Sales;
 use App\Support\SalesOrder;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
@@ -41,7 +42,14 @@ trait Phase4Scenarios
 
     private function invoiceInput(array $over = []): array
     {
-        return $over + ['id_sales_order' => $this->so, 'tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR-UJI', 'coa_penjualan' => 802];
+        $tanggal = Carbon::parse($over['tanggal'] ?? '2026-11-14');
+        $termin = $over['termin_ke'] ?? null;
+        // Kirim ulang membawa nomor invoice aktif yang sama; invoice baru memakai saran.
+        $aktif = DB::table('invoice')->where('status', 'invoiced')->when($termin, fn ($q) => $q->where('termin_ke', $termin))->value('nomor');
+
+        return $over + ['id_sales_order' => $this->so, 'tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR-UJI'.$termin, 'coa_penjualan' => 802,
+            'bulan' => (int) $tanggal->format('n'), 'tahun' => $tanggal->format('y'),
+            'nomor_urut' => $aktif ? (int) substr(strrchr($aktif, '-'), 1) : Invoice::saranUrut((int) $tanggal->format('n'), $tanggal->format('y'))];
     }
 
     public function test_ready_invoice_server_values_replay_and_snapshot(): void
@@ -52,7 +60,7 @@ trait Phase4Scenarios
         $this->assertSame(1, DB::table('logs')->where('action', 'Siap Invoice')->count());
         $this->post('/invoicing', $this->invoiceInput(['penjualan' => 1, 'piutang' => 1]))->assertSessionHasNoErrors();
         $i = DB::table('invoice')->first();
-        $this->assertSame('LMI/INV/11/26-001', $i->nomor);
+        $this->assertSame('LM-I/AM/INV/11/26-001', $i->nomor);
         $this->assertSame('1900000', (string) $i->penjualan);
         $this->assertSame('1741667', (string) $i->dpp);
         $this->assertSame('209000', (string) $i->ppn);
@@ -109,6 +117,28 @@ trait Phase4Scenarios
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
         $this->assertSame(['Alamat', 'NPWP', 'Perlakuan PPN'], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
         $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
+    }
+
+    public function test_manual_number_and_optional_faktur(): void
+    {
+        SalesOrder::ready($this->so);
+        $this->post('/invoicing', $this->invoiceInput(['bulan' => 13]))->assertSessionHasErrors('bulan');
+        $this->post('/invoicing', $this->invoiceInput(['no_faktur' => '', 'nomor_urut' => 7]))->assertSessionHasNoErrors();
+        $i = DB::table('invoice')->first();
+        $this->assertSame('LM-I/AM/INV/11/26-007', $i->nomor);
+        $this->assertNull($i->no_faktur);
+        $this->assertSame(8, Invoice::saranUrut(11, '26'));
+        $this->assertSame(1, Invoice::saranUrut(12, '26'));
+
+        $url = '/invoicing/'.$i->id.'/faktur';
+        $this->post($url, ['no_faktur' => ''])->assertSessionHasErrors('no_faktur');
+        $this->post($url, ['no_faktur' => 'FP-1'])->assertSessionHasNoErrors();
+        $row = DB::table('invoice')->first();
+        $this->assertSame(['FP-1', '2026-11-14'], [$row->no_faktur, substr($row->tgl_faktur, 0, 10)]);
+        $this->post($url, ['no_faktur' => 'FP-2', 'tgl_faktur' => '2026-11-20'])->assertSessionHasNoErrors();
+        $this->assertSame(2, DB::table('logs')->where('action', 'Edit')->where('module', 'Invoice')->count());
+        DB::table('penjualan_program')->update(['closed_date' => now()]);
+        $this->post($url, ['no_faktur' => 'FP-3'])->assertSessionHasErrors('program');
     }
 
     public function test_tax_matrix_requires_real_configuration_and_company_treatment(): void
@@ -176,7 +206,7 @@ trait Phase4Scenarios
     public function test_account_ambiguity_invalid_ids_and_missing_faktur_are_rejected(): void
     {
         SalesOrder::ready($this->so);
-        $this->post('/invoicing', $this->invoiceInput(['no_faktur' => '']))->assertSessionHasErrors('no_faktur');
+        $this->post('/invoicing', $this->invoiceInput(['nomor_urut' => 0]))->assertSessionHasErrors('nomor_urut');
         $this->post('/invoicing', $this->invoiceInput(['coa_penjualan' => 999999]))->assertSessionHasErrors('coa_penjualan');
         DB::table('coa_master')->insert(['no_perkiraan' => '1102-01-01', 'nama' => 'Piutang cabang lain', 'kdcab' => 'UJI', 'level' => '5']);
         $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('coa_penjualan');
@@ -280,11 +310,11 @@ trait Phase4Scenarios
         $excel = $this->get('/invoicing/excel?tab=invoiced&q=Fase')->assertOk();
         $this->assertStringContainsString('ss:Type="String"', $excel->getContent());
         $this->assertStringContainsString('=HYPERLINK', $excel->getContent());
-        $this->assertStringContainsString('LMI/INV/11/26-001', $excel->getContent());
+        $this->assertStringContainsString('LM-I/AM/INV/11/26-001', $excel->getContent());
         $xml = simplexml_load_string($excel->getContent());
         $this->assertNotFalse($xml);
         $empty = $this->get('/invoicing/excel?tab=invoiced&jenis=b2b')->assertOk();
-        $this->assertStringNotContainsString('LMI/INV/11/26-001', $empty->getContent());
+        $this->assertStringNotContainsString('LM-I/AM/INV/11/26-001', $empty->getContent());
     }
 
     public function test_b2b_allin_additional_deal_participants_and_month_numbering(): void
@@ -298,7 +328,7 @@ trait Phase4Scenarios
         SalesOrder::ready($this->so);
         $id = Invoice::save($this->so, $this->invoiceInput(['tanggal' => '2026-12-01', 'coa_penjualan' => 803]));
         $i = Invoice::row($id);
-        $this->assertSame('LMI/INV/12/26-001', $i->nomor);
+        $this->assertSame('LM-I/AM/INV/12/26-001', $i->nomor);
         $this->assertSame('19800000', (string) $i->penjualan);
         $this->assertSame(26, DB::table('invoice_peserta')->count());
         $this->assertEquals($i->penjualan, DB::table('invoice_peserta')->sum('nominal'));

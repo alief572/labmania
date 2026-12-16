@@ -9,6 +9,7 @@ use App\Support\QuotationPdf;
 use App\Support\Reconfirmation;
 use App\Support\Sales;
 use App\Support\ServerDataTable;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -70,6 +71,7 @@ class InvoiceController extends Controller
             $r->tujuan = $s['quotation']['tujuan'];
             $r->tgl_mulai = $s['program']['tgl_mulai'];
             $r->tgl_selesai = $s['program']['tgl_selesai'];
+            $r->is_ppn = (bool) ($s['quotation']['is_ppn'] ?? false);
             $r->canManage = $r->status === 'invoiced' && ! $r->closed_date && Gate::allows('menu', ['invoicing', 'Manage']);
             // Penanda reschedule (QTN-FR-43 butir 4): invoice tidak dibatalkan; menunggu konfirmasi ulang, lalu ikut jadwal baru setelah Deal ulang.
             $r->resched = $r->resched_revisi === null ? null : ['revisi' => (int) $r->resched_revisi, 'menunggu' => Quotation::needsRedeal(Quotation::row($r->id_quotation))];
@@ -140,14 +142,17 @@ class InvoiceController extends Controller
             $errors = $e->errors();
         }
 
-        return Inertia::render('Invoice/Form', ['source' => array_intersect_key($source, array_flip(['so', 'quotation', 'program', 'judul', 'company', 'sales', 'peserta', 'amounts', 'perlakuan_ppn', 'termin'])),
+        $tanggal = Carbon::parse($r->input('tanggal') ?: today());
+
+        return Inertia::render('Invoice/Form', ['saran' => ['bulan' => (int) $tanggal->format('n'), 'tahun' => $tanggal->format('y'), 'nomor_urut' => Invoice::saranUrut((int) $tanggal->format('n'), $tanggal->format('y'))], 'source' => array_intersect_key($source, array_flip(['so', 'quotation', 'program', 'judul', 'company', 'sales', 'peserta', 'amounts', 'perlakuan_ppn', 'termin'])),
             'coa' => $coa ?: '', 'accounts' => Coa::query()->orderBy('no_perkiraan')->orderBy('id')->get(['id', 'no_perkiraan', 'nama', 'kdcab']), 'journal' => $journal, 'configurationErrors' => $errors, 'tanggal' => $r->input('tanggal', today()->toDateString())]);
     }
 
     public function store(Request $r)
     {
         Gate::authorize('menu', ['invoicing', 'Add']);
-        $input = $r->validate(['id_sales_order' => 'required|integer|min:1', 'termin_ke' => 'nullable|integer|min:1|max:12', 'tanggal' => 'required|date_format:Y-m-d', 'no_faktur' => 'nullable|string|max:100', 'coa_penjualan' => 'required|integer|min:1']);
+        $input = $r->validate(['id_sales_order' => 'required|integer|min:1', 'termin_ke' => 'nullable|integer|min:1|max:12', 'tanggal' => 'required|date_format:Y-m-d', 'no_faktur' => 'nullable|string|max:100', 'coa_penjualan' => 'required|integer|min:1',
+            'bulan' => 'required|integer|between:1,12', 'tahun' => 'required|digits:2', 'nomor_urut' => 'required|integer|between:1,99999']);
         $id = Invoice::save($input['id_sales_order'], $input);
 
         return redirect('/invoicing?tab=invoiced')->with('success', 'Invoice '.Invoice::row($id)->nomor.' tersimpan.');
@@ -166,6 +171,15 @@ class InvoiceController extends Controller
             'canManage' => $i->status === 'invoiced' && ! Sales::program($i->id_penjualan)->closed_date && Gate::allows('menu', ['invoicing', 'Manage']), 'today' => today()->toDateString()];
 
         return $request->boolean('modal') ? response()->json($props) : Inertia::render('Invoice/Show', $props);
+    }
+
+    public function faktur(Request $r, int $id)
+    {
+        Gate::authorize('menu', ['invoicing', 'Manage']);
+        $in = $r->validate(['no_faktur' => 'required|string|max:100', 'tgl_faktur' => 'nullable|date_format:Y-m-d']);
+        Invoice::faktur($id, $in);
+
+        return back()->with('success', 'Nomor Faktur tersimpan.');
     }
 
     public function payment(Request $r, int $id)

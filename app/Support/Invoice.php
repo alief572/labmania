@@ -258,7 +258,8 @@ class Invoice
             $existing = DB::table('invoice')->where('id_sales_order', $soId)->where('status', 'invoiced')
                 ->when($state, fn ($w) => $w->where('termin_ke', $ke))->first();
             if ($existing) {
-                if ($existing->tanggal !== $input['tanggal'] || ($existing->no_faktur ?? '') !== ($input['no_faktur'] ?? '') || (int) $existing->coa_penjualan !== (int) $input['coa_penjualan']) {
+                $faktur = trim($input['no_faktur'] ?? '');
+                if ($existing->tanggal !== $input['tanggal'] || ($existing->no_faktur ?? '') !== $faktur || (isset($input['nomor_urut']) && $existing->nomor !== self::nomor($input)) || (int) $existing->coa_penjualan !== (int) $input['coa_penjualan']) {
                     throw ValidationException::withMessages(['invoice' => 'SO sudah memiliki Invoice aktif dengan data berbeda.']);
                 }
 
@@ -267,13 +268,16 @@ class Invoice
             $source = self::source($soId);
             self::requireTagihan($source);
             $q = $source['quotation'];
-            if ($q->is_ppn && trim($input['no_faktur'] ?? '') === '') {
-                throw ValidationException::withMessages(['no_faktur' => 'Nomor Faktur wajib untuk quotation dengan PPN.']);
-            }
+            $faktur = $q->is_ppn ? trim($input['no_faktur'] ?? '') : '';
+            self::requireFakturUnik($faktur);
             $rows = self::journal($source['amounts'], $source['perlakuan_ppn']);
             $accounts = self::accounts($rows, $input['coa_penjualan']);
             $date = Carbon::parse($input['tanggal']);
-            $number = Sales::number('invoice', 'LMI/INV/'.$date->format('m/y'));
+            // Tanpa isian nomor (pemanggil internal) dipakai saran; form selalu mengirim nomornya.
+            $number = self::nomor($input + ['bulan' => (int) $date->format('n'), 'tahun' => $date->format('y'), 'nomor_urut' => self::saranUrut((int) $date->format('n'), $date->format('y'))]);
+            if (DB::table('invoice')->where('nomor', $number)->lockForUpdate()->exists()) {
+                throw ValidationException::withMessages(['nomor_urut' => 'Nomor Invoice '.$number.' sudah dipakai.']);
+            }
             // Snapshot hanya fakta cetak; token, path berkas dan konfigurasi privat tidak disalin.
             $snapshot = array_intersect_key($source, array_flip(['so', 'program', 'judul', 'produk', 'sales', 'company', 'perlakuan_ppn']));
             // Termin yang benar-benar ditagih ($ke), bukan "termin berikutnya" dari source(), agar snapshot historis tetap tepat.
@@ -286,7 +290,7 @@ class Invoice
                 $snapshot['quotation']['up_nama'] = $source['peserta']->first()->nama;
             }
             $header = ['nomor' => $number, 'tanggal' => $input['tanggal'], 'id_sales_order' => $soId, 'id_quotation' => $q->id, 'id_penjualan' => $so->id_penjualan,
-                'cara_tagih' => 'satu', 'termin_ke' => $ke, 'perlakuan_ppn' => $source['perlakuan_ppn'], 'no_faktur' => $q->is_ppn ? ($input['no_faktur'] ?? null) : null,
+                'cara_tagih' => 'satu', 'termin_ke' => $ke, 'perlakuan_ppn' => $source['perlakuan_ppn'], 'no_faktur' => $faktur !== '' ? $faktur : null,
                 ...$source['amounts'], 'coa_penjualan' => $input['coa_penjualan'], 'status' => 'invoiced', 'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), ...self::audit()];
             $id = DB::table('invoice')->insertGetId($header);
             $count = count($snapshot['peserta']);
@@ -302,6 +306,55 @@ class Invoice
             write_log('Invoice', 'Tambah', 'Tambah '.$number.' dari '.$so->nomor, ['new' => $header, 'detail_changes' => ['Jurnal' => ['old' => [], 'new' => $journals]]], 'invoice', $id, $number);
 
             return $id;
+        });
+    }
+
+    public const AWALAN = 'LM-I/AM/INV/';
+
+    /** Nomor manual Finance (IVC-FR-05): awalan dari sistem, bulan, tahun 2 digit, dan urutan minimal 3 digit. */
+    public static function nomor(array $in): string
+    {
+        return sprintf('%s%02d/%02d-%03d', self::AWALAN, $in['bulan'], $in['tahun'], $in['nomor_urut']);
+    }
+
+    /** Saran urutan: terbesar pada bulan-tahun itu + 1. Nomor lama LMI/INV ikut dihitung agar urutan tidak mengulang dari 001. */
+    public static function saranUrut(int $bulan, string $tahun): int
+    {
+        $akhiran = sprintf('/%02d/%02d-', $bulan, $tahun);
+        $max = 0;
+        foreach (DB::table('invoice')->where('nomor', 'like', '%'.$akhiran.'%')->pluck('nomor') as $nomor) {
+            $max = max($max, (int) substr((string) strrchr($nomor, '-'), 1));
+        }
+
+        return $max + 1;
+    }
+
+    private static function requireFakturUnik(string $faktur, ?int $kecuali = null): void
+    {
+        if ($faktur !== '' && DB::table('invoice')->where('no_faktur', $faktur)->where('status', 'invoiced')->when($kecuali, fn ($q) => $q->where('id', '!=', $kecuali))->lockForUpdate()->exists()) {
+            throw ValidationException::withMessages(['no_faktur' => 'Nomor Faktur sudah dipakai invoice lain.']);
+        }
+    }
+
+    /** Isi / Ubah Nomor Faktur setelah faktur terbit (IVC-FR-17). */
+    public static function faktur(int $id, array $input): void
+    {
+        Sales::transaction(function () use ($id, $input) {
+            $read = self::row($id);
+            Sales::open(Sales::program($read->id_penjualan, true));
+            $old = self::row($id, true);
+            if ($old->status !== 'invoiced' || empty(json_decode($old->snapshot, true)['quotation']['is_ppn'])) {
+                throw ValidationException::withMessages(['no_faktur' => 'Nomor Faktur hanya untuk Invoice aktif ber-PPN.']);
+            }
+            $faktur = trim($input['no_faktur']);
+            self::requireFakturUnik($faktur, $id);
+            $new = ['no_faktur' => $faktur, 'tgl_faktur' => ($input['tgl_faktur'] ?? null) ?: $old->tanggal];
+            if ($old->no_faktur === $new['no_faktur'] && ($old->tgl_faktur ?? null) === $new['tgl_faktur']) {
+                return;
+            }
+            DB::table('invoice')->where('id', $id)->update($new);
+            $before = ['no_faktur' => $old->no_faktur, 'tgl_faktur' => $old->tgl_faktur ?? null];
+            write_log('Invoice', 'Edit', 'Nomor Faktur '.$old->nomor, ['old' => $before, 'new' => $new], 'invoice', $id, $old->nomor);
         });
     }
 

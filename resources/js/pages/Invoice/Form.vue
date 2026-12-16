@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { appUrl } from '../../composables/appUrl';
 import TutorialButton from '../../components/TutorialButton.vue';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import InvoiceAmounts from '../../components/InvoiceAmounts.vue';
@@ -10,9 +10,13 @@ import { money, type Snapshot, type Journal } from '../../types/salesOrder';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
-const props = defineProps<{ source: Omit<Snapshot, 'produk'> & { amounts: Record<string, string>; termin?: { ke: number; dari: number; persen: string; keterangan: string } | null }; coa: number | ''; accounts: { id: number; no_perkiraan: string; nama: string; kdcab: string }[]; journal: Journal[]; configurationErrors: Record<string, string[]>; tanggal: string }>();
-const form = useForm({ id_sales_order: props.source.so.id, termin_ke: props.source.termin?.ke ?? '', tanggal: props.tanggal, no_faktur: '', coa_penjualan: props.coa });
-const save = () => confirmation.form(form, 'post', '/invoicing', { title: 'Buat Invoice dari Sales Order?', text: `${props.source.so.nomor}: ${money(props.source.amounts.total_tagihan)}. Periksa tanggal, faktur dan COA sebelum menyimpan.`, confirmLabel: 'Ya, buat Invoice' });
+const props = defineProps<{ source: Omit<Snapshot, 'produk'> & { amounts: Record<string, string>; termin?: { ke: number; dari: number; persen: string; keterangan: string } | null }; coa: number | ''; accounts: { id: number; no_perkiraan: string; nama: string; kdcab: string }[]; journal: Journal[]; saran: { bulan: number; tahun: string; nomor_urut: number }; configurationErrors: Record<string, string[]>; tanggal: string }>();
+const form = useForm({ id_sales_order: props.source.so.id, termin_ke: props.source.termin?.ke ?? '', tanggal: props.tanggal, no_faktur: '', coa_penjualan: props.coa, ...props.saran });
+// Saran ikut Tanggal Invoice selama Finance belum mengubah nomornya.
+const manual = ref(false);
+watch(() => props.saran, (saran) => { if (!manual.value) Object.assign(form, saran); });
+const nomor = computed(() => `LM-I/AM/INV/${String(form.bulan).padStart(2, '0')}/${String(form.tahun).padStart(2, '0')}-${String(form.nomor_urut).padStart(3, '0')}`);
+const save = () => confirmation.form(form, 'post', '/invoicing', { title: 'Buat Invoice dari Sales Order?', text: `${props.source.so.nomor}: ${money(props.source.amounts.total_tagihan)}. Nomor ${nomor.value}. Periksa tanggal, nomor, dan COA sebelum menyimpan.`, confirmLabel: 'Ya, buat Invoice' });
 const b2b = computed(() => props.source.program.jenis === 'b2b');
 const sectionStart = computed(() => b2b.value ? 2 : 1);
 const recipient = computed(() => props.source.quotation.tujuan === 'company' ? props.source.company?.name_customer || props.source.quotation.kepada_nama : props.source.peserta[0]?.nama || props.source.quotation.kepada_nama);
@@ -34,8 +38,10 @@ const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: 
                     <div class="field"><span>Perlakuan PPN</span><div class="ro">{{ treatmentLabels[source.perlakuan_ppn] || source.perlakuan_ppn }}</div></div>
                 </div><div class="invoice-fields">
                     <label>Tanggal Invoice<input v-model="form.tanggal" type="date" required @change="preview" /></label>
-                    <label>Nomor Invoice<input value="Otomatis saat Save" readonly /><small class="muted">Otomatis oleh sistem saat Save</small></label>
-                    <label v-if="source.quotation.is_ppn">Nomor Faktur<input v-model="form.no_faktur" maxlength="100" placeholder="Nomor Faktur" required /></label>
+                    <div class="field" @input="manual = true"><span>Nomor Invoice</span>
+                        <div class="invoice-nomor"><span class="code">LM-I/AM/INV/</span><input v-model.number="form.bulan" type="number" min="1" max="12" required aria-label="Bulan" /><span>/</span><input v-model="form.tahun" inputmode="numeric" pattern="[0-9]{2}" maxlength="2" required aria-label="Tahun, 2 digit" /><span>-</span><input v-model.number="form.nomor_urut" type="number" min="1" max="99999" required aria-label="Nomor urut" /></div>
+                        <small class="muted">Bulan, tahun, nomor urut: {{ nomor }}</small></div>
+                    <label v-if="source.quotation.is_ppn">Nomor Faktur (opsional)<input v-model="form.no_faktur" maxlength="100" placeholder="Boleh diisi setelah faktur terbit" /></label>
                     <div v-else class="field"><span>Nomor Faktur</span><div class="ro muted">Tidak perlu: tanpa PPN</div></div>
                 </div></div>
             </section>
@@ -56,6 +62,8 @@ const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: 
 </template>
 
 <style scoped>
+.invoice-nomor { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.invoice-nomor input { width: 5.5rem; }
 .invoice-context { display: block; }
 .invoice-context p { margin: 0; }
 .invoice-context p + p { margin-top: 8px; }
