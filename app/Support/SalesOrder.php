@@ -53,7 +53,7 @@ class SalesOrder
 
         return ['so' => array_replace((array) $so, ['nomor' => Sales::display($so)]) + ['status_tampil' => $so->status === 'batal' ? 'Batal' : ($complete ? 'Invoiced' : ($so->status === 'siap' ? 'Siap invoice' : 'Belum siap invoice')),
             'siap_nama' => $so->siap_by ? DB::table('users')->where('id_user', $so->siap_by)->value('nm_lengkap') : null],
-            'quotation' => $q, ...$facts, 'closed' => $p->closed_date !== null,
+            'quotation' => $q, ...$facts, 'tagihan' => Invoice::dataTagihan($q, $facts['company'], $people), 'closed' => $p->closed_date !== null,
             'pendingReconfirmation' => Reconfirmation::pending($q),
             'exited' => DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'keluar')->get(['id', 'nama', 'keluar_jenis', 'keluar_alasan']),
             'revisions' => DB::table('quotation_revisi')->where('id_quotation', $q->id)->orderByDesc('revisi')->get(['revisi', 'created_date']),
@@ -81,6 +81,11 @@ class SalesOrder
             $q = Quotation::row($old->id_quotation, true);
             if ($q->status !== 'deal' || ! DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'deal')->exists()) {
                 throw ValidationException::withMessages(['so' => 'SO memerlukan quotation dan peserta Deal.']);
+            }
+            $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first() : null;
+            $tagihan = Invoice::dataTagihan($q, $company, DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'deal')->orderBy('id')->get());
+            if ($tagihan['kurang']) {
+                throw ValidationException::withMessages(['data_tagihan' => Invoice::pesanTagihan($tagihan)]);
             }
             $update = ['status' => 'siap', 'siap_by' => Auth::id(), 'siap_date' => now(), 'updated_by' => Auth::id(), 'updated_date' => now()];
             DB::table('sales_order')->where('id', $id)->update($update);

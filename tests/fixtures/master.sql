@@ -82,6 +82,7 @@ CREATE TABLE "paket_produk_lingkup" (
 CREATE INDEX "paket_produk_lingkup_idx_ppl_paket" ON "paket_produk_lingkup" ("id_paket_produk","urutan");
 
 CREATE TABLE "ms_peserta" (
+  "ppn_perlakuan" TEXT,
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "kode" TEXT NOT NULL,
   "nama" TEXT NOT NULL,

@@ -31,7 +31,7 @@ trait Phase4Scenarios
         $p = DB::table('penjualan_program')->insertGetId(['nomor' => 'PJ-4', 'jenis' => 'public', 'id_master_program' => $m, 'id_trainer' => $tr, 'id_asisten' => $a, 'tgl_mulai' => '2026-12-20', 'tgl_selesai' => '2026-12-21', 'waktu' => '08.00–16.00', 'lokasi' => 'Bekasi', 'status' => 'final']);
         $q = DB::table('quotation')->insertGetId(['nomor' => 'LMI/QTN/11/26-001', 'tanggal' => '2026-11-13', 'berlaku_sampai' => '2026-12-31', 'id_penjualan' => $p, 'id_sales' => $a, 'tujuan' => 'personal', 'kepada_nama' => 'Penerima', 'alamat' => 'Alamat Uji', 'status' => 'deal', 'kuota_peserta' => 2, 'skema_harga' => 'peserta', 'harga_peserta' => 1000000, 'diskon' => 50000, 'biaya_lain' => 10000, 'is_ppn' => 1]);
         foreach (['Peserta Satu', 'Peserta Dua'] as $name) {
-            DB::table('quotation_peserta')->insert(['id_quotation' => $q, 'nama' => $name, 'status' => 'deal', 'sumber' => 'link']);
+            DB::table('quotation_peserta')->insert(['id_quotation' => $q, 'nama' => $name, 'status' => 'deal', 'sumber' => 'link', 'nik' => '3275000000000001']);
         }
         $this->so = DB::table('sales_order')->insertGetId(['nomor' => 'LMI/SO/11/26-001', 'id_quotation' => $q, 'id_penjualan' => $p, 'tanggal' => '2026-11-13', 'status' => 'open']);
         foreach (['1102-01-01', '2104-01-07', '4101-01-03', '4101-01-02', 'WAPU-UM', 'WAPU-HT'] as $i => $number) {
@@ -85,11 +85,38 @@ trait Phase4Scenarios
         $this->post('/invoicing/'.$id.'/pembayaran', $payment)->assertSessionHasErrors('program');
     }
 
+    public function test_billing_data_is_required_before_so_ready(): void
+    {
+        $url = '/sales-order/'.$this->so.'/siap-invoice';
+        DB::table('quotation_peserta')->update(['nik' => null]);
+        $this->post($url)->assertSessionHasErrors('data_tagihan');
+        $this->assertSame('open', SalesOrder::row($this->so)->status);
+        $this->assertSame(['NPWP atau NIK'], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
+
+        // Tanpa PPN cukup Alamat.
+        DB::table('quotation')->update(['is_ppn' => 0]);
+        $this->assertSame([], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
+        DB::table('quotation')->update(['is_ppn' => 1]);
+
+        // Peserta pemesan di Master Peserta: NPWP cukup, Perlakuan PPN-nya dipakai invoice.
+        $id = DB::table('ms_peserta')->insertGetId(['kode' => 'PS-9', 'nama' => 'Pemesan', 'npwp_instansi' => '012345678901000', 'ppn_perlakuan' => 'KB']);
+        DB::table('quotation_peserta')->update(['id_peserta' => $id]);
+        $this->post($url)->assertSessionHasNoErrors();
+        $this->assertSame('KB', Invoice::source($this->so)['perlakuan_ppn']);
+
+        // Company: Alamat, NPWP, dan Perlakuan PPN; Add Invoicing memeriksa ulang.
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'npwp' => '123']);
+        DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
+        $this->assertSame(['Alamat', 'NPWP', 'Perlakuan PPN'], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
+        $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
+    }
+
     public function test_tax_matrix_requires_real_configuration_and_company_treatment(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'npwp' => '012345678901000', 'perlakuan_ppn' => null]);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'address_office' => 'Jl. Uji 4', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
         SalesOrder::ready($this->so);
+        DB::table('master_customer')->update(['perlakuan_ppn' => null]);
         $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
         // IVC-FR-04 [KRL-11]: NPWP juga wajib; halaman Add Invoicing ikut ditolak.
         DB::table('master_customer')->update(['perlakuan_ppn' => 'WAPU', 'npwp' => null]);
@@ -128,7 +155,7 @@ trait Phase4Scenarios
 
     public function test_historical_wapu_uses_snapshot_when_master_source_changes(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-HIST', 'name_customer' => 'Company Historis', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-HIST', 'name_customer' => 'Company Historis', 'address_office' => 'Jl. Historis', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->update(['id_customer' => 'CO-HIST', 'tujuan' => 'company']);
         SalesOrder::ready($this->so);
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 804, 'labmania.invoice.coa.hutang_wapu.id' => 805]);
@@ -262,7 +289,7 @@ trait Phase4Scenarios
 
     public function test_b2b_allin_additional_deal_participants_and_month_numbering(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company B2B', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company B2B', 'address_office' => 'Jl. B2B', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
         DB::table('penjualan_program')->update(['jenis' => 'b2b', 'id_customer' => 'CO-004']);
         DB::table('quotation')->update(['tujuan' => 'company', 'id_customer' => 'CO-004', 'skema_harga' => 'allin', 'harga_allin' => 20000000, 'diskon' => 500000, 'paket_maks_peserta' => 25, 'tambahan_per_peserta' => 300000]);
         for ($n = 3; $n <= 27; $n++) {
@@ -323,7 +350,7 @@ trait Phase4Scenarios
         DB::table('paket_produk')->update(['judul' => 'Master judul berubah setelah Invoice']);
         $write('invoice-pkp', $this->get('/invoicing/'.$id.'/pdf'));
         $this->assertSame('2026-11-13', SalesOrder::row($this->so)->tanggal);
-        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'address_office' => 'Jl. Uji 4', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
         foreach (['WAPU', 'KB', 'NON'] as $treatment) {
             DB::table('invoice')->where('id', $id)->update(['status' => 'batal']);

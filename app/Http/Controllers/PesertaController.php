@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\CodeGenerator;
+use App\Support\Invoice;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,7 +38,7 @@ class PesertaController extends Controller
                 ->when(($f['kelengkapan'] ?? 'all') === 'belum', fn ($q) => $q->whereRaw($this->belumSql()))
                 ->when(($f['kelengkapan'] ?? 'all') === 'lengkap', fn ($q) => $q->whereRaw('NOT '.$this->belumSql()));
 
-            return ServerDataTable::response($request, $base, $query, [null, 'kode', 'nama', 'nama_bidang', 'kabupaten', null], ['id', 'kode', 'nama', 'alamat', 'gender', 'instansi', 'id_jenis_bidang', 'nama_bidang', 'id_prov', 'provinsi', 'id_kab', 'kabupaten', 'no_telp', 'email', 'nik', 'npwp_instansi', 'id_customer', 'asal_deal', 'kurang'], 'id', ['kode', 'nama', 'instansi', 'nik', 'nama_bidang', 'kabupaten', 'provinsi'], function ($r) {
+            return ServerDataTable::response($request, $base, $query, [null, 'kode', 'nama', 'nama_bidang', 'kabupaten', null], ['id', 'kode', 'nama', 'alamat', 'gender', 'instansi', 'id_jenis_bidang', 'nama_bidang', 'id_prov', 'provinsi', 'id_kab', 'kabupaten', 'no_telp', 'email', 'nik', 'npwp_instansi', 'id_customer', 'ppn_perlakuan', 'asal_deal', 'kurang'], 'id', ['kode', 'nama', 'instansi', 'nik', 'nama_bidang', 'kabupaten', 'provinsi'], function ($r) {
                 $r->kurang = array_values(array_filter(self::WAJIB, fn ($label, $k) => ! ($k === 'alamat' && ! empty($r->id_customer)) && trim((string) ($r->$k ?? '')) === '', ARRAY_FILTER_USE_BOTH));
 
                 return $r;
@@ -56,7 +57,7 @@ class PesertaController extends Controller
     {
         return DB::table('master_customer')->whereNull('deleted_date')
             ->where(fn ($q) => $q->whereNull('activation')->orWhereNotIn('activation', ['nonaktif', 'inactive']))
-            ->orderBy('id_customer')->get(['id_customer', 'name_customer', 'npwp']);
+            ->orderBy('id_customer')->get(['id_customer', 'name_customer', 'npwp', 'perlakuan_ppn']);
     }
 
     private function data(Request $request): array
@@ -69,6 +70,7 @@ class PesertaController extends Controller
             'id_kab' => 'nullable|string|max:20', 'kabupaten' => 'nullable|string|max:100',
             'no_telp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'email' => 'nullable|email|max:150', 'nik' => 'nullable|string|max:20',
             'npwp_instansi' => 'nullable|string|max:30', 'id_customer' => 'nullable|string|max:20',
+            'ppn_perlakuan' => ['nullable', Rule::in(Invoice::PERLAKUAN)],
         ], [
             'nama.required' => 'Nama Peserta wajib diisi.', 'alamat.required' => 'Alamat wajib diisi.', 'gender.in' => 'Gender tidak valid.',
             'no_telp.regex' => 'Nomor hanya angka, 9–15 digit.', 'email.email' => 'Format email tidak valid.', 'nik.max' => 'NIK maksimal 20 karakter.',
@@ -92,6 +94,8 @@ class PesertaController extends Controller
             'id_prov' => $opt('id_prov'), 'provinsi' => $opt('provinsi'), 'id_kab' => $opt('id_kab'), 'kabupaten' => $opt('kabupaten'),
             'no_telp' => $opt('no_telp'), 'email' => $opt('email'), 'npwp_instansi' => $npwp !== '' ? $npwp : null,
             'nik' => trim((string) ($in['nik'] ?? '')) !== '' ? trim($in['nik']) : null, 'id_customer' => $in['id_customer'] ?? null,
+            // Peserta di bawah Company mengikuti Perlakuan PPN company (FR-16).
+            'ppn_perlakuan' => empty($in['id_customer']) ? ($opt('ppn_perlakuan') ?? 'PKP') : null,
         ];
     }
 

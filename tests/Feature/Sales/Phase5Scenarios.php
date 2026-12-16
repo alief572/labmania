@@ -46,7 +46,7 @@ trait Phase5Scenarios
         $q = DB::table('quotation')->insertGetId(['nomor' => 'LMI/PW/11/26-001', 'tanggal' => '2026-11-14', 'berlaku_sampai' => '2026-12-31', 'id_penjualan' => $p, 'id_sales' => $as, 'tujuan' => 'personal', 'kepada_nama' => 'Peserta', 'alamat' => 'Alamat Uji', 'status' => 'deal', 'kuota_peserta' => 2, 'skema_harga' => 'peserta', 'harga_peserta' => 1000000, 'diskon' => 50000, 'biaya_lain' => 10001, 'is_ppn' => 1, 'link_token' => str_repeat('a', 32)]);
         $people = [];
         foreach (['Satu', 'Dua'] as $n) {
-            $people[] = DB::table('quotation_peserta')->insertGetId(['id_quotation' => $q, 'nama' => 'Peserta '.$n, 'status' => 'deal', 'sumber' => 'link']);
+            $people[] = DB::table('quotation_peserta')->insertGetId(['id_quotation' => $q, 'nama' => 'Peserta '.$n, 'status' => 'deal', 'sumber' => 'link', 'nik' => '3275000000000001']);
         }
         $so = DB::table('sales_order')->insertGetId(['nomor' => 'LMI/SO/11/26-001', 'id_quotation' => $q, 'id_penjualan' => $p, 'tanggal' => '2026-11-14', 'status' => 'siap']);
         DB::table('surat_kerja_trainer')->insert(['nomor' => 'SKT-2611-001', 'id_penjualan' => $p, 'id_trainer' => $tr, 'id_asisten' => $as, 'tanggal' => '2026-11-14', 'status' => 'berlaku', 'snapshot' => json_encode(SalesOrder::programSnapshot(Sales::program($p)))]);
@@ -197,7 +197,7 @@ trait Phase5Scenarios
 
     private function b2b5(): array
     {
-        DB::table('master_customer')->insert(['id_customer' => 'C5', 'name_customer' => 'Company Lima', 'activation' => 'aktif', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
+        DB::table('master_customer')->insert(['id_customer' => 'C5', 'name_customer' => 'Company Lima', 'address_office' => 'Jl. Uji', 'activation' => 'aktif', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
         DB::table('penjualan_program')->where('id', $this->ids5['p'])->update(['jenis' => 'b2b', 'id_customer' => 'C5']);
         DB::table('quotation')->where('id', $this->ids5['q'])->update(['tujuan' => 'company', 'id_customer' => 'C5', 'skema_harga' => 'allin', 'harga_allin' => 10000000, 'kuota_peserta' => 11]);
         for ($i = 3; $i <= 11; $i++) {
@@ -286,7 +286,7 @@ trait Phase5Scenarios
 
     public function test_wapu_paid_allocation_excludes_withheld_tax_and_refunds_sum_to_paid_funds(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CW5', 'name_customer' => 'WAPU', 'activation' => 'aktif', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
+        DB::table('master_customer')->insert(['id_customer' => 'CW5', 'name_customer' => 'WAPU', 'address_office' => 'Jl. Uji', 'activation' => 'aktif', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->where('id', $this->ids5['q'])->update(['id_customer' => 'CW5', 'tujuan' => 'company']);
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 904, 'labmania.invoice.coa.hutang_wapu.id' => 905]);
         $invoice = $this->invoice5(true);

@@ -84,8 +84,8 @@ class InvoiceController extends Controller
             $r->tujuan = $q->tujuan;
             $r->jumlah_peserta = Quotation::count($q);
             $r->pending = Reconfirmation::pending($q);
-            $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first(['npwp', 'perlakuan_ppn']) : null;
-            $r->company_kurang = $q->id_customer && Invoice::pajakKurang($company) ? $q->id_customer : null;
+            $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first() : null;
+            $r->tagihan = Invoice::dataTagihan($q, $company, DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'deal')->orderBy('id')->get());
             $r->total_tagihan = Quotation::calculate($q, $r->jumlah_peserta)['grand_total'];
             $state = Invoice::terminState($q, $r->id);
             $r->pembayaran = $state ? ['cara' => 'top', 'jumlah' => $state['total'], 'berikutnya' => $state['next'],
@@ -128,7 +128,7 @@ class InvoiceController extends Controller
         if ($source['invoice'] && ! $source['termin']) {
             return redirect('/invoicing/'.$source['invoice']->id);
         }
-        Invoice::requirePajak($source);
+        Invoice::requireTagihan($source);
         $coa = $r->integer('coa_penjualan');
         $journal = [];
         $errors = [];

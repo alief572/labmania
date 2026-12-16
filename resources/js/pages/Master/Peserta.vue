@@ -15,10 +15,10 @@ import { useWilayah } from '../../composables/wilayah';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 
-type Row = { id: number; kode: string; nama: string; alamat: string | null; gender: string | null; instansi: string | null; id_jenis_bidang: number | null; nama_bidang: string | null; id_prov: string | null; provinsi: string | null; id_kab: string | null; kabupaten: string | null; no_telp: string | null; email: string | null; nik: string | null; npwp_instansi: string | null; id_customer: string | null; asal_deal: string | null; kurang: string[] };
+type Row = { id: number; kode: string; nama: string; alamat: string | null; gender: string | null; instansi: string | null; id_jenis_bidang: number | null; nama_bidang: string | null; id_prov: string | null; provinsi: string | null; id_kab: string | null; kabupaten: string | null; no_telp: string | null; email: string | null; nik: string | null; npwp_instansi: string | null; id_customer: string | null; ppn_perlakuan?: string | null; asal_deal: string | null; kurang: string[] };
 const props = defineProps<{
     filters: { q: string; kelengkapan: string };
-    bidang: { id: number; nama: string }[]; companies: { id_customer: string; name_customer: string; npwp: string | null }[];
+    bidang: { id: number; nama: string }[]; companies: { id_customer: string; name_customer: string; npwp: string | null; perlakuan_ppn?: string | null }[];
     can: { add: boolean; manage: boolean; delete: boolean };
 }>();
 const filter = ref({ ...props.filters });
@@ -26,7 +26,7 @@ watch(() => filter.value.kelengkapan, () => { appliedFilters.value = { ...filter
 const wil = useWilayah();
 const editing = ref<Row | null>(null);
 const adding = ref(false);
-const form = useForm({ nama: '', alamat: '', gender: '', instansi: '', bidang: '' as string | number, id_prov: '', provinsi: '', id_kab: '', kabupaten: '', no_telp: '', email: '', nik: '', npwp_instansi: '', id_customer: '' });
+const form = useForm({ nama: '', alamat: '', gender: '', instansi: '', bidang: '' as string | number, id_prov: '', provinsi: '', id_kab: '', kabupaten: '', no_telp: '', email: '', nik: '', npwp_instansi: '', id_customer: '', ppn_perlakuan: 'PKP' });
 watch(() => form.id_customer, () => {
     const c = props.companies.find((item) => item.id_customer === form.id_customer);
     if (c) { form.instansi = c.name_customer; form.npwp_instansi = c.npwp ?? ''; }
@@ -41,11 +41,12 @@ async function open(row: Row | null) {
     form.reset(); form.clearErrors(); editing.value = row; adding.value = !row;
     await wil.loadProvinces();
     if (row) {
-        Object.assign(form, { nama: row.nama, alamat: row.alamat ?? '', gender: row.gender ?? '', instansi: row.instansi ?? '', bidang: row.id_jenis_bidang ?? '', id_prov: row.id_prov ?? '', provinsi: row.provinsi ?? '', no_telp: row.no_telp ?? '', email: row.email ?? '', nik: row.nik ?? '', npwp_instansi: row.npwp_instansi ?? '', id_customer: row.id_customer ?? '' });
+        Object.assign(form, { nama: row.nama, alamat: row.alamat ?? '', gender: row.gender ?? '', instansi: row.instansi ?? '', bidang: row.id_jenis_bidang ?? '', id_prov: row.id_prov ?? '', provinsi: row.provinsi ?? '', no_telp: row.no_telp ?? '', email: row.email ?? '', nik: row.nik ?? '', npwp_instansi: row.npwp_instansi ?? '', id_customer: row.id_customer ?? '', ppn_perlakuan: row.ppn_perlakuan ?? 'PKP' });
         await wil.loadRegencies(row.id_prov ?? '');
         Object.assign(form, { id_kab: row.id_kab ?? '', kabupaten: row.kabupaten ?? '' });
     }
 }
+const companyPpn = computed(() => props.companies.find((c) => c.id_customer === form.id_customer)?.perlakuan_ppn || 'Belum diisi di Company');
 const close = () => { editing.value = null; adding.value = false; };
 function save() {
     return confirmation.form(form, editing.value ? 'put' : 'post', editing.value ? `/master/peserta/${editing.value.id}` : '/master/peserta', { title: `${editing.value ? 'Simpan perubahan' : 'Tambahkan'} ${form.nama}${editing.value ? ` (${editing.value.kode})` : ''}?` }, {
@@ -92,6 +93,8 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Kod
                 <FormField id="pins" label="Instansi/Perusahaan" hint="Terisi nama Company bila Company dipilih" :error="form.errors.instansi" v-slot="{ describedBy, invalid }"><input id="pins" v-model="form.instansi" maxlength="150" :readonly="!!form.id_customer" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                 <FormField v-if="!form.id_customer" class="span2" id="palamat" label="Alamat" hint="Satu alamat saja: instansi atau rumah" :error="form.errors.alamat" v-slot="{ describedBy, invalid }"><textarea id="palamat" v-model="form.alamat" rows="2" maxlength="255" required :aria-invalid="invalid" :aria-describedby="describedBy"></textarea></FormField>
                 <FormField class="span2" id="pnpwp" label="NPWP Instansi (opsional)" :error="form.errors.npwp_instansi" v-slot="{ describedBy, invalid }"><input id="pnpwp" v-model="form.npwp_instansi" maxlength="30" :readonly="!!form.id_customer" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
+                <FormField v-if="form.id_customer" id="pppnco" label="Perlakuan PPN" hint="Mengikuti Company"><input id="pppnco" :value="companyPpn" readonly aria-readonly="true" /></FormField>
+                <FormField v-else id="pppn" label="Perlakuan PPN" hint="Dipakai invoice Personal" :error="form.errors.ppn_perlakuan" v-slot="{ describedBy, invalid }"><select id="pppn" v-model="form.ppn_perlakuan" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="PKP">PKP</option><option value="WAPU">WAPU</option><option value="KB">Kawasan Berikat</option></select></FormField>
                 <FormField id="pbid" label="Bidang" :error="err('bidang')" v-slot="{ describedBy, invalid }"><select id="pbid" v-model="form.bidang" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Pilih Jenis Bidang —</option><option v-for="b in bidang" :key="b.id" :value="b.id">{{ b.nama }}</option></select></FormField>
                 <FormField id="pprov" label="Lokasi (Provinsi)" :error="form.errors.id_prov" v-slot="{ describedBy, invalid }"><select id="pprov" v-model="form.id_prov" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Pilih Provinsi —</option><option v-for="w in wil.provinces.value" :key="w.code" :value="w.code">{{ w.name }}</option></select></FormField>
                 <FormField id="pkab" label="Kota/Kabupaten" hint="Tersaring menurut provinsi" :error="form.errors.id_kab" v-slot="{ describedBy, invalid }"><select id="pkab" v-model="form.id_kab" :disabled="!form.id_prov" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Pilih Kota/Kabupaten —</option><option v-for="w in wil.regencies.value" :key="w.code" :value="w.code">{{ w.name }}</option></select></FormField>

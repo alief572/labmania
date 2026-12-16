@@ -111,11 +111,12 @@ class SalesOrderController extends Controller
     {
         $orders = DB::table('sales_order')->where('id_penjualan', $id)->where('status', '!=', 'batal')->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->orderByDesc('id')->get();
         $quotes = DB::table('quotation')->whereIn('id', $orders->pluck('id_quotation'))->get()->keyBy('id');
-        $people = DB::table('quotation_peserta')->whereIn('id_quotation', $orders->pluck('id_quotation'))->where('status', 'deal')->orderBy('id')->get(['id_quotation', 'nama'])->groupBy('id_quotation');
+        $people = DB::table('quotation_peserta')->whereIn('id_quotation', $orders->pluck('id_quotation'))->where('status', 'deal')->orderBy('id')->get()->groupBy('id_quotation');
+        $companies = DB::table('master_customer')->whereIn('id_customer', $quotes->pluck('id_customer')->filter())->get()->keyBy('id_customer');
         $invoices = DB::table('invoice')->whereIn('id_sales_order', $orders->pluck('id'))->where('status', 'invoiced')->orderBy('id')->get(['id', 'nomor', 'id_sales_order'])->groupBy('id_sales_order');
         $users = DB::table('users')->whereIn('id_user', $orders->pluck('siap_by')->filter())->pluck('nm_lengkap', 'id_user');
 
-        return $orders->map(function ($so) use ($quotes, $people, $invoices, $users) {
+        return $orders->map(function ($so) use ($quotes, $people, $invoices, $users, $companies) {
             $q = $quotes[$so->id_quotation];
             $ps = $people->get($q->id, collect());
             $so->nomor_quotation = Sales::display($q);
@@ -124,6 +125,7 @@ class SalesOrderController extends Controller
             $so->tujuan = $q->tujuan;
             $so->up_nama = $q->up_nama;
             $so->jumlah_peserta = $ps->count();
+            $so->tagihan = $so->status === 'open' ? Invoice::dataTagihan($q, $companies->get($q->id_customer), $ps) : null;
             $so->nama_peserta = $ps->take(2)->pluck('nama')->implode(', ');
             $so->calc = Quotation::calculate($q, $ps->count());
             $so->invoice = $invoices->get($so->id)?->first();
