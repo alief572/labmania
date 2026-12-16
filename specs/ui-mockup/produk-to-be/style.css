@@ -865,6 +865,10 @@ textarea.input { font-family: inherit; }
 .pdf-logo { font: 800 42px/1 Arial, sans-serif; color: #1F4FD8; letter-spacing: -1px; text-align: center; }
 .pdf-logo i { font-style: normal; color: #F2B705; }
 .pdf-logo small { display: block; font-size: 11px; font-weight: 400; letter-spacing: 5px; margin-top: 2px; }
+/* Logo resmi LabMania dari FR LMI TR 05 17 Daftar Hadir (permintaan BA 16-12-2026) */
+.pdf-logo img, .kt-logo img { display: block; height: 52px; width: auto; }
+.kt-logo img { height: 40px; }
+.dh-kop .pdf-logo img { height: 44px; }
 .pdf-kop-t b { display: block; font-size: 20px; margin-bottom: 2px; }
 .pdf-kop-t span { display: block; font-size: 11.5px; }
 .pdf-body { flex: 1; padding-top: 16px; }
@@ -1467,7 +1471,7 @@ textarea.input { font-family: inherit; }
 
 /* Monitoring Peserta: ringkasan tindak lanjut (tombol filter) */
 .mon-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px; }
-.mon-kpi { display: flex; align-items: baseline; gap: 8px; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; cursor: pointer; }
+.mon-kpi { display: flex; align-items: center; gap: 10px; min-height: 56px; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; cursor: pointer; }
 .mon-kpi b { font-size: 20px; }
 .mon-kpi span { font-size: 13px; color: var(--ink-70); }
 .mon-kpi.ada { border-left: 4px solid var(--orange-600); }
@@ -1485,7 +1489,7 @@ textarea.input { font-family: inherit; }
 .srt-inst { color: #333; }
 .srt-judul { font-size: 18px; font-weight: 700; }
 .srt-ttd { display: flex; justify-content: space-between; text-align: center; margin-top: 70px; padding: 0 30px; }
-.mon-note { margin: 0; padding: 0 16px 10px; }
+.mon-note { margin: 0; padding: 10px 16px 14px; border-top: 1px solid var(--line); }
 
 /* Survey Peserta (to be, SRV-FR-01 – SRV-FR-06): tab Survey di halaman peserta program */
 .srv-head { padding: 14px 16px 4px; }
@@ -1680,7 +1684,7 @@ textarea.input { font-family: inherit; }
 @media (max-width: 600px) { .ttd-box { grid-template-columns: 1fr; } }
 /* + Company baru di form quotation ([KRL-11]). */
 .co-pick { display: flex; gap: 8px; align-items: center; }
-.co-pick .input { flex: 1; min-width: 0; }
+.co-pick .input, .co-pick .ss { flex: 1; min-width: 0; }
 .co-new { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 12px; background: var(--bg); margin-bottom: 12px; }
 .co-new-act { display: flex; justify-content: flex-end; gap: 8px; }
 
@@ -1755,3 +1759,127 @@ textarea.input { font-family: inherit; }
 .pb-obbox-h .tag-ob { margin-left: 0; }
 .pb-nb .tag-ob { margin: 4px 0 0; }
 .pbp-ob { margin: 6px 0; padding: 4px 6px; border: 1px solid #000; font-size: 11px; }
+
+/* Report › Profit Loss Penjualan (PL-FR-04 – PL-FR-07): empat kartu ringkasan (Profit sebagai fokus), rincian per komponen bisa dibuka. */
+.pl-kpis { padding: 16px 16px 4px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pl-kpis .kpi-v { font-size: 20px; overflow-wrap: anywhere; }
+.pl-kpis .kpi-s + .kpi-s { margin-top: 2px; }
+.pl-det { margin: 8px 16px 4px; border: 1px solid var(--line); border-radius: 8px; }
+.pl-det summary { cursor: pointer; padding: 9px 12px; font-size: 13px; font-weight: 600; color: var(--navy); }
+.pl-det summary:hover { background: var(--navy-50); }
+.pl-det summary:focus-visible { outline: 3px solid rgba(213, 163, 32, .6); outline-offset: 2px; }
+.pl-det[open] summary { border-bottom: 1px solid var(--line); }
+.pl-det .table-wrap { margin: 0; }
+.pl-cap { margin: 10px 16px 8px; }
+.pl-judul { font-weight: 600; margin-top: 2px; }
+.pl-meta { font-size: 12px; margin-top: 2px; }
+.pl-pva th, .pl-pva td { padding-top: 6px; padding-bottom: 6px; }
+.pl-pva tr.pl-strong td { font-weight: 700; border-top: 1px solid var(--navy-100); }
+.pl-h { font-size: 14px; margin: 18px 0 8px; color: var(--navy); }
+@media (max-width: 1100px) { .pl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .pl-kpis { grid-template-columns: minmax(0, 1fr); } }
+.table td.pl-prog { min-width: 240px; }
+.pl-pva tr.pl-ket td { font-size: 12px; color: var(--ink-70); background: #F6F8FB; padding-top: 5px; padding-bottom: 5px; white-space: normal; }
+/* Cetak Profit Loss per program (PL-FR-14): baris total tebal, keterangan rumus di bawah tabel. */
+.pdf-page .pl-pdf-b td { font-weight: 700; background: #F2F4F8; }
+.pdf-page .pl-pdf-ket { font-size: 11px; margin: 6px 0 14px; line-height: 1.45; }
+/* Ambil biaya dari Master Program lain (MP-FR-18). */
+.pf-ambil { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--navy-100); border-radius: 8px; background: #F6F8FB; }
+.pf-ambil .muted { font-size: 12.5px; }
+.pf-ambil-list { max-height: 260px; overflow-y: auto; margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; }
+
+/* Nomor invoice manual: LMI/INV/ dari sistem, Finance isi MM, yy, nomor (permintaan BA 16-12-2026) */
+.ivc-no-in { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ivc-no-in .ivc-no-pre { font-family: var(--mono, monospace); color: var(--muted, #5b6478); }
+.ivc-no-in .input { width: 4.2em; text-align: center; }
+.ivc-no-in .input[name="noUrut"] { width: 5.2em; }
+/* Peringatan data tagihan belum lengkap (SO Siap invoice) */
+.syarat-list { margin: 8px 0 0; padding-left: 18px; }
+.syarat-list li { margin-bottom: 8px; }
+.syarat-list .btn { margin-top: 4px; }
+
+/* Invoice & Kuitansi mengikuti Contoh Berkas Finance (16-12-2026): template Berpajak dan Non Pajak */
+.fin-page { font: 12px/1.35 Arial, Helvetica, sans-serif; }
+.fin-kop { display: flex; gap: 28px; align-items: center; border-bottom: 1.5px solid #111; padding: 0 0 10px 24px; }
+.fin-kop img { height: 58px; width: auto; }
+.fin-kop b { display: block; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.fin-kop span { display: block; font-size: 11px; }
+.fin-title { text-align: center; font-size: 17px; margin: 4px 0 18px; }
+.fin-title-np small { display: block; font-size: 13px; font-weight: 400; }
+.fin-head { width: 100%; border-collapse: collapse; border: 1px solid #111; margin-bottom: 14px; }
+.fin-head td { padding: 3px 5px; vertical-align: top; }
+.fin-head .fin-sep { border-left: 1px solid #111; }
+.fin-head .fin-kepada { border-top: 1px solid #111; height: 58px; }
+.fin-ref { width: 100%; border-collapse: separate; border-spacing: 6px 0; margin: 0 -6px 6px; }
+.fin-ref td { border: 1px solid #111; padding: 3px 8px; }
+.fin-tbl { width: 100%; border-collapse: collapse; border-top: 1px solid #111; border-bottom: 1px solid #111; margin-bottom: 26px; }
+.fin-tbl th { font-weight: 700; text-align: left; padding: 4px; border-bottom: 1px solid #111; }
+.fin-tbl td { padding: 4px; vertical-align: top; }
+.fin-tbl .r { text-align: right; white-space: nowrap; }
+.fin-desk { border-collapse: collapse; }
+.fin-desk td { padding: 0 4px 0 0; vertical-align: top; }
+.fin-desk td:first-child { white-space: nowrap; }
+.fin-bawah { display: flex; gap: 0; align-items: flex-start; border-top: 1px solid #111; }
+.fin-ket { flex: 1; padding: 6px 10px 6px 0; font-size: 10.5px; }
+.fin-ket ol { margin: 6px 0 0; padding-left: 16px; }
+.fin-ket li { margin-bottom: 6px; }
+.fin-sum { width: 200px; border-collapse: collapse; border: 1px solid #111; }
+.fin-sum td { padding: 4px 5px; border-bottom: 1px solid #111; }
+.fin-sum td:last-child { text-align: right; white-space: nowrap; }
+.fin-pembeli { border: 1px solid #111; width: 58%; min-height: 60px; padding: 4px 6px; font-size: 10.5px; margin-top: 6px; }
+.fin-ttd { margin-top: 28px; width: 190px; text-align: center; }
+.fin-ttd-box { position: relative; height: 70px; border-bottom: 1px solid #111; margin-top: 4px; }
+.fin-ttd-sign { position: absolute; right: 8px; bottom: 6px; font-size: 10px; color: #8a93a6; }
+.fin-meterai { position: absolute; left: 6px; top: 6px; border: 1px dashed #8a93a6; padding: 8px 6px; font-size: 9.5px; color: #5b6478; }
+.fin-ttd-nama { margin-top: 4px; }
+.fin-ttd-np { display: flex; justify-content: flex-end; }
+.fin-kv { border-collapse: collapse; margin: 8px 0; }
+.fin-kv td { padding: 2px 8px 2px 0; vertical-align: top; }
+.fin-kv td:first-child { width: 150px; white-space: nowrap; }
+.fin-kv-in { margin-left: 22px; }
+.fin-kw-top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; margin: 10px 0 24px; }
+.fin-kw-top > div { width: 48%; }
+.fin-kw-h { text-align: center; font-size: 22px; font-weight: 400; margin: 0 0 4px; }
+.fin-abu { background: #E2E3E8; }
+.fin-dari { min-height: 58px; padding: 4px 6px; margin-top: 4px; }
+.fin-abu.fin-kv { width: 100%; margin: 0; }
+.fin-abu.fin-kv td { padding: 3px 6px; }
+.fin-abu.fin-kv td:first-child { width: 80px; }
+.fin-kw-tbl th { background: #173A5E; color: #fff; font-weight: 400; text-align: center; padding: 6px; }
+.fin-kw-tbl td { text-align: center; }
+.fin-kw-tbl td:first-child { text-align: left; }
+.fin-kw-tbl + .fin-bawah { border-top: 0; justify-content: space-between; }
+.fin-terbilang { font-style: italic; font-size: 13px; margin: 4px 0; }
+.fin-kw-sum { border: 0; border-top: 1px solid #111; border-bottom: 1px solid #111; margin-top: 30px; }
+.fin-kw-sum td { background: #E2E3E8; border-bottom: 1px solid #fff; }
+.fin-foot-np { border-top: 0; justify-content: center; }
+/* Kalimat Nilai Total tepat di bawah nama pelanggan (request Labmania no 10, kalimat usulan 16-12-2026) */
+.pdf-nilai-ket { margin: 2px 0 4px; font-size: 11px; font-style: italic; }
+/* Export Excel di dalam kartu, rata kanan di baris pencarian (Manage Peserta, 16-12-2026) */
+.toolbar .tb-xls { margin-left: auto; }
+@media (max-width: 600px) { .toolbar .tb-xls { margin-left: 0; width: 100%; } }
+/* Monitoring Peserta dirapikan (16-12-2026): filter satu baris, kolom lebih lega, sertifikat digabung */
+.mon-card .toolbar { align-items: center; }
+.mon-card .toolbar .search { flex: 1 1 calc(100% - 170px); min-width: 200px; max-width: none; }
+/* Baris 1: cari + Export Excel; baris 2: semua filter */
+.mon-card .toolbar .tb-xls { order: 1; }
+.mon-card .toolbar select.input { order: 2; }
+.mon-card .toolbar select.input { flex: 0 0 auto; width: auto; min-width: 0; max-width: 200px; }
+.mon-card .table td { vertical-align: top; }
+.mon-card .table td.act, .mon-card .table td:first-child { vertical-align: middle; }
+.mon-card .table td.mon-c-ps { min-width: 160px; }
+.mon-card .table td.mon-c-pr { min-width: 210px; }
+.mon-card .table td.mon-c-st { min-width: 150px; }
+.mon-card .table td.mon-c-st .badge { white-space: normal; text-align: left; }
+.mon-judul { display: inline-block; margin: 2px 0; font-weight: 600; color: var(--ink); }
+.mon-kontak { overflow-wrap: anywhere; }
+.mon-cat { display: block; margin-top: 6px; padding: 4px 8px; font-size: 12px; background: var(--navy-50); border-radius: 6px; color: var(--ink-70); }
+.mon-sert + .mon-sert { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.mon-lbl { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-50); margin-bottom: 2px; }
+.mon-jadwal { display: flex; flex-direction: column; margin-top: 2px; font-size: 12.5px; }
+@media (max-width: 600px) {
+  .mon-card .toolbar select.input { flex: 1 1 45%; max-width: none; }
+  .mon-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mon-kpi { min-height: 0; padding: 8px 10px; }
+  .mon-kpi span { font-size: 12px; }
+}

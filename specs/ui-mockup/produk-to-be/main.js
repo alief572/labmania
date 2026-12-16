@@ -3,11 +3,11 @@
    urutan muat ada di Labmania.html (core.js pertama, main.js terakhir). */
 'use strict';
   // ---------- Render ----------
-  const LIST = { paket: listPaket, katalog: listKatalog, peserta: listPeserta, company: listCompany, trainer: listTrainer, ketQtn: listKetQtn, kfTpl: listKfTpl, user: listUser, role: listRole, rate: listRate, mprog: listMprog, quot: listQuot, qtn: listQtn, so: listSoTab, soProg: listSoProg, ivc: listIvc, pb: () => (state.pbTab === 'diajukan' ? listPbSent() : listPbProg()), er: listEr, erAppr: listErAppr, erVerif: listErVerif, mb: listMb, pbAppr: listPbAppr, refund: listRefund, rfAppr: listRfAppr, mpst: listMpst, mon: listMon, akses: listAkses, actlog: listActLog };
+  const LIST = { paket: listPaket, katalog: listKatalog, peserta: listPeserta, company: listCompany, trainer: listTrainer, ketQtn: listKetQtn, kfTpl: listKfTpl, user: listUser, role: listRole, rate: listRate, mprog: listMprog, quot: listQuot, qtn: listQtn, so: listSoTab, soProg: listSoProg, ivc: listIvc, pb: () => (state.pbTab === 'diajukan' ? listPbSent() : listPbProg()), er: listEr, erAppr: listErAppr, erVerif: listErVerif, mb: listMb, pl: listPl, pbAppr: listPbAppr, refund: listRefund, rfAppr: listRfAppr, mpst: listMpst, mon: listMon, akses: listAkses, actlog: listActLog };
   const currentList = () => MASTERS[state.view] ? listMaster(state.view) : LIST[state.view]();
   const VIEWS = {
     dashboard: viewDashboard, paket: viewPaket, combine: viewCombine, katalog: viewKatalog, peserta: viewPeserta, company: viewCompany, trainer: viewTrainer, ketQtn: viewKetQtn, kfTpl: viewKfTpl,
-    user: viewUser, role: viewRole, rate: viewRate, mprog: viewMprog, quot: viewQuot, qtn: viewQtn, qtnDetail: viewQtnDetail, so: viewSo, soProg: viewSoProg, soDetail: viewSoDetail, sktDetail: viewSktDetail, mpForm: viewCostForm, qtForm: viewCostForm, ivc: viewIvc, refund: viewRefund, rfAppr: viewRfAppr, ivcForm: viewIvcForm, pb: viewPb, pbProg: viewPbProg, pbForm: viewPbForm, er: viewEr, mb: viewMb, erForm: viewErForm, erPilih: viewErPilih, erProg: viewErProg, erLihat: viewErApd, erApd: viewErApd, erUp: viewErUp, erAppr: viewErAppr, erVerif: viewErVerif, erVfd: viewErVfd, pbAppr: viewPbAppr, mpst: viewMpst, mon: viewMon, akses: viewAkses, actlog: viewActLog
+    user: viewUser, role: viewRole, rate: viewRate, mprog: viewMprog, quot: viewQuot, qtn: viewQtn, qtnDetail: viewQtnDetail, so: viewSo, soProg: viewSoProg, soDetail: viewSoDetail, sktDetail: viewSktDetail, mpForm: viewCostForm, qtForm: viewCostForm, ivc: viewIvc, refund: viewRefund, rfAppr: viewRfAppr, ivcForm: viewIvcForm, pb: viewPb, pbProg: viewPbProg, pbForm: viewPbForm, er: viewEr, mb: viewMb, pl: viewPl, erForm: viewErForm, erPilih: viewErPilih, erProg: viewErProg, erLihat: viewErApd, erApd: viewErApd, erUp: viewErUp, erAppr: viewErAppr, erVerif: viewErVerif, erVfd: viewErVfd, pbAppr: viewPbAppr, mpst: viewMpst, mon: viewMon, akses: viewAkses, actlog: viewActLog
   };
 
   function render() {
@@ -113,6 +113,7 @@
     'qt-from-mp': el => openCostForm('qt', null, { mp: +el.dataset.id }),
     'qt-open': el => openCostForm('qt', qtById(el)),
     'dash-kpi': el => dashKpi(el.dataset.k),
+    'dash-so': el => { closeModal(); dashSo(+el.dataset.id); },
     'dash-open': el => { closeModal(); (el.dataset.to === 'mp' ? ACTIONS['mp-open'] : ACTIONS['qt-open'])(el); },
     'qt-final': el => qtFinal(qtById(el)),
     'qt-cancel': el => qtCancel(qtById(el)),
@@ -165,6 +166,12 @@
     'ivc-back': () => { const b = state.ivp ? state.ivp.from : 'ivc'; state.ivp = null; go(b); },
     'ivc-view': el => ivcView(db.inv.find(x => x.id === +el.dataset.id)),
     'ivc-print': el => ivcPrint(db.inv.find(x => x.id === +el.dataset.id)),
+    'ivc-kwt': el => { closeModal(); ivcKwitansi(db.inv.find(x => x.id === +el.dataset.id)); },
+    'ivc-faktur': el => ivcFaktur(db.inv.find(x => x.id === +el.dataset.id)),
+    'ivc-coretax': () => ivcCoretax(),
+    // Peringatan data tagihan belum lengkap: buka Master Company / Master Peserta (16-12-2026 butir 4).
+    'syarat-co': el => { closeModal(); companyForm(db.company.find(c => c.id === +el.dataset.id)); },
+    'syarat-ps': el => { closeModal(); pesertaForm(pesertaById(+el.dataset.id)); },
     'ivc-setor': el => ivcSetor(db.inv.find(x => x.id === +el.dataset.id)),
     'ivc-bayar': el => ivcBayar(db.inv.find(x => x.id === +el.dataset.id)),
     'mon-tl': el => { state.status = state.status === el.dataset.s ? 'all' : el.dataset.s; state.page = 1; render(); },
@@ -173,6 +180,8 @@
     'sert-edit': el => { closeModal(); sertEdit(db.qps.find(x => x.id === +el.dataset.id)); },
     'sert-open': el => { closeModal(); sertOpen(db.qps.find(x => x.id === +el.dataset.id)); },
     'mon-note': el => { closeModal(); monNote(db.qps.find(x => x.id === +el.dataset.id)); },
+    'mon-bnsp': el => { closeModal(); sertEdit(db.qps.find(x => x.id === +el.dataset.id), 'bnsp'); },
+    'mon-tab': el => { state.monTab = el.dataset.tab; state.q = ''; state.status = 'all'; state.jenis = 'all'; state.page = 1; render(); },
     'mpv-tab': el => { state.mpvTab = el.dataset.tab; state.q = ''; state.page = 1; render(); },
     'srv-buka': el => { srvBuka(db.quot.find(x => x.id === +el.dataset.id)); render(); },
     'srv-tutup': el => { srvTutup(db.quot.find(x => x.id === +el.dataset.id)); render(); },
@@ -235,6 +244,9 @@
     // Monitoring Budget (MB-FR-01 – MB-FR-08)
     'mb-tab': el => { state.mbTab = el.dataset.tab; state.q = ''; state.page = 1; render(); },
     'mb-xls': () => mbXls(),
+    'pl-xls': () => plXls(),
+    'pl-view': el => plView(db.quot.find(x => x.id === +el.dataset.id)),
+    'pl-print': el => plPrint(db.quot.find(x => x.id === +el.dataset.id)),
     'mb-prog': el => { state.mbPj = el.dataset.id; state.mbTab = 'kas'; state.q = ''; state.page = 1; render(); },
     'qtn-open': el => { state.qtnPj = +el.dataset.id; state.q = ''; state.status = 'all'; state.jenis = 'all'; state.page = 1; render(); window.scrollTo(0, 0); },
     'qtn-back': () => { state.qtnPj = null; state.q = ''; state.status = 'all'; state.jenis = 'all'; state.page = 1; render(); },
@@ -269,6 +281,7 @@
       render();
     },
     'mp-prod-del': el => { const l = paketIds(state.pf.p); l.splice(+el.dataset.i, 1); state.pf.p.paket = l; render(); },
+    'pf-ambil': () => pfAmbil(),
     'pf-del': el => { state.pf.p.biaya.splice(+el.dataset.i, 1); state.pf.errors = {}; render(); },
     'pf-save': () => saveCost(false),
     'pj-mp-pick': el => { pfStore(); pfLoad(+el.dataset.i); render(); },
@@ -363,6 +376,7 @@
     if (t.id === 'fyear') { state.ivcYear = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'kt-bidang' || t.id === 'kt-sert') { state[t.id === 'kt-bidang' ? 'ktBidang' : 'ktSert'] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fmbpj' || t.id === 'fmbkat' || t.id === 'fmbst' || t.id === 'fmbob') { state[{ fmbpj: 'mbPj', fmbkat: 'mbKat', fmbst: 'mbSt', fmbob: 'mbObSt' }[t.id]] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
+    if (t.id === 'fpljenis' || t.id === 'fplhasil') { state[{ fpljenis: 'plJenis', fplhasil: 'plHasil' }[t.id]] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fervf') { state.erVf = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fpbj' || t.id === 'fpbs') { state[t.id === 'fpbj' ? 'pbJ' : 'pbS'] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fjenis') { state.jenis = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
@@ -386,6 +400,7 @@
     }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act === 'pf-step') { e.preventDefault(); ACTIONS['pf-step'](e.target); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act === 'dash-kpi') { e.preventDefault(); dashKpi(e.target.dataset.k); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act === 'dash-so') { e.preventDefault(); dashSo(+e.target.dataset.id); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act === 'qtn-filter') { e.preventDefault(); ACTIONS['qtn-filter'](e.target); return; }
     // Menu gear: panah atas/bawah, Home/End berpindah aksi; Tab keluar menutup menu; Escape kembali ke tombol gear.
     if (e.target.classList && e.target.classList.contains('menu-item')) {
@@ -409,6 +424,8 @@
   rsDemo();
   // Data uji jawaban pertanyaan terbuka 12-11-2026 (kasus UJI-1 – UJI-8, mod-uji-kasus.js).
   ujiKasus();
+  // Report › Profit Loss Penjualan: dua program contoh yang sudah Closed (mod-report.js).
+  plSeed();
   // Link Konfirmasi Kehadiran: konfigurasi untuk konfirmasi.html, lalu ambil isian yang dikirim dari tab lain.
   linkPublishAll();
   linkSync();
