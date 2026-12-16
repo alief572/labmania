@@ -141,6 +141,28 @@ trait Phase4Scenarios
         $this->post($url, ['no_faktur' => 'FP-3'])->assertSessionHasErrors('program');
     }
 
+    public function test_kuitansi_number_is_assigned_once_per_month_series(): void
+    {
+        SalesOrder::ready($this->so);
+        $id = Invoice::save($this->so, $this->invoiceInput());
+        $this->assertNull(Invoice::row($id)->no_kuitansi);
+        $this->get('/invoicing/'.$id.'/kuitansi')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame('LM-I/AM/PAL/11/26-001', Invoice::row($id)->no_kuitansi);
+        DB::table('invoice')->update(['tanggal_bayar' => '2026-12-02']);
+        $this->get('/invoicing/'.$id.'/kuitansi')->assertOk();
+        $this->assertSame('LM-I/AM/PAL/11/26-001', Invoice::row($id)->no_kuitansi);
+        DB::table('invoice')->update(['status' => 'batal']);
+        $this->get('/invoicing/'.$id.'/kuitansi')->assertSessionHasErrors('pdf');
+
+        // Invoice kedua pada bulan bayar lain memulai seri bulan itu.
+        DB::table('quotation')->update(['is_ppn' => 0]);
+        $kedua = Invoice::save($this->so, $this->invoiceInput(['no_faktur' => null]));
+        DB::table('invoice')->where('id', $kedua)->update(['tanggal_bayar' => '2026-12-02']);
+        $this->get('/invoicing/'.$kedua.'/kuitansi')->assertOk();
+        $this->get('/invoicing/'.$kedua.'/pdf')->assertOk();
+        $this->assertSame('LM-I/AM/PAL/12/26-001', Invoice::row($kedua)->no_kuitansi);
+    }
+
     public function test_tax_matrix_requires_real_configuration_and_company_treatment(): void
     {
         DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'address_office' => 'Jl. Uji 4', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
@@ -303,6 +325,8 @@ trait Phase4Scenarios
         $this->get('/invoicing/'.$id)->assertOk();
         $this->getJson('/invoicing/'.$id.'?modal=1')->assertOk()->assertJsonPath('invoice.id', $id)->assertJsonPath('canManage', true)->assertJsonStructure(['snapshot', 'journal', 'today']);
         $this->getJson('/invoicing/data?tab=invoiced')->assertOk()->assertJsonPath('data.0.canManage', true)->assertJsonPath('data.0.tujuan', 'personal')->assertJsonMissingPath('data.0.snapshot');
+        // Default template Finance terisi; konfigurasi yang sengaja dikosongkan tetap menolak cetak.
+        config(['labmania.invoice.print.rekening' => '']);
         $this->get('/invoicing/'.$id.'/pdf')->assertSessionHasErrors('pdf');
         $snapshot = json_decode(Invoice::row($id)->snapshot, true, 512, JSON_THROW_ON_ERROR);
         $snapshot['quotation']['kepada_nama'] = '=HYPERLINK("https://example.invalid")';
@@ -379,6 +403,7 @@ trait Phase4Scenarios
         $id = Invoice::save($this->so, $this->invoiceInput());
         DB::table('paket_produk')->update(['judul' => 'Master judul berubah setelah Invoice']);
         $write('invoice-pkp', $this->get('/invoicing/'.$id.'/pdf'));
+        $write('kuitansi-pkp', $this->get('/invoicing/'.$id.'/kuitansi'));
         $this->assertSame('2026-11-13', SalesOrder::row($this->so)->tanggal);
         DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'address_office' => 'Jl. Uji 4', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
@@ -399,7 +424,7 @@ trait Phase4Scenarios
         $id = Invoice::save($this->so, $this->invoiceInput(['coa_penjualan' => 803]));
         $write('invoice-b2b-panjang', $this->get('/invoicing/'.$id.'/pdf'));
         $write('sales-order-b2b-panjang', $this->get('/sales-order/'.$this->so.'/pdf'));
-        $this->assertSame(9, DB::table('logs')->where('action', 'Cetak')->count());
+        $this->assertSame(10, DB::table('logs')->where('action', 'Cetak')->count());
     }
 
     public function test_menu_registration_is_idempotent_and_grants_no_new_role_permissions(): void

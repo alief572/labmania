@@ -18,10 +18,14 @@ return [
             'hutang_wapu' => ['id' => env('INVOICE_COA_HUTANG_WAPU_ID'), 'number' => null],
         ],
         'print' => [
-            'bank' => env('INVOICE_BANK'), 'rekening' => env('INVOICE_REKENING'),
-            'atas_nama' => env('INVOICE_ATAS_NAMA'), 'penanda_tangan' => env('INVOICE_PENANDA_TANGAN'),
-            'jabatan' => env('INVOICE_JABATAN'), 'kota' => env('INVOICE_KOTA', 'Bekasi'),
-            'kode_dokumen' => env('INVOICE_KODE_DOKUMEN', 'FR/LMI-FN-01/01'),
+            // Default mengikuti template Finance (IVC-FR-15, IVC-FR-18); rekening dan nama dikonfirmasi BA 16-12-2026.
+            'bank' => env('INVOICE_BANK') ?: 'Bank BRI', 'rekening' => env('INVOICE_REKENING') ?: '0059-01-003735-30-0',
+            'atas_nama' => env('INVOICE_ATAS_NAMA') ?: 'PT LabMania Indonesia Jaya',
+            'rekening_non_pajak' => env('INVOICE_REKENING_NON_PAJAK') ?: 'Bank BCA : 763 563 7013 - MUHAMMAD FADHLURROHMAN',
+            'penanda_tangan' => env('INVOICE_PENANDA_TANGAN') ?: 'Muhammad Fadhlurrohman',
+            'jabatan' => env('INVOICE_JABATAN') ?: 'Finance', 'kota' => env('INVOICE_KOTA') ?: 'Bekasi',
+            'wa' => env('INVOICE_WA') ?: '0899-8245-205', 'email' => env('INVOICE_EMAIL') ?: 'fatlabmania@gmail.com',
+            'kode_dokumen' => env('INVOICE_KODE_DOKUMEN') ?: 'FR/LMI-TR-01/05/Ed.Rev-1.2',
         ],
     ],
     // Penerimaan Piutang: PPh 23 dipotong customer (dibayar di muka) dan biaya admin bank. Piutang memakai invoice.coa.piutang; akun bank dari ms_bank.coa_bank.

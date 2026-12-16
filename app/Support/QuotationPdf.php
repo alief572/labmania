@@ -119,7 +119,7 @@ class QuotationPdf
         }
     }
 
-    public static function document(string $title, string $html, string $footer = '{PAGENO} / {nbpg}', ?string $watermark = null): string
+    public static function document(string $title, string $html, string $footer = '{PAGENO} / {nbpg}', ?string $watermark = null, ?string $header = null): string
     {
         $level = error_reporting();
         try {
@@ -129,7 +129,7 @@ class QuotationPdf
                 $m->SetWatermarkText($watermark);
                 $m->showWatermarkText = true;
             }
-            $m->SetHTMLHeader(str_replace(' · Customer Care:', ' · Email: labjourneypartner@labmaniaindonesia.id<br>Customer Care:', $layout->kop()));
+            $m->SetHTMLHeader($header ?? str_replace(' · Customer Care:', ' · Email: labjourneypartner@labmaniaindonesia.id<br>Customer Care:', $layout->kop()));
             $layout->page($m, $html, '<div style="text-align:center;font-size:8pt">'.htmlspecialchars($footer, ENT_QUOTES, 'UTF-8').'</div>');
 
             return $layout->selesai($m);

@@ -204,17 +204,43 @@ class InvoiceController extends Controller
     {
         Gate::authorize('menu', ['invoicing', 'View']);
         $i = Invoice::row($id);
+        $config = $this->printConfig();
+        $snapshot = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
+        $pajak = (bool) $snapshot['quotation']['is_ppn'];
+        $footer = $pajak ? $config['kode_dokumen'].' · Halaman {PAGENO} dari {nbpg} · Berlaku 26/07/2025' : 'Halaman {PAGENO} dari {nbpg}';
+        $pdf = QuotationPdf::document('Invoice '.$i->nomor, view('pdf.invoice', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render(), $footer,
+            $i->status === 'batal' ? 'BATAL' : null, view('pdf.kop-finance', ['pajak' => $pajak])->render());
+        write_log('Invoice', 'Cetak', 'Cetak '.$i->nomor, [], 'invoice', $id, $i->nomor);
+
+        return QuotationPdf::response($pdf, 'Invoice-'.$id.'.pdf');
+    }
+
+    public function kuitansi(int $id)
+    {
+        Gate::authorize('menu', ['invoicing', 'View']);
+        $config = $this->printConfig();
+        $baru = ! Invoice::row($id)->no_kuitansi;
+        $i = Invoice::kuitansi($id);
+        $snapshot = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
+        $pajak = (bool) $snapshot['quotation']['is_ppn'];
+        $footer = $pajak ? 'FR/LMI-TR-01/06/Ed.Rev-1.1 · Halaman {PAGENO} dari {nbpg} · Berlaku 01/01/2025' : 'FR/LMI-TR-01/06/Ed.Rev-1.1 · Halaman {PAGENO} dari {nbpg} · Berlaku 06/01/2025';
+        $pdf = QuotationPdf::document('Kuitansi '.$i->no_kuitansi, view('pdf.kuitansi', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render(), $footer,
+            null, $pajak ? view('pdf.kop-finance', ['pajak' => true])->render() : null);
+        write_log('Invoice', 'Cetak', 'Cetak Kuitansi '.$i->no_kuitansi.($baru ? '' : ' (cetak ulang)').' untuk '.$i->nomor, [], 'invoice', $id, $i->nomor);
+
+        return QuotationPdf::response($pdf, 'Kuitansi-'.$id.'.pdf');
+    }
+
+    private function printConfig(): array
+    {
         $config = config('labmania.invoice.print');
         foreach (['bank', 'rekening', 'atas_nama', 'penanda_tangan', 'jabatan', 'kota', 'kode_dokumen'] as $key) {
-            if (! is_string($config[$key]) || trim($config[$key]) === '') {
+            if (! is_string($config[$key] ?? null) || trim($config[$key]) === '') {
                 throw ValidationException::withMessages(['pdf' => 'Lengkapi konfigurasi cetak Invoice: '.$key.'.']);
             }
         }
-        $snapshot = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
-        $pdf = QuotationPdf::document('Invoice '.$i->nomor, view('pdf.invoice', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render(), $config['kode_dokumen'].' · {PAGENO} / {nbpg}', $i->status === 'batal' ? 'BATAL' : null);
-        write_log('Invoice', 'Cetak', 'Cetak '.$i->nomor, null, 'invoice', $id, $i->nomor);
 
-        return QuotationPdf::response($pdf, 'Invoice-'.$id.'.pdf');
+        return $config;
     }
 
     public function excel(Request $r)

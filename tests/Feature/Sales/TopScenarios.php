@@ -135,13 +135,13 @@ trait TopScenarios
         // Cetak invoice mencantumkan nomor termin dari snapshot historis (SO-FR-24), tidak dari master terbaru.
         $print = ['bank' => 'BANK UJI', 'rekening' => '1', 'atas_nama' => 'PT', 'penanda_tangan' => 'TTD', 'jabatan' => 'Finance', 'kota' => 'Bekasi', 'kode_dokumen' => 'FR'];
         $html = view('pdf.invoice', ['invoice' => $invoice, 'snapshot' => $snapshot, 'issuer' => $print])->render();
-        $this->assertStringContainsString('Pembayaran: Termin 1 dari 2', $html);
+        $this->assertStringContainsString('Termin : 1 dari 2', $html);
         DB::table('quotation_termin')->where('urutan', 1)->update(['keterangan' => 'Master berubah']);
         $this->assertStringContainsString('(Termin 1)', view('pdf.invoice', ['invoice' => $invoice, 'snapshot' => $snapshot, 'issuer' => $print])->render());
 
         // Invoice Full payment tidak menulis baris termin.
         $fullHtml = view('pdf.invoice', ['invoice' => (object) (array_replace((array) $invoice, ['termin_ke' => null])), 'snapshot' => array_diff_key($snapshot, ['termin' => 1]), 'issuer' => $print])->render();
-        $this->assertStringNotContainsString('Pembayaran: Termin', $fullHtml);
+        $this->assertStringNotContainsString('Termin : ', $fullHtml);
 
         // Detail SO membawa semua termin dan invoice aktif per termin; status SO baru "Invoiced" setelah semua termin terbit.
         $detail = SalesOrder::detail(SalesOrder::row($this->so));

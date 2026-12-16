@@ -160,7 +160,15 @@ class Invoice
             }
         }
 
-        return ['perlakuan' => in_array($treatment, self::PERLAKUAN, true) ? $treatment : 'PKP', 'kurang' => $kurang] + $target;
+        // Identitas pembeli untuk cetak: NPWP, atau NIK bila peserta personal tidak punya NPWP.
+        $npwp = $q->id_customer ? ($company->npwp ?? null) : ($master->npwp_instansi ?? null);
+        $pembeli = [
+            'alamat' => trim((string) ($q->id_customer ? ($company->address_office ?? '') : ($q->alamat ?: ($master->alamat ?? '')))),
+            'jenis' => self::npwpSah($npwp) || $q->id_customer ? 'NPWP' : 'NIK',
+            'nomor' => self::npwpSah($npwp) || $q->id_customer ? (string) $npwp : (string) ($master->nik ?? $person->nik ?? ''),
+        ];
+
+        return ['perlakuan' => in_array($treatment, self::PERLAKUAN, true) ? $treatment : 'PKP', 'kurang' => $kurang, 'pembeli' => $pembeli] + $target;
     }
 
     private static function npwpSah(?string $npwp): bool
@@ -289,6 +297,7 @@ class Invoice
                 $snapshot['quotation']['kepada_nama'] = $source['peserta']->first()->nama;
                 $snapshot['quotation']['up_nama'] = $source['peserta']->first()->nama;
             }
+            $snapshot['pembeli'] = $source['tagihan']['pembeli'];
             $header = ['nomor' => $number, 'tanggal' => $input['tanggal'], 'id_sales_order' => $soId, 'id_quotation' => $q->id, 'id_penjualan' => $so->id_penjualan,
                 'cara_tagih' => 'satu', 'termin_ke' => $ke, 'perlakuan_ppn' => $source['perlakuan_ppn'], 'no_faktur' => $faktur !== '' ? $faktur : null,
                 ...$source['amounts'], 'coa_penjualan' => $input['coa_penjualan'], 'status' => 'invoiced', 'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), ...self::audit()];
@@ -355,6 +364,26 @@ class Invoice
             DB::table('invoice')->where('id', $id)->update($new);
             $before = ['no_faktur' => $old->no_faktur, 'tgl_faktur' => $old->tgl_faktur ?? null];
             write_log('Invoice', 'Edit', 'Nomor Faktur '.$old->nomor, ['old' => $before, 'new' => $new], 'invoice', $id, $old->nomor);
+        });
+    }
+
+    public const AWALAN_KUITANSI = 'LM-I/AM/PAL/';
+
+    /** Nomor kuitansi seri sendiri, diberikan saat cetak pertama; cetak ulang memakai nomor yang sama (IVC-FR-18). */
+    public static function kuitansi(int $id): object
+    {
+        return Sales::transaction(function () use ($id) {
+            $invoice = self::row($id, true);
+            if ($invoice->status !== 'invoiced') {
+                throw ValidationException::withMessages(['pdf' => 'Kuitansi hanya untuk Invoice aktif.']);
+            }
+            if (! $invoice->no_kuitansi) {
+                $prefix = self::AWALAN_KUITANSI.Carbon::parse($invoice->tanggal_bayar ?: $invoice->tanggal)->format('m/y');
+                $invoice->no_kuitansi = CodeGenerator::next('invoice', $prefix, 'no_kuitansi');
+                DB::table('invoice')->where('id', $id)->update(['no_kuitansi' => $invoice->no_kuitansi]);
+            }
+
+            return $invoice;
         });
     }
 

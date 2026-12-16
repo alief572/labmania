@@ -689,6 +689,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/', [InvoiceController::class, 'store']);
         Route::get('/{id}', [InvoiceController::class, 'show'])->whereNumber('id');
         Route::get('/{id}/pdf', [InvoiceController::class, 'pdf'])->whereNumber('id');
+        Route::get('/{id}/kuitansi', [InvoiceController::class, 'kuitansi'])->whereNumber('id');
         Route::post('/{id}/faktur', [InvoiceController::class, 'faktur'])->whereNumber('id');
         Route::post('/{id}/pembayaran', [InvoiceController::class, 'payment'])->whereNumber('id');
         Route::post('/{id}/bukti-setor', [InvoiceController::class, 'withholding'])->whereNumber('id');
