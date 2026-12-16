@@ -711,7 +711,8 @@
           <label class="${b2b ? 'is-dis' : ''}"><input type="radio" name="tujuan" value="personal" ${d.tujuan === 'personal' ? 'checked' : ''} ${b2b ? 'disabled' : ''}> Personal</label></div>
         <span class="hint">${b2b ? 'Penjualan B2B: quotation ke Company penjualan tersebut.' : 'Company = ditujukan ke perusahaan/instansi · Personal = ditujukan ke perorangan.'}</span>`, E.tujuan)}
       ${d.tujuan === 'company' ? `<div class="grid2">
-        ${field('Company' + req, `<div class="co-pick"><select class="input" name="company" ${b2b ? 'disabled' : ''}><option value="">— Pilih Company —</option>${coOpts}</select>${b2b ? '' : '<button type="button" class="btn btn-outline sm" data-q="co-new">+ Company baru</button>'}</div>${b2b ? '<span class="hint">Mengikuti Company Penjualan Program B2B</span>' : '<span class="hint">Dari Master Company aktif, atau tambah Company baru di sini</span>'}`, E.company, 'span2')}
+        ${field('Company' + req, `<div class="co-pick">${b2b ? `<select class="input" name="company" disabled><option value="">— Pilih Company —</option>${coOpts}</select>`
+          : searchSelect({ label: 'Company', name: 'company', value: d.company, options: db.company.filter(c => c.aktif || c.id === d.company).map(c => [c.id, c.nama]) })}${b2b ? '' : '<button type="button" class="btn btn-outline sm" data-q="co-new">+ Company baru</button>'}</div>${b2b ? '<span class="hint">Mengikuti Company Penjualan Program B2B</span>' : '<span class="hint">Dari Master Company aktif, atau tambah Company baru di sini</span>'}`, E.company, 'span2')}
         ${d.coNew ? `<div class="co-new span2" role="group" aria-label="Company baru"><p class="qtn-h">Company baru</p><p class="hint">Tersimpan ke Master Company. Data lain dilengkapi nanti di Master Company; NPWP wajib sebelum invoice dibuat.</p><div class="grid2">
           ${field('Nama Company' + req, `<input class="input" data-cn="nama" value="${esc(d.coNew.nama)}" maxlength="150">`, (d.coNew.err || {}).nama)}
           ${field('Alamat Lengkap' + req, `<textarea class="input" data-cn="alamat" rows="2" maxlength="255">${esc(d.coNew.alamat)}</textarea>`, (d.coNew.err || {}).alamat)}</div>
@@ -923,7 +924,7 @@
   // + Company baru dari quotation Public tujuan Company ([KRL-11], QTN-FR-05): wajib Nama + Alamat, langsung tersimpan ke Master Company.
   function qtnCoNew(d, form, a) {
     if (a === 'co-new') { d.coNew = { nama: '', alamat: '', err: {} }; qtnRedraw(d, form); form.querySelector('[data-cn="nama"]').focus(); return; }
-    if (a === 'co-cancel') { d.coNew = null; qtnRedraw(d, form); form.querySelector('[name="company"]').focus(); return; }
+    if (a === 'co-cancel') { d.coNew = null; qtnRedraw(d, form); (form.querySelector('.co-pick .ss-btn') || form.querySelector('[name="company"]')).focus(); return; }
     const c = d.coNew, nama = c.nama.trim(), alamat = c.alamat.trim(); c.err = {};
     if (!nama) c.err.nama = 'Nama Company wajib diisi';
     else if (db.company.some(x => x.nama.toLowerCase() === nama.toLowerCase())) c.err.nama = 'Nama Company sudah ada di Master Company; pilih dari daftar';
@@ -1030,7 +1031,7 @@
     if (y1 === y2 && m1 === m2) return `${+d1}–${tglPanjang(b)}`;
     return y1 === y2 ? `${+d1} ${BULAN[+m1 - 1]} – ${tglPanjang(b)}` : `${tglPanjang(a)} – ${tglPanjang(b)}`;
   };
-  const KOP = `<div class="pdf-kop"><div class="pdf-logo">L<i>A</i>B<small>M A N I A</small></div><div class="pdf-kop-t"><b>PT LabMania Indonesia Jaya</b>
+  const KOP = `<div class="pdf-kop"><div class="pdf-logo"><img src="logo-labmania.png" alt="LabMania"></div><div class="pdf-kop-t"><b>PT LabMania Indonesia Jaya</b>
     <span>Ruby Commercial No. TC25 Summarecon Bekasi, Jalan Bulevar Selatan, Marga Mulya, Bekasi Utara, Kota Bekasi, Jawa Barat 17143</span>
     <span>www.labmaniaindonesia.id · Customer Care: 0821-2429-3839</span></div></div>`;
   const pdfFoot = (kode, hal, berlaku) => `<div class="pdf-foot"><span>${kode}</span><span><i>${hal}</i></span><span>Berlaku ${berlaku}</span></div>`;
@@ -1042,6 +1043,10 @@
 
   // Tanggal di print out = tanggal dicetak (hari ini); Confirmation Letter = tanggal peserta mengisi link
   // (input/Master - Buat Program/2026-11-09-tanggal-print-out/).
+  // Kolom Item: "Jenis Product - Judul Product"; Penjualan Program multi Product: tiap Product digabung " + "
+  // (input/Master - Buat Program/2026-12-14-item-jenis-judul-penawaran/).
+  // Judul yang sudah diawali nama jenisnya tidak ditulis ulang (keputusan BA 16-12-2026, input/Invoice & Pengajuan/2026-12-16-keputusan-pph23-nonpkp-nilai-total-item/): "Pelatihan ISO..." bukan "Pelatihan - Pelatihan ISO...".
+  const pdfItem = pk => (pk.list || [pk]).map(x => { const j = findRec('jenisProduk', x.produk); return j && !x.judul.toLowerCase().startsWith(j.nama.toLowerCase()) ? `${j.nama} - ${x.judul}` : x.judul; }).join(' + ');
   function pagePenawaran(k) {
     const pj = pjOfQtn(k), pk = paketOf(mpOf(pj)), deal = k.status === 'deal', v = deal ? qtnNilai(k, dealRows(k)) : qtnNilai(k), s = salesOf(k) || {};
     const up = k.tujuan === 'company' ? k.up : kepadaOf(k);
@@ -1049,12 +1054,12 @@
     const nama = deal ? dealRows(k).map(r => (pesertaById(r.id) || {}).nama).filter(Boolean) : [];
     return pdfPage(`
       <div class="pdf-2col">
-        <div class="pdf-box"><div class="pdf-lbl">Kepada</div><b>${esc(kepadaOf(k))}</b><br>${esc(k.alamat || '—')}</div>
+        <div class="pdf-box"><div class="pdf-lbl">Kepada</div><b>${esc(kepadaOf(k))}</b><p class="pdf-nilai-ket">${k.ppn ? 'Nilai Total adalah nilai yang dibayarkan oleh pelanggan, sudah termasuk PPN.' : 'Nilai Total adalah nilai yang dibayarkan oleh pelanggan.'}</p>${esc(k.alamat || '—')}</div>
         <div class="pdf-box"><div class="pdf-h">Penawaran</div>
           <table class="pdf-kv"><tr><td>Nomor</td><td>: ${esc(k.nomor)}</td></tr><tr><td>Tanggal</td><td>: ${tglPanjang(todayIso)}</td></tr></table></div>
       </div>
       <table class="pdf-tbl"><thead><tr><th>No Catalog</th><th>Item</th><th>Deskripsi</th><th class="r">Kts.</th><th class="r">Harga</th><th class="r">Diskon</th><th class="r">Total Harga</th></tr></thead>
-        <tbody><tr><td>${esc(pk.nomor)}</td><td>${esc(pk.judul)}</td>
+        <tbody><tr><td>${esc(pk.nomor)}</td><td>${esc(pdfItem(pk))}</td>
           <td>${pj.durasi} hari${pj.jamPembelajaran ? ` · ${pj.jamPembelajaran} JP` : ''}<br>${rangePanjang(pj.tglMulai, pj.tglSelesai)}<br>${esc(pj.waktu || '—')}<br>${esc(pj.lokasi || '—')}${pjMulti(pj) ? `<br><span class="pdf-mut">Terdiri dari: ${pj.mps.map(m => `${esc(paketOf(mprogById(m.mp)).judul)} (${rangePanjang(m.tglMulai, m.tglSelesai)}${m.jamPembelajaran ? `, ${m.jamPembelajaran} JP` : ''})`).join('; ')}</span>` : ''}${nama.length ? `<br><span class="pdf-mut">Peserta: ${esc(nama.join(', '))}</span>` : ''}</td>
           ${v.allin ? `<td class="r">1 paket<br><span class="pdf-mut">s.d. ${v.maks} peserta</span></td><td class="r">${rp(v.paket)}<br><span class="pdf-mut">all-in</span></td><td class="r">${v.diskTot ? rp(v.diskTot) : '0'}</td><td class="r">${rp(v.paket)}</td></tr>
           ${v.tambah ? `<tr><td></td><td>Tambahan peserta</td><td>Peserta di atas ${v.maks} (${v.n} peserta)</td><td class="r">${v.lebih} peserta</td><td class="r">${rp(v.tarif)}</td><td class="r">0</td><td class="r">${rp(v.tambah)}</td></tr>` : ''}`

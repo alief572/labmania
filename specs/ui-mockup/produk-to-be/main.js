@@ -113,6 +113,7 @@
     'qt-from-mp': el => openCostForm('qt', null, { mp: +el.dataset.id }),
     'qt-open': el => openCostForm('qt', qtById(el)),
     'dash-kpi': el => dashKpi(el.dataset.k),
+    'dash-so': el => { closeModal(); dashSo(+el.dataset.id); },
     'dash-open': el => { closeModal(); (el.dataset.to === 'mp' ? ACTIONS['mp-open'] : ACTIONS['qt-open'])(el); },
     'qt-final': el => qtFinal(qtById(el)),
     'qt-cancel': el => qtCancel(qtById(el)),
@@ -165,6 +166,12 @@
     'ivc-back': () => { const b = state.ivp ? state.ivp.from : 'ivc'; state.ivp = null; go(b); },
     'ivc-view': el => ivcView(db.inv.find(x => x.id === +el.dataset.id)),
     'ivc-print': el => ivcPrint(db.inv.find(x => x.id === +el.dataset.id)),
+    'ivc-kwt': el => { closeModal(); ivcKwitansi(db.inv.find(x => x.id === +el.dataset.id)); },
+    'ivc-faktur': el => ivcFaktur(db.inv.find(x => x.id === +el.dataset.id)),
+    'ivc-coretax': () => ivcCoretax(),
+    // Peringatan data tagihan belum lengkap: buka Master Company / Master Peserta (16-12-2026 butir 4).
+    'syarat-co': el => { closeModal(); companyForm(db.company.find(c => c.id === +el.dataset.id)); },
+    'syarat-ps': el => { closeModal(); pesertaForm(pesertaById(+el.dataset.id)); },
     'ivc-setor': el => ivcSetor(db.inv.find(x => x.id === +el.dataset.id)),
     'ivc-bayar': el => ivcBayar(db.inv.find(x => x.id === +el.dataset.id)),
     'mon-tl': el => { state.status = state.status === el.dataset.s ? 'all' : el.dataset.s; state.page = 1; render(); },
@@ -173,6 +180,8 @@
     'sert-edit': el => { closeModal(); sertEdit(db.qps.find(x => x.id === +el.dataset.id)); },
     'sert-open': el => { closeModal(); sertOpen(db.qps.find(x => x.id === +el.dataset.id)); },
     'mon-note': el => { closeModal(); monNote(db.qps.find(x => x.id === +el.dataset.id)); },
+    'mon-bnsp': el => { closeModal(); sertEdit(db.qps.find(x => x.id === +el.dataset.id), 'bnsp'); },
+    'mon-tab': el => { state.monTab = el.dataset.tab; state.q = ''; state.status = 'all'; state.jenis = 'all'; state.page = 1; render(); },
     'mpv-tab': el => { state.mpvTab = el.dataset.tab; state.q = ''; state.page = 1; render(); },
     'srv-buka': el => { srvBuka(db.quot.find(x => x.id === +el.dataset.id)); render(); },
     'srv-tutup': el => { srvTutup(db.quot.find(x => x.id === +el.dataset.id)); render(); },
@@ -391,6 +400,7 @@
     }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act === 'pf-step') { e.preventDefault(); ACTIONS['pf-step'](e.target); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act === 'dash-kpi') { e.preventDefault(); dashKpi(e.target.dataset.k); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act === 'dash-so') { e.preventDefault(); dashSo(+e.target.dataset.id); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.act === 'qtn-filter') { e.preventDefault(); ACTIONS['qtn-filter'](e.target); return; }
     // Menu gear: panah atas/bawah, Home/End berpindah aksi; Tab keluar menutup menu; Escape kembali ke tombol gear.
     if (e.target.classList && e.target.classList.contains('menu-item')) {

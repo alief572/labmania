@@ -371,7 +371,7 @@
     if (cur.length) pages.push(cur);
     return pages;
   }
-  const KT_LOGO = '<div class="kt-logo">L<i>A</i>B<small>M A N I A</small></div>';
+  const KT_LOGO = '<div class="kt-logo"><img src="logo-labmania.png" alt="LabMania"></div>';
   const ktItem = p => `<div class="kt-item">
       <div class="kt-item-top"><span class="kt-chip">${esc(ktName('jenisProduk', p.produk))}</span><span class="kt-kode">${esc(p.nomor)}</span></div>
       <h4>${esc(p.judul)}</h4>
@@ -454,6 +454,12 @@
   const telpOk = v => /^\+?\d{9,15}$/.test(v.replace(/[\s-]/g, ''));
   const npwpOk = v => /^(\d{15}|\d{16})$/.test(v.replace(/[.\-\s]/g, ''));
   // NPWP Instansi peserta: bila terdaftar di Company, ikut NPWP company (input/Master - Buat Program/2026-10-29-npwp-instansi-hapus-varian/, usulan).
+  // Perlakuan PPN di Master Company dan Master Peserta; dipakai Invoice untuk perhitungan dan jurnal
+  // (input/Invoice & Pengajuan/2026-12-16-request-print-invoice-ppn/ butir 10). Non PKP tidak dipakai dulu (keputusan BA 16-12-2026).
+  const PPN_PL = [['PKP', 'PKP'], ['WAPU', 'WAPU (PPN disetor customer)'], ['KB', 'Kawasan Berikat']];
+  const ppnPlNama = v => ({ PKP: 'PKP', WAPU: 'WAPU', KB: 'Kawasan Berikat' })[v] || '';
+  // Peserta di bawah Company mengikuti Company; peserta personal default PKP.
+  const pesertaPl = p => { const c = p && p.company && db.company.find(x => x.id === p.company); return c ? c.ppnPerlakuan || '' : (p && p.ppnPerlakuan) || 'PKP'; };
   const pesertaNpwp = p => { const c = p && p.company && db.company.find(x => x.id === p.company); return c ? c.npwp || '' : (p && p.npwp) || ''; };
   const npwpInput = (name, value, lock) => `<input class="input" name="${name}" inputmode="numeric" value="${esc(value)}" placeholder="15 atau 16 digit" ${lock ? 'readonly' : ''}><span class="hint">${lock ? 'Mengikuti NPWP Instansi company' : 'Terisi NPWP company bila Company dipilih'}</span>`;
 
@@ -487,7 +493,7 @@
   }
 
   function pesertaForm(rec) {
-    const r = Object.assign({ nama: '', alamat: '', gender: '', company: '', instansi: '', npwp: '', nik: '', bidang: '', provinsi: '', kota: '', telp: '', email: '' }, rec || {});
+    const r = Object.assign({ nama: '', alamat: '', gender: '', company: '', instansi: '', npwp: '', nik: '', bidang: '', provinsi: '', kota: '', telp: '', email: '', ppnPerlakuan: 'PKP' }, rec || {});
     const kurang = rec ? psKurang(rec) : [];
     const coOpts = db.company.filter(c => c.aktif || c.id === r.company)
       .map(c => `<option value="${c.id}" ${c.id === r.company ? 'selected' : ''}>${esc(c.nama)}${c.aktif ? '' : ' (nonaktif)'}</option>`).join('');
@@ -505,13 +511,14 @@
         ${field('Alamat' + req, `<textarea class="input" name="alamat" rows="2" maxlength="255" placeholder="Alamat instansi atau rumah">${esc(r.alamat)}</textarea><span class="hint">Satu alamat saja: instansi atau rumah</span>`, '', 'span2 ps-alamat')}
         ${field('Company', `<select class="input" name="company"><option value="">— Tanpa company (personal) —</option>${coOpts}</select><span class="hint">Dari Master Company; dipakai Quotation ke Company</span>`)}
         ${field('Instansi/Perusahaan', `<input class="input" name="instansi" value="${esc(r.instansi)}" maxlength="150" ${r.company ? 'readonly' : ''}><span class="hint">Terisi nama Company bila Company dipilih</span>`)}
-        ${field('NPWP Instansi <span class="muted">(opsional)</span>', npwpInput('npwp', pesertaNpwp(r), !!r.company), '', 'span2')}
+        ${field('NPWP Instansi <span class="muted">(opsional)</span>', npwpInput('npwp', pesertaNpwp(r), !!r.company))}
+        ${field('Perlakuan PPN', `<select class="input" name="ppnPerlakuan" ${r.company ? 'disabled' : ''}>${PPN_PL.map(([v, l]) => `<option value="${v}" ${pesertaPl(r) === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="hint">${r.company ? 'Mengikuti Perlakuan PPN company' : 'Dipakai di Invoice untuk perhitungan dan jurnal'}</span>`)}
         ${field('Bidang', `<select class="input" name="bidang"><option value="">— Pilih Jenis Bidang —</option>${bidangOpts}</select>`)}
         ${field('Lokasi (Provinsi)' + q('Q-07b', 'Terjawab 12-11-2026: Lokasi ditampilkan; sumber data provinsi & kota ditentukan tim developer. Mockup menampilkan provinsi dan kota.'), `<select class="input" name="provinsi"><option value="">— Pilih Provinsi —</option>${provOptions(r.provinsi)}</select>`)}
         ${field('Kota/Kabupaten', `<select class="input" name="kota" ${r.provinsi ? '' : 'disabled'}>${kotaOptions(r.provinsi, r.kota)}</select><span class="hint">Tersaring menurut provinsi</span>`)}
         ${field('No Telp/WhatsApp', `<input class="input" name="telp" inputmode="tel" value="${esc(r.telp)}" placeholder="08xxxxxxxxxx">`)}
         ${field('Email', `<input class="input" name="email" type="email" value="${esc(r.email)}" placeholder="nama@domain.com">`)}
-        ${field('NIK <span class="muted">(opsional)</span>', `<input class="input" name="nik" inputmode="numeric" value="${esc(r.nik || '')}" maxlength="20"><span class="hint">Terisi dari isian link bila peserta mengisinya</span>`)}
+        ${field('NIK <span class="muted">(opsional)</span>', `<input class="input" name="nik" inputmode="numeric" value="${esc(r.nik || '')}" maxlength="20"><span class="hint">Terisi dari isian link bila peserta mengisinya. Tanpa NPWP: NIK dipakai di faktur pajak</span>`)}
       </div>`,
       onMount: form => {
         bindKota(form);
@@ -522,6 +529,8 @@
           const c = db.company.find(x => x.id === +e.target.value), ins = form.elements.instansi, np = form.elements.npwp;
           ins.readOnly = !!c; if (c) ins.value = c.nama;
           np.readOnly = !!c; if (c) np.value = c.npwp || '';
+          const pl = form.elements.ppnPerlakuan; pl.disabled = !!c; if (c) pl.value = c.ppnPerlakuan || 'PKP';
+          pl.nextElementSibling.textContent = c ? 'Mengikuti Perlakuan PPN company' : 'Dipakai di Invoice untuk perhitungan dan jurnal';
         });
       },
       onSave: f => {
@@ -537,6 +546,7 @@
         if (!ok) return false;
         v.bidang = Number(v.bidang) || '';
         v.company = Number(f.company.value) || '';
+        v.ppnPerlakuan = v.company ? '' : f.ppnPerlakuan.value; // di bawah Company: mengikuti Company
         if (rec) {
           Object.assign(rec, v);
           toast(`Peserta ${rec.kode} diperbarui`);
@@ -564,7 +574,7 @@
       NO_COL,
       { label: 'Kode Company' + Q01, cls: 'nowrap', render: r => `<span class="code">${esc(r.kode)}</span>` },
       { label: 'Nama Company', render: r => { const k = coKurang(r); return `${esc(r.nama)}${k.length ? ` <span class="badge st-ps-menunggu" title="Belum diisi: ${esc(k.join(', '))}">Belum lengkap</span>` : ''}<br><span class="muted">PIC: ${esc(r.picNama || '—')}</span>`; } },
-      { label: 'Jenis Instansi', render: r => `${esc(r.jenis || '—')}<br><span class="muted">PPN: ${r.ppnPerlakuan === 'KB' ? 'Kawasan Berikat' : esc(r.ppnPerlakuan || 'PKP')}</span>` },
+      { label: 'Jenis Instansi', render: r => `${esc(r.jenis || '—')}<br><span class="muted">PPN: ${esc(ppnPlNama(r.ppnPerlakuan) || 'belum diisi')}</span>` },
       { label: 'Lokasi', render: r => r.kota ? `${esc(r.kota)}<br><span class="muted">${esc(r.provinsi)}</span>` : '—' },
       STATUS_COL,
       { label: 'Action' + Q16, cls: 'act', render: r => gearMenu(r, [['company-edit', 'Edit'], toggleItem(r), ['company-del', 'Delete', true]]) }
@@ -601,7 +611,7 @@
         ${field('Email PIC', inp('picEmail', r.picEmail, 'type="email"'))}
         ${sec('5 · Pajak')}
         ${field('NPWP Company', inp('npwp', r.npwp, 'inputmode="numeric" placeholder="15 atau 16 digit"') + '<span class="hint">Wajib sebelum invoice dibuat</span>')}
-        ${field('Perlakuan PPN' + q('Q-IVC-05', 'Field baru (usulan) dari konsep Invoicing: dipakai invoice untuk perhitungan & jurnal. WAPU biasanya BUMN; Kawasan Berikat tidak bayar PPN.'), `<select class="input" name="ppnPerlakuan">${[['PKP', 'PKP'], ['WAPU', 'WAPU (PPN disetor customer)'], ['KB', 'Kawasan Berikat']].map(([v, l]) => `<option value="${v}" ${(r.ppnPerlakuan || 'PKP') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="hint">Dipakai di Invoice (IVC-FR-04)</span>`)}
+        ${field('Perlakuan PPN' + q('Q-IVC-05', 'Pilihan PKP, WAPU, Kawasan Berikat (permintaan BA 16-12-2026; Non PKP tidak dipakai dulu): dipakai invoice untuk perhitungan & jurnal. WAPU biasanya BUMN; Kawasan Berikat tidak bayar PPN.'), `<select class="input" name="ppnPerlakuan">${PPN_PL.map(([v, l]) => `<option value="${v}" ${(r.ppnPerlakuan || 'PKP') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="hint">Dipakai di Invoice (IVC-FR-04)</span>`)}
       </div>`,
       onMount: bindKota,
       onSave: f => {

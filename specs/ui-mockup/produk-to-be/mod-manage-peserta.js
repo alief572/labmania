@@ -38,11 +38,13 @@
         <br>Trainer <b>${esc(tr ? tr.nama : '—')}</b>${co ? ` · Company <b>${esc(co.nama)}</b>` : ''} · Peserta Deal <b>${n}</b> / ${nPeserta(pj)} · ${mpStatus(pj)}`;
       const dis = n ? '' : 'disabled title="Belum ada peserta Deal"';
       return `${pageHead(`Peserta — ${esc(pj.nomor)}`, info, 'MP-FR-04 – MP-FR-08, MP-FR-11',
-        `<button class="btn btn-ghost" data-act="mp-back">← Semua Program</button><button class="btn btn-ghost" data-act="mp-xls" data-id="${pj.id}" ${dis}>Export Excel</button>`)}
+        '<button class="btn btn-ghost" data-act="mp-back">← Semua Program</button>')}
         ${pj.closed ? `<div class="notice"><span>Program <b>Closed</b> oleh ${esc(pj.closed.by)} pada ${fmtWaktu(pj.closed.at)} — peserta tetap dapat dilihat, dicetak, dan diekspor.</span></div>` : ''}
         <div class="card"><div class="tabs">${[['peserta', 'Daftar Peserta'], ['sertifikat', 'Sertifikat'], ['survey', 'Survey']].map(([t, l]) => `<button class="tab ${state.mpvTab === t ? 'active' : ''}" data-act="mpv-tab" data-tab="${t}">${l}</button>`).join('')}</div>
         ${state.mpvTab === 'survey' ? srvHead(pj) : ''}
-        ${toolbar(state.mpvTab === 'sertifikat' ? 'Cari nama, instansi, quotation, atau nomor sertifikat…' : state.mpvTab === 'survey' ? 'Cari nama, instansi, atau nomor quotation…' : 'Cari kode, nama, instansi, kontak, atau nomor quotation…', false)}<div id="list">${listMpst()}</div>
+        ${toolbar(state.mpvTab === 'sertifikat' ? 'Cari nama, instansi, quotation, atau nomor sertifikat…' : state.mpvTab === 'survey' ? 'Cari nama, instansi, atau nomor quotation…' : 'Cari kode, nama, instansi, kontak, atau nomor quotation…', false,
+          // Export Excel di dalam kartu, di atas tabel yang diekspor (input/Invoice & Pengajuan/2026-12-16-export-excel-manage-peserta-dalam-kartu/).
+          state.mpvTab === 'peserta' ? `<button class="btn btn-outline tb-xls" data-act="mp-xls" data-id="${pj.id}" ${dis}>Export Excel</button>` : '')}<div id="list">${listMpst()}</div>
         ${state.mpvTab === 'survey' ? srvRekap(pj) : ''}
         <p class="hint" style="padding:0 16px 14px">Peserta diambil dari quotation berstatus <b>Deal</b> (peserta yang dicentang Deal). Data peserta diperbaiki di <b>Master Data › Master Peserta</b>, bukan di sini.</p></div>`;
     }
@@ -136,7 +138,7 @@
   // (input/Master - Buat Program/2026-11-10-daftar-hadir-tanggal-program/); baris kosong bernomor menggenapkan halaman terakhir tiap set.
   const MP_HADIR_ROWS = 10;
   const MP_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-  const MP_KOP_L = '<div class="dh-kop"><div class="pdf-logo">L<i>A</i>B<small>M A N I A</small></div><b>PT LABMANIA INDONESIA</b></div>';
+  const MP_KOP_L = '<div class="dh-kop"><div class="pdf-logo"><img src="logo-labmania.png" alt="LabMania"></div><b>PT LABMANIA INDONESIA</b></div>';
   function mpPrintHadir(pj) {
     const list = mpPeserta(pj), nPage = Math.max(1, Math.ceil(list.length / MP_HADIR_ROWS)), hari = Math.max(1, Number(pj.durasi) || 1);
     const html = Array.from({ length: hari }, (_, d) => {
@@ -311,24 +313,27 @@
       { label: 'Peserta', cls: 'title', render: x => `<b>${esc(x.p.nama)}</b><br><span class="muted">${esc(pesertaCo(x.p))}</span>` },
       { label: 'Nama di sertifikat' + QMON(8, 'Usulan: nomor sertifikat terbit setelah nama dikonfirmasi; perbaikan nama tidak mengubah isian link dan tidak otomatis mengubah Master Peserta. Perlu link agar peserta mengonfirmasi sendiri?'), render: x => namaCell(x) },
       { label: 'Sertifikat Pelatihan', render: x => `${latihTxt(x.s)}${x.s.tglTerbit ? `<br><span class="muted">Terbit ${fmtTgl(x.s.tglTerbit)}</span>` : ''}` },
-      ...(monSert(pj) ? [{ label: 'Sertifikasi LSP / BNSP', render: x => bnspTxt(pj, x.s) }, { label: 'Berlaku sampai', cls: 'nowrap', render: x => berlakuTxt(x.s) }] : []),
-      { label: 'Action', cls: 'act', render: x => gearMenu({ id: x.p.id }, [...(x.s.noLatih ? [['sert-lihat', 'Lihat Sertifikat']] : [['srt-draft', 'Draft sertifikat'], ['srt-nama', 'Konfirmasi nama'], ...(x.s.namaOk ? [['sert-lihat', 'Buat Sertifikat']] : [])]), ['sert-edit', monSert(pj) ? 'Pengiriman & Sertifikasi BNSP' : 'Pengiriman Sertifikat']]) }
+      // Tab ini hanya sertifikat LabMania; data LSP/BNSP diisi di Monitoring Peserta (SRT-FR-01, MON-FR-08, [MRS] 14-12-2026).
+      { label: 'Action', cls: 'act', render: x => gearMenu({ id: x.p.id }, [...(x.s.noLatih ? [['sert-lihat', 'Lihat Sertifikat']] : [['srt-draft', 'Draft sertifikat'], ['srt-nama', 'Konfirmasi nama'], ...(x.s.namaOk ? [['sert-lihat', 'Buat Sertifikat']] : [])]), ['sert-edit', 'Pengiriman Sertifikat']]) }
     ]).replace(/^/, bar);
   }
-  function sertEdit(p) {
+  // Dua form terpisah ([MRS] 14-12-2026): bagian 'latih' = Pengiriman Sertifikat LabMania (tab Sertifikat, SRT-FR-02);
+  // bagian 'bnsp' = Sertifikasi LSP/BNSP (Monitoring Peserta, MON-FR-08). Sistem tidak membuat sertifikat LSP/BNSP, hanya mencatatnya.
+  function sertEdit(p, bagian = 'latih') {
     const x = monAll().find(r => r.p.id === p.id); if (!x) return;
-    const s = x.s, bnsp = monSert(x.pj);
+    const s = x.s, bnsp = bagian === 'bnsp';
+    if (bnsp && !monSert(x.pj)) { toast('Program ini bertipe Pelatihan, tidak ada sertifikasi LSP/BNSP', 'warn'); return; }
     const opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('');
     const fileField = (name, cur) => `<label class="pb-drop"><input type="file" name="${name}" accept=".pdf,.jpg,.jpeg,.png" hidden><b>${cur ? 'Ganti file' : 'Pilih file'}</b><span class="hint">PDF, JPG, PNG · maks. 5 MB</span></label><div class="hint" data-file-out="${name}">${cur ? fileLink(cur) : 'Belum ada file'}</div>`;
     openModal({
-      title: `${bnsp ? 'Pengiriman & Sertifikasi BNSP' : 'Pengiriman Sertifikat'}: ${p.nama}`, wide: true,
+      title: `${bnsp ? 'Sertifikasi LSP/BNSP' : 'Pengiriman Sertifikat'}: ${p.nama}`, wide: true,
       body: `<div class="summary">${sumRow('Program', `<span class="code">${esc(x.pj.nomor)}</span> ${esc(mpJudul(x.pj))} · ${esc(monTipe(x.pj))}`)}${sumRow('Instansi', esc(pesertaCo(p)))}</div>
-        <p class="csec-h gap-t">Sertifikat pelatihan (LabMania)</p><div class="grid2">
+        ${!bnsp ? `<p class="csec-h gap-t">Sertifikat pelatihan (LabMania)</p><div class="grid2">
           ${field('Nomor sertifikat', `<div class="static">${s.noLatih ? `<span class="code">${esc(s.noLatih)}</span> · terbit ${tglPanjang(s.tglTerbit)}` : '<span class="muted">Belum dibuat. Gunakan <b>Buat Sertifikat</b>.</span>'}</div>`, '', 'span2')}
           ${field('Status kirim', `<select class="input" name="kirim">${opt(SERT_KIRIM, s.kirim)}</select>`)}
           ${field('Tanggal kirim', `<input class="input" type="date" name="tglKirim" value="${esc(s.tglKirim)}">`)}
-          ${field('Dikirim lewat', `<input class="input" name="via" maxlength="100" value="${esc(s.via)}" placeholder="mis. TIKI, GoSend a.n. PIC, email">`, '', 'span2')}</div>
-        ${bnsp ? `<p class="csec-h gap-t">Sertifikasi LSP / BNSP</p><div class="grid2">
+          ${field('Dikirim lewat', `<input class="input" name="via" maxlength="100" value="${esc(s.via)}" placeholder="mis. TIKI, GoSend a.n. PIC, email">`, '', 'span2')}</div>` : ''}
+        ${bnsp ? `<p class="hint gap-t">Sertifikat ini diterbitkan LSP/BNSP, bukan oleh sistem. Catat data dari sertifikat yang diterima dan unggah salinannya.</p><div class="grid2">
           ${field('LSP' + QMON(7, 'LSP diketik bebas (usulan sementara). Perlu Master LSP dan Master Skema agar pilihan seragam?'), `<input class="input" name="lsp" maxlength="100" value="${esc(s.lsp)}">`)}
           ${field('Skema', `<input class="input" name="skema" maxlength="150" value="${esc(s.skema)}">`)}
           ${field('Metode', `<select class="input" name="metode">${opt(SERT_METODE, s.metode)}</select>`)}
@@ -342,7 +347,7 @@
       saveLabel: 'Simpan',
       onMount: form => form.querySelectorAll('input[type=file]').forEach(el => el.addEventListener('change', () => { $(`[data-file-out="${el.name}"]`, form).textContent = el.files[0] ? el.files[0].name : 'Belum ada file'; })),
       onSave: f => {
-        const keys = ['kirim', 'tglKirim', 'via'].concat(bnsp ? ['lsp', 'skema', 'metode', 'hasil', 'noBnsp', 'berlaku', 'bnspTerima', 'bnspKirim', 'idcard'] : []);
+        const keys = bnsp ? ['lsp', 'skema', 'metode', 'hasil', 'noBnsp', 'berlaku', 'bnspTerima', 'bnspKirim', 'idcard'] : ['kirim', 'tglKirim', 'via'];
         const baru = Object.fromEntries(keys.map(k => [k, f[k].value.trim()]));
         let ok = true;
         for (const name of bnsp ? ['fileBnsp'] : []) {
@@ -352,49 +357,135 @@
           else if (file.size > 5 * 1024 * 1024) ok = invalid(f[name], `${file.name} lebih dari 5 MB`);
           else { fileSimpan([file]); baru[name] = file.name; }
         }
-        if (baru.kirim !== 'belum' && !baru.tglKirim) ok = invalid(f.tglKirim, 'Isi tanggal kirim');
-        if (baru.kirim !== 'belum' && !s.noLatih) ok = invalid(f.kirim, 'Buat sertifikat dulu sebelum ditandai dikirim');
+        if (!bnsp && baru.kirim !== 'belum' && !baru.tglKirim) ok = invalid(f.tglKirim, 'Isi tanggal kirim');
+        if (!bnsp && baru.kirim !== 'belum' && !s.noLatih) ok = invalid(f.kirim, 'Buat sertifikat dulu sebelum ditandai dikirim');
         if (bnsp && baru.bnspKirim && !baru.bnspTerima) ok = invalid(f.bnspTerima, 'Isi tanggal diterima dari LSP dulu');
         if (bnsp && baru.bnspKirim && baru.bnspTerima && baru.bnspKirim < baru.bnspTerima) ok = invalid(f.bnspKirim, 'Tidak boleh sebelum tanggal diterima');
         if (!ok) return false;
         const ubah = Object.keys(baru).filter(k => (s[k] || '') !== baru[k]);
         Object.assign(s, baru);
-        if (ubah.length) logAct('Manage Peserta', 'Sertifikat', 'Edit', p.nama, p.id, `Update sertifikat ${p.nama} (${x.pj.nomor}): ${ubah.join(', ')}`);
-        toast(`Sertifikat ${p.nama} disimpan`);
+        if (ubah.length) logAct('Manage Peserta', 'Sertifikat', 'Edit', p.nama, p.id, `Update ${bnsp ? 'sertifikasi LSP/BNSP' : 'pengiriman sertifikat'} ${p.nama} (${x.pj.nomor}): ${ubah.join(', ')}`);
+        toast(`${bnsp ? 'Sertifikasi LSP/BNSP' : 'Pengiriman sertifikat'} ${p.nama} disimpan`);
       }
     });
   }
 
-  // Sub menu Monitoring Peserta: hanya membaca data sistem; catatan monitoring dapat diisi.
+  // Sub menu Monitoring Peserta. Tab Peserta: data sistem + isian catatan dan Sertifikasi LSP/BNSP.
+  // Tab Reschedule: hanya memantau konfirmasi ulang dan refund; prosesnya tetap di Quotation
+  // (MON-FR-07, MP-NFR-05; input/Invoice & Pengajuan/2026-12-14-monitoring-reschedule-sertifikasi-lsp/).
+  state.monTab = 'peserta';
+  const kpiBtn = (key, label, n) => `<button type="button" class="mon-kpi ${state.status === key ? 'on' : ''} ${n ? 'ada' : ''}" data-act="mon-tl" data-s="${key}" aria-pressed="${state.status === key}"><b>${n}</b><span>${label}</span></button>`;
   function viewMon() {
-    // Satu daftar tanpa tab (input/Invoice & Pengajuan/2026-11-09-monitoring-satu-daftar/); jenis kegiatan lewat filter Tipe.
-    const all = monAll(), cnt = t => all.filter(x => monTipe(x.pj) === t).length;
-    const TIPE = ['Pelatihan', 'Sertifikasi', 'Training & Sertifikasi'];
-    const kpi = Object.entries(MON_TL).map(([key, [label, fn]]) => { const n = all.filter(fn).length;
-      return `<button type="button" class="mon-kpi ${state.status === key ? 'on' : ''} ${n ? 'ada' : ''}" data-act="mon-tl" data-s="${key}" aria-pressed="${state.status === key}"><b>${n}</b><span>${label}</span></button>`; }).join('');
-    return `${pageHead('Monitoring Peserta', 'Pantauan peserta Deal dari data yang sudah ada di sistem: program, PIC, invoice, dan sertifikat. Sertifikat diinput di <b>Manage Peserta › Lihat Peserta › tab Sertifikat</b>.', 'MON-FR-01 – MON-FR-06',
-      `<button class="btn btn-accent" data-act="mon-xls" ${all.length ? '' : 'disabled'}>Export Excel</button>`)}
-      <div class="mon-kpis" role="group" aria-label="Perlu tindak lanjut">${kpi}</div>
-      <div class="card">
-        ${toolbar('Cari peserta, instansi, kontak, program, quotation, PIC, LSP, atau nomor sertifikat…', false,
-          selectFilter('fjenis', 'Filter tipe program', state.jenis, [['all', 'Semua tipe'], ...TIPE.map(t => [t, `${t} (${cnt(t)})`])])
-          + selectFilter('fstatus', 'Filter tindak lanjut', state.status, [['all', 'Semua status'], ...Object.entries(MON_TL).map(([k, [l]]) => [k, l])]) + ymFilter(mpProgs().map(pj => pj.tglMulai)))}
-        <p class="hint mon-note">Satu daftar untuk semua peserta Deal; jenis kegiatan dipilih lewat filter Tipe.${QMON(1, 'Satu daftar dengan filter Tipe menggantikan sheet-sheet Excel (usulan). Masih perlu: rekap per program seperti sheet IHT (atau cukup Manage Peserta)? Pendampingan dikelola di sistem ini?')}</p>
-        <div id="list">${listMon()}</div></div>`;
+    const rs = state.monTab === 'reschedule', all = monAll(), rsN = rsAll().length;
+    const tabs = `<div class="tabs" role="tablist">${[['peserta', 'Peserta', 0], ['reschedule', 'Reschedule', rsN]].map(([t, l, n]) =>
+      `<button type="button" class="tab ${state.monTab === t ? 'active' : ''}" role="tab" aria-selected="${state.monTab === t}" data-act="mon-tab" data-tab="${t}">${l}${n ? `<span class="nav-count">${n}</span>` : ''}</button>`).join('')}</div>`;
+    return `${pageHead('Monitoring Peserta', rs
+        ? 'Hasil konfirmasi ulang peserta setelah program di-reschedule, dan refund yang terbentuk. Halaman ini hanya untuk memantau: <b>proses konfirmasi ulang, Batal ikut, Refund, dan Deal ulang tetap di Quotation</b>.'
+        : 'Pantauan peserta Deal dari data yang sudah ada di sistem: program, PIC, invoice, dan sertifikat. Sertifikat LabMania dibuat di <b>Manage Peserta › Lihat Peserta › tab Sertifikat</b>; data sertifikasi LSP/BNSP diisi di sini.',
+      rs ? 'MON-FR-07' : 'MON-FR-01 – MON-FR-06, MON-FR-08')}
+      <div class="mon-kpis" role="group" aria-label="${rs ? 'Ringkasan reschedule' : 'Perlu tindak lanjut'}">${rs ? rsKpi() : monKpi(all)}</div>
+      <div class="card mon-card">${tabs}${rs ? rsToolbar() : monToolbar(all)}
+        <div id="list">${listMon()}</div>${rs ? '' : MON_NOTE}</div>`;
   }
-  function listMon() {
+  const monKpi = all => Object.entries(MON_TL).map(([key, [label, fn]]) => kpiBtn(key, label, all.filter(fn).length)).join('');
+  function monToolbar(all) {
+    const cnt = t => all.filter(x => monTipe(x.pj) === t).length, TIPE = ['Pelatihan', 'Sertifikasi', 'Training & Sertifikasi'];
+    return `${toolbar('Cari peserta, instansi, kontak, program, quotation, PIC, LSP, atau nomor sertifikat…', false,
+        selectFilter('fjenis', 'Filter tipe program', state.jenis, [['all', 'Semua tipe'], ...TIPE.map(t => [t, `${t} (${cnt(t)})`])])
+        + selectFilter('fstatus', 'Filter tindak lanjut', state.status, [['all', 'Semua status'], ...Object.entries(MON_TL).map(([k, [l]]) => [k, l])]) + ymFilter(mpProgs().map(pj => pj.tglMulai))
+        + `<button class="btn btn-outline tb-xls" data-act="mon-xls" ${all.length ? '' : 'disabled'}>Export Excel</button>`)}`;
+  }
+  // Catatan desain di bawah tabel (sebelumnya di antara filter dan tabel; dirapikan 16-12-2026).
+  const MON_NOTE = `<p class="hint mon-note">Satu daftar untuk semua peserta Deal; jenis kegiatan dipilih lewat filter Tipe.${QMON(1, 'Satu daftar dengan filter Tipe menggantikan sheet-sheet Excel (usulan). Masih perlu: rekap per program seperti sheet IHT (atau cukup Manage Peserta)? Pendampingan dikelola di sistem ini?')}</p>`;
+  const listMon = () => state.monTab === 'reschedule' ? listRs() : listMonPeserta();
+  function listMonPeserta() {
+    // Dirapikan 16-12-2026: kolom sertifikat digabung (kolom LSP/BNSP dan Berlaku sampai kosong untuk program pelatihan),
+    // catatan pindah ke bawah nama peserta, PIC dan quotation satu baris.
+    const sertCell = x => {
+      const latih = `<div class="mon-sert"><span class="mon-lbl">Pelatihan</span>${latihTxt(x.s)}</div>`;
+      if (!monSert(x.pj)) return latih;
+      const d = sisaHari(x.s.berlaku);
+      const berlaku = x.s.berlaku ? ` · berlaku s.d. ${fmtTgl(x.s.berlaku)}${d < 0 ? ' <span class="neg">(habis)</span>' : d <= 90 ? ` <span class="neg">(${d} hari lagi)</span>` : ''}` : '';
+      return latih + `<div class="mon-sert"><span class="mon-lbl">LSP / BNSP</span>${badgeOn(x.s.hasil === 'k', SERT_HASIL[x.s.hasil])}<br><span class="muted">${x.s.noBnsp ? `<span class="code">${esc(x.s.noBnsp)}</span>` : 'No. BNSP —'}${berlaku}</span></div>`;
+    };
     return listBlock(monRows(), [
       NO_COL,
-      { label: 'Peserta', cls: 'title', render: x => `<b>${esc(x.p.nama)}</b>${x.p.data && x.p.data.jabatan ? `<br><span class="muted">${esc(x.p.data.jabatan)}</span>` : ''}<br><span class="muted">${esc(pesertaCo(x.p))}</span><br><span class="muted">${esc(x.p.telp || '—')} · ${esc(x.p.email || '—')}</span>` },
-      { label: 'Program', render: x => `<span class="code">${esc(x.pj.nomor)}</span> ${jenisTag(x.pj.jenis)}<br>${esc(mpJudul(x.pj))}<br><span class="muted">${fmtRange(x.pj.tglMulai, x.pj.tglSelesai)} · ${esc(monTipe(x.pj))} · ${esc(x.pj.lokasi || '—')}</span><br><span class="muted">PIC ${esc((salesOf(x.k) || {}).nama || '—')} · <span class="code">${esc(x.k.nomor)}</span></span>` },
+      { label: 'Peserta', cls: 'mon-c-ps', render: x => `<b>${esc(x.p.nama)}</b><br><span class="muted">${esc([x.p.data && x.p.data.jabatan, pesertaCo(x.p)].filter(Boolean).join(' · '))}</span><br><span class="muted">${esc(x.p.telp || '—')}</span><br><span class="muted mon-kontak">${esc(x.p.email || '—')}</span>${x.s.catatan ? `<span class="mon-cat">Catatan: ${esc(x.s.catatan)}</span>` : ''}` },
+      { label: 'Program', cls: 'mon-c-pr', render: x => `<span class="code">${esc(x.pj.nomor)}</span> ${jenisTag(x.pj.jenis)}<br><span class="mon-judul">${esc(mpJudul(x.pj))}</span><br><span class="muted">${fmtRange(x.pj.tglMulai, x.pj.tglSelesai)} · ${esc(monTipe(x.pj))}</span><br><span class="muted"><span class="code">${esc(x.k.nomor)}</span> · PIC ${esc((salesOf(x.k) || {}).nama || '—')}</span>` },
       { label: 'Invoice' + QMON(2, 'Status bayar belum ada di sistem (modul Invoice belum mencatat pelunasan). Monitoring menampilkan nomor invoice saja; status lunas ditambahkan setelah pelunasan tersedia di Invoice?'), cls: 'nowrap',
         render: x => { const inv = monInv(x.k, x.p); return inv ? `<span class="code">${esc(inv.nomor)}</span>` : '<span class="badge off">Uninvoiced</span>'; } },
-      { label: 'Sertifikat Pelatihan', render: x => latihTxt(x.s) },
-      { label: 'Sertifikasi LSP / BNSP', render: x => bnspTxt(x.pj, x.s) },
-      { label: 'Berlaku sampai', cls: 'nowrap', render: x => berlakuTxt(x.s) },
-      { label: 'Catatan', render: x => x.s.catatan ? esc(x.s.catatan) : '<span class="muted">—</span>' },
-      { label: 'Action', cls: 'act', render: x => gearMenu({ id: x.p.id }, [['sert-open', 'Kelola Sertifikat'], ['mon-note', 'Catatan'], ['qtn-view-ps', 'Lihat quotation']])
+      { label: 'Sertifikat', cls: 'mon-c-st', render: sertCell },
+      { label: 'Action', cls: 'act', render: x => gearMenu({ id: x.p.id }, [['sert-open', 'Kelola Sertifikat'], ...(monSert(x.pj) ? [['mon-bnsp', 'Sertifikasi LSP/BNSP']] : []), ['mon-note', 'Catatan'], ['qtn-view-ps', 'Lihat quotation']])
         .replace(`data-act="qtn-view-ps" data-id="${x.p.id}"`, `data-act="qtn-view-ps" data-id="${x.k.id}"`) }
+    ]);
+  }
+
+  // ---------- Tab Reschedule (MON-FR-07) ----------
+  // Satu baris per peserta target konfirmasi ulang pada revisi terakhir quotation (pilihan A, BA 14-12-2026);
+  // pendaftar baru sesudah reschedule tidak termasuk karena tidak perlu konfirmasi ulang.
+  // Semua status dihitung dari data Quotation, Invoice, dan Refund saat dibaca; tidak ada yang disimpan di sini.
+  const RS_TL = { proses: 'Perlu diproses di Quotation', belum: 'Belum menjawab', refund: 'Refund berjalan', selesai: 'Selesai' };
+  const rsRefund = (k, r) => db.refund.filter(rf => rf.qtn === k.id && (rf.rev || 0) === k.rev && (rf.ps === r.id || (!rf.ps && isB2bQtn(k)))).pop();
+  function rsStatus(k, r) {
+    const pj = pjOfQtn(k), rf = rsRefund(k, r), jawab = !!r.konf && r.konf.rev === k.rev;
+    if (rf) return { grp: rf.status === 'selesai' ? 'selesai' : 'refund', cls: RF_BADGE[rf.status], t: 'Refund', sub: `<span class="code">${esc(rf.nomor)}</span> · ${RF_ST[rf.status]}`, rf };
+    if (r.keluar && r.keluar.rev === k.rev) {
+      const inv = r.keluar.invBatal ? `invoice ${esc(r.keluar.invBatal)} dibatalkan` : '';
+      if (r.keluar.jenis === 'lepas') return { grp: 'selesai', cls: 'st-ps-keluar', t: 'Dicoret PIC', sub: esc(r.keluar.alasan || '') };
+      return { grp: 'selesai', cls: 'st-ps-keluar', t: jawab ? 'Batal, sudah diproses' : 'Tidak menjawab, dianggap batal', sub: inv || `diproses ${esc(r.keluar.oleh || '')}` };
+    }
+    if (k.status === 'batal') return { grp: 'selesai', cls: 'st-ps-keluar', t: 'Quotation dibatalkan', sub: '' };
+    if (!jawab) {
+      const d = sisaHari(pj.tglMulai);
+      return d !== null && d < 0
+        ? { grp: 'proses', cls: 'st-ps-menunggu', t: 'Lewat hari H, dianggap batal', sub: 'belum diproses Sales' }
+        : { grp: 'belum', cls: 'st-ps-menunggu', t: 'Belum menjawab', sub: `batas ${fmtTgl(pj.tglMulai)} (hari H)${d === null ? '' : d ? `, ${d} hari lagi` : ', hari ini'}` };
+    }
+    if (r.konf.keputusan === 'ikut') return k.dealUlang
+      ? { grp: 'proses', cls: 'st-ps-deal', t: 'Ikut jadwal baru', sub: 'menunggu Deal ulang' }
+      : { grp: 'selesai', cls: 'st-ps-deal', t: 'Ikut jadwal baru', sub: k.status === 'deal' ? 'sudah Deal' : `quotation ${QTN_STATUS[k.status]}` };
+    return { grp: 'proses', cls: 'st-ps-menunggu', t: `${KONF_KEP[r.konf.keputusan]}, perlu diproses`, sub: r.konf.catatan ? `"${esc(r.konf.catatan)}"` : 'jawaban lewat link' };
+  }
+  // Pembayaran dibaca per peserta; B2B per company (invoice gabungan).
+  function rsBayar(k, r) {
+    const rid = isB2bQtn(k) ? null : r.id, lunas = invBayar(k, rid), terbit = invTerbit(k, rid);
+    return lunas ? `<span class="badge on">Sudah bayar</span><br><span class="code">${esc(lunas.nomor)}</span>`
+      : terbit ? `<span class="badge off">Belum bayar</span><br><span class="code">${esc(terbit.nomor)}</span>`
+      : '<span class="muted">Belum ditagih</span>';
+  }
+  const rsAll = () => db.qtn.filter(k => k.rev).flatMap(k => k.peserta
+    .filter(r => (r.st === 'menunggu' || r.st === 'deal' || (r.keluar && r.keluar.rev === k.rev)) && !(r.konf && r.konf.rev === k.rev && r.konf.sumber === 'daftar'))
+    .map(r => ({ id: k.id, k, r, p: pesertaById(r.id) || {}, pj: pjOfQtn(k), st: rsStatus(k, r) })));
+  const RS_URUT = { proses: 0, belum: 1, refund: 2, selesai: 3 };
+  const rsRows = () => rsAll()
+    .filter(x => state.jenis === 'all' || String(x.pj.id) === state.jenis)
+    .filter(x => state.status === 'all' || x.st.grp === state.status)
+    .filter(x => matches([x.p.nama, pesertaCo(x.p), x.p.telp, x.pj.nomor, mpJudul(x.pj), x.k.nomor, (salesOf(x.k) || {}).nama, x.st.rf && x.st.rf.nomor]))
+    .sort((a, b) => RS_URUT[a.st.grp] - RS_URUT[b.st.grp] || String(a.pj.tglMulai).localeCompare(String(b.pj.tglMulai)));
+  function rsKpi() {
+    const all = rsAll();
+    return Object.entries(RS_TL).map(([key, label]) => kpiBtn(key, label, all.filter(x => x.st.grp === key).length)).join('');
+  }
+  function rsToolbar() {
+    const progs = [...new Map(rsAll().map(x => [x.pj.id, x.pj])).values()];
+    return toolbar('Cari peserta, instansi, program, quotation, Sales, atau nomor refund…', false,
+      selectFilter('fjenis', 'Filter program', state.jenis, [['all', 'Semua program'], ...progs.map(pj => [String(pj.id), `${pj.nomor} · ${mpJudul(pj)}`])])
+      + selectFilter('fstatus', 'Filter status reschedule', state.status, [['all', 'Semua status'], ...Object.entries(RS_TL)]));
+  }
+  function listRs() {
+    if (!rsAll().length) return `<div class="empty-state"><h2>Belum ada peserta yang terdampak reschedule</h2>
+      <p>Peserta muncul di sini setelah tanggal Penjualan Program diubah dan quotation-nya naik revisi (<b>-rev</b>). Status diambil dari jawaban link konfirmasi ulang dan proses Sales di Quotation.</p></div>`;
+    return listBlock(rsRows(), [
+      NO_COL,
+      { label: 'Peserta', cls: 'mon-c-ps', render: x => `<b>${esc(x.p.nama || '')}</b><br><span class="muted">${esc(pesertaCo(x.p))}</span>${x.p.telp ? `<br><span class="muted">${esc(x.p.telp)}</span>` : ''}` },
+      { label: 'Program', cls: 'mon-c-pr', render: x => { const lama = (x.k.revInfo || {}).lama;
+        return `<span class="code">${esc(x.pj.nomor)}</span> ${jenisTag(x.pj.jenis)}<br><span class="mon-judul">${esc(mpJudul(x.pj))}</span>
+          <span class="mon-jadwal">${lama ? `<span class="muted">Lama: <s>${fmtRange(lama.tglMulai, lama.tglSelesai)}</s></span>` : ''}<span>Baru: <b>${fmtRange(x.pj.tglMulai, x.pj.tglSelesai)}</b></span></span>`; } },
+      { label: 'Quotation', cls: 'nowrap', render: x => `<span class="code">${esc(x.k.nomor)}</span><br><span class="muted">${esc((salesOf(x.k) || {}).nama || 'Sales belum diisi')}</span>` },
+      { label: 'Pembayaran', cls: 'nowrap', render: x => rsBayar(x.k, x.r) },
+      { label: 'Status', cls: 'mon-c-st', render: x => `<span class="badge ${x.st.cls}">${esc(x.st.t)}</span>${x.st.sub ? `<br><span class="muted">${x.st.sub}</span>` : ''}` },
+      { label: 'Action', cls: 'act', render: x => gearMenu({ id: x.k.id }, [['qtn-view-ps', 'Buka di Quotation'], ...(x.st.rf ? [['rf-view', 'Lihat Refund']] : [])])
+        .replace(`data-act="rf-view" data-id="${x.k.id}"`, `data-act="rf-view" data-id="${x.st.rf ? x.st.rf.id : ''}"`) }
     ]);
   }
   // Buka halaman peserta program di tab Sertifikat (dari Monitoring).
@@ -623,17 +714,23 @@
       tab === 'peserta' && { popover: { title: 'Lanjut ke Sertifikat', description: 'Sertifikat dibuat setelah nama peserta dikonfirmasi.' }, lanjut: { label: 'Tab Sertifikat', run: () => { state.mpvTab = 'sertifikat'; render(); }, ke: 'mpstDetail' } },
       tab === 'sertifikat' && tS('.srt-bar', 'Sertifikat semua peserta', '<b>Draft untuk dicek</b>: PDF tanpa nomor untuk dikirim ke peserta. <b>Buat sertifikat</b>: nomor terbit untuk yang namanya sudah dikonfirmasi.'),
       tab === 'sertifikat' && tS(tKol(tRows()[0], 'Nama di sertifikat'), 'Nama di sertifikat', 'Belum dicek → Draft dikirim → Nama dikonfirmasi.'),
-      tab === 'sertifikat' && tS(tGear(), 'Aksi', '<b>Draft sertifikat</b>, <b>Konfirmasi nama</b>, <b>Buat / Lihat Sertifikat</b>, dan <b>Pengiriman</b> (softcopy / hardcopy, data LSP/BNSP).'),
+      tab === 'sertifikat' && tS(tGear(), 'Aksi', '<b>Draft sertifikat</b>, <b>Konfirmasi nama</b>, <b>Buat / Lihat Sertifikat</b>, dan <b>Pengiriman Sertifikat</b> (softcopy / hardcopy). Data sertifikasi LSP/BNSP diisi di Monitoring Peserta.'),
       tab === 'sertifikat' && { popover: { title: 'Lanjut ke Survey', description: 'Survey diisi peserta lewat link.' }, lanjut: { label: 'Tab Survey', run: () => { state.mpvTab = 'survey'; render(); }, ke: 'mpstDetail' } },
       tab === 'survey' && tS('[data-act="srv-buka"], #srv-url', 'Link survey', '<b>Buka survey</b>, salin link ke peserta, lalu <b>Tutup survey</b> setelah selesai.'),
       tab === 'survey' && tS(tKol(tRows()[0], 'Status') || tRows()[0], 'Daftar pengisi', 'Siapa yang sudah mengisi; <b>Lihat jawaban</b> per peserta.'),
       tab === 'survey' && tS('[data-act="srv-xls"]', 'Export Excel', 'Rekap jawaban survey.')
     ];
   };
-  TOUR.mon = () => [
+  TOUR.mon = () => state.monTab === 'reschedule' ? [
+    tS(null, 'Tab Reschedule', 'Hasil konfirmasi ulang semua program yang di-reschedule, satu baris per peserta. Halaman ini hanya memantau; prosesnya di Quotation.'),
+    tS('#view .mon-kpis', 'Ringkasan', '<b>Perlu diproses di Quotation</b>: jawaban Batal ikut / Refund yang belum diproses, lewat hari H, atau menunggu Deal ulang.'),
+    tS(tKol(tRows()[0], 'Status'), 'Status', 'Jawaban peserta dan hasil prosesnya, termasuk nomor dan status refund.'),
+    tS(tGear(), 'Aksi', '<b>Buka di Quotation</b> untuk memproses; <b>Lihat Refund</b> bila refund sudah terbentuk.')
+  ] : [
     tS(null, 'Monitoring Peserta', 'Pantauan semua peserta Deal dari data yang sudah ada: program, PIC, invoice, sertifikat.'),
+    tS('#view .card .tabs', 'Peserta / Reschedule', 'Tab <b>Reschedule</b> memantau jawaban konfirmasi ulang dan refund setelah program di-reschedule.'),
     tS('#view .mon-kpis', 'Tindak lanjut', 'Klik kartu untuk menyaring, mis. sertifikat belum dikirim.'),
     tS('.toolbar', 'Cari dan saring', 'Saring tipe program dan bulan.'),
-    tS(tGear(), 'Aksi', '<b>Kelola Sertifikat</b>, <b>Catatan</b> tindak lanjut, <b>Lihat quotation</b>.'),
+    tS(tGear(), 'Aksi', '<b>Kelola Sertifikat</b> (sertifikat LabMania), <b>Sertifikasi LSP/BNSP</b> (program Sertifikasi), <b>Catatan</b> tindak lanjut, <b>Lihat quotation</b>.'),
     tS('[data-act="mon-xls"]', 'Export Excel', 'Mengunduh daftar sesuai saringan.')
   ];

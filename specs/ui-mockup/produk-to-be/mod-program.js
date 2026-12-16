@@ -2,6 +2,8 @@
    Bagian dari app.js yang dipecah per modul (05-11-2026). Semua file berbagi lingkup global;
    urutan muat ada di Labmania.html (core.js pertama, main.js terakhir). */
 'use strict';
+  // Fitur ditunda (docs-to-be/fitur-ditunda.md, input/Master - Buat Program/2026-12-16-parkir-fitur-ambil-biaya/): kode tetap ada, tampil bila saklar = true.
+  const FITUR_AMBIL_BIAYA = false; // Ambil biaya dari Master Program lain (MP-FR-18)
   // ---------- Shared: Master Program & Penjualan Program ----------
   // Koreksi 13-11-2026 (input/Master - Buat Program/2026-11-13-multi-master-batal-top-refund/ butir 1): Master Program kembali
   // berisi SATU Product; yang boleh lebih dari satu adalah Master Program di dalam Penjualan Program, masing-masing dengan
@@ -500,7 +502,7 @@
     }
 
     // Ambil biaya dari Master Program lain (MP-FR-18, input/Master - Buat Program/2026-12-11-ambil-biaya-master-program-lain/).
-    const ambil = !qt && !locked ? `<div class="pf-ambil"><button type="button" class="btn btn-outline sm" data-act="pf-ambil">Ambil biaya dari Master Program lain</button>
+    const ambil = FITUR_AMBIL_BIAYA && !qt && !locked ? `<div class="pf-ambil"><button type="button" class="btn btn-outline sm" data-act="pf-ambil">Ambil biaya dari Master Program lain</button>
       <span class="muted">${state.pf.ambilDari ? `Biaya diambil dari <b>${esc(state.pf.ambilDari)}</b>; nominal tetap dapat diubah.` : 'Costing sama dengan Master Program lain? Salin semua item biayanya sekaligus, Product tetap dipilih sendiri.'}</span></div>` : '';
     const s2 = step(2, 'Fixed Cost' + (qt ? mpAktifTag() : ''), qt ? 'disalin dari Master Program; nominal, item, dan biaya lain dapat diubah; item bernilai 0 tidak disimpan. Qty: event = 1, day = durasi.' : 'semua item aktif Master Rate langsung tampil dengan Default Cost; klik × pada item yang tidak dipakai (dapat ditambah lagi lewat + Tambah); item bernilai 0 tidak disimpan. Qty: event = 1, day = durasi.',
       ambil + costTable(0, locked) + costTable(1, locked) + `<div id="pf-tot-fixed">${totalsFixed(p)}</div>`);
@@ -632,6 +634,7 @@
   // (termasuk biaya lain) disalin persis dan menggantikan daftar di form; nominal tetap dapat diubah. Product, durasi, target,
   // harga jual, target profit tidak ikut. Qty mengikuti durasi dan target Master Program yang sedang dibuat.
   function pfAmbil() {
+    if (!FITUR_AMBIL_BIAYA) return;
     const p = state.pf.p, src = db.mprog.filter(m => m.status === 'final' && m.id !== p.id);
     if (!src.length) return toast('Belum ada Master Program Final yang dapat diambil biayanya', 'warn');
     const ringkas = m => { const f = m.biaya.filter(b => b.tipe === 'fixed'), v = m.biaya.filter(b => b.tipe === 'variable'), c = calc(m);

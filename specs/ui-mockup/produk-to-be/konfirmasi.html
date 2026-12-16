@@ -200,7 +200,7 @@
               <button type="button" class="btn btn-outline" id="ps-paste-ok">Masukkan ke daftar</button></details>
             <p class="hint" id="ps-count" aria-live="polite"></p></section>
           <section class="konf-sec"><h2>3. Pernyataan</h2>
-            <p>Dengan ini perusahaan kami menyatakan mengikutsertakan peserta di atas pada kegiatan ini, dan telah membaca serta menyetujui syarat &amp; ketentuan yang berlaku di LabMania.</p>
+            <p>Dengan ini perusahaan kami menyatakan mengikutsertakan peserta di atas pada kegiatan "<b>${esc(cfg.judul)}</b>" yang akan diselenggarakan pada tanggal <b>${esc(cfg.jadwal)}</b>${cfg.waktu ? ` pukul ${esc(cfg.waktu)}` : ''} (${esc(cfg.lokasi || 'lokasi menyusul')}), dan telah membaca serta menyetujui syarat &amp; ketentuan yang berlaku di LabMania.</p>
             <div class="field"><label class="chk konf-setuju" for="f-setuju"><input type="checkbox" id="f-setuju" name="setuju"> Saya menyetujui pernyataan di atas atas nama perusahaan.</label></div></section>
           <section class="konf-sec"><h2>4. Surat konfirmasi perusahaan</h2>
             <p class="konf-req">Kami membutuhkan surat dengan tanda tangan basah dan cap perusahaan.</p>

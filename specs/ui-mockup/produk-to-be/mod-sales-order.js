@@ -211,6 +211,7 @@
     const panel = `<section class="card pad qv-panel">
       <div class="qv-panel-top">${soBadge(s)}</div>
       <p class="qv-next"><span class="muted">Langkah berikutnya:</span> ${LANGKAH[st]}${st === 'open' ? QSO3 : ''}</p>
+      ${st === 'open' && ivcSyarat(k).length ? `<div class="notice warn"><span><b>Data tagihan belum lengkap.</b> Lengkapi dulu sebelum menandai siap dibuatkan invoice:</span></div>${syaratHtml(ivcSyarat(k))}` : ''}
       <div class="qv-panel-row"><div class="qv-btns">
         ${st === 'open' ? `<button type="button" class="btn btn-primary" data-act="so-siap" data-id="${s.id}">Siap dibuatkan invoice</button>` : ''}
         <button type="button" class="btn ${st === 'open' ? 'btn-outline' : 'btn-primary'}" data-act="so-print" data-id="${s.id}">Print Out SO</button>
@@ -290,6 +291,14 @@
   function soSiap(s) {
     if (soStatus(s) !== 'open') { toast(`${soNomor(s)} sudah ${SO_ST[soStatus(s)].toLowerCase()}`, 'warn'); return; }
     const k = qtnOfSo(s);
+    // Ditolak bila data tagihan (NPWP, Perlakuan PPN, alamat) belum lengkap (input/Invoice & Pengajuan/2026-12-16-request-print-invoice-ppn/ butir 4).
+    const syarat = ivcSyarat(k);
+    if (syarat.length) {
+      openModal({ title: 'Data tagihan belum lengkap', info: true,
+        body: `<div class="notice warn"><span><b>${esc(soNomor(s))}</b> belum dapat ditandai siap dibuatkan invoice karena data untuk invoice dan faktur pajak belum lengkap.</span></div>${syaratHtml(syarat)}
+          <p class="hint">Setelah dilengkapi, ulangi aksi <b>Siap dibuatkan invoice</b>.</p>` });
+      return;
+    }
     openModal({
       title: 'Siap dibuatkan invoice',
       body: `<p style="margin:0 0 10px">Tandai <b>${esc(soNomor(s))}</b> (${esc(kepadaOf(k))}, ${dealRows(k).length} peserta deal, ${rp(soNilai(s).total)}) siap dibuatkan invoice?</p>
@@ -325,7 +334,7 @@
   // Tanggal tanda tangan = tanggal cetak; Hari/Tanggal = jadwal program. NIK trainer & nama Operational Manager belum ada di data (Q-SKT-04): titik-titik.
   const SKT_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const sktHari = iso => SKT_HARI[new Date(`${iso}T00:00:00`).getDay()];
-  const SKT_KOP = `<div class="pdf-kop st-kop"><div class="pdf-logo">L<i>A</i>B<small>M A N I A</small></div><div class="pdf-kop-t"><b>PT. LABMANIA INDONESIA JAYA</b>
+  const SKT_KOP = `<div class="pdf-kop st-kop"><div class="pdf-logo"><img src="logo-labmania.png" alt="LabMania"></div><div class="pdf-kop-t"><b>PT. LABMANIA INDONESIA JAYA</b>
     <span>Ruby Commercial No. TC25 Summarecon Bekasi</span><span>Jalan Bulevar Selatan, Marga Mulya, Bekasi Utara, Kota Bks, Jawa Barat 17143</span>
     <span>www.labmaniaindonesia.id ; Email: labjourneypartner@labmaniaindonesia.id ; Customer Care: 0821-2429-3839</span></div></div>`;
   function pageSkt(r) {
