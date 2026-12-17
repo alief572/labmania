@@ -123,18 +123,18 @@ class QuotationPdf
         }
     }
 
-    public static function document(string $title, string $html, string $footer = '{PAGENO} / {nbpg}', ?string $watermark = null, ?string $header = null): string
+    public static function document(string $title, string $html, string $footer = '{PAGENO} / {nbpg}', ?string $watermark = null, ?string $header = null, int $margin = 25, ?string $footerHtml = null): string
     {
         $level = error_reporting();
         try {
             $layout = new self;
-            $m = $layout->mulai($title);
+            $m = $layout->mulai($title, $margin);
             if ($watermark !== null) {
                 $m->SetWatermarkText($watermark);
                 $m->showWatermarkText = true;
             }
             $m->SetHTMLHeader($header ?? str_replace(' · Customer Care:', ' · Email: labjourneypartner@labmaniaindonesia.id<br>Customer Care:', $layout->kop()));
-            $layout->page($m, $html, '<div style="text-align:center;font-size:8pt">'.htmlspecialchars($footer, ENT_QUOTES, 'UTF-8').'</div>');
+            $layout->page($m, $html, $footerHtml ?? '<div style="text-align:center;font-size:8pt">'.htmlspecialchars($footer, ENT_QUOTES, 'UTF-8').'</div>');
 
             return $layout->selesai($m);
         } finally {
@@ -633,7 +633,7 @@ class QuotationPdf
         return $this->selesai($m);
     }
 
-    private function mulai($judul)
+    private function mulai($judul, int $margin = 25)
     {
         $this->level = error_reporting();
         error_reporting($this->level & ~E_DEPRECATED);
@@ -642,7 +642,7 @@ class QuotationPdf
             @mkdir($tmp, 0775, true);
         }
         $m = new Mpdf(['format' => 'A4', 'orientation' => 'P', 'tempDir' => $tmp, 'default_font' => 'dejavusans', 'default_font_size' => 9,
-            'margin_left' => 25, 'margin_right' => 25, 'margin_top' => 38, 'margin_bottom' => 22, 'margin_header' => 8, 'margin_footer' => 8]);
+            'margin_left' => $margin, 'margin_right' => $margin, 'margin_top' => 38, 'margin_bottom' => 22, 'margin_header' => 8, 'margin_footer' => 8]);
         $m->SetTitle($judul);
         $m->SetAuthor('LabMania');
         $m->SetHTMLHeader($this->kop());

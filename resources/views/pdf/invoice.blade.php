@@ -23,55 +23,84 @@
     $tanggal = $pajak ? \Carbon\Carbon::parse($invoice->tanggal)->locale('id')->translatedFormat('d M Y') : $pdf->tgl($invoice->tanggal);
     $wapu = $pajak && $invoice->perlakuan_ppn === 'WAPU' && $invoice->ppn > 0;
     $subjek = 'Bukti Pembayaran ('.$judul.') - ('.$kepada.')';
-    $kotak = 'border:0.3mm solid #111;';
-    $sel = 'padding:1mm 1.5mm;vertical-align:top;';
+    $garis = '0.3mm solid #111';
+    $kotak = 'border:'.$garis.';';
+    $sel = 'padding:1.2mm 1mm;vertical-align:top;';
+    $jp = (int) ($p['jam_pembelajaran'] ?? 0);
+    $deskripsi = ['Durasi' => $p['durasi_hari'].' hari'.($jp ? ' ('.$jp.' JP)' : ''), 'Tanggal' => $pdf->rentang($p['tgl_mulai'], $p['tgl_selesai']), 'Waktu' => $p['waktu'], 'Tempat' => $p['lokasi']];
+    if ($q['tujuan'] !== 'company' || ! $allin) {
+        $deskripsi['Nama Peserta'] = collect($snapshot['peserta'])->pluck('nama')->implode(', ');
+    }
 @endphp
-<h3 style="text-align:center;margin:0 0 4mm;">Invoice Letter</h3>
+{{-- mPDF: font tabel tidak diwarisi dari div pembungkus. --}}
+<style>table, td, th, div { font-family: freesans; }</style>
+<div style="font-family:freesans;">
+<div style="text-align:center;font-size:15pt;font-weight:bold;margin:0 0 6mm;">Invoice Letter</div>
 <table width="100%" style="{{ $kotak }}border-collapse:collapse;">
-    <tr><td width="16%" style="{{ $sel }}"><b>Tanggal</b></td><td width="34%" style="{{ $sel }}">: {{ $tanggal }}</td>
-        <td width="18%" style="{{ $sel }}border-left:0.3mm solid #111;"><b>{{ $pajak ? 'Jatuh Tempo' : 'No Penawaran' }}</b></td><td style="{{ $sel }}">: {{ $pajak ? $tanggal : $q['nomor'] }}</td></tr>
-    <tr><td style="{{ $sel }}"><b>No Invoice</b></td><td style="{{ $sel }}">: {{ $invoice->nomor }}</td>
-        <td style="{{ $sel }}border-left:0.3mm solid #111;"><b>{{ $pajak ? '' : 'No PO/SPK' }}</b></td><td style="{{ $sel }}">{{ $pajak ? '' : ': '.$snapshot['so']['nomor'] }}</td></tr>
-    <tr><td colspan="2" style="{{ $sel }}border-top:0.3mm solid #111;"><b>Penagihan Kepada :</b><br>{{ $kepada }}<br><br></td>
-        <td colspan="2" style="{{ $sel }}border-left:0.3mm solid #111;">@unless($pajak)<b>Jatuh Tempo</b> : {{ $tanggal }}@endunless</td></tr>
+    <tr><td width="12%" style="{{ $sel }}"><b>Tanggal</b></td><td width="39%" style="{{ $sel }}">: {{ $tanggal }}</td>
+        <td @unless(! $pajak) rowspan="2" @endunless width="14%" style="{{ $sel }}border-left:{{ $garis }};vertical-align:middle;white-space:nowrap;"><b>{{ $pajak ? 'Jatuh Tempo' : 'No Penawaran' }}</b></td>
+        <td @unless(! $pajak) rowspan="2" @endunless style="{{ $sel }}vertical-align:middle;">: {{ $pajak ? $tanggal : $q['nomor'] }}</td></tr>
+    <tr><td style="{{ $sel }}border-top:{{ $garis }};"><b>No Invoice</b></td><td style="{{ $sel }}border-top:{{ $garis }};">: {{ $invoice->nomor }}</td>
+        @unless($pajak)<td style="{{ $sel }}border-left:{{ $garis }};"><b>No PO/SPK</b></td><td style="{{ $sel }}">: {{ $snapshot['so']['nomor'] }}</td>@endunless</tr>
+    <tr><td colspan="4" height="27mm" style="{{ $sel }}border-top:{{ $garis }};"><b>Penagihan Kepada :</b><br><div style="margin-top:1.5mm;">{{ $kepada }}</div>@unless($pajak)<br><b>Jatuh Tempo</b> : {{ $tanggal }}@endunless</td></tr>
 </table>
 @if($pajak)
-<table width="100%" style="margin-top:3mm;"><tr><td width="50%" style="{{ $kotak }}{{ $sel }}"><b>No Penawaran :</b> {{ $q['nomor'] }}</td><td style="{{ $kotak }}{{ $sel }}"><b>No PO/SPK :</b> {{ $snapshot['so']['nomor'] }}</td></tr></table>
+<table width="100%" style="margin-top:4mm;border-collapse:collapse;"><tr>
+    <td width="49%" style="{{ $kotak }}{{ $sel }}padding-left:4mm;"><b>No Penawaran :</b> &nbsp; {{ $q['nomor'] }}</td><td width="2%"></td>
+    <td width="49%" style="{{ $kotak }}{{ $sel }}padding-left:4mm;"><b>No PO/SPK :</b> &nbsp; {{ $snapshot['so']['nomor'] }}</td>
+</tr></table>
 @endif
-<table width="100%" style="margin-top:2mm;border-collapse:collapse;border-top:0.3mm solid #111;border-bottom:0.3mm solid #111;font-size:8.5pt;">
-    <thead><tr>@foreach(['No.', 'No. Cat', 'Item', 'Deskripsi', 'Jumlah', 'Harga Satuan', 'Total Harga'] as $k => $h)<th align="{{ $k > 3 ? 'right' : 'left' }}" style="{{ $sel }}border-bottom:0.3mm solid #111;">{{ $h }}</th>@endforeach</tr></thead>
+<table width="100%" style="margin-top:1.5mm;border-collapse:collapse;border-top:{{ $garis }};">
+    <thead><tr>
+        @foreach(['No.' => [5, 'center'], 'No. Cat' => [9, 'center'], 'Item' => [23, 'center'], 'Deskripsi' => [29, 'center'], 'Jumlah' => [8, 'center'], 'Harga Satuan' => [12, 'right'], 'Total Harga' => [14, 'right']] as $h => [$lebar, $rata])
+            <th width="{{ $lebar }}%" align="{{ $rata }}" style="padding:1mm 0.5mm;border-bottom:{{ $garis }};vertical-align:bottom;white-space:nowrap;font-size:{{ $h === 'Harga Satuan' ? '7.5pt' : '9pt' }};">{{ $h }}</th>
+        @endforeach
+    </tr></thead>
     <tbody><tr>
-        <td style="{{ $sel }}">1</td><td style="{{ $sel }}">{{ $produk['nomor'] ?? '-' }}</td><td width="20%" style="{{ $sel }}">{{ $item }}</td>
-        <td width="33%" style="{{ $sel }}">Durasi : {{ $p['durasi_hari'] }} hari<br>Tanggal : {{ $pdf->rentang($p['tgl_mulai'], $p['tgl_selesai']) }}<br>Waktu : {{ $p['waktu'] }}<br>Tempat : {{ $p['lokasi'] }}
-            @if($q['tujuan'] !== 'company' || ! $allin)<br>Nama Peserta : {{ collect($snapshot['peserta'])->pluck('nama')->implode(', ') }}@endif
-            @if($invoice->termin_ke)<br>Termin : {{ $invoice->termin_ke }}{{ ! empty($t['dari']) ? ' dari '.$t['dari'] : '' }}{{ ! empty($t['keterangan']) ? ' ('.$t['keterangan'].')' : '' }}@endif</td>
-        <td align="right" style="{{ $sel }}">{{ $jumlah }}</td><td align="right" style="{{ $sel }}">{{ $angka($harga) }}</td><td align="right" style="{{ $sel }}">{{ $angka($sub) }}</td>
+        <td align="center" style="{{ $sel }}">1</td><td align="center" style="{{ $sel }}">{{ $produk['nomor'] ?? '-' }}</td><td style="{{ $sel }}">{{ $item }}</td>
+        <td style="{{ $sel }}">
+            <table style="border-collapse:collapse;">
+                @foreach($deskripsi as $label => $nilai)
+                    <tr><td style="vertical-align:top;white-space:nowrap;">{{ $label }}</td><td style="vertical-align:top;padding:0 1mm;">:</td><td style="vertical-align:top;">{{ $nilai }}</td></tr>
+                @endforeach
+            </table>
+            @if($invoice->termin_ke)Termin : {{ $invoice->termin_ke }}{{ ! empty($t['dari']) ? ' dari '.$t['dari'] : '' }}{{ ! empty($t['keterangan']) ? ' ('.$t['keterangan'].')' : '' }}@endif</td>
+        <td align="center" style="{{ $sel }}">{{ $jumlah }}</td><td align="right" style="{{ $sel }}">{{ $angka($harga) }}</td><td align="right" style="{{ $sel }}">{{ $angka($sub) }}</td>
     </tr></tbody>
 </table>
-<table width="100%" style="margin-top:6mm;border-top:0.3mm solid #111;page-break-inside:avoid;"><tr>
-    <td width="62%" style="vertical-align:top;font-size:8pt;padding-right:3mm;"><b>Keterangan</b><ol>
-        @if($pajak)
-            <li>Pembayaran dilakukan melalui transfer ke {{ $issuer['bank'] }} no rek {{ $issuer['rekening'] }} atas nama {{ $issuer['atas_nama'] }}.</li>
-            @if($wapu)<li>Nilai JUMLAH DIBAYAR adalah nilai yang sudah dipotong pajak PPN 11%. Pajak tersebut wajib dibayarkan oleh customer ke negara. Bukti potong dan setor pajak tersebut harap dikirimkan ke LabMania Indonesia melalui email atau WhatsApp.</li>@endif
-            @if($invoice->perlakuan_ppn === 'KB')<li>PPN tidak dipungut (Kawasan Berikat).</li>@endif
-            <li>Bukti pembayaran{{ $wapu ? ' dan bukti pajak' : '' }} harap dikirimkan melalui nomor WhatsApp {{ $issuer['wa'] ?? '' }} atau email {{ $issuer['email'] ?? '' }} dengan subject email {{ $subjek }}.</li>
-        @else
-            <li>Pembayaran dilakukan melalui transfer ke {{ $issuer['rekening_non_pajak'] ?? '' }}</li>
-            <li>Bukti pembayaran harap dikirimkan melalui nomor WhatsApp {{ $issuer['wa'] ?? '' }} atau email {{ $issuer['email'] ?? '' }} dengan subject {{ $subjek }}</li>
-        @endif
-    </ol></td>
-    <td style="vertical-align:top;"><table width="100%" style="{{ $kotak }}border-collapse:collapse;">
+@php
+    $baris = $pajak
+        ? ['Sub Total (DPP)' => $angka($sub), 'Diskon' => $diskon ? '-'.$angka($diskon) : '0', 'PPN' => $angka($invoice->ppn), 'Biaya Lain-lain' => $angka($invoice->biaya_lain), 'Total (DPP+PPN)' => $angka($invoice->total_tagihan), 'Jumlah Dibayar' => $angka($invoice->piutang)]
+        : ['Sub Total' => 'Rp '.$angka($sub), 'Diskon' => $diskon ? '-'.$angka($diskon) : '0', 'PPN 11% (11%)' => '0', 'Biaya Lain-Lain' => $angka($invoice->biaya_lain), 'Total' => 'Rp '.$angka($invoice->total_tagihan)];
+@endphp
+<table width="100%" style="margin-top:12mm;border-collapse:collapse;page-break-inside:avoid;"><tr>
+    <td width="66%" style="vertical-align:top;border-top:{{ $garis }};padding:1mm 4mm 0 0.5mm;font-size:7pt;"><b style="font-size:9pt;">Keterangan</b>
         @php
-            $baris = $pajak
-                ? ['Sub Total (DPP)' => $angka($sub), 'Diskon' => $diskon ? '-'.$angka($diskon) : '0', 'PPN' => $angka($invoice->ppn), 'Biaya Lain-lain' => $angka($invoice->biaya_lain), 'Total (DPP+PPN)' => $angka($invoice->total_tagihan), 'Jumlah Dibayar' => $angka($invoice->piutang)]
-                : ['Sub Total' => 'Rp '.$angka($sub), 'Diskon' => $diskon ? '-'.$angka($diskon) : '0', 'PPN 11% (11%)' => '0', 'Biaya Lain-Lain' => $angka($invoice->biaya_lain), 'Total' => 'Rp '.$angka($invoice->total_tagihan)];
+            $catatan = [];
+            if ($pajak) {
+                $catatan[] = 'Pembayaran dilakukan melalui transfer ke '.$issuer['bank'].' no rek '.$issuer['rekening'].' atas nama '.$issuer['atas_nama'].'.';
+                if ($wapu) {
+                    $catatan[] = 'Nilai JUMLAH DIBAYAR adalah nilai yang sudah dipotong pajak PPN 11%. Pajak tersebut wajib dibayarkan oleh customer ke negara. Bukti potong dan setor pajak tersebut harap dikirimkan ke LabMania Indonesia melalui email atau WhatsApp.';
+                }
+                if ($invoice->perlakuan_ppn === 'KB') {
+                    $catatan[] = 'PPN tidak dipungut (Kawasan Berikat).';
+                }
+                $catatan[] = 'Bukti pembayaran'.($wapu ? ' dan bukti pajak' : '').' harap dikirimkan melalui nomor WhatsApp '.($issuer['wa'] ?? '').' atau email '.($issuer['email'] ?? '').' dengan subject email '.$subjek.'.';
+            } else {
+                $catatan[] = 'Pembayaran dilakukan melalui transfer ke '.($issuer['rekening_non_pajak'] ?? '');
+                $catatan[] = 'Bukti pembayaran harap dikirimkan melalui nomor WhatsApp '.($issuer['wa'] ?? '').' atau email '.($issuer['email'] ?? '').' dengan subject '.$subjek;
+            }
         @endphp
+        @foreach($catatan as $teks)<br><br>{{ $loop->iteration }}. {{ $teks }}@endforeach
+    </td>
+    <td width="34%" style="vertical-align:top;"><table width="100%" style="{{ $kotak }}border-collapse:collapse;">
         @foreach($baris as $label => $nilai)
-            <tr><td style="{{ $sel }}border-bottom:0.3mm solid #111;">@if($loop->last)<b>{{ $label }}</b>@else{{ $label }}@endif</td><td align="right" style="{{ $sel }}border-bottom:0.3mm solid #111;">@if($loop->last)<b>{{ $nilai }}</b>@else{{ $nilai }}@endif</td></tr>
+            <tr><td style="padding:2mm 1mm;border-bottom:{{ $garis }};{{ $loop->last ? 'font-weight:bold;' : '' }}">{{ $label }}</td><td align="right" style="padding:2mm 1mm;border-bottom:{{ $garis }};{{ $loop->last ? 'font-weight:bold;' : '' }}">{{ $nilai }}</td></tr>
         @endforeach
     </table></td>
 </tr></table>
 @if($pajak)
-<table width="58%" style="{{ $kotak }}margin-top:2mm;font-size:8pt;"><tr><td style="{{ $sel }}"><b>Data Pembeli :</b><br>{{ $kepada }}<br>{{ $pembeli['alamat'] ?: '-' }}<br>{{ $pembeli['jenis'] }} : {{ $pembeli['nomor'] ?: '-' }}</td></tr></table>
+<table width="61%" style="{{ $kotak }}margin-top:3mm;border-collapse:collapse;page-break-inside:avoid;"><tr><td height="28mm" style="{{ $sel }}font-size:7.5pt;"><b>Data Pembeli :</b><br><div style="margin-top:2mm;">{{ $kepada }}<br>{{ $pembeli['alamat'] ?: '-' }}<br>{{ $pembeli['jenis'] }} : {{ $pembeli['nomor'] ?: '-' }}</div></td></tr></table>
 @endif
 @include('pdf.ttd-finance', ['nilai' => $invoice->total_tagihan, 'nama' => $issuer['penanda_tangan']])
+</div>

@@ -207,9 +207,9 @@ class InvoiceController extends Controller
         $config = $this->printConfig();
         $snapshot = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
         $pajak = (bool) $snapshot['quotation']['is_ppn'];
-        $footer = $pajak ? $config['kode_dokumen'].' · Halaman {PAGENO} dari {nbpg} · Berlaku 26/07/2025' : 'Halaman {PAGENO} dari {nbpg}';
-        $pdf = QuotationPdf::document('Invoice '.$i->nomor, view('pdf.invoice', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render(), $footer,
-            $i->status === 'batal' ? 'BATAL' : null, view('pdf.kop-finance', ['pajak' => $pajak])->render());
+        $pdf = QuotationPdf::document('Invoice '.$i->nomor, view('pdf.invoice', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render(),
+            watermark: $i->status === 'batal' ? 'BATAL' : null, header: view('pdf.kop-finance', ['pajak' => $pajak, 'invoice' => true])->render(),
+            margin: 13, footerHtml: view('pdf.invoice-footer', ['kode' => $pajak ? $config['kode_dokumen'] : null])->render());
         write_log('Invoice', 'Cetak', 'Cetak '.$i->nomor, [], 'invoice', $id, $i->nomor);
 
         return QuotationPdf::response($pdf, 'Invoice-'.$id.'.pdf');
@@ -223,9 +223,11 @@ class InvoiceController extends Controller
         $i = Invoice::kuitansi($id);
         $snapshot = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
         $pajak = (bool) $snapshot['quotation']['is_ppn'];
-        $footer = $pajak ? 'FR/LMI-TR-01/06/Ed.Rev-1.1 · Halaman {PAGENO} dari {nbpg} · Berlaku 01/01/2025' : 'FR/LMI-TR-01/06/Ed.Rev-1.1 · Halaman {PAGENO} dari {nbpg} · Berlaku 06/01/2025';
-        $pdf = QuotationPdf::document('Kuitansi '.$i->no_kuitansi, view('pdf.kuitansi', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render(), $footer,
-            null, $pajak ? view('pdf.kop-finance', ['pajak' => true])->render() : null);
+        $html = view('pdf.kuitansi', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render();
+        $pdf = $pajak
+            ? QuotationPdf::document('Kuitansi '.$i->no_kuitansi, $html, header: view('pdf.kop-kuitansi')->render(), margin: 16,
+                footerHtml: view('pdf.invoice-footer', ['kode' => 'FR/LMI-TR-01/06/Ed.Rev-1.1', 'berlaku' => '01/01/2025'])->render())
+            : QuotationPdf::document('Kuitansi '.$i->no_kuitansi, $html, 'FR/LMI-TR-01/06/Ed.Rev-1.1 · Halaman {PAGENO} dari {nbpg} · Berlaku 06/01/2025');
         write_log('Invoice', 'Cetak', 'Cetak Kuitansi '.$i->no_kuitansi.($baru ? '' : ' (cetak ulang)').' untuk '.$i->nomor, [], 'invoice', $id, $i->nomor);
 
         return QuotationPdf::response($pdf, 'Kuitansi-'.$id.'.pdf');
