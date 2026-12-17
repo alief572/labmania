@@ -103,8 +103,8 @@ class Xlsx
                 $zip->addFromString('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
                 $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'.$workbook.'</sheets></workbook>');
                 $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.$rels.'</Relationships>');
-                // Gaya: 0 biasa, 1 ribuan (#,##0), 2 tebal, 3 persen (0.00%).
-                $zip->addFromString('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14304F"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>');
+                // Gaya 0-6 dasar (0 biasa, 1 ribuan, 2 tebal, 3 persen); 7-18 tema laporan (lihat themeStyle).
+                $zip->addFromString('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="#,##0;-#,##0;0"/></numFmts><fonts count="8"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF14304F"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF3C4161"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14304F"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE4EAF3"/></patternFill></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD3DCE8"/></bottom><diagonal/></border><border><left/><right/><top style="medium"><color rgb="FF14304F"/></top><bottom style="thin"><color rgb="FFD3DCE8"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="19"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="5" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="6" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="165" fontId="6" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="1" fontId="6" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="164" fontId="6" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="7" fillId="3" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="165" fontId="7" fillId="3" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="1" fontId="7" fillId="3" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="164" fontId="7" fillId="3" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="6" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs></styleSheet>');
             } finally {
                 $zip->close();
             }
@@ -155,8 +155,14 @@ class Xlsx
             $xml->endElement();
         }
         $xml->startElement('sheetData');
+        $tema = ! empty($sheet['theme']);
         foreach ($sheet['rows'] as $r => $row) {
             $xml->startElement('row');
+            $tinggi = $tema ? ($r === 0 ? 22 : ($r === $header ? 32 : null)) : null;
+            if ($tinggi) {
+                $xml->writeAttribute('ht', (string) $tinggi);
+                $xml->writeAttribute('customHeight', '1');
+            }
             foreach (array_values($row) as $c => $value) {
                 $xml->startElement('c');
                 if ((is_int($value) || is_float($value)) && is_finite((float) $value)) {
@@ -166,10 +172,12 @@ class Xlsx
                     } elseif ($header !== null && in_array($r, $bold, true)) {
                         $style = 6;
                     }
-                    $xml->writeAttribute('s', (string) $style);
+                    $xml->writeAttribute('s', (string) ($tema ? self::themeStyle($sheet, $r, $c, $value) : $style));
                     $xml->writeElement('v', (string) $value);
                 } else {
-                    if ($r === $header) {
+                    if ($tema) {
+                        $xml->writeAttribute('s', (string) self::themeStyle($sheet, $r, $c, $value));
+                    } elseif ($r === $header) {
                         $xml->writeAttribute('s', '4');
                     } elseif ($r === 0 || in_array($r, $bold, true)) {
                         $xml->writeAttribute('s', '2');
@@ -199,5 +207,35 @@ class Xlsx
         $xml->endDocument();
 
         return $xml->outputMemory();
+    }
+
+    /**
+     * Tema laporan (mockup mod-report.js): judul, keterangan, header berwarna, garis bawah, dan baris tebal berlatar.
+     * Kunci tambahan sheet: `headers` (baris header lain), `int` / `intRows` (angka tanpa pemisah ribuan).
+     */
+    private static function themeStyle(array $sheet, int $r, int $c, mixed $value): int
+    {
+        $header = $sheet['header'] ?? 0;
+        if ($r < $header) {
+            return $r === 0 ? 7 : ($sheet['rows'][$r] === [''] ? 18 : 8);
+        }
+        if ($r === $header || in_array($r, $sheet['headers'] ?? [], true)) {
+            return 9;
+        }
+        if ($sheet['rows'][$r] === ['']) {
+            return 18;
+        }
+        $jenis = 0; // teks
+        if (is_int($value) || is_float($value)) {
+            if (in_array($c, $sheet['percent1'] ?? [], true) || in_array($r, $sheet['percentRows'] ?? [], true)) {
+                $jenis = 3;
+            } elseif (in_array($c, $sheet['int'] ?? [], true) || in_array($r, $sheet['intRows'] ?? [], true)) {
+                $jenis = 2;
+            } else {
+                $jenis = 1;
+            }
+        }
+
+        return (in_array($r, $sheet['bold'] ?? [], true) ? 14 : 10) + $jenis;
     }
 }
