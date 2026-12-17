@@ -65,7 +65,7 @@ const kategori = (k: string) => (k === 'fixed' ? 'Fixed Cost' : 'Variable Cost')
 <template>
     <Head title="Profit Loss Penjualan" />
     <AppLayout title="Profit Loss Penjualan" full-width>
-        <PageHead title="Profit Loss Penjualan" description="Plan dan aktual per Penjualan Program yang sudah Closed. Laba kotor program, belum termasuk biaya manajemen."><a v-if="rows.length" class="btn btn-accent" :href="exportUrl">Export Excel</a></PageHead>
+        <PageHead title="Profit Loss Penjualan" description="Plan dan aktual per Penjualan Program yang sudah Closed. Laba kotor program, belum termasuk biaya manajemen."><a v-if="rows.length" class="btn btn-accent" data-tour="pl-xls" :href="exportUrl">Export Excel</a></PageHead>
         <div class="batch-card">
             <div v-if="!adaProgram" class="empty-state"><h2>Belum ada program Closed yang dapat Anda lihat</h2><p>Program masuk laporan setelah di-Close di <b>Manage Peserta</b>. Close hanya bisa dilakukan bila acara selesai, invoice dibayar, semua kasbon punya Expense Report Selesai, dan tidak ada pengajuan biaya yang menunggu.</p></div>
             <template v-else>
@@ -76,19 +76,19 @@ const kategori = (k: string) => (k === 'fixed' ? 'Fixed Cost' : 'Variable Cost')
                     <label><span class="sr-only">Jenis program</span><select v-model="f.jenis"><option value="">Public &amp; B2B</option><option value="public">Public</option><option value="b2b">B2B</option></select></label>
                     <label><span class="sr-only">Hasil</span><select v-model="f.hasil"><option value="">Untung &amp; rugi</option><option value="untung">Untung</option><option value="rugi">Rugi</option></select></label>
                 </form>
-                <section class="kpis pl-kpis" aria-label="Ringkasan">
+                <section class="kpis pl-kpis" data-tour="pl-kpis" aria-label="Ringkasan">
                     <div class="kpi"><div class="kpi-l">Peserta</div><div class="kpi-v">{{ total.akt.peserta }}</div><div class="kpi-s">plan {{ total.plan.peserta }} · <span :class="orang < 0 ? 'neg' : 'pos'">{{ orang > 0 ? '+' : orang < 0 ? '−' : '' }}{{ Math.abs(orang) }}</span></div><div class="kpi-s">{{ total.program }} program</div></div>
                     <div class="kpi"><div class="kpi-l">Pendapatan Bersih</div><div class="kpi-v">{{ rupiah(total.akt.bersih) }}</div><div class="kpi-s">plan {{ rupiah(total.plan.bersih) }} · <span :class="warna(total.akt.bersih - total.plan.bersih)">{{ tanda(total.akt.bersih - total.plan.bersih) }}</span></div><div class="kpi-s">setelah diskon {{ rupiah(total.akt.diskon) }} · refund {{ rupiah(total.akt.refund) }}</div></div>
                     <div class="kpi"><div class="kpi-l">Total Biaya</div><div class="kpi-v">{{ rupiah(total.akt.biaya) }}</div><div class="kpi-s">plan {{ rupiah(total.plan.biaya) }} · <span :class="warna(total.akt.biaya - total.plan.biaya, false)">{{ tanda(total.akt.biaya - total.plan.biaya) }}</span></div><div class="kpi-s">fixed {{ rupiah(total.akt.fixed) }} · variable {{ rupiah(total.akt.variable) }}</div></div>
                     <div class="kpi" :class="total.akt.profit < 0 ? 'bad' : 'good'"><div class="kpi-l">Profit (Rugi)</div><div class="kpi-v">{{ rupiah(total.akt.profit) }}</div><div class="kpi-s">plan {{ rupiah(total.plan.profit) }} · <span :class="warna(total.akt.profit - total.plan.profit)">{{ tanda(total.akt.profit - total.plan.profit) }}</span></div><div class="kpi-s">margin {{ margin(total.akt) }} · {{ total.program - total.rugi }} untung, {{ total.rugi }} rugi</div></div>
                 </section>
-                <details class="pl-det"><summary>Ringkasan Plan vs Aktual per komponen</summary><ProfitLossCompare :plan="total.plan" :akt="total.akt" /></details>
+                <details class="pl-det" data-tour="pl-det"><summary>Ringkasan Plan vs Aktual per komponen</summary><ProfitLossCompare :plan="total.plan" :akt="total.akt" /></details>
                 <p class="hint-line pl-cap">Angka tebal = aktual, angka kecil = plan. Klik nomor program untuk rincian invoice, refund, dan biaya per item.</p>
                 <div class="table-wrap"><table class="table">
                     <thead><tr><th class="num">No</th><th>Program</th><th class="money">Peserta</th><th class="money">Pendapatan Bersih</th><th class="money">Total Biaya</th><th class="money">Profit (Rugi)</th><th class="money">Selisih Profit</th><th class="money">Margin</th><th class="act">Aksi</th></tr></thead>
                     <tbody>
                         <tr v-for="(r, n) in tampil" :key="r.id"><td class="num">{{ mulai + n + 1 }}</td>
-                            <td class="pl-prog"><button type="button" class="pl-link code" @click="open(r.id)">{{ r.nomor }}</button>
+                            <td class="pl-prog"><button type="button" class="pl-link code" data-tour="pl-view" @click="open(r.id)">{{ r.nomor }}</button>
                                 <div class="pl-judul">{{ r.judul }}</div>
                                 <div class="pl-meta"><span class="tag" :class="`tag-${r.jenis}`">{{ jenisLabel(r.jenis) }}</span> {{ range(r.tgl_mulai, r.tgl_selesai) }} · {{ r.customer }} · Closed {{ date(r.closed_date) }}</div></td>
                             <td class="money"><b>{{ r.akt.peserta }}</b><br><span class="muted">plan {{ r.plan.peserta }}</span></td>
