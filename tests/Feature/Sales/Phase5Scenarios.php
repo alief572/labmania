@@ -124,6 +124,26 @@ trait Phase5Scenarios
         $this->get($url)->assertInertia(fn ($page) => $page->where('history.0.team.trainer_lama', 'Trainer Lima'));
     }
 
+    public function test_monitoring_reschedule_lists_latest_revision_and_is_read_only(): void
+    {
+        $this->assertSame([], \App\Support\RescheduleMonitor::rows());
+        $this->post('/penjualan-program/'.$this->ids5['p'].'/reschedule', $this->reschedule5())->assertSessionHasNoErrors();
+        if (! DB::table('ms_menu')->where('kode', 'monitoring_peserta')->exists()) {
+            $menu = DB::table('ms_menu')->insertGetId(['kode' => 'monitoring_peserta', 'judul' => 'Monitoring Peserta', 'link' => '#', 'parent_id' => 0, 'kelompok' => 1, 'urutan' => 1, 'aktif' => 1, 'sistem' => 0]);
+            DB::table('ms_menu_aksi')->insert(['id_menu' => $menu, 'aksi' => 'lihat']);
+        }
+        $logs = DB::table('logs')->count();
+        $rows = \App\Support\RescheduleMonitor::rows();
+        $this->assertNotEmpty($rows);
+        $this->assertSame('belum', $rows[0]['kelompok']);
+        $this->assertStringStartsWith('Belum menjawab', $rows[0]['status']);
+        $this->assertSame('2027-01-10', substr($rows[0]['baru'][0], 0, 10));
+        $this->get('/manage-peserta/monitoring/reschedule')->assertOk()->assertInertia(fn ($p) => $p->component('Participants/MonitoringReschedule')->has('rows', count($rows)));
+        $this->assertSame($logs, DB::table('logs')->count());
+        $this->travelTo(now()->setDate(2027, 1, 11));
+        $this->assertSame('perlu', \App\Support\RescheduleMonitor::rows()[0]['kelompok']);
+    }
+
     public function test_public_answers_block_billing_cancel_unpaid_and_reinvoice_remaining(): void
     {
         $old = $this->invoice5();

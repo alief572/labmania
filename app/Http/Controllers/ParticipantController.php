@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\ParticipantPdf;
 use App\Support\Participants;
+use App\Support\RescheduleMonitor;
 use App\Support\QuotationFiles;
 use App\Support\QuotationPdf;
 use App\Support\Sales;
@@ -101,7 +102,7 @@ class ParticipantController extends Controller
     private function peoplePage($query)
     {
         $columns = request()->is('manage-peserta/monitoring/data')
-            ? [null, 'x.nama', 'p.nomor', null, 's.no_sertifikat', 's.no_sertifikat_bnsp', 's.berlaku_sampai', 's.catatan_monitoring', null]
+            ? [null, 'x.nama', 'p.nomor', null, 's.no_sertifikat', null]
             : (request('tab') === 'sertifikat' ? [null, 'x.nama', 's.nama_sertifikat', 's.no_sertifikat', 's.no_sertifikat_bnsp', 's.berlaku_sampai', null]
                 : (request('tab') === 'survey' ? [null, 'x.nama', 'q.nomor', null, null, null] : [null, 'master_peserta.kode', 'x.nama', 'x.instansi', 'x.no_wa', 'x.email', 'q.nomor', null]));
         $page = ServerDataTable::page(request(), $query->orderBy('x.id'), $columns, 'x.id');
@@ -163,12 +164,20 @@ class ParticipantController extends Controller
 
         $years = $this->monitoringQuery([])->reorder()->distinct()->pluck('p.tgl_mulai')->filter()->map(fn ($date) => (int) substr($date, 0, 4))->unique()->sortDesc()->values();
         $props = ['rows' => $this->peoplePage($q), 'filters' => $f, 'counts' => $counts, 'years' => $years,
-            'canManage' => Gate::allows('menu', ['monitoring_peserta', 'Manage']), 'canCertificates' => Gate::allows('menu', ['manage_peserta', 'View']), 'canQuotation' => Gate::allows('menu', ['quotation_program', 'View'])];
+            'canManage' => Gate::allows('menu', ['monitoring_peserta', 'Manage']), 'canCertificates' => Gate::allows('menu', ['manage_peserta', 'View']), 'canBnsp' => Gate::allows('menu', ['manage_peserta', 'Manage']), 'canQuotation' => Gate::allows('menu', ['quotation_program', 'View'])];
         if ($r->route('datatable')) {
             return ServerDataTable::result($r, $props['rows'], collect($props)->except('rows')->all());
         }
 
         return Inertia::render('Participants/Monitoring', $props);
+    }
+
+    public function reschedule()
+    {
+        Gate::authorize('menu', ['monitoring_peserta', 'View']);
+
+        return Inertia::render('Participants/MonitoringReschedule', ['rows' => RescheduleMonitor::rows(),
+            'canQuotation' => Gate::allows('menu', ['quotation_program', 'View']), 'canRefund' => Gate::allows('menu', ['refund_daftar', 'View'])]);
     }
 
     private function export($query, string $name, bool $monitoring = false, ?object $program = null)

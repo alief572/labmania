@@ -65,7 +65,7 @@ class ParticipantPdf
                         $page();
                         $date = Carbon::parse($p->tgl_mulai)->addDays($day)->locale('id')->translatedFormat('l, j F Y');
                         $m->SetHTMLFooter('<table width="100%" style="font-size:8pt;border-top:1px solid black"><tr><td>FR/LMI-TR-05/17/Ed.Rev-1.0</td><td align="center">'.($i + 1).' dari '.$chunks->count().'</td><td align="right">Berlaku 01/08/2023</td></tr></table>');
-                        $html = '<table width="100%"><tr><td width="35%" style="font-size:24pt;font-weight:bold">LAB<br><span style="font-size:10pt">M A N I A</span></td><td align="right"><b>PT LABMANIA INDONESIA</b></td></tr></table><h2 align="center">DAFTAR HADIR PESERTA</h2>';
+                        $html = '<table width="100%"><tr><td width="35%">'.QuotationPdf::logo().'</td><td align="right"><b>PT LABMANIA INDONESIA</b></td></tr></table><h2 align="center">DAFTAR HADIR PESERTA</h2>';
                         foreach (['Jenis Kegiatan' => $variant, 'Judul Kegiatan' => $title, 'Hari/Tanggal' => $date, 'Tempat' => $p->lokasi] as $label => $value) {
                             $html .= '<div><b>'.$label.'</b>: '.e($value).'</div>';
                         }

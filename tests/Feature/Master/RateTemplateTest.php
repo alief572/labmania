@@ -115,9 +115,13 @@ class RateTemplateTest extends MasterTestCase
             'FR/LMI-TR-01/02/Ed.Rev-1.0', '297mm', '(..........................................................)'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
-        foreach (['{judul}', '{tanggal}', '{waktu}', '{durasi}', '{lokasi}', '{email}', '{telp}', '{kegiatan}', '<script>', '<img'] as $text) {
+        foreach (['{judul}', '{tanggal}', '{waktu}', '{durasi}', '{lokasi}', '{email}', '{telp}', '{kegiatan}', '<script>', '<img src=x'] as $text) {
             $this->assertStringNotContainsString($text, $html);
         }
+        // Satu-satunya gambar adalah logo kop (data URI), diizinkan CSP.
+        $this->assertSame(1, substr_count($html, '<img'));
+        $this->assertStringContainsString('<img src="data:image/png;base64,', $html);
+        $this->assertStringContainsString('img-src data:', $html);
         $this->assertStringContainsString('— hari', \App\Support\QuotationPdf::confirmationPreview($template, null, null));
     }
 

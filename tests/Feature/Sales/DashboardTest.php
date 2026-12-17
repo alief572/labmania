@@ -35,6 +35,9 @@ class DashboardTest extends MasterTestCase
                 DB::table('ms_menu_aksi')->insert(['id_menu' => $id, 'aksi' => $aksi]);
             }
         }
+        foreach (['2026_11_14_110000_operasional_biaya.php', '2026_12_04_100000_pengajuan_overbudget_menyatu.php', '2026_12_04_110000_expense_report.php'] as $migration) {
+            (require base_path('database/migrations/'.$migration))->up();
+        }
         $ids = $this->seedAttributes();
         $product = DB::table('paket_produk')->insertGetId(['nomor' => 'PC-UJI', 'judul' => 'Program Uji', 'id_jenis_produk' => $ids['ms_jenis_produk'], 'id_jenis_bidang' => $ids['ms_jenis_bidang'], 'id_jenis_sertifikasi' => $ids['ms_jenis_sertifikasi'], 'id_varian_pelaksanaan' => $ids['ms_varian_pelaksanaan'], 'aktif' => 1]);
         $this->master = DB::table('master_program')->insertGetId(['nomor' => 'MP-UJI', 'id_paket_produk' => $product, 'status' => 'final', 'durasi_hari' => 2, 'jam_pembelajaran' => 16, 'target_peserta' => 10, 'harga_jual_peserta' => 1000000]);
@@ -74,6 +77,18 @@ class DashboardTest extends MasterTestCase
         $this->get('/dashboard/kpi/final')->assertForbidden();
         DB::table('ms_user_akses')->insert(['id_user' => $staff->id_user, 'id_menu' => 50, 'aksi' => 'lihat']);
         $this->get('/')->assertOk()->assertInertia(fn ($p) => $p->component('Dashboard/Index')->where('can.sales', false));
+    }
+
+    public function test_sales_order_card_and_actual_columns(): void
+    {
+        $id = $this->sale('2026-12-01', '2026-12-02', false, 1000000, 500000);
+        $this->login($this->admin());
+        $this->get('/')->assertInertia(fn ($p) => $p->where('kpi.so.total', 0));
+        $q = DB::table('quotation')->insertGetId(['nomor' => 'QTN-D', 'id_penjualan' => $id, 'id_sales' => $this->employee, 'tanggal' => '2026-11-13', 'berlaku_sampai' => '2026-12-31', 'status' => 'deal', 'kuota_peserta' => 2, 'harga_peserta' => 1000000]);
+        DB::table('sales_order')->insert(['nomor' => 'SO-D', 'id_quotation' => $q, 'id_penjualan' => $id, 'tanggal' => '2026-11-13', 'status' => 'siap']);
+        $this->get('/')->assertInertia(fn ($p) => $p->where('kpi.so.total', 1)->where('kpi.so.siap', 1)->where('kpi.so.invoiced', 0));
+        $this->getJson('/dashboard/kpi/so')->assertOk()->assertJsonPath('sales.0.nama', 'Asisten Uji')->assertJsonPath('sales.0.so', 1)->assertJsonPath('sales.0.daftar.0.status', 'siap');
+        $this->getJson('/dashboard/kpi/prof/data')->assertOk()->assertJsonPath('data.0.closed', false)->assertJsonPath('data.0.akt_profit', 0);
     }
 
     public function test_empty_database_shows_zero_kpi(): void

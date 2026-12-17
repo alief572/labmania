@@ -13,14 +13,14 @@
 </style></head><body>
 
 <div style="text-align:center; padding-top: 180px;">
-  <div style="font-size: 30pt; font-weight: bold; color: #14304F;">LAB<span style="color:#D5A320;">MANIA</span></div>
+  <div>{!! \App\Support\QuotationPdf::logo('28mm') !!}</div>
   <div style="font-size: 9pt; letter-spacing: 4px; color: #6E7390; margin-top: 8px;">KATALOG PRODUK {{ $tahun }}</div>
   <div style="font-size: 9pt; color: #6E7390; margin-top: 40px;">Dicetak {{ now()->format('d-m-Y') }}</div>
 </div>
 <pagebreak />
 
 <table width="100%" class="head" cellpadding="0" cellspacing="0"><tr>
-  <td style="padding: 6px 0;"><b style="font-size: 14pt; color: #14304F;">LAB<span style="color:#D5A320;">MANIA</span></b></td>
+  <td style="padding: 6px 0;">{!! \App\Support\QuotationPdf::logo('10mm') !!}</td>
   <td align="right" style="font-size: 8pt; color: #6E7390; letter-spacing: 2px;">KATALOG PRODUK {{ $tahun }}</td>
 </tr></table>
 

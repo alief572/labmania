@@ -141,6 +141,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
     Route::prefix('manage-peserta')->group(function () {
         Route::get('/', [ParticipantController::class, 'index']);
         Route::get('/monitoring', [ParticipantController::class, 'monitoring']);
+        Route::get('/monitoring/reschedule', [ParticipantController::class, 'reschedule']);
         Route::get('/{id}', [ParticipantController::class, 'show'])->whereNumber('id');
         Route::get('/{id}/excel', [ParticipantController::class, 'excel'])->whereNumber('id');
         Route::get('/{id}/pdf/{kind}', [ParticipantController::class, 'pdf'])->whereNumber('id')->where('kind', 'hadir|name-table|draft');
@@ -609,7 +610,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
     });
     Route::get('/', [DashboardController::class, 'index'])->name('home');
     Route::get('/dashboard/kpi/{kpi}/data', [DashboardController::class, 'data'])->where('kpi', 'final|pend|prof|draft')->defaults('datatable', true);
-    Route::get('/dashboard/kpi/{kpi}', [DashboardController::class, 'detail'])->where('kpi', 'final|pend|prof|draft');
+    Route::get('/dashboard/kpi/{kpi}', [DashboardController::class, 'detail'])->where('kpi', 'final|pend|prof|draft|so');
     Route::get('/activity-log/data', ActivityLogController::class)->defaults('datatable', true);
     Route::get('/activity-log', ActivityLogController::class)->name('activity-log');
     Route::prefix('pengaturan/menu')->group(function () {

@@ -65,7 +65,8 @@ class ProfitLoss
         return ['rows' => $rows, 'total' => $total];
     }
 
-    private static function rows($programs): array
+    /** Aktual dan rencana per program (dipakai juga rincian Dashboard); $programs = baris penjualan_program. */
+    public static function rows($programs): array
     {
         $ids = $programs->pluck('id')->all();
         if (! $ids) {
@@ -138,7 +139,7 @@ class ProfitLoss
                 'biaya' => $total, 'profit' => $bersih - $total, 'd_peserta' => $selisihPeserta, 'd_diskon' => 0.0 - $diskon, 'd_lain' => ($pendapatan - $plan['pendapatan']) - $selisihPeserta + $diskon];
 
             return ['id' => $p->id, 'nomor' => Sales::display($p), 'judul' => $titles[$p->id_master_program] ?? '', 'jenis' => $p->jenis, 'customer' => $p->id_customer ? ($p->name_customer ?? '—') : 'Public',
-                'tgl_mulai' => $p->tgl_mulai, 'tgl_selesai' => $p->tgl_selesai, 'lokasi' => $p->lokasi, 'closed_date' => $p->closed_date, 'closed_nama' => $p->closed_nama, 'harga' => $harga,
+                'tgl_mulai' => $p->tgl_mulai, 'tgl_selesai' => $p->tgl_selesai, 'lokasi' => $p->lokasi, 'closed_date' => $p->closed_date, 'closed_nama' => $p->closed_nama ?? null, 'harga' => $harga,
                 'plan' => $plan, 'akt' => $akt, 'items' => collect($items)->filter(fn ($i) => $i['plan'] || $i['akt'])->sortBy('kategori')->values()->all(),
                 'invoices' => $semua->map(fn ($i) => ['id' => $i->id, 'nomor' => $i->nomor, 'tanggal' => $i->tanggal, 'status' => $i->status, 'peserta' => $orang->where('id_invoice', $i->id)->count(), 'penjualan' => (float) $i->penjualan,
                     'ppn' => (float) $i->ppn, 'biaya_lain' => (float) $i->biaya_lain, 'total' => (float) $i->total_tagihan, 'tanggal_bayar' => $i->tanggal_bayar])->values()->all(),

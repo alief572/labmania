@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SearchSelect from '../../components/SearchSelect.vue';
 import DocumentUpload from '../../components/DocumentUpload.vue';
 import FileLink from '../../components/FileLink.vue';
 import TutorialButton from "../../components/TutorialButton.vue";
@@ -27,7 +28,7 @@ const b2b = computed(() => selected.value?.jenis === 'b2b');
 // + Company baru (KRL-11): hanya untuk Public; Company langsung masuk Master Company (Belum lengkap) dan terpilih di quotation ini.
 const companyList = ref(props.companies.slice());
 const newCompany = reactive({ open: false, nama: '', alamat: '', busy: false, error: '', saved: '', errors: { nama: '', alamat: '' } });
-const companySelect = ref<HTMLSelectElement | null>(null);
+const companySelect = ref<InstanceType<typeof SearchSelect> | null>(null);
 const newCompanyName = ref<HTMLInputElement | null>(null);
 async function openNewCompany() {
     Object.assign(newCompany, { open: true, nama: '', alamat: '', error: '', errors: { nama: '', alamat: '' } });
@@ -282,7 +283,7 @@ const statement = computed(() => {
                         <div class="field"><span class="lbl">Quotation ke <b class="req">*</b></span><div class="static seg"><label><input v-model="form.tujuan" type="radio" value="company" :disabled="b2b" /> Company</label><label :class="{ 'is-dis': b2b }"><input v-model="form.tujuan" type="radio" value="personal" :disabled="b2b" /> Personal</label></div><span class="hint">{{ b2b ? 'Penjualan B2B: quotation ke Company penjualan tersebut.' : 'Company = ditujukan ke perusahaan/instansi · Personal = ditujukan ke perorangan.' }}</span></div>
                         <div v-if="form.tujuan === 'company'" class="grid2">
                             <div class="field span2"><label class="lbl" for="qtn-company">Company <b class="req">*</b></label>
-                                <div class="co-pick"><select id="qtn-company" ref="companySelect" v-model="form.id_customer" class="input" :disabled="b2b" required @change="company(); newCompany.saved = ''"><option value="">— Pilih Company —</option><option v-for="c in companyList" :key="c.id_customer" :value="c.id_customer">{{ c.name_customer }}</option></select>
+                                <div class="co-pick"><SearchSelect id="qtn-company" ref="companySelect" v-model="form.id_customer" :options="companyList.map((c) => ({ value: c.id_customer, label: c.name_customer }))" placeholder="— Pilih Company, ketik untuk mencari —" :disabled="b2b" required @change="company(); newCompany.saved = ''" />
                                     <button v-if="!b2b" type="button" class="btn btn-outline sm" :aria-expanded="newCompany.open" @click="openNewCompany">+ Company baru</button></div>
                                 <span v-if="newCompany.saved" class="hint co-ok" role="status">{{ newCompany.saved }}</span>
                                 <span v-else class="hint">{{ b2b ? 'Mengikuti Company Penjualan Program B2B' : 'Dari Master Company aktif, atau tambah Company baru di sini' }}</span></div>

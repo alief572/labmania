@@ -23,7 +23,11 @@ class QuotationPdf
         $numbers = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')->where('m.id', $p->id_master_program)->pluck('p.nomor')->implode(', ');
         $sales = DB::table('ms_user_karyawan as u')->leftJoin('groups as g', 'g.id_group', '=', 'u.id_group')->where('u.id', $q['id_sales'])->first(['u.*', 'g.nm_group']);
 
-        return [['nomor' => $numbers, 'judul' => Sales::title($p->id_master_program)],
+        $item = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')->leftJoin('ms_jenis_produk as j', 'j.id', '=', 'p.id_jenis_produk')
+            ->where('m.id', $p->id_master_program)->get(['p.judul', 'j.nama as jenis'])
+            ->map(fn ($x) => $x->jenis && ! str_starts_with(mb_strtolower($x->judul), mb_strtolower($x->jenis)) ? $x->jenis.' - '.$x->judul : $x->judul)->implode(' + ');
+
+        return [['nomor' => $numbers, 'judul' => Sales::title($p->id_master_program), 'item' => $item],
             ['nm_lengkap' => $sales?->nama, 'email' => $sales?->email, 'telp' => $sales?->telp, 'divisi' => $sales?->nm_group ?: 'Sales', 'ttd' => self::signature($sales?->ttd_file ?? null)],
             $q['id_template_konfirmasi'] ? (array) DB::table('ms_template_konfirmasi')->where('id', $q['id_template_konfirmasi'])->first() : []];
     }
@@ -284,10 +288,16 @@ class QuotationPdf
         }, (string) $s);
     }
 
+    /** Logo resmi LabMania untuk kop semua print out. */
+    public static function logo(string $tinggi = '16mm'): string
+    {
+        return '<img src="data:image/png;base64,'.base64_encode((string) file_get_contents(resource_path('images/logo-labmania.png'))).'" style="height:'.$tinggi.';">';
+    }
+
     private function kop()
     {
         return '<table width="100%" style="border-bottom:0.8mm solid #111;"><tr>'
-            .'<td width="34%" style="font-size:26pt;font-weight:bold;color:#1F4FD8;">L<span style="color:#F2B705;">A</span>B<br><span style="font-size:8pt;font-weight:normal;letter-spacing:3pt;color:#111;">M A N I A</span></td>'
+            .'<td width="34%">'.self::logo().'</td>'
             .'<td style="font-size:8.5pt;"><b style="font-size:13pt;">PT LabMania Indonesia Jaya</b><br>Ruby Commercial No. TC25 Summarecon Bekasi, Jalan Bulevar Selatan, Marga Mulya, Bekasi Utara, Kota Bekasi, Jawa Barat 17143<br>www.labmaniaindonesia.id · Customer Care: 0821-2429-3839</td>'
             .'</tr></table>';
     }
@@ -421,10 +431,10 @@ class QuotationPdf
         }
 
         return (($q['status'] ?? '') === 'draft' ? '<p><b>Preview - belum dikirim</b></p>' : '').'<table width="100%"><tr>'
-            .'<td width="50%" valign="top"><div class="box"><span class="lbl">Kepada</span><br><b>'.$this->e($kepada).'</b><br>'.$this->e($q['alamat'] ?: '—').'</div></td>'
+            .'<td width="50%" valign="top"><div class="box"><span class="lbl">Kepada</span><br><b>'.$this->e($kepada).'</b><br><span class="small">Nilai Total adalah nilai yang dibayarkan oleh pelanggan'.($c['ppn_nominal'] > 0 ? ', sudah termasuk PPN' : '').'.</span><br>'.$this->e($q['alamat'] ?: '—').'</div></td>'
             .'<td width="4%"></td><td valign="top"><div class="box"><b style="font-size:12pt;">Penawaran</b><br>Nomor : '.$this->e($q['nomor']).'<br>Tanggal : '.$this->e($this->tgl($tglCetak)).'</div></td></tr></table><br>'
             .'<table class="tbl"><thead><tr><th>No Catalog</th><th>Item</th><th>Deskripsi</th><th align="right">Kts.</th><th align="right">Harga</th><th align="right">Diskon</th><th align="right">Total Harga</th></tr></thead><tbody><tr>'
-            .'<td>'.$this->e($pk['nomor'] ?? '').'</td><td>'.$this->e($pk['judul'] ?? '').'</td><td>'.$desk.'</td>'
+            .'<td>'.$this->e($pk['nomor'] ?? '').'</td><td>'.$this->e($pk['item'] ?? $pk['judul'] ?? '').'</td><td>'.$desk.'</td>'
             .'<td align="right">'.$ktsCell.'</td><td align="right">'.$hargaCell.'</td><td align="right">'.$diskCell.'</td><td align="right">'.$totalCell.'</td>'
             .'</tr>'.$barisTambahan.'</tbody></table><br>'
             .'<table width="100%"><tr><td width="55%" valign="top"><span class="lbl">Keterangan</span><br>Up. Ibu/Bapak '.$this->e($up ?: '—').$linkRow.'<br><div class="small">'.$ket.'</div></td><td width="4%"></td>'

@@ -20,6 +20,8 @@ const errorList = computed(() => Object.values(form.errors));
 // Layar terima kasih (mockup .konf-ok): tampil setelah kirim berhasil, "Isi untuk peserta lain" kembali ke formulir.
 const sentName = ref(''); const thanks = ref(false);
 const head = computed(() => [`${props.info.tgl_mulai} s.d. ${props.info.tgl_selesai}${props.info.waktu ? ` · ${props.info.waktu}` : ''} · ${props.info.lokasi || 'lokasi menyusul'}`, `Quotation ${props.info.nomor} · ${props.info.kepada} · formulir berlaku s.d. ${props.info.berlaku_sampai}`]);
+const tanggalPanjang = (iso: string) => (iso ? new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '—');
+const tanggalAcara = computed(() => (props.info.tgl_mulai === props.info.tgl_selesai ? tanggalPanjang(props.info.tgl_mulai) : `${tanggalPanjang(props.info.tgl_mulai)} s.d. ${tanggalPanjang(props.info.tgl_selesai)}`));
 const sales = computed(() => [props.info.sales_nama, props.info.sales_telp].filter(Boolean).join(' '));
 async function preview() { busy.value = true; error.value = ''; try { await postPdf(`/konfirmasi/${props.token}/preview`, form.data()); } catch (e) { error.value = (e as Error).message; } finally { busy.value = false; } }
 function submit() {
@@ -59,7 +61,7 @@ const type = (key: string) => key === 'email' ? 'email' : key === 'habis' ? 'dat
                     <div v-for="(p, i) in form.peserta" :key="i" class="participant-row"><h3>Peserta {{ i + 1 }}</h3><div class="form-grid"><label>Nama Lengkap<input v-model="p.nama" maxlength="150" required /></label><label v-for="k in (info.kolom as (keyof Person)[])" :key="k">{{ fieldLabels[k] }}<input v-model="p[k]" :type="k === 'email' ? 'email' : k === 'wa' ? 'tel' : 'text'" :maxlength="k === 'wa' || k === 'nik' ? 20 : 100" :pattern="k === 'wa' ? '[0-9]{9,15}' : undefined" required /></label></div><button v-if="form.peserta.length > 10" type="button" class="danger" @click="form.peserta.splice(i, 1)">Hapus peserta {{ i + 1 }}</button></div><button type="button" class="btn btn-outline" :disabled="form.peserta.length >= 1000" @click="form.peserta.push(blankPerson())">+ Tambah peserta</button><p class="hint-line" aria-live="polite">{{ form.peserta.length }} peserta. PIC mengirim satu kali.</p>
                 </fieldset>
                 <fieldset :disabled="form.processing" class="konf-sec"><legend>{{ b2b ? '3' : '2' }}. Pernyataan</legend>
-                    <p v-if="b2b">Dengan ini perusahaan kami menyatakan mengikutsertakan peserta di atas pada kegiatan ini, dan telah membaca serta menyetujui syarat &amp; ketentuan yang berlaku di LabMania.</p>
+                    <p v-if="b2b">Dengan ini perusahaan kami menyatakan mengikutsertakan peserta di atas pada kegiatan <b>{{ info.judul }}</b> tanggal {{ tanggalAcara }}, pukul {{ info.waktu || '—' }}, di {{ info.lokasi || '—' }}, dan telah membaca serta menyetujui syarat &amp; ketentuan yang berlaku di LabMania.</p>
                     <template v-else><p>Dengan ini saya menyatakan:</p><ol class="konf-pernyataan"><li>{{ info.pernyataan }}</li><li>Saya telah membaca dan menyetujui syarat &amp; ketentuan yang berlaku di LabMania.</li></ol></template>
                     <label class="chk konf-setuju"><input v-model="form.setuju" type="checkbox" required /> {{ b2b ? 'Saya menyetujui pernyataan di atas atas nama perusahaan.' : 'Saya menyetujui pernyataan di atas.' }}</label>
                 </fieldset>
