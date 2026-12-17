@@ -11,6 +11,7 @@ use App\Http\Controllers\DepartemenController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseReportController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\ProfitLossController;
 use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\MasterAtributController;
 use App\Http\Controllers\MasterBankController;
@@ -587,6 +588,12 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/riwayat/{id}', [RequestPaymentController::class, 'history'])->whereNumber('id');
         Route::get('/atur', [RequestPaymentController::class, 'atur']);
         Route::get('/export', [RequestPaymentController::class, 'export']);
+    });
+    Route::prefix('report/profit-loss')->group(function () {
+        Route::get('/', [ProfitLossController::class, 'index']);
+        Route::get('/export', [ProfitLossController::class, 'export']);
+        Route::get('/{id}', [ProfitLossController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/pdf', [ProfitLossController::class, 'print'])->whereNumber('id');
     });
     Route::prefix('pengajuan-biaya')->group(function () {
         Route::get('/monitoring', [MonitoringBudgetController::class, 'index']);

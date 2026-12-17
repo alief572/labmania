@@ -104,7 +104,7 @@ class Xlsx
                 $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'.$workbook.'</sheets></workbook>');
                 $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.$rels.'</Relationships>');
                 // Gaya: 0 biasa, 1 ribuan (#,##0), 2 tebal, 3 persen (0.00%).
-                $zip->addFromString('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>');
+                $zip->addFromString('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14304F"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>');
             } finally {
                 $zip->close();
             }
@@ -129,6 +129,19 @@ class Xlsx
         $xml->openMemory();
         $xml->startDocument('1.0', 'UTF-8');
         $xml->startElementNS(null, 'worksheet', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+        $header = $sheet['header'] ?? null;
+        if ($header !== null) {
+            $xml->startElement('sheetViews');
+            $xml->startElement('sheetView');
+            $xml->writeAttribute('workbookViewId', '0');
+            $xml->startElement('pane');
+            $xml->writeAttribute('ySplit', (string) ($header + 1));
+            $xml->writeAttribute('topLeftCell', 'A'.($header + 2));
+            $xml->writeAttribute('state', 'frozen');
+            $xml->endElement();
+            $xml->endElement();
+            $xml->endElement();
+        }
         if (! empty($sheet['widths'])) {
             $xml->startElement('cols');
             foreach (array_values($sheet['widths']) as $i => $width) {
@@ -147,10 +160,18 @@ class Xlsx
             foreach (array_values($row) as $c => $value) {
                 $xml->startElement('c');
                 if ((is_int($value) || is_float($value)) && is_finite((float) $value)) {
-                    $xml->writeAttribute('s', (string) (in_array($c, $percent, true) ? 3 : (in_array($c, $money, true) ? 1 : 0)));
+                    $style = in_array($c, $percent, true) ? 3 : (in_array($c, $money, true) ? 1 : 0);
+                    if (in_array($c, $sheet['percent1'] ?? [], true) || in_array($r, $sheet['percentRows'] ?? [], true)) {
+                        $style = 5;
+                    } elseif ($header !== null && in_array($r, $bold, true)) {
+                        $style = 6;
+                    }
+                    $xml->writeAttribute('s', (string) $style);
                     $xml->writeElement('v', (string) $value);
                 } else {
-                    if ($r === 0 || in_array($r, $bold, true)) {
+                    if ($r === $header) {
+                        $xml->writeAttribute('s', '4');
+                    } elseif ($r === 0 || in_array($r, $bold, true)) {
                         $xml->writeAttribute('s', '2');
                     }
                     $xml->writeAttribute('t', 'inlineStr');
@@ -166,6 +187,14 @@ class Xlsx
             $xml->endElement();
         }
         $xml->endElement();
+        if (! empty($sheet['filter']) && $header !== null) {
+            $kolom = count($sheet['rows'][$header]);
+            $akhir = ($kolom > 26 ? chr(64 + intdiv($kolom - 1, 26)) : '').chr(65 + ($kolom - 1) % 26);
+            $xml->startElement('autoFilter');
+            // Baris total tidak ikut difilter.
+            $xml->writeAttribute('ref', 'A'.($header + 1).':'.$akhir.(count($sheet['rows']) - count($bold)));
+            $xml->endElement();
+        }
         $xml->endElement();
         $xml->endDocument();
 

@@ -104,9 +104,6 @@ class Participants
         if (DB::table('quotation')->where('id_penjualan', $id)->whereIn('status', ['draft', 'terkirim'])->exists()) {
             $warnings[] = 'Masih ada quotation Draft/Terkirim; setelah Close tidak dapat diproses.';
         }
-        if (DB::table('pengajuan_biaya')->where('id_penjualan', $id)->where('status', 'menunggu')->exists()) {
-            $warnings[] = 'Masih ada pengajuan biaya Menunggu Approval; pengajuan existing tetap dapat diselesaikan setelah Close.';
-        }
         return $warnings;
     }
 
@@ -138,6 +135,16 @@ class Participants
         }
         if (DB::table('sales_order_refund as r')->join('sales_order as s', 's.id', '=', 'r.id_sales_order')->where('s.id_penjualan', $p->id)->where('r.status', '<>', 'selesai')->exists()) {
             $reasons[] = 'Refund belum selesai.';
+        }
+        // [PLK]: angka aktual program Closed harus lengkap untuk Laporan Profit Loss Penjualan.
+        $menunggu = DB::table('pengajuan_biaya')->where('id_penjualan', $p->id)->whereIn('status', ['menunggu', 'disetujui'])->orderBy('id')->pluck('nomor');
+        if ($menunggu->isNotEmpty()) {
+            $reasons[] = 'Pengajuan biaya masih menunggu approval atau pembayaran: '.$menunggu->implode(', ').'.';
+        }
+        $kasbon = DB::table('pengajuan_biaya as h')->where('h.id_penjualan', $p->id)->where('h.jenis', 'kasbon')->where('h.status', 'paid')
+            ->whereNotExists(fn ($w) => $w->selectRaw('1')->from('expense_report as r')->whereColumn('r.id_pengajuan', 'h.id')->where('r.status', 'selesai'))->orderBy('h.id')->pluck('h.nomor');
+        if ($kasbon->isNotEmpty()) {
+            $reasons[] = 'Kasbon belum punya Expense Report Selesai: '.$kasbon->implode(', ').'.';
         }
 
         return $reasons;

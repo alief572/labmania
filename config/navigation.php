@@ -48,6 +48,7 @@ return [
     ['label' => 'Approval Expense Report', 'url' => '/expense-report/approval', 'menu' => 'approval_expense_report', 'group' => 'Approval'],
     ['label' => 'Verifikasi Pengembalian Kasbon', 'url' => '/expense-report/verifikasi', 'menu' => 'verifikasi_pengembalian_kasbon', 'group' => 'Approval'],
     ['label' => 'Approval Refund', 'url' => '/refund/approval', 'menu' => 'refund_approval', 'group' => 'Approval'],
+    ['label' => 'Profit Loss Penjualan', 'url' => '/report/profit-loss', 'menu' => 'report_profit_loss', 'group' => 'Report'],
     ['label' => 'Approval Price Reference', 'url' => '/approval/price-sup', 'menu' => 'approval_price_barang_stok', 'group' => 'Approval Non Operation'],
     ['label' => 'PR Departemen', 'url' => '/pr-departemen', 'menu' => 'pr_departemen', 'group' => 'Purchase Request'],
     ['label' => 'PR Stok', 'url' => '/pr-stok', 'menu' => 'pr_stok', 'group' => 'Purchase Request'],
