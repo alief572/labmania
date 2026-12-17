@@ -20,11 +20,11 @@ watch(() => f.q, () => { clearTimeout(timer); timer = setTimeout(() => go(), 300
 onBeforeUnmount(() => clearTimeout(timer));
 
 const tab = computed(() => props.filters.tab);
-const tabs: [string, string][] = [['program', 'Per Program'], ['kasbon', 'Per Kasbon'], ['item', 'Per Item'], ['riwayat', 'Riwayat Overbudget']];
+const tabs: [string, string][] = [['program', 'Per Program'], ['kasbon', 'Per Kasbon'], ['riwayat', 'Riwayat Overbudget']];
 // Pindah tab: pencarian dikosongkan (placeholder dan isi yang dicari berbeda per tab), filter status hanya dibawa ke tab pemiliknya.
 const tabUrl = (key: string) => appUrl(`/pengajuan-biaya/monitoring?${qs({ tab: key, page: undefined, q: undefined, status: key === 'kasbon' ? f.status : undefined, ob_status: key === 'riwayat' ? f.ob_status : undefined })}`);
 const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const placeholder = computed(() => (tab.value === 'item' ? 'Cari program atau item…' : tab.value === 'riwayat' ? 'Cari nomor pengajuan, program, alasan, pengaju…' : 'Cari nomor program, kasbon, deskripsi, pemohon…'));
+const placeholder = computed(() => (tab.value === 'riwayat' ? 'Cari nomor pengajuan, program, alasan, pengaju…' : 'Cari nomor program, kasbon, deskripsi, pemohon…'));
 // Status laporan kasbon (mockup MB_ST) dan status overbudget (MB_OB_ST).
 const MB_ST: [string, string][] = [['', 'Semua status laporan'], ['terlambat', 'Terlambat dilaporkan'], ['belum', 'Belum dilaporkan'], ['menunggu', 'Menunggu Approval Finance'], ['ditolak', 'Ditolak (revisi)'],
     ['menunggu_pengembalian', 'Menunggu Pengembalian'], ['menunggu_verifikasi', 'Menunggu Verifikasi'], ['menunggu_reimburse', 'Menunggu Dibayar'], ['selesai', 'Selesai']];
@@ -38,7 +38,7 @@ const erClass = (s: string | null) => (s === 'menunggu' ? 'st-menunggu' : s === 
 const pbClass = (s: string) => ({ menunggu: 'st-menunggu', disetujui: 'st-disetujui', paid: 'st-paid', ditolak: 'st-ditolak', batal: 'st-batal' })[s] ?? 'st-draft';
 const from = computed(() => (props.total ? (props.filters.page - 1) * props.perPage + 1 : 0));
 const to = computed(() => Math.min(props.total, from.value + props.rows.length - 1));
-const cols = computed(() => ({ program: 8, kasbon: 8, item: 7, riwayat: 7 })[tab.value] ?? 8);
+const cols = computed(() => ({ program: 8, kasbon: 8, riwayat: 7 })[tab.value] ?? 8);
 </script>
 <template>
     <Head title="Monitoring Budget" /><AppLayout title="Monitoring Budget" full-width>
@@ -81,13 +81,6 @@ const cols = computed(() => ({ program: 8, kasbon: 8, item: 7, riwayat: 7 })[tab
                         <td class="money"><template v-if="r.tipe === 'Lebih Kasbon'"><span class="er-sel kas">Lebih Kasbon</span><br>{{ rupiah(Math.abs(r.selisih)) }}</template><template v-else-if="r.tipe === 'Lebih Expense'"><span class="er-sel exp">Lebih Expense</span><br>{{ rupiah(Math.abs(r.selisih)) }}</template><span v-else-if="r.tipe" class="er-sel bal">Balance</span><span v-else class="muted">-</span></td>
                         <td><template v-if="r.expense_report"><span class="code">{{ r.expense_report }}</span><br><span class="badge" :class="erClass(r.status_er_kode)">{{ r.status_er }}</span></template><span v-else class="badge st-draft">Belum dilaporkan</span></td>
                         <td class="nowrap">{{ r.umur ?? '-' }} hari<template v-if="r.terlambat"><br><span class="badge st-ditolak mb-late">Terlambat</span></template></td></tr></tbody></template>
-                <template v-else-if="tab === 'item'"><thead><tr><th class="num">No</th><th>Program</th><th>Item</th><th class="money">Budget</th><th class="money">Diajukan</th><th class="money">Realisasi</th><th class="money">Sisa</th></tr></thead><tbody>
-                    <tr v-for="(r, n) in rows" :key="n"><td class="num">{{ from + n }}</td>
-                        <td><span class="code">{{ r.program }}</span><br><span class="muted">{{ r.kategori }}</span></td>
-                        <td>{{ r.item }}<span v-if="r.di_luar_costing" class="tag tag-ob">di luar costing</span></td>
-                        <td class="money">{{ rupiah(r.budget) }}<template v-if="r.overbudget"><br><span class="pb-obnom">+ overbudget {{ rupiah(r.overbudget) }}</span></template></td>
-                        <td class="money">{{ rupiah(r.diajukan) }}</td><td class="money">{{ rupiah(r.realisasi) }}</td>
-                        <td class="money"><b :class="{ neg: r.sisa < 0 }">{{ rupiah(r.sisa) }}</b></td></tr></tbody></template>
                 <template v-else><thead><tr><th class="num">No</th><th class="nowrap">Tanggal / No. Pengajuan</th><th>Program / Kategori</th><th>Pengaju</th><th class="money">Pengajuan / Overbudget</th><th>Alasan</th><th>Keputusan</th></tr></thead><tbody>
                     <tr v-for="(r, n) in rows" :key="r.id" :class="{ 'is-off': r.status === 'batal' }"><td class="num">{{ from + n }}</td>
                         <td class="nowrap">{{ date(r.tanggal, 'long') }}<br><span class="code">{{ r.nomor }}</span><br><span class="tag" :class="r.jenis === 'Kasbon' ? 'tag-b2b' : 'tag-public'">{{ r.jenis }}</span></td>

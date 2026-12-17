@@ -8,7 +8,7 @@ use App\Support\Xlsx;
 use Illuminate\Support\Facades\DB;
 use ZipArchive;
 
-/** Monitoring Budget (MB-FR-01 – MB-FR-09): angka per program/kasbon/item, riwayat overbudget, filter, hak data, dan export Excel. */
+/** Monitoring Budget (MB-FR-01 – MB-FR-09): angka per program/kasbon, riwayat overbudget, filter, hak data, dan export Excel. */
 trait MonitoringBudgetScenarios
 {
     private function filters6(array $over = []): array
@@ -84,21 +84,14 @@ trait MonitoringBudgetScenarios
         $this->assertSame(1, MonitoringBudget::report($this->filters6())['summary']['kasbon_terlambat']);
     }
 
-    public function test_monitoring_per_item_marks_outside_costing_and_riwayat_follows_status_filter(): void
+    public function test_monitoring_riwayat_follows_status_filter_and_search(): void
     {
         $ids = $this->monitoringData6();
-        $items = collect(MonitoringBudget::report($this->filters6(['tab' => 'item']))['item']);
-        $sewa = $items->firstWhere('item', 'Sewa');
-        $this->assertSame([100000.0, 0.0, 130000.0, 50000.0, 0.0, false], [$sewa['budget'], $sewa['overbudget'], $sewa['diajukan'], $sewa['realisasi'], $sewa['sisa'], $sewa['di_luar_costing']]);
-        $transport = $items->firstWhere('item', 'Transport');
-        $this->assertSame([true, 0.0, 5000.0], [$transport['di_luar_costing'], $transport['budget'], $transport['diajukan']], 'Item di luar costing bertanda; overbudget menunggu belum menambah budget');
-
         $history = fn (string $status = '') => MonitoringBudget::report($this->filters6(['tab' => 'riwayat', 'ob_status' => $status]))['riwayat'];
         $this->assertCount(1, $history());
         $h = $history()[0];
         $this->assertSame([15000.0, 'Tambahan kegiatan', 'menunggu', 'Menunggu Manajemen'], [$h['overbudget'], $h['alasan'], $h['status'], $h['keputusan']]);
         $this->assertSame(['Waiting Approval', 'menunggu Manajemen'], [$h['status_label'], $h['detail']], 'Badge dan baris keputusan mockup mbObKep');
-        $this->assertSame(['Transport'], array_column(MonitoringBudget::report($this->filters6(['tab' => 'item', 'q' => 'transport']))['item'], 'item'), 'Tab Per Item: pencarian memotong item, bukan program');
         $this->assertCount(1, MonitoringBudget::report($this->filters6(['tab' => 'riwayat', 'q' => 'tambahan']))['riwayat'], 'Tab Riwayat: pencarian memotong alasan');
         $this->assertCount(0, MonitoringBudget::report($this->filters6(['tab' => 'riwayat', 'q' => 'tidak-ada']))['riwayat']);
         $this->assertCount(1, $history('menunggu'));
@@ -154,7 +147,7 @@ trait MonitoringBudgetScenarios
         $this->assertSame(1, MonitoringBudget::report($this->filters6())['summary']['program'], 'Finance (hak approval/verifikasi/manage) melihat semua program');
     }
 
-    public function test_monitoring_export_is_xlsx_with_five_sheets_numeric_cells_and_activity_log(): void
+    public function test_monitoring_export_is_xlsx_with_four_sheets_numeric_cells_and_activity_log(): void
     {
         $this->monitoringData6();
         $response = $this->get('/pengajuan-biaya/monitoring/export?q=PJP-6')->assertOk();
@@ -165,15 +158,16 @@ trait MonitoringBudgetScenarios
         $zip = new ZipArchive;
         $this->assertTrue($zip->open($file));
         $workbook = $zip->getFromName('xl/workbook.xml');
-        foreach (['Ringkasan', 'Per Program', 'Per Kasbon', 'Per Item', 'Riwayat Overbudget'] as $name) {
+        foreach (['Ringkasan', 'Per Program', 'Per Kasbon', 'Riwayat Overbudget'] as $name) {
             $this->assertStringContainsString('name="'.$name.'"', $workbook);
         }
+        $this->assertStringNotContainsString('name="Per Item"', $workbook);
         $program = $zip->getFromName('xl/worksheets/sheet2.xml');
         $this->assertStringContainsString('<c s="1"><v>100000</v></c>', $program, 'Budget bertipe angka dengan format ribuan [MB-NFR-03]');
         $this->assertStringContainsString('<c s="3"><v>1</v></c>', $program, 'Serapan sebagai persen');
         $this->assertStringContainsString('t="inlineStr"', $program);
         $this->assertStringContainsString('<v>30000</v>', $zip->getFromName('xl/worksheets/sheet3.xml'), 'Sheet Per Kasbon memuat realisasi');
-        $this->assertStringContainsString('Tambahan kegiatan', $zip->getFromName('xl/worksheets/sheet5.xml'));
+        $this->assertStringContainsString('Tambahan kegiatan', $zip->getFromName('xl/worksheets/sheet4.xml'));
         $zip->close();
         unlink($file);
         $this->assertSame(1, DB::table('logs')->where('action', 'Export')->where('module', 'Pengajuan Biaya')->count());

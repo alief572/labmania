@@ -6,7 +6,7 @@ use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Monitoring Budget (fr-nfr-monitoring-budget.md MB-FR-01 – MB-FR-09): budget vs pengajuan vs laporan per program, per kasbon, per item, dan riwayat
+ * Monitoring Budget (fr-nfr-monitoring-budget.md MB-FR-01 – MB-FR-09): budget vs pengajuan vs laporan per program, per kasbon, dan riwayat
  * overbudget. Tanpa tabel baru; angka budget memakai Expenses::budgets (fungsi yang sama dengan halaman Pengajuan Biaya, MB-NFR-01) dan seluruh
  * program dalam filter dihitung dengan query ter-batch, bukan per baris (MB-NFR-02).
  */
@@ -71,13 +71,13 @@ class MonitoringBudget
     /**
      * Seluruh data laporan untuk filter ini; tab aktif dipotong per halaman oleh pemanggil.
      *
-     * @return array{summary: array<string, mixed>, program: list<array<string, mixed>>, kasbon: list<array<string, mixed>>, item: list<array<string, mixed>>, riwayat: list<array<string, mixed>>}
+     * @return array{summary: array<string, mixed>, program: list<array<string, mixed>>, kasbon: list<array<string, mixed>>, riwayat: list<array<string, mixed>>}
      */
     public static function report(array $f): array
     {
-        // Tab Per Program: pencarian memotong daftar program. Tab Per Kasbon, Per Item, dan Riwayat Overbudget: pencarian memotong baris tab itu
+        // Tab Per Program: pencarian memotong daftar program. Tab Per Kasbon dan Riwayat Overbudget: pencarian memotong baris tab itu
         // (mockup listMb: kasbon/pemohon/Expense Report, item, alasan/pengaju), bukan daftar program.
-        $programs = self::programQuery($f, ! in_array($f['tab'], ['kasbon', 'item', 'riwayat'], true))->orderBy('p.id', 'desc')->get(['p.id', 'p.nomor', 'p.jenis', 'p.id_master_program', 'p.id_customer', 'p.tgl_mulai', 'p.tgl_selesai']);
+        $programs = self::programQuery($f, ! in_array($f['tab'], ['kasbon', 'riwayat'], true))->orderBy('p.id', 'desc')->get(['p.id', 'p.nomor', 'p.jenis', 'p.id_master_program', 'p.id_customer', 'p.tgl_mulai', 'p.tgl_selesai']);
         $ids = $programs->pluck('id')->all();
         $cats = $f['kategori'] === 'all' ? ['fixed', 'variable'] : [$f['kategori']];
         $titles = Sales::titles($programs->pluck('id_master_program')->unique()->all());
@@ -88,7 +88,7 @@ class MonitoringBudget
                 'customer' => $p->id_customer ? ($customers[$p->id_customer] ?? '—') : 'Public'];
         }
         if (! $ids) {
-            return ['summary' => self::summary([], 0), 'program' => [], 'kasbon' => [], 'item' => [], 'riwayat' => []];
+            return ['summary' => self::summary([], 0), 'program' => [], 'kasbon' => [], 'riwayat' => []];
         }
         $budgets = Expenses::budgets($ids);
 
@@ -147,45 +147,6 @@ class MonitoringBudget
                 'sisa_karena_lebih_expense' => $sisa < 0 && $sum('lebih_expense') > 0];
         }
 
-        // Per Item: item costing dan di luar costing, dengan Diajukan dan Realisasi.
-        $details = DB::table('pengajuan_biaya_detail as d')->join('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan')->leftJoin('expense_report_detail as ed', 'ed.id_pengajuan_detail', '=', 'd.id')
-            ->leftJoin('expense_report as er', fn ($j) => $j->on('er.id', '=', 'ed.id_expense_report')->whereIn('er.status', ExpenseReports::APPROVED))
-            ->whereIn('h.id_penjualan', $ids)->whereIn('h.tipe_biaya', $cats)->whereIn('h.status', self::ACTIVE)->orderBy('d.id')
-            ->get(['d.id', 'd.id_penjualan_biaya', 'd.item', 'd.total', 'h.id_penjualan', 'h.tipe_biaya', 'h.jenis', 'h.status', 'er.id as id_er', 'ed.total as real_total']);
-        $ajuan = [];
-        $real = [];
-        $pending = [];
-        foreach ($details as $d) {
-            $key = $d->id_penjualan.'|'.$d->tipe_biaya.'|'.($d->id_penjualan_biaya ? 'c'.$d->id_penjualan_biaya : 'x'.$d->id);
-            $ajuan[$key] = ($ajuan[$key] ?? 0) + self::n($d->total);
-            if ($d->jenis === 'direct_payment' && $d->status === 'paid') {
-                $real[$key] = ($real[$key] ?? 0) + self::n($d->total);
-            } elseif ($d->jenis === 'kasbon' && $d->status === 'paid' && $d->id_er) {
-                $real[$key] = ($real[$key] ?? 0) + self::n($d->real_total);
-            }
-            if (! $d->id_penjualan_biaya && $d->status === 'menunggu') {
-                $pending[$key] = ['id_penjualan' => $d->id_penjualan, 'tipe_biaya' => $d->tipe_biaya, 'item' => $d->item];
-            }
-        }
-        $item = [];
-        foreach ($programs as $pr) {
-            foreach ($cats as $c) {
-                $seen = [];
-                foreach ($budgets[$pr->id][$c]['items'] as $i) {
-                    $key = $pr->id.'|'.$c.'|'.$i['key'];
-                    $seen[$key] = true;
-                    $item[] = ['id_penjualan' => $pr->id, 'program' => $pr->nomor, 'judul' => $info[$pr->id]['judul'], 'kategori' => $c === 'fixed' ? 'Fixed Cost' : 'Variable Cost', 'item' => $i['item'], 'di_luar_costing' => (bool) $i['di_luar_costing'],
-                        'budget' => self::n($i['budget']), 'overbudget' => self::n($i['overbudget']), 'diajukan' => $ajuan[$key] ?? 0.0, 'realisasi' => $real[$key] ?? 0.0, 'sisa' => self::n($i['sisa'])];
-                }
-                foreach ($pending as $key => $x) {
-                    if ($x['id_penjualan'] === $pr->id && $x['tipe_biaya'] === $c && ! isset($seen[$key])) {
-                        $item[] = ['id_penjualan' => $pr->id, 'program' => $pr->nomor, 'judul' => $info[$pr->id]['judul'], 'kategori' => $c === 'fixed' ? 'Fixed Cost' : 'Variable Cost', 'item' => $x['item'], 'di_luar_costing' => true,
-                            'budget' => 0.0, 'overbudget' => 0.0, 'diajukan' => $ajuan[$key] ?? 0.0, 'realisasi' => 0.0, 'sisa' => 0.0];
-                    }
-                }
-            }
-        }
-
         // Riwayat Overbudget: semua status, terbaru di atas.
         $history = DB::table('pengajuan_biaya as h')->join('users as u', 'u.id_user', '=', 'h.request_by')->leftJoin('users as a', 'a.id_user', '=', 'h.approved_by')->leftJoin('users as c', 'c.id_user', '=', 'h.closed_by')
             ->whereIn('h.id_penjualan', $ids)->whereIn('h.tipe_biaya', $cats)->where('h.nominal_overbudget', '>', 0)
@@ -216,9 +177,6 @@ alasan: ".$h->alasan_tolak,
         if ($f['tab'] === 'kasbon' && $v !== '') {
             $kasbon = array_values(array_filter($kasbon, fn ($k) => $has([$k['nomor'], $k['pemohon'], $k['program'], $k['deskripsi'], $k['expense_report']])));
         }
-        if ($f['tab'] === 'item' && $v !== '') {
-            $item = array_values(array_filter($item, fn ($i) => $has([$i['program'], $i['item']])));
-        }
         if ($f['tab'] === 'riwayat' && $v !== '') {
             $riwayat = array_values(array_filter($riwayat, fn ($h) => $has([$h['nomor'], $h['program'], $h['alasan'], $h['pengaju']])));
         }
@@ -227,7 +185,7 @@ alasan: ".$h->alasan_tolak,
                 'terlambat' => $k['terlambat'], 'belum' => $k['expense_report'] === null, default => $k['status_er_kode'] === $f['status'],
             }));
         }
-        return ['summary' => self::summary($program, count($ids)), 'program' => $program, 'kasbon' => $kasbon, 'item' => $item, 'riwayat' => $riwayat];
+        return ['summary' => self::summary($program, count($ids)), 'program' => $program, 'kasbon' => $kasbon, 'riwayat' => $riwayat];
     }
 
     /** @return array<string, mixed> */

@@ -14,7 +14,7 @@ use Inertia\Inertia;
 /** Monitoring Budget (MB-FR-01 – MB-FR-09): laporan budget vs pengajuan vs realisasi; hanya membaca, tidak mengubah data apa pun. */
 class MonitoringBudgetController extends Controller
 {
-    private const RULES = ['tab' => 'nullable|in:program,kasbon,item,riwayat', 'tahun' => 'nullable|integer|min:2000|max:2100', 'bulan' => 'nullable|integer|min:1|max:12', 'program' => 'nullable|integer',
+    private const RULES = ['tab' => 'nullable|in:program,kasbon,riwayat', 'tahun' => 'nullable|integer|min:2000|max:2100', 'bulan' => 'nullable|integer|min:1|max:12', 'program' => 'nullable|integer',
         'kategori' => 'nullable|in:all,fixed,variable', 'status' => 'nullable|in:terlambat,belum,menunggu,ditolak,menunggu_pengembalian,menunggu_verifikasi,menunggu_reimburse,selesai',
         'ob_status' => 'nullable|in:menunggu,disetujui,ditolak,batal', 'q' => 'nullable|string|max:100', 'page' => 'nullable|integer|min:1'];
 
@@ -70,10 +70,6 @@ class MonitoringBudgetController extends Controller
         foreach ($kasbon as $n => $k) {
             $perKasbon[] = [$n + 1, $k['nomor'], $k['pemohon'], $k['paid_date'], $k['program'], $k['kategori'], $k['deskripsi'], $k['kasbon'], $num($k['realisasi']), $num($k['selisih']), $k['tipe'] ?? '', $k['expense_report'] ?? '', $k['status_er'], $num($k['umur']), $yes($k['terlambat'])];
         }
-        $perItem = [['No', 'Program', 'Kategori', 'Item', 'Di Luar Costing', 'Budget', 'Overbudget Disetujui', 'Diajukan', 'Realisasi', 'Sisa']];
-        foreach ($main['item'] as $n => $i) {
-            $perItem[] = [$n + 1, $i['program'], $i['kategori'], $i['item'], $yes($i['di_luar_costing']), $i['budget'], $i['overbudget'], $i['diajukan'], $i['realisasi'], $i['sisa']];
-        }
         $history = [['No', 'Tanggal', 'No Pengajuan', 'Jenis', 'Program', 'Kategori', 'Pengaju', 'Total Pengajuan', 'Overbudget', 'Dalam Budget', 'Alasan Overbudget', 'Status', 'Keputusan']];
         foreach ($main['riwayat'] as $n => $h) {
             $history[] = [$n + 1, $h['tanggal'], $h['nomor'], $h['jenis'], $h['program'], $h['kategori'], $h['pengaju'], $h['total'], $h['overbudget'], $h['dalam_budget'], $h['alasan'], $h['status_label'], $h['keputusan']];
@@ -84,7 +80,6 @@ class MonitoringBudgetController extends Controller
             'Ringkasan' => ['rows' => $summary, 'money' => [1], 'percent' => [3]],
             'Per Program' => ['rows' => $program, 'money' => [5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18], 'percent' => [19]],
             'Per Kasbon' => ['rows' => $perKasbon, 'money' => [7, 8, 9]],
-            'Per Item' => ['rows' => $perItem, 'money' => [5, 6, 7, 8, 9]],
             'Riwayat Overbudget' => ['rows' => $history, 'money' => [7, 8, 9]],
         ]);
     }
