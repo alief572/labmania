@@ -19,7 +19,7 @@ const props = defineProps<{
 const key = ref<'final' | 'pend' | 'prof' | 'draft' | 'so' | null>(null);
 const totals = ref<Record<string, number>>({});
 const titles = { final: 'Total Penjualan Program Final', pend: 'Total pendapatan', prof: 'Total profit', draft: 'Total masih Draft' } as const;
-const FINAL_SRC = 'Daftar Penjualan Program berstatus Final. Angka rencana memakai costing saat program difinalkan.';
+const FINAL_SRC = 'menu Daftar Penjualan Program, hanya yang berstatus Final (Draft dan Batal tidak dihitung). Angka rencana = isian Penjualan Program saat difinalkan.';
 async function open(k: 'final' | 'pend' | 'prof' | 'draft' | 'so') {
     totals.value = {}; key.value = k;
     if (k !== 'so') return;
@@ -31,7 +31,7 @@ async function open(k: 'final' | 'pend' | 'prof' | 'draft' | 'so') {
 const kolom = { final: ['Peserta rencana', 'Peserta aktual', 'Selisih'], pend: ['Rencana', 'Aktual (bersih)', 'Selisih'], prof: ['Biaya rencana', 'Biaya aktual', 'Profit rencana', 'Profit aktual', 'Selisih profit'] } as const;
 const columns = () => [
     { title: 'No', orderable: false }, { title: 'Penjualan Program', orderable: true }, { title: 'Status', orderable: false },
-    ...(key.value && key.value !== 'draft' && key.value !== 'so' ? kolom[key.value] : []).map(title => ({ title, orderable: false, className: 'dt-body-right' })),
+    ...(key.value && key.value !== 'draft' && key.value !== 'so' ? kolom[key.value] : []).map(title => ({ title, orderable: false, className: 'dt-body-right dt-head-right' })),
 ];
 const selisih = (d: number, uang = true) => (d ? `${d > 0 ? '+' : '−'}${uang ? rupiah(Math.abs(d)) : Math.abs(d)}` : '0');
 const margin = (profit: number, dasar: number) => (dasar ? pct(Math.round((profit / dasar) * 1000) / 10) : '—');
@@ -44,7 +44,8 @@ const picked = ref<SalesRow | null>(null);
 const soError = ref('');
 const jumlah = (f: (s: SalesRow) => number) => (sales.value ?? []).reduce((t, s) => t + f(s), 0);
 const loaded = (result: { meta?: Record<string, unknown> }) => { totals.value = (result.meta?.totals ?? {}) as Record<string, number>; };
-const range = (a: string | null, b: string | null) => (a && b && a !== b ? `${a} s/d ${b}` : a || b || '—');
+const tgl = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+const range = (a: string | null, b: string | null) => (a && b && a !== b ? `${tgl(a)} – ${tgl(b)}` : a || b ? tgl((a || b) as string) : '—');
 const where = (p: Pj) => (p.jenis === 'b2b' && p.company ? p.company : p.lokasi || '—');
 
 const link = (t: Todo) => appUrl(t.type === 'mp' ? `/program/${t.id}` : `/sales/${t.id}`);
@@ -54,7 +55,7 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
 <template>
     <Head title="Dashboard" />
     <AppLayout title="Dashboard" full-width>
-        <PageHead title="Dashboard" />
+        <PageHead title="Dashboard" description="Ringkasan Master Program dan Penjualan Program. Angka adalah total seluruh Penjualan Program Final (rencana)." reference="FR-40 – FR-42" />
         <div class="kpis" role="list">
             <button type="button" class="kpi" role="listitem" @click="open('final')"><span class="kpi-l">Total Penjualan Program Final <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ kpi.final }}</strong><span class="kpi-s">Public {{ kpi.public }} · B2B {{ kpi.b2b }}</span></button>
             <button type="button" class="kpi" role="listitem" @click="open('pend')"><span class="kpi-l">Total pendapatan <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ rupiah(kpi.pendapatan) }}</strong><span class="kpi-s">Angka rencana: {{ kpi.peserta }} target peserta dari {{ kpi.final }} Penjualan Final</span></button>
@@ -97,13 +98,16 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
                     <p v-else class="empty">Sales ini belum punya Sales Order. SO terbentuk saat quotation-nya Deal.</p>
                 </template>
                 <template v-else>
-                    <p class="dash-src">Quotation yang dibuat tiap Sales dibanding SO yang terbentuk. SO batal tidak dihitung; nilai SO sebelum PPN.</p>
+                    <p class="dash-src"><b>Sumber data:</b> menu <b>Sales Order</b>, SO yang berlaku. SO batal karena reschedule atau program batal tidak dihitung. Sales = Sales pada quotation sumber SO.</p>
+                    <p class="dash-src"><b>Perbandingan:</b> quotation yang dibuat sales dibanding SO yang terbentuk (quotation Deal). Nilai SO sebelum PPN. Status mengikuti menu Sales Order (Invoiced = semua peserta Deal sudah ditagih). Klik nama sales untuk daftar SO-nya.</p>
                     <div class="table-wrap"><table><thead><tr><th>Sales</th><th class="money">Quotation</th><th class="money">SO</th><th class="money">Jadi SO</th><th v-for="[k, l] in SO_ST" :key="k" class="money">{{ l }}</th><th class="money">Nilai SO</th></tr></thead>
-                        <tbody><tr v-for="s in sales" :key="s.id"><td><button type="button" class="link" @click="picked = s">{{ s.nama }}</button></td><td class="money">{{ s.quotation }}</td><td class="money"><b>{{ s.so }}</b></td><td class="money">{{ s.quotation ? pct(Math.round((s.so / s.quotation) * 100)) : '—' }}</td><td v-for="[k] in SO_ST" :key="k" class="money">{{ s.status[k] }}</td><td class="money">{{ rupiah(s.nilai) }}</td></tr></tbody>
+                        <tbody><tr v-for="s in sales" :key="s.id" class="dash-link" tabindex="0" role="button" :aria-label="`Lihat Sales Order ${s.nama}`" @click="picked = s" @keydown.enter.prevent="picked = s" @keydown.space.prevent="picked = s"><td>{{ s.nama }}<template v-if="!s.so"><br><span class="muted">Belum ada SO</span></template></td><td class="money">{{ s.quotation }}</td><td class="money"><b>{{ s.so }}</b></td><td class="money">{{ s.quotation ? pct(Math.round((s.so / s.quotation) * 100)) : '—' }}</td><td v-for="[k] in SO_ST" :key="k" class="money">{{ s.status[k] }}</td><td class="money">{{ rupiah(s.nilai) }}</td></tr></tbody>
                         <tfoot><tr><td><b>Total {{ sales.length }} sales</b></td><td class="money">{{ jumlah((s) => s.quotation) }}</td><td class="money">{{ jumlah((s) => s.so) }}</td><td></td><td v-for="[k] in SO_ST" :key="k" class="money">{{ jumlah((s) => s.status[k]) }}</td><td class="money">{{ rupiah(jumlah((s) => s.nilai)) }}</td></tr></tfoot></table></div>
                 </template>
             </template>
             <template v-else-if="key === 'draft'">
+                <p class="dash-src"><b>Sumber data:</b> menu <b>Daftar Master Program</b> dan <b>Daftar Penjualan Program</b> yang berstatus <b>Draft</b> (belum difinalkan). Klik nomor untuk melanjutkan.</p>
+                <p class="dash-src">Tidak ada perbandingan rencana dan aktual: data Draft belum dijual, jadi belum punya angka aktual.</p>
                 <section v-for="source in ['master', 'penjualan']" :key="source">
                     <h3>{{ source === 'master' ? 'Master Program Draft' : 'Penjualan Program Draft' }}</h3>
                     <ServerTable :url="appUrl('/dashboard/kpi/draft/data')" :label="source + ' Draft'" :filters="{ source }" :columns="[{ title: 'No', orderable: false }, { title: 'Program', orderable: true }]">
@@ -114,9 +118,9 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
             </template>
             <template v-else>
                 <p class="dash-src"><b>Sumber data:</b> {{ FINAL_SRC }}</p>
-                <p v-if="key === 'pend'">Pendapatan = harga jual / peserta × target peserta.</p>
-                <p v-if="key === 'prof'">Profit = pendapatan − Fixed Cost − Variable Cost.</p>
-                <p><b>Aktual</b> sama dengan Report Profit Loss. Program berstatus Berjalan (belum Close) aktualnya belum lengkap.</p>
+                <p v-if="key === 'pend'" class="dash-src"><b>Rumus rencana:</b> harga jual / peserta × target peserta, lalu dijumlah semua penjualan.</p>
+                <p v-if="key === 'prof'" class="dash-src"><b>Rumus:</b> profit = pendapatan − biaya. Biaya rencana = HPP (Fixed Cost + Variable Cost di form Penjualan Program).</p>
+                <p class="dash-src"><b>Aktual:</b> sama dengan Report Profit Loss. Peserta dan pendapatan dari invoice (sebelum PPN), dikurangi refund yang selesai; biaya dari Pengajuan Biaya yang sudah Paid dan terealisasi. Program berstatus <b>Berjalan</b> (belum Close) aktualnya belum lengkap.</p>
                 <ServerTable :key="key" :url="appUrl(`/dashboard/kpi/${key}/data`)" :label="titles[key]" :columns="columns()" @loaded="loaded">
                     <template #cell-0="{ number }">{{ number }}</template>
                     <template #cell-1="{ row }"><Link v-if="can.sales" :href="appUrl(`/sales/${row.id}`)">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }} · {{ where(row) }}</small></template>

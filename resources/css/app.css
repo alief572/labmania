@@ -58,7 +58,11 @@ progress { max-width: 100%; }
 .server-table .dt-container { width: 100%; min-width: 0; }
 .server-table .dt-scroll { max-width: 100%; }
 .server-table table.dataTable { width: 100% !important; }
-.server-table .dt-search input { width: min(100%, 300px); margin-left: 8px; }
+.server-table .dt-search { display: flex; align-items: center; gap: 8px; }
+.server-table .dt-search label { margin: 0; color: var(--ink-70); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.server-table .dt-search input { width: 220px; max-width: 100%; min-height: 36px; margin: 0; padding: 6px 10px; border: 1px solid #6F7F94; border-radius: 8px; background: var(--surface); font-size: 13px; }
+.server-table .dt-search input:hover { border-color: var(--navy); }
+.server-table td.dt-body-right { white-space: nowrap; }
 .server-table .dt-length select { width: auto; margin: 0 8px; }
 .server-table .dt-info { color: var(--muted); }
 .server-table .dt-paging button { min-height: 44px; }
@@ -196,6 +200,9 @@ textarea { width: 100%; padding: 8px 10px; border: 1px solid #6F7F94; border-rad
 .dash-card td.title { font-weight: 600; min-width: 180px; }
 .dash-card td.title small { font-weight: 400; color: var(--ink-50); }
 .dash-card .nowrap { white-space: nowrap; }
+.dash-card td.title a, .dash-list a { color: var(--navy); font-weight: 600; text-decoration: none; }
+.dash-card td.title a:hover, .dash-list a:hover, .dash-card td.title a:focus-visible, .dash-list a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.dash-list .code { font-weight: 700; }
 .dash-card .money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dash-card .empty, .dash-empty { margin: 4px 0 0; padding: 0; text-align: left; color: var(--ink-50); font-size: 13px; }
 .dash-link { cursor: pointer; }
@@ -337,7 +344,7 @@ progress { accent-color: var(--gold); height: 8px; }
 .cost-group + .cost-group { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; }
 .cost-group h3 { color: var(--navy); font-size: 14px; margin: 0 0 12px; }
 .cost-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 16px; margin: 20px 0 0; background: var(--navy-50); color: var(--navy); font-weight: 600; }
-.money, .dt-body-right { text-align: right; font-variant-numeric: tabular-nums; }
+.money, .dt-body-right, .dt-head-right { text-align: right; font-variant-numeric: tabular-nums; }
 .cost-section td.money, .cost-group td.money { white-space: nowrap; }
 .cost-section legend { color: var(--navy); font-weight: 600; }
 .costing-simulation h3 { font-size: 15px; color: var(--navy); margin: 24px 0 12px; }
@@ -433,7 +440,7 @@ progress { accent-color: var(--gold); height: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; background: var(--navy-50); color: var(--navy); border: 1px solid var(--navy-100); }
 .chip.code, .code { font-family: var(--mono); }
-.tag { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: var(--orange-50); color: #493300; border: 1px solid #8A6A00; }
+.tag { display: inline-block; white-space: nowrap; padding: 1px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: var(--orange-50); color: #493300; border: 1px solid #8A6A00; }
 .hint-line { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
 .ak-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
 .ak-bar-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
