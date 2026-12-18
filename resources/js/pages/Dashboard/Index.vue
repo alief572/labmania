@@ -110,7 +110,7 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
                 <p class="dash-src">Tidak ada perbandingan rencana dan aktual: data Draft belum dijual, jadi belum punya angka aktual.</p>
                 <section v-for="source in ['master', 'penjualan']" :key="source">
                     <h3>{{ source === 'master' ? 'Master Program Draft' : 'Penjualan Program Draft' }}</h3>
-                    <ServerTable :url="appUrl('/dashboard/kpi/draft/data')" :label="source + ' Draft'" :filters="{ source }" :columns="[{ title: 'No', orderable: false }, { title: 'Program', orderable: true }]">
+                    <ServerTable search-start :url="appUrl('/dashboard/kpi/draft/data')" :label="source + ' Draft'" :filters="{ source }" :columns="[{ title: 'No', orderable: false }, { title: 'Program', orderable: true }]">
                         <template #cell-0="{ number }">{{ number }}</template>
                         <template #cell-1="{ row }"><Link v-if="source === 'master' ? can.master : can.sales" :href="appUrl(source === 'master' ? `/program/${row.id}` : `/sales/${row.id}`)">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }}</small></template>
                     </ServerTable>
@@ -121,7 +121,7 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
                 <p v-if="key === 'pend'" class="dash-src"><b>Rumus rencana:</b> harga jual / peserta × target peserta, lalu dijumlah semua penjualan.</p>
                 <p v-if="key === 'prof'" class="dash-src"><b>Rumus:</b> profit = pendapatan − biaya. Biaya rencana = HPP (Fixed Cost + Variable Cost di form Penjualan Program).</p>
                 <p class="dash-src"><b>Aktual:</b> sama dengan Report Profit Loss. Peserta dan pendapatan dari invoice (sebelum PPN), dikurangi refund yang selesai; biaya dari Pengajuan Biaya yang sudah Paid dan terealisasi. Program berstatus <b>Berjalan</b> (belum Close) aktualnya belum lengkap.</p>
-                <ServerTable :key="key" :url="appUrl(`/dashboard/kpi/${key}/data`)" :label="titles[key]" :columns="columns()" @loaded="loaded">
+                <ServerTable search-start :key="key" :url="appUrl(`/dashboard/kpi/${key}/data`)" :label="titles[key]" :columns="columns()" @loaded="loaded">
                     <template #cell-0="{ number }">{{ number }}</template>
                     <template #cell-1="{ row }"><Link v-if="can.sales" :href="appUrl(`/sales/${row.id}`)">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }} · {{ where(row) }}</small></template>
                     <template #cell-2="{ row }"><span class="badge" :class="row.closed ? 'st-deal' : 'st-draft'">{{ row.closed ? 'Closed' : 'Berjalan' }}</span></template>

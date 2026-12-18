@@ -56,9 +56,9 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
         <PageHead :title="label"><button v-if="can.add" type="button" class="primary" @click="open(null)" :disabled="confirming">+ Tambah {{ label }}</button></PageHead>
         <p class="notice" :class="{ 'jenis-produk-notice': slug === 'jenis-produk' }">Data master <strong>tidak dapat dihapus</strong>; gunakan <strong>Nonaktifkan</strong>. Data nonaktif tidak muncul sebagai pilihan di {{ usedIn }}.</p>
         <div :class="{ 'jenis-produk-list': slug === 'jenis-produk' }">
-            <div class="filters">
-                <label class="grow">Cari<input v-model="filter.q" type="search" maxlength="100" placeholder="Cari kode atau nama…" /></label>
-                <label>Status<select v-model="filter.status"><option value="all">Semua status</option><option value="on">Aktif</option><option value="off">Nonaktif</option></select></label>
+            <div class="filters filters-compact">
+                <label class="search"><span class="sr-only">Cari</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg><input v-model="filter.q" type="search" maxlength="100" placeholder="Cari kode atau nama…" /></label>
+                <label><span class="sr-only">Status</span><select v-model="filter.status"><option value="all">Semua status</option><option value="on">Aktif</option><option value="off">Nonaktif</option></select></label>
             </div>
             <ServerTable ref="table" :url="appUrl(`/master/${props.slug}/data`)" :columns="columns" :filters="appliedFilters" :keyword="filter.q" :label="label">
                 <template #cell-0="{ number }">{{ number }}</template>
@@ -107,7 +107,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
     border-bottom: 1px solid var(--line);
     border-radius: 0;
 }
-.jenis-produk-list .filters label { min-width: 0; max-width: none; flex: 1 1 100%; }
+
 .jenis-produk-list :deep(input), .jenis-produk-list :deep(select) { border-color: #6F7F94; }
 .jenis-produk-list :deep(.server-table) { margin: 0; padding: 16px; border: 0; border-radius: 0; box-shadow: none; }
 .jenis-produk-list :deep(table.dataTable th), .jenis-produk-list :deep(table.dataTable td) { vertical-align: middle; }
@@ -122,8 +122,4 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
 .jenis-produk-form :deep(input[aria-invalid=true]) { border-color: #9C2636; }
 .jenis-produk-form :deep(input[readonly]) { background: var(--navy-50); color: var(--ink-70); font-family: var(--mono); }
 .jenis-produk-form :deep(small) { color: var(--ink-70); }
-@media (min-width: 600px) {
-    .jenis-produk-list .filters .grow { flex: 1 1 280px; }
-    .jenis-produk-list .filters label:not(.grow) { flex: 0 1 200px; }
-}
 </style>

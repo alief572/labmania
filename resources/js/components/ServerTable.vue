@@ -9,7 +9,7 @@ import 'datatables.net-dt/css/dataTables.dataTables.css';
 import { lastTablePage, tableError, tableQuery } from '../composables/serverTable';
 
 DataTable.use(DataTablesCore);
-const props = defineProps<{ url: string; label: string; columns: { title: string; orderable: boolean; className?: string; visible?: boolean }[]; filters?: Record<string, string | number>; refreshOnVisit?: boolean; keyword?: string }>();
+const props = defineProps<{ url: string; label: string; columns: { title: string; orderable: boolean; className?: string; visible?: boolean }[]; filters?: Record<string, string | number>; refreshOnVisit?: boolean; keyword?: string; searchStart?: boolean }>();
 const emit = defineEmits<{ loaded: [result: { recordsTotal: number; recordsFiltered: number; data?: unknown[]; meta?: Record<string, unknown> }] }>();
 const instance = shallowRef<{ dt?: Api } | null>(null);
 const error = ref('');
@@ -51,7 +51,7 @@ const load: AjaxFunction = async (data, callback) => {
 };
 const options: Options = {
     serverSide: true, processing: true, pageLength: 25, lengthMenu: [10, 25, 50, 100], searchDelay: 300,
-    layout: { topStart: null, topEnd: props.keyword !== undefined ? null : 'search', bottomStart: ['pageLength', 'info'], bottomEnd: 'paging' },
+    layout: { topStart: props.keyword === undefined && props.searchStart ? 'search' : null, topEnd: props.keyword === undefined && !props.searchStart ? 'search' : null, bottomStart: ['pageLength', 'info'], bottomEnd: 'paging' },
     order: [], autoWidth: false, scrollX: true, stateSave: false, search: { search: String(props.keyword ?? props.filters?.q ?? props.filters?.keyword ?? '') },
     language: {
         search: 'Cari:', searchPlaceholder: 'Cari data…', lengthMenu: 'Tampilkan _MENU_ baris',
