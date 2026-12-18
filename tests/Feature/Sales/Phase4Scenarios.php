@@ -6,6 +6,7 @@ use App\Support\Invoice;
 use App\Support\Sales;
 use App\Support\SalesOrder;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
@@ -25,14 +26,13 @@ trait Phase4Scenarios
         $this->login($this->admin());
         $ids = $this->seedAttributes();
         $k = DB::table('paket_produk')->insertGetId(['nomor' => 'PC-4', 'judul' => 'Program Fase Empat', 'id_jenis_produk' => $ids['ms_jenis_produk'], 'id_jenis_bidang' => $ids['ms_jenis_bidang'], 'id_jenis_sertifikasi' => $ids['ms_jenis_sertifikasi'], 'id_varian_pelaksanaan' => $ids['ms_varian_pelaksanaan'], 'aktif' => 1]);
-        $m = DB::table('master_program')->insertGetId(['nomor' => 'MP-4', 'status' => 'final', 'durasi_hari' => 2, 'target_peserta' => 10, 'harga_jual_peserta' => 1000000]);
-        DB::table('master_program_produk')->insert(['id_master_program' => $m, 'id_paket_produk' => $k, 'urutan' => 1]);
+        $m = DB::table('master_program')->insertGetId(['nomor' => 'MP-4', 'id_paket_produk' => $k, 'status' => 'final', 'durasi_hari' => 2, 'target_peserta' => 10, 'harga_jual_peserta' => 1000000]);
         $tr = DB::table('ms_trainer')->insertGetId(['kode' => 'TR-4', 'nama' => 'Trainer Fase Empat', 'aktif' => 1]);
         $a = DB::table('ms_user_karyawan')->insertGetId(['kode' => 'USR-4', 'nama' => 'Asisten Fase Empat', 'aktif' => 1]);
         $p = DB::table('penjualan_program')->insertGetId(['nomor' => 'PJ-4', 'jenis' => 'public', 'id_master_program' => $m, 'id_trainer' => $tr, 'id_asisten' => $a, 'tgl_mulai' => '2026-12-20', 'tgl_selesai' => '2026-12-21', 'waktu' => '08.00–16.00', 'lokasi' => 'Bekasi', 'status' => 'final']);
         $q = DB::table('quotation')->insertGetId(['nomor' => 'LMI/QTN/11/26-001', 'tanggal' => '2026-11-13', 'berlaku_sampai' => '2026-12-31', 'id_penjualan' => $p, 'id_sales' => $a, 'tujuan' => 'personal', 'kepada_nama' => 'Penerima', 'alamat' => 'Alamat Uji', 'status' => 'deal', 'kuota_peserta' => 2, 'skema_harga' => 'peserta', 'harga_peserta' => 1000000, 'diskon' => 50000, 'biaya_lain' => 10000, 'is_ppn' => 1]);
         foreach (['Peserta Satu', 'Peserta Dua'] as $name) {
-            DB::table('quotation_peserta')->insert(['id_quotation' => $q, 'nama' => $name, 'status' => 'deal', 'sumber' => 'link']);
+            DB::table('quotation_peserta')->insert(['id_quotation' => $q, 'nama' => $name, 'status' => 'deal', 'sumber' => 'link', 'nik' => '3275000000000001']);
         }
         $this->so = DB::table('sales_order')->insertGetId(['nomor' => 'LMI/SO/11/26-001', 'id_quotation' => $q, 'id_penjualan' => $p, 'tanggal' => '2026-11-13', 'status' => 'open']);
         foreach (['1102-01-01', '2104-01-07', '4101-01-03', '4101-01-02', 'WAPU-UM', 'WAPU-HT'] as $i => $number) {
@@ -42,7 +42,14 @@ trait Phase4Scenarios
 
     private function invoiceInput(array $over = []): array
     {
-        return $over + ['id_sales_order' => $this->so, 'tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR-UJI', 'coa_penjualan' => 802];
+        $tanggal = Carbon::parse($over['tanggal'] ?? '2026-11-14');
+        $termin = $over['termin_ke'] ?? null;
+        // Kirim ulang membawa nomor invoice aktif yang sama; invoice baru memakai saran.
+        $aktif = DB::table('invoice')->where('status', 'invoiced')->when($termin, fn ($q) => $q->where('termin_ke', $termin))->value('nomor');
+
+        return $over + ['id_sales_order' => $this->so, 'tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR-UJI'.$termin, 'coa_penjualan' => 802,
+            'bulan' => (int) $tanggal->format('n'), 'tahun' => $tanggal->format('y'),
+            'nomor_urut' => $aktif ? (int) substr(strrchr($aktif, '-'), 1) : Invoice::saranUrut((int) $tanggal->format('n'), $tanggal->format('y'))];
     }
 
     public function test_ready_invoice_server_values_replay_and_snapshot(): void
@@ -53,7 +60,7 @@ trait Phase4Scenarios
         $this->assertSame(1, DB::table('logs')->where('action', 'Siap Invoice')->count());
         $this->post('/invoicing', $this->invoiceInput(['penjualan' => 1, 'piutang' => 1]))->assertSessionHasNoErrors();
         $i = DB::table('invoice')->first();
-        $this->assertSame('LMI/INV/11/26-001', $i->nomor);
+        $this->assertSame('LM-I/AM/INV/11/26-001', $i->nomor);
         $this->assertSame('1900000', (string) $i->penjualan);
         $this->assertSame('1741667', (string) $i->dpp);
         $this->assertSame('209000', (string) $i->ppn);
@@ -86,13 +93,88 @@ trait Phase4Scenarios
         $this->post('/invoicing/'.$id.'/pembayaran', $payment)->assertSessionHasErrors('program');
     }
 
+    public function test_billing_data_is_required_before_so_ready(): void
+    {
+        $url = '/sales-order/'.$this->so.'/siap-invoice';
+        DB::table('quotation_peserta')->update(['nik' => null]);
+        $this->post($url)->assertSessionHasErrors('data_tagihan');
+        $this->assertSame('open', SalesOrder::row($this->so)->status);
+        $this->assertSame(['NPWP atau NIK'], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
+
+        // Tanpa PPN cukup Alamat.
+        DB::table('quotation')->update(['is_ppn' => 0]);
+        $this->assertSame([], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
+        DB::table('quotation')->update(['is_ppn' => 1]);
+
+        // Peserta pemesan di Master Peserta: NPWP cukup, Perlakuan PPN-nya dipakai invoice.
+        $id = DB::table('ms_peserta')->insertGetId(['kode' => 'PS-9', 'nama' => 'Pemesan', 'npwp_instansi' => '012345678901000', 'ppn_perlakuan' => 'KB']);
+        DB::table('quotation_peserta')->update(['id_peserta' => $id]);
+        $this->post($url)->assertSessionHasNoErrors();
+        $this->assertSame('KB', Invoice::source($this->so)['perlakuan_ppn']);
+
+        // Company: Alamat, NPWP, dan Perlakuan PPN; Add Invoicing memeriksa ulang.
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'npwp' => '123']);
+        DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
+        $this->assertSame(['Alamat', 'NPWP', 'Perlakuan PPN'], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
+        $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
+    }
+
+    public function test_manual_number_and_optional_faktur(): void
+    {
+        SalesOrder::ready($this->so);
+        $this->post('/invoicing', $this->invoiceInput(['bulan' => 13]))->assertSessionHasErrors('bulan');
+        $this->post('/invoicing', $this->invoiceInput(['no_faktur' => '', 'nomor_urut' => 7]))->assertSessionHasNoErrors();
+        $i = DB::table('invoice')->first();
+        $this->assertSame('LM-I/AM/INV/11/26-007', $i->nomor);
+        $this->assertNull($i->no_faktur);
+        $this->assertSame(8, Invoice::saranUrut(11, '26'));
+        $this->assertSame(1, Invoice::saranUrut(12, '26'));
+
+        $url = '/invoicing/'.$i->id.'/faktur';
+        $this->post($url, ['no_faktur' => ''])->assertSessionHasErrors('no_faktur');
+        $this->post($url, ['no_faktur' => 'FP-1'])->assertSessionHasNoErrors();
+        $row = DB::table('invoice')->first();
+        $this->assertSame(['FP-1', '2026-11-14'], [$row->no_faktur, substr($row->tgl_faktur, 0, 10)]);
+        $this->post($url, ['no_faktur' => 'FP-2', 'tgl_faktur' => '2026-11-20'])->assertSessionHasNoErrors();
+        $this->assertSame(2, DB::table('logs')->where('action', 'Edit')->where('module', 'Invoice')->count());
+        DB::table('penjualan_program')->update(['closed_date' => now()]);
+        $this->post($url, ['no_faktur' => 'FP-3'])->assertSessionHasErrors('program');
+    }
+
+    public function test_kuitansi_number_is_assigned_once_per_month_series(): void
+    {
+        SalesOrder::ready($this->so);
+        $id = Invoice::save($this->so, $this->invoiceInput());
+        $this->assertNull(Invoice::row($id)->no_kuitansi);
+        $this->get('/invoicing/'.$id.'/kuitansi')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame('LM-I/AM/PAL/11/26-001', Invoice::row($id)->no_kuitansi);
+        DB::table('invoice')->update(['tanggal_bayar' => '2026-12-02']);
+        $this->get('/invoicing/'.$id.'/kuitansi')->assertOk();
+        $this->assertSame('LM-I/AM/PAL/11/26-001', Invoice::row($id)->no_kuitansi);
+        DB::table('invoice')->update(['status' => 'batal']);
+        $this->get('/invoicing/'.$id.'/kuitansi')->assertSessionHasErrors('pdf');
+
+        // Invoice kedua pada bulan bayar lain memulai seri bulan itu.
+        DB::table('quotation')->update(['is_ppn' => 0]);
+        $kedua = Invoice::save($this->so, $this->invoiceInput(['no_faktur' => null]));
+        DB::table('invoice')->where('id', $kedua)->update(['tanggal_bayar' => '2026-12-02']);
+        $this->get('/invoicing/'.$kedua.'/kuitansi')->assertOk();
+        $this->get('/invoicing/'.$kedua.'/pdf')->assertOk();
+        $this->assertSame('LM-I/AM/PAL/12/26-001', Invoice::row($kedua)->no_kuitansi);
+    }
+
     public function test_tax_matrix_requires_real_configuration_and_company_treatment(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'perlakuan_ppn' => null]);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'address_office' => 'Jl. Uji 4', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
         SalesOrder::ready($this->so);
+        DB::table('master_customer')->update(['perlakuan_ppn' => null]);
         $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
-        DB::table('master_customer')->update(['perlakuan_ppn' => 'WAPU']);
+        // IVC-FR-04 [KRL-11]: NPWP juga wajib; halaman Add Invoicing ikut ditolak.
+        DB::table('master_customer')->update(['perlakuan_ppn' => 'WAPU', 'npwp' => null]);
+        $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
+        $this->get('/invoicing/create?id_sales_order='.$this->so)->assertSessionHasErrors('invoice');
+        DB::table('master_customer')->update(['npwp' => '012345678901000']);
         $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('coa_penjualan');
         $this->assertSame(0, DB::table('invoice')->count());
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 804, 'labmania.invoice.coa.hutang_wapu.id' => 805]);
@@ -125,7 +207,7 @@ trait Phase4Scenarios
 
     public function test_historical_wapu_uses_snapshot_when_master_source_changes(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-HIST', 'name_customer' => 'Company Historis', 'perlakuan_ppn' => 'WAPU']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-HIST', 'name_customer' => 'Company Historis', 'address_office' => 'Jl. Historis', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->update(['id_customer' => 'CO-HIST', 'tujuan' => 'company']);
         SalesOrder::ready($this->so);
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 804, 'labmania.invoice.coa.hutang_wapu.id' => 805]);
@@ -146,7 +228,7 @@ trait Phase4Scenarios
     public function test_account_ambiguity_invalid_ids_and_missing_faktur_are_rejected(): void
     {
         SalesOrder::ready($this->so);
-        $this->post('/invoicing', $this->invoiceInput(['no_faktur' => '']))->assertSessionHasErrors('no_faktur');
+        $this->post('/invoicing', $this->invoiceInput(['nomor_urut' => 0]))->assertSessionHasErrors('nomor_urut');
         $this->post('/invoicing', $this->invoiceInput(['coa_penjualan' => 999999]))->assertSessionHasErrors('coa_penjualan');
         DB::table('coa_master')->insert(['no_perkiraan' => '1102-01-01', 'nama' => 'Piutang cabang lain', 'kdcab' => 'UJI', 'level' => '5']);
         $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('coa_penjualan');
@@ -243,6 +325,8 @@ trait Phase4Scenarios
         $this->get('/invoicing/'.$id)->assertOk();
         $this->getJson('/invoicing/'.$id.'?modal=1')->assertOk()->assertJsonPath('invoice.id', $id)->assertJsonPath('canManage', true)->assertJsonStructure(['snapshot', 'journal', 'today']);
         $this->getJson('/invoicing/data?tab=invoiced')->assertOk()->assertJsonPath('data.0.canManage', true)->assertJsonPath('data.0.tujuan', 'personal')->assertJsonMissingPath('data.0.snapshot');
+        // Default template Finance terisi; konfigurasi yang sengaja dikosongkan tetap menolak cetak.
+        config(['labmania.invoice.print.rekening' => '']);
         $this->get('/invoicing/'.$id.'/pdf')->assertSessionHasErrors('pdf');
         $snapshot = json_decode(Invoice::row($id)->snapshot, true, 512, JSON_THROW_ON_ERROR);
         $snapshot['quotation']['kepada_nama'] = '=HYPERLINK("https://example.invalid")';
@@ -250,16 +334,16 @@ trait Phase4Scenarios
         $excel = $this->get('/invoicing/excel?tab=invoiced&q=Fase')->assertOk();
         $this->assertStringContainsString('ss:Type="String"', $excel->getContent());
         $this->assertStringContainsString('=HYPERLINK', $excel->getContent());
-        $this->assertStringContainsString('LMI/INV/11/26-001', $excel->getContent());
+        $this->assertStringContainsString('LM-I/AM/INV/11/26-001', $excel->getContent());
         $xml = simplexml_load_string($excel->getContent());
         $this->assertNotFalse($xml);
         $empty = $this->get('/invoicing/excel?tab=invoiced&jenis=b2b')->assertOk();
-        $this->assertStringNotContainsString('LMI/INV/11/26-001', $empty->getContent());
+        $this->assertStringNotContainsString('LM-I/AM/INV/11/26-001', $empty->getContent());
     }
 
     public function test_b2b_allin_additional_deal_participants_and_month_numbering(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company B2B', 'perlakuan_ppn' => 'PKP']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company B2B', 'address_office' => 'Jl. B2B', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
         DB::table('penjualan_program')->update(['jenis' => 'b2b', 'id_customer' => 'CO-004']);
         DB::table('quotation')->update(['tujuan' => 'company', 'id_customer' => 'CO-004', 'skema_harga' => 'allin', 'harga_allin' => 20000000, 'diskon' => 500000, 'paket_maks_peserta' => 25, 'tambahan_per_peserta' => 300000]);
         for ($n = 3; $n <= 27; $n++) {
@@ -268,7 +352,7 @@ trait Phase4Scenarios
         SalesOrder::ready($this->so);
         $id = Invoice::save($this->so, $this->invoiceInput(['tanggal' => '2026-12-01', 'coa_penjualan' => 803]));
         $i = Invoice::row($id);
-        $this->assertSame('LMI/INV/12/26-001', $i->nomor);
+        $this->assertSame('LM-I/AM/INV/12/26-001', $i->nomor);
         $this->assertSame('19800000', (string) $i->penjualan);
         $this->assertSame(26, DB::table('invoice_peserta')->count());
         $this->assertEquals($i->penjualan, DB::table('invoice_peserta')->sum('nominal'));
@@ -319,8 +403,9 @@ trait Phase4Scenarios
         $id = Invoice::save($this->so, $this->invoiceInput());
         DB::table('paket_produk')->update(['judul' => 'Master judul berubah setelah Invoice']);
         $write('invoice-pkp', $this->get('/invoicing/'.$id.'/pdf'));
+        $write('kuitansi-pkp', $this->get('/invoicing/'.$id.'/kuitansi'));
         $this->assertSame('2026-11-13', SalesOrder::row($this->so)->tanggal);
-        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'perlakuan_ppn' => 'WAPU']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'address_office' => 'Jl. Uji 4', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
         foreach (['WAPU', 'KB', 'NON'] as $treatment) {
             DB::table('invoice')->where('id', $id)->update(['status' => 'batal']);
@@ -339,7 +424,7 @@ trait Phase4Scenarios
         $id = Invoice::save($this->so, $this->invoiceInput(['coa_penjualan' => 803]));
         $write('invoice-b2b-panjang', $this->get('/invoicing/'.$id.'/pdf'));
         $write('sales-order-b2b-panjang', $this->get('/sales-order/'.$this->so.'/pdf'));
-        $this->assertSame(9, DB::table('logs')->where('action', 'Cetak')->count());
+        $this->assertSame(10, DB::table('logs')->where('action', 'Cetak')->count());
     }
 
     public function test_menu_registration_is_idempotent_and_grants_no_new_role_permissions(): void

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\ParticipantPdf;
 use App\Support\Participants;
+use App\Support\RescheduleMonitor;
 use App\Support\QuotationFiles;
 use App\Support\QuotationPdf;
 use App\Support\Sales;
@@ -27,35 +28,47 @@ class ParticipantController extends Controller
         $q = DB::table('penjualan_program as p')->where('p.status', 'final');
         $counts = ['ongoing' => (clone $q)->whereNull('p.closed_date')->count(), 'selesai' => (clone $q)->whereNotNull('p.closed_date')->count()];
         ($f['tab'] ?? 'ongoing') === 'selesai' ? $q->whereNotNull('p.closed_date') : $q->whereNull('p.closed_date');
+        $canManage = Gate::allows('menu', ['manage_peserta', 'Manage']);
+        $props = ['filters' => $f, 'counts' => $counts, 'canManage' => $canManage];
+        // Halaman hanya butuh filter dan jumlah tab; baris tabel dimuat ServerTable lewat /manage-peserta/data. Dulu baris ikut dihitung di sini
+        // (puluhan query per baris ke DB remote) padahal tidak dipakai, sehingga tiap ketikan pencarian mengerjakan tabel dua kali.
+        if (! $r->route('datatable')) {
+            return Inertia::render('Participants/Index', $props);
+        }
         ServerDataTable::scope($r, $q);
         Sales::filter($q, $f);
         $this->searchProgram($q, $f['q'] ?? '');
-        $rows = $q->orderBy('p.tgl_mulai')->pipe(fn ($builder) => ServerDataTable::page($r, $builder, [null, 'p.nomor', null, 'p.jenis', 'p.tgl_mulai', null, 'p.target_peserta', null, null], 'p.id'))->through(function ($p) {
+        $rows = $q->orderBy('p.tgl_mulai')->pipe(fn ($builder) => ServerDataTable::page($r, $builder, [null, 'p.nomor', null, 'p.jenis', 'p.tgl_mulai', null, 'p.target_peserta', null, null], 'p.id'));
+        // Data pendukung diambil sekali untuk satu halaman tabel, bukan per baris.
+        $page = $rows->getCollection();
+        $ids = $page->pluck('id')->all();
+        $titles = Sales::titles($page->pluck('id_master_program')->unique()->all());
+        $trainers = DB::table('ms_trainer')->whereIn('id', $page->pluck('id_trainer')->filter()->unique()->all())->pluck('nama', 'id');
+        $companies = DB::table('master_customer')->whereIn('id_customer', $page->pluck('id_customer')->filter()->unique()->all())->pluck('name_customer', 'id_customer');
+        $peserta = $ids ? Participants::query()->whereIn('p.id', $ids)->select('p.id as pid')->selectRaw('COUNT(DISTINCT x.id) as n')->groupBy('p.id')->pluck('n', 'pid') : collect();
+        $rows->through(function ($p) use ($titles, $trainers, $companies, $peserta, $canManage) {
             $p->nomor = Sales::display($p);
-            $p->judul = Sales::title($p->id_master_program);
-            $p->trainer = DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama');
-            $p->company = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('name_customer') : 'Public';
-            $p->peserta = Participants::query($p->id)->count();
-            $p->blockers = $p->closed_date ? [] : Participants::blockers($p);
-            $p->warnings = $p->closed_date ? [] : Participants::warnings($p->id);
+            $p->judul = $titles[$p->id_master_program] ?? '';
+            $p->trainer = $trainers[$p->id_trainer] ?? null;
+            $p->company = $p->id_customer ? ($companies[$p->id_customer] ?? null) : 'Public';
+            $p->peserta = (int) ($peserta[$p->id] ?? 0);
+            // Syarat dan peringatan Close Program hanya dipakai tombol Close (hak Manage); server tetap memeriksa ulang saat Close.
+            $open = $canManage && ! $p->closed_date;
+            $p->blockers = $open ? Participants::blockers($p) : [];
+            $p->warnings = $open ? Participants::warnings($p->id) : [];
             $p->operational_status = $p->closed_date ? 'Closed' : ($p->tgl_selesai < today()->toDateString() ? 'Acara selesai' : 'On going');
 
             return $p;
         });
 
-        $props = ['rows' => $rows, 'filters' => $f, 'counts' => $counts, 'canManage' => Gate::allows('menu', ['manage_peserta', 'Manage'])];
-        if ($r->route('datatable')) {
-            return ServerDataTable::result($r, $props['rows'], collect($props)->except('rows')->all());
-        }
-
-        return Inertia::render('Participants/Index', $props);
+        return ServerDataTable::result($r, $rows, $props);
     }
 
     private function searchProgram($query, string $term): void
     {
         if ($term !== '') {
             $query->where(fn ($w) => $w->where('p.nomor', 'like', '%'.$term.'%')->orWhere('p.lokasi', 'like', '%'.$term.'%')
-                ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_program_produk as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id_master_program', 'p.id_master_program')->where('k.judul', 'like', '%'.$term.'%'))
+                ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id', 'p.id_master_program')->where('k.judul', 'like', '%'.$term.'%'))
                 ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('ms_trainer as t')->whereColumn('t.id', 'p.id_trainer')->where('t.nama', 'like', '%'.$term.'%'))
                 ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_customer as c')->whereColumn('c.id_customer', 'p.id_customer')->where('c.name_customer', 'like', '%'.$term.'%')));
         }
@@ -73,6 +86,8 @@ class ParticipantController extends Controller
         $p->company = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('name_customer') : 'Public';
         $f = $r->validate(['q' => 'nullable|string|max:100', 'tab' => 'nullable|in:peserta,sertifikat,survey']);
         $q = Participants::query($id);
+        $p->peserta = (clone $q)->count();
+        $p->operational_status = $p->closed_date ? 'Closed' : ($p->tgl_selesai < today()->toDateString() ? 'Acara selesai' : 'Berjalan');
         ServerDataTable::scope($r, $q);
         $this->searchPerson($q, $f['q'] ?? '');
         $props = ['program' => $p, 'rows' => $this->peoplePage($q),
@@ -87,7 +102,7 @@ class ParticipantController extends Controller
     private function peoplePage($query)
     {
         $columns = request()->is('manage-peserta/monitoring/data')
-            ? [null, 'x.nama', 'p.nomor', null, 's.no_sertifikat', 's.no_sertifikat_bnsp', 's.berlaku_sampai', 's.catatan_monitoring', null]
+            ? [null, 'x.nama', 'p.nomor', null, 's.no_sertifikat', null]
             : (request('tab') === 'sertifikat' ? [null, 'x.nama', 's.nama_sertifikat', 's.no_sertifikat', 's.no_sertifikat_bnsp', 's.berlaku_sampai', null]
                 : (request('tab') === 'survey' ? [null, 'x.nama', 'q.nomor', null, null, null] : [null, 'master_peserta.kode', 'x.nama', 'x.instansi', 'x.no_wa', 'x.email', 'q.nomor', null]));
         $page = ServerDataTable::page(request(), $query->orderBy('x.id'), $columns, 'x.id');
@@ -102,7 +117,7 @@ class ParticipantController extends Controller
                 foreach (['master_peserta.kode', 'x.nama', 'x.instansi', 'x.no_wa', 'x.email', 'q.nomor', 'p.nomor', 'p.lokasi', 's.no_sertifikat', 's.no_sertifikat_bnsp', 's.lsp', 'u.nama'] as $col) {
                     $w->orWhere($col, 'like', '%'.$term.'%');
                 }
-                $w->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_program_produk as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id_master_program', 'p.id_master_program')->where('k.judul', 'like', '%'.$term.'%'));
+                $w->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id', 'p.id_master_program')->where('k.judul', 'like', '%'.$term.'%'));
             });
         }
     }
@@ -112,8 +127,8 @@ class ParticipantController extends Controller
         $q = Participants::query();
         Sales::filter($q, $f);
         $this->searchPerson($q, $f['q'] ?? '');
-        $cert = fn ($w) => $w->selectRaw('1')->from('master_program_produk as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->join('ms_jenis_produk as j', 'j.id', '=', 'k.id_jenis_produk')->whereColumn('m.id_master_program', 'p.id_master_program')->where('j.nama', 'like', '%Sertifikasi%');
-        $training = fn ($w) => $w->selectRaw('1')->from('master_program_produk as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->join('ms_jenis_produk as j', 'j.id', '=', 'k.id_jenis_produk')->whereColumn('m.id_master_program', 'p.id_master_program')->where('j.nama', 'not like', '%Sertifikasi%');
+        $cert = fn ($w) => $w->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->join('ms_jenis_produk as j', 'j.id', '=', 'k.id_jenis_produk')->whereColumn('m.id', 'p.id_master_program')->where('j.nama', 'like', '%Sertifikasi%');
+        $training = fn ($w) => $w->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->join('ms_jenis_produk as j', 'j.id', '=', 'k.id_jenis_produk')->whereColumn('m.id', 'p.id_master_program')->where('j.nama', 'not like', '%Sertifikasi%');
         match ($f['tipe'] ?? '') {
             'Pelatihan' => $q->whereNotExists($cert), 'Sertifikasi' => $q->whereExists($cert)->whereNotExists($training),
             'Training & Sertifikasi' => $q->whereExists($cert)->whereExists($training), default => null,
@@ -149,12 +164,20 @@ class ParticipantController extends Controller
 
         $years = $this->monitoringQuery([])->reorder()->distinct()->pluck('p.tgl_mulai')->filter()->map(fn ($date) => (int) substr($date, 0, 4))->unique()->sortDesc()->values();
         $props = ['rows' => $this->peoplePage($q), 'filters' => $f, 'counts' => $counts, 'years' => $years,
-            'canManage' => Gate::allows('menu', ['monitoring_peserta', 'Manage']), 'canCertificates' => Gate::allows('menu', ['manage_peserta', 'View']), 'canQuotation' => Gate::allows('menu', ['quotation_program', 'View'])];
+            'canManage' => Gate::allows('menu', ['monitoring_peserta', 'Manage']), 'canCertificates' => Gate::allows('menu', ['manage_peserta', 'View']), 'canBnsp' => Gate::allows('menu', ['manage_peserta', 'Manage']), 'canQuotation' => Gate::allows('menu', ['quotation_program', 'View'])];
         if ($r->route('datatable')) {
             return ServerDataTable::result($r, $props['rows'], collect($props)->except('rows')->all());
         }
 
         return Inertia::render('Participants/Monitoring', $props);
+    }
+
+    public function reschedule()
+    {
+        Gate::authorize('menu', ['monitoring_peserta', 'View']);
+
+        return Inertia::render('Participants/MonitoringReschedule', ['rows' => RescheduleMonitor::rows(),
+            'canQuotation' => Gate::allows('menu', ['quotation_program', 'View']), 'canRefund' => Gate::allows('menu', ['refund_daftar', 'View'])]);
     }
 
     private function export($query, string $name, bool $monitoring = false, ?object $program = null)

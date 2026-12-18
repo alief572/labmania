@@ -37,7 +37,7 @@ class QuotationController extends Controller
         if (($f['q'] ?? '') !== '') {
             $like = '%'.$f['q'].'%';
             $query->where(fn ($w) => $w->where('p.nomor', 'like', $like)
-                ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('master_program_produk as mp')->join('paket_produk as pr', 'pr.id', '=', 'mp.id_paket_produk')->whereColumn('mp.id_master_program', 'p.id_master_program')->where('pr.judul', 'like', $like))
+                ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('master_program as mp')->join('paket_produk as pr', 'pr.id', '=', 'mp.id_paket_produk')->whereColumn('mp.id', 'p.id_master_program')->where('pr.judul', 'like', $like))
                 ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('quotation as q')->leftJoin('master_customer as c', 'c.id_customer', '=', 'q.id_customer')->leftJoin('quotation_peserta as x', 'x.id_quotation', '=', 'q.id')->whereColumn('q.id_penjualan', 'p.id')->where(fn ($s) => $s->where('q.nomor', 'like', $like)->orWhere('q.kepada_nama', 'like', $like)->orWhere('c.name_customer', 'like', $like)->orWhere('x.nama', 'like', $like))));
         }
         $stats = collect(['draft', 'terkirim', 'deal', 'batal'])->mapWithKeys(fn ($status) => [$status => ['status' => $status, 'jumlah' => 0, 'peserta' => 0, 'nilai' => 0]]);
@@ -60,10 +60,11 @@ class QuotationController extends Controller
         $ids = $rows->pluck('id')->all();
         $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
         $costs = Sales::costsFor($ids);
+        $durations = Sales::durationsFor($ids);
         $statuses = DB::table('quotation')->whereIn('id_penjualan', $ids)->selectRaw('id_penjualan, status, COUNT(*) as jumlah, SUM(kuota_peserta) as kuota')->groupBy('id_penjualan', 'status')->get()->groupBy('id_penjualan');
         $deals = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $ids)->where('x.status', 'deal')->selectRaw('q.id_penjualan, COUNT(*) as jumlah')->groupBy('q.id_penjualan')->pluck('jumlah', 'id_penjualan');
         $canAdd = Gate::allows('menu', [self::MENU, 'Add']);
-        $rows->through(function ($p) use ($titles, $costs, $statuses, $deals, $canAdd) {
+        $rows->through(function ($p) use ($titles, $costs, $statuses, $deals, $canAdd, $durations) {
             $p->nomor = Sales::display($p);
             $p->judul = $titles[$p->id_master_program] ?? '';
             $groups = $statuses->get($p->id, collect());
@@ -71,8 +72,8 @@ class QuotationController extends Controller
             $p->jumlah_quotation = $p->quotation_status->sum();
             $p->deal = (int) ($deals[$p->id] ?? 0);
             $p->menunggu = (int) ($groups->firstWhere('status', 'terkirim')?->kuota ?? 0);
-            $p->bep = Costing::calculate($p->durasi_hari, $p->target_peserta, $p->harga_jual_peserta, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all())['bep_peserta'];
-            $p->can_add = ! $p->closed_date && $canAdd && ($p->jenis !== 'b2b' || $groups->where('status', '!=', 'batal')->isEmpty());
+            $p->bep = Sales::costingOf($p, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all(), $durations)['bep_peserta'];
+            $p->can_add = ! $p->closed_date && ! Sales::lewatHariH($p) && $canAdd && ($p->jenis !== 'b2b' || $groups->where('status', '!=', 'batal')->isEmpty());
 
             return $p;
         });
@@ -135,6 +136,7 @@ class QuotationController extends Controller
                     $q->calc = Quotation::calculate($q, Quotation::count($q));
                     $q->link_closed = Reconfirmation::targets($q)->exists() ? ($p->closed_date || now('Asia/Jakarta')->gte(Reconfirmation::deadline($p)) ? 'Konfirmasi ulang ditutup' : null) : Sales::linkState($q, $p);
                     $q->terisi = DB::table('quotation_peserta')->where('id_quotation', $q->id)->count();
+                    $q->redeal = Quotation::redealMarker($q);
                     $q->name_customer = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->value('name_customer') : null;
 
                     return $q;
@@ -152,8 +154,8 @@ class QuotationController extends Controller
         $summary['total'] = $summary['deal'] + $summary['menunggu'] + $summary['batal'] + $summary['keluar'];
         $summary['aktif'] = $summary['deal'] + $summary['menunggu'];
 
-        return Inertia::render('Quotation/Batch', ['summary' => $summary, 'program' => (array) $p + ['judul' => Sales::title($p->id_master_program)], 'quotations' => [], 'peserta' => [], 'hasParticipants' => $hasParticipants, 'dataTab' => $data, 'filters' => $f, 'canManage' => Gate::allows('menu', [self::MENU, 'Manage']),
-            'pesertaStatus' => $r->input('peserta_status', 'aktif'), 'canAdd' => $p->status === 'final' && ! $p->closed_date && Gate::allows('menu', [self::MENU, 'Add']) && ($p->jenis !== 'b2b' || ! DB::table('quotation')->where('id_penjualan', $id)->where('status', '!=', 'batal')->exists())]);
+        return Inertia::render('Quotation/Batch', ['summary' => $summary, 'program' => (array) $p + ['judul' => Sales::title($p->id_master_program)], 'quotations' => [], 'peserta' => [], 'hasParticipants' => $hasParticipants, 'dataTab' => $data, 'filters' => $f, 'canManage' => Gate::allows('menu', [self::MENU, 'Manage']), 'canCancel' => ! $p->closed_date && Gate::allows('menu', [self::MENU, 'Delete']),
+            'pesertaStatus' => $r->input('peserta_status', 'aktif'), 'canAdd' => $p->status === 'final' && ! $p->closed_date && ! Sales::lewatHariH($p) && Gate::allows('menu', [self::MENU, 'Add']) && ($p->jenis !== 'b2b' || ! DB::table('quotation')->where('id_penjualan', $id)->where('status', '!=', 'batal')->exists())]);
     }
 
     public function create(Request $r)
@@ -178,15 +180,17 @@ class QuotationController extends Controller
         foreach ($masters as $master) {
             $master->nomor = Sales::display($master);
             $master->judul = Sales::title($master->id_master_program);
+            $master->lewat_hari_h = Sales::lewatHariH($master);
             $master->bep_harga = Costing::calculate($master->durasi_hari, $master->target_peserta, $master->harga_jual_peserta, Sales::costs($master->id))['hpp_per_pax'];
-            $master->id_jenis_produk = DB::table('master_program_produk as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')->where('m.id_master_program', $master->id_master_program)->orderBy('m.urutan')->value('p.id_jenis_produk');
+            $master->id_jenis_produk = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')->where('m.id', $master->id_master_program)->value('p.id_jenis_produk');
         }
         $form = $q ? (array) $q : ['id' => null, 'nomor' => '', 'status' => 'draft', 'id_penjualan' => $programId ?? '', 'tanggal' => today()->toDateString(), 'berlaku_sampai' => now()->format('Y').'-12-31', 'id_sales' => '', 'sumber_info' => 'Sales',
             'tujuan' => $p?->jenis === 'b2b' ? 'company' : 'personal', 'id_customer' => $p?->id_customer ?? '', 'up_nama' => '', 'kepada_nama' => '', 'alamat' => '', 'kuota_peserta' => $p?->jenis === 'b2b' ? 10 : 1,
-            'harga_allin' => $p?->jenis === 'b2b' ? $p->harga_jual_peserta * 10 : 0, 'diskon' => 0, 'is_ppn' => 1, 'biaya_lain' => 0, 'id_template_konfirmasi' => '', 'konfirmasi_isian' => [], 'konfirmasi_pernyataan' => '', 'kolom_peserta_b2b' => []];
+            'harga_allin' => $p?->jenis === 'b2b' ? $p->harga_jual_peserta * 10 : 0, 'diskon' => 0, 'is_ppn' => 1, 'biaya_lain' => 0, 'cara_bayar' => 'full', 'id_template_konfirmasi' => '', 'konfirmasi_isian' => [], 'konfirmasi_pernyataan' => '', 'kolom_peserta_b2b' => []];
         foreach (['konfirmasi_isian', 'kolom_peserta_b2b'] as $key) {
             $form[$key] = is_array($form[$key] ?? null) ? $form[$key] : (json_decode($form[$key] ?? '[]', true) ?: []);
         }
+        $form['termin'] = $q ? array_map(fn ($t) => ['persen' => (float) $t->persen, 'keterangan' => $t->keterangan], Quotation::termin($q)) : [];
         $form['keterangan'] = $q ? DB::table('quotation_keterangan')->where('id_quotation', $q->id)->orderBy('urutan')->get() : [];
         $templates = DB::table('ms_template_konfirmasi')->where('aktif', 1)->get();
         foreach ($templates as $t) {
@@ -202,8 +206,8 @@ class QuotationController extends Controller
             $form['nomor'] = Sales::display($q);
         }
 
-        return Inertia::render('Quotation/Form', ['quotation' => $form, 'programs' => array_values($programs),
-            'companies' => DB::table('master_customer')->whereIn('activation', ['aktif', 'active', '1'])->get(['id_customer', 'name_customer', 'pic_name', 'address_office', 'kota']),
+        $props = ['quotation' => $form, 'programs' => array_values($programs),
+            'companies' => DB::table('master_customer')->whereIn('activation', ['aktif', 'active', '1'])->get(['id_customer', 'name_customer', 'pic_name', 'address_office', 'kota', 'perlakuan_ppn']),
             'sales' => DB::table('ms_user_karyawan')->where('aktif', 1)->get(['id', 'nama']), 'templates' => $templates, 'fields' => TemplateController::KF_FIELDS,
             'keteranganOptions' => DB::table('ms_template_keterangan')->where('aktif', 1)->orderBy('id')->get(),
             'peserta' => $q ? Quotation::participantDocuments(DB::table('quotation_peserta')->where('id_quotation', $q->id)->get()) : [],
@@ -212,9 +216,12 @@ class QuotationController extends Controller
             'documents' => $q ? DB::table('quotation_dokumen')->where('id_quotation', $q->id)->get(['id', 'nama_file', 'ukuran_byte']) : [],
             'link' => $q ? url('/konfirmasi/'.$q->link_token) : null, 'linkClosed' => $q ? (Reconfirmation::targets($q)->exists() ? ($p->closed_date || now('Asia/Jakarta')->gte(Reconfirmation::deadline($p)) ? 'Konfirmasi ulang ditutup' : null) : Sales::linkState($q, $p)) : null,
             'calc' => $q ? Quotation::calculate($q, Quotation::count($q)) : null,
-            'salesOrder' => $q ? DB::table('sales_order')->where('id_quotation', $q->id)->first(['id', 'nomor', 'revisi']) : null,
+            'salesOrder' => $q ? DB::table('sales_order')->where('id_quotation', $q->id)->orderByRaw("CASE WHEN status = 'batal' THEN 1 ELSE 0 END")->orderByDesc('id')->first(['id', 'nomor', 'revisi', 'status']) : null,
+            'redeal' => $q ? Quotation::redealMarker($q) : null, 'needsRedeal' => $q ? Quotation::needsRedeal($q) : false, 'hasDocuments' => $q ? DB::table('quotation_dokumen')->where('id_quotation', $q->id)->exists() : false,
             'quotaOther' => $p ? DB::table('quotation')->where('id_penjualan', $p->id)->where('status', '!=', 'batal')->when($q, fn ($w) => $w->where('id', '!=', $q->id))->sum('kuota_peserta') : 0,
-            'can' => ['edit' => (! $p || ! $p->closed_date) && Gate::allows('menu', [self::MENU, $q ? 'Manage' : 'Add']), 'cancel' => $p && ! $p->closed_date && Gate::allows('menu', [self::MENU, 'Delete'])]]);
+            'can' => ['edit' => (! $p || ! $p->closed_date) && Gate::allows('menu', [self::MENU, $q ? 'Manage' : 'Add']), 'cancel' => $p && ! $p->closed_date && Gate::allows('menu', [self::MENU, 'Delete'])]];
+
+        return ! $q && request()->expectsJson() ? response()->json($props) : Inertia::render('Quotation/Form', $props);
     }
 
     private function validated(Request $r, object $p, ?object $old = null): array
@@ -230,10 +237,27 @@ class QuotationController extends Controller
             'harga_allin' => 'required|integer|min:0|max:9999999999999', 'diskon' => 'required|integer|min:0|max:9999999999999', 'biaya_lain' => 'required|integer|min:0|max:9999999999999', 'is_ppn' => 'required|boolean',
             'id_template_konfirmasi' => 'nullable|integer', 'konfirmasi_isian' => 'required|array|min:1|max:30', 'konfirmasi_isian.*' => 'string|max:80', 'konfirmasi_pernyataan' => 'required|string|max:2000',
             'kolom_peserta_b2b' => 'present|array', 'kolom_peserta_b2b.*' => Rule::in(['jabatan', 'email', 'wa', 'nik']), 'keterangan' => 'present|array|max:100',
-            'keterangan.*.kategori' => ['required', Rule::in(['syarat', 'termasuk', 'tidak', 'dokumen', 'klausul'])], 'keterangan.*.teks' => 'required|string|max:2000']);
+            'keterangan.*.kategori' => ['required', Rule::in(['syarat', 'termasuk', 'tidak', 'dokumen', 'klausul'])], 'keterangan.*.teks' => 'required|string|max:2000',
+            'cara_bayar' => 'nullable|in:full,top', 'termin' => 'nullable|array|max:12', 'termin.*.persen' => 'required|numeric|gt:0|lt:100', 'termin.*.keterangan' => 'required|string|max:150']);
+        $in['cara_bayar'] ??= 'full';
+        $termin = $in['cara_bayar'] === 'top' ? array_map(fn ($t) => ['persen' => round((float) $t['persen'], 2), 'keterangan' => $t['keterangan']], $in['termin'] ?? []) : [];
+        if ($in['cara_bayar'] === 'top') {
+            // QTN-FR-44: minimal 2 termin, total 100% dengan toleransi pembulatan 0,05%.
+            if (count($termin) < 2) {
+                throw ValidationException::withMessages(['termin' => 'TOP memerlukan minimal 2 termin.']);
+            }
+            if (abs(array_sum(array_column($termin, 'persen')) - 100) > 0.05) {
+                throw ValidationException::withMessages(['termin' => 'Total persentase termin harus 100%.']);
+            }
+        }
+        unset($in['termin']);
         Sales::open($p);
         if ($p->status !== 'final' || (int) $in['id_penjualan'] !== (int) $p->id) {
             throw ValidationException::withMessages(['id_penjualan' => 'Pilih Penjualan Program Final.']);
+        }
+        // QTN-FR-03: quotation baru paling lambat hari H; quotation yang sudah ada tetap dapat diubah.
+        if (! $old && Sales::lewatHariH($p)) {
+            throw ValidationException::withMessages(['id_penjualan' => 'Quotation hanya dapat dibuat paling lambat hari H ('.Carbon::parse($p->tgl_mulai)->format('d-m-Y').').']);
         }
         if (! DB::table('ms_user_karyawan')->where('id', $in['id_sales'])->where('aktif', 1)->exists()) {
             throw ValidationException::withMessages(['id_sales' => 'Pilih sales aktif.']);
@@ -291,7 +315,7 @@ class QuotationController extends Controller
             $in['kepada_nama'] = null;
         }
 
-        return [$in, $details];
+        return [$in, $details, $termin];
     }
 
     public function store(Request $r)
@@ -314,7 +338,7 @@ class QuotationController extends Controller
             if ($old && $old->status !== 'draft') {
                 throw ValidationException::withMessages(['quotation' => 'Hanya Draft dapat diedit.']);
             }
-            [$data, $details] = $this->validated($r, $p, $old);
+            [$data, $details, $termin] = $this->validated($r, $p, $old);
             $before = $old ? DB::table('quotation_keterangan')->where('id_quotation', $id)->get()->map(fn ($d) => (array) $d)->all() : [];
             if (! $old) {
                 $data += ['nomor' => Sales::number('quotation', 'LMI/PW/'.Carbon::parse($data['tanggal'])->format('m/y')), 'status' => 'draft', 'link_token' => bin2hex(random_bytes(16)), 'link_dibuat' => now(), 'created_by' => Auth::id(), 'created_date' => now()];
@@ -323,6 +347,7 @@ class QuotationController extends Controller
                 $data += ['updated_by' => Auth::id(), 'updated_date' => now()];
                 DB::table('quotation')->where('id', $id)->update($data);
             }
+            Quotation::saveTermin($id, $data['cara_bayar'], $termin);
             DB::table('quotation_keterangan')->where('id_quotation', $id)->delete();
             foreach ($details as $i => $d) {
                 DB::table('quotation_keterangan')->insert(['id_quotation' => $id, 'kategori' => $d['kategori'], 'teks' => $d['teks'], 'urutan' => $i + 1]);
@@ -336,9 +361,32 @@ class QuotationController extends Controller
         return redirect('/quotation/'.$id)->with('success', 'Quotation Draft disimpan; link konfirmasi tersedia.');
     }
 
+    /**
+     * + Company baru dari form quotation Public (KRL-11, QTN-FR-05): Nama dan Alamat wajib, PIC opsional. Langsung tersimpan aktif di
+     * Master Company dengan penanda Belum lengkap (NPWP/PPN menyusul, wajib sebelum Invoice) dan terpilih di quotation.
+     */
+    public function storeCompany(Request $r)
+    {
+        Gate::authorize('menu', [self::MENU, 'Add']);
+        $in = $r->validate(['nama' => 'required|string|max:100', 'alamat' => 'nullable|string|max:255', 'picNama' => 'nullable|string|max:100'],
+            ['nama.required' => 'Nama Company wajib diisi.']);
+        $nama = trim($in['nama']);
+        // Mockup qtnCoNew: nama yang sudah ada di Master Company ditolak agar tidak dobel; user diminta memilih dari daftar.
+        if (DB::table('master_customer')->whereNull('deleted_date')->whereRaw('LOWER(TRIM(name_customer)) = ?', [mb_strtolower($nama)])->exists()) {
+            throw ValidationException::withMessages(['nama' => 'Nama Company sudah ada di Master Company; pilih dari daftar.']);
+        }
+        $pic = trim((string) ($in['picNama'] ?? ''));
+        $alamat = trim((string) ($in['alamat'] ?? ''));
+        $kode = CompanyController::create(['name_customer' => $nama, 'address_office' => $alamat !== '' ? $alamat : null, 'pic_name' => $pic !== '' ? $pic : null,
+            'jenis_instansi' => null, 'id_prov' => null, 'provinsi' => null, 'id_city' => null, 'kota' => null, 'telephone' => null, 'email' => null,
+            'pic_jabatan' => null, 'pic_hp' => null, 'pic_email' => null, 'npwp' => null, 'perlakuan_ppn' => null], 'Company '.$nama.' ditambahkan dari form quotation (Belum lengkap)');
+
+        return response()->json(['company' => DB::table('master_customer')->where('id_customer', $kode)->first(['id_customer', 'name_customer', 'pic_name', 'address_office', 'kota', 'perlakuan_ppn'])], 201);
+    }
+
     public function preview(Request $r)
     {
-        $r->validate(['id' => 'nullable|integer', 'id_penjualan' => 'required|integer']);
+        $r->validate(['id' => 'nullable|integer', 'id_penjualan' => 'required|integer', 'preview_document' => 'nullable|in:offer,confirmation']);
         $id = $r->integer('id') ?: null;
         Gate::authorize('menu', [self::MENU, $id ? 'Manage' : 'Add']);
         $old = $id ? Quotation::row($id) : null;
@@ -346,9 +394,12 @@ class QuotationController extends Controller
             throw ValidationException::withMessages(['quotation' => 'Hanya Draft dapat dipratinjau sebagai perubahan.']);
         }
         $p = Sales::program($old?->id_penjualan ?? $r->integer('id_penjualan'));
-        [$data, $details] = $this->validated($r, $p, $old);
+        [$data, $details, $termin] = $this->validated($r, $p, $old);
 
-        return QuotationPdf::response(QuotationPdf::offer((object) ($data + ['id' => null, 'nomor' => $old?->nomor ?? 'Preview — belum disimpan', 'status' => 'draft', 'link_token' => null]), $p, $details), 'Preview-Quotation.pdf');
+        $document = $r->input('preview_document');
+        $content = QuotationPdf::offer((object) ($data + ['id' => null, 'nomor' => $old?->nomor ?? 'Preview — belum disimpan', 'status' => 'draft', 'link_token' => null]), $p, $details, array_map(fn ($t) => (object) $t, $termin), $document);
+
+        return $document ? response()->json(['document' => $content])->header('Cache-Control', 'private, no-store') : QuotationPdf::response($content, 'Preview-Quotation.pdf');
     }
 
     public function pdf(int $id)
@@ -425,16 +476,18 @@ class QuotationController extends Controller
             write_log('Quotation', 'Edit', 'Tambah kuota '.$old->nomor, ['old' => (array) $old, 'new' => array_merge((array) $old, $new)], 'quotation', $id, $old->nomor);
         });
 
-        return back()->with('success', 'Kuota bertambah. Batas H-14 dan masa berlaku tetap berlaku.');
+        return back()->with('success', 'Kuota bertambah. Link terbuka sampai hari H.');
     }
 
     public function documents(Request $r, int $id, bool $deal = false)
     {
         Gate::authorize('menu', [self::MENU, 'Manage']);
-        $in = $r->validate(['dokumen' => 'required|array|min:1|max:20', 'dokumen.*' => 'required|file|max:5120|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx', 'dokumen_keterangan' => 'nullable|string|max:200', 'peserta' => $deal ? 'required|array|min:1' : 'nullable|array', 'peserta.*' => 'integer']);
+        // Deal ulang (QTN-FR-42): dokumen lama terbawa, unggahan baru opsional.
+        $again = $deal && Quotation::needsRedeal(Quotation::row($id));
+        $in = $r->validate(['dokumen' => ($again ? 'nullable' : 'required').'|array|min:'.($again ? '0' : '1').'|max:20', 'dokumen.*' => 'required|file|max:5120|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx', 'dokumen_keterangan' => 'nullable|string|max:200', 'peserta' => $deal ? 'required|array|min:1' : 'nullable|array', 'peserta.*' => 'integer']);
         $files = [];
         try {
-            foreach ($r->file('dokumen') as $file) {
+            foreach ($r->file('dokumen') ?? [] as $file) {
                 $files[] = QuotationFiles::store($file, true);
             }
             if ($deal) {
@@ -442,7 +495,7 @@ class QuotationController extends Controller
                 if (! empty($result['replay'])) {
                     QuotationFiles::discard($files);
                 }
-                $message = 'Deal tersimpan. SO '.$result['so'].'; Master Peserta '.$result['baru'].' baru, '.$result['cocok'].' dicocokkan.';
+                $message = ($result['ulang'] ?? false ? 'Deal ulang tersimpan' : 'Deal tersimpan').'. SO '.$result['so'].'; Master Peserta '.$result['baru'].' baru, '.$result['cocok'].' dicocokkan.'.(($result['keluar'] ?? 0) ? ' '.$result['keluar'].' peserta tidak ikut diproses.' : '');
             } else {
                 DB::transaction(function () use ($id, $files, $in) {
                     $read = Quotation::row($id);
@@ -528,7 +581,7 @@ class QuotationController extends Controller
         Gate::authorize('menu', [self::MENU, 'View']);
         $q = Quotation::row($id);
         $rows = Quotation::participantDocuments(DB::table('quotation_peserta')->where('id_quotation', $id)->orderBy('id')->get());
-        $fields = ['nama' => 'Nama Lengkap', 'nik' => 'NIK', 'jabatan' => 'Jabatan', 'instansi' => 'Instansi', 'alamat_instansi' => 'Alamat Instansi', 'no_hp' => 'Nomor HP', 'no_wa' => 'Nomor WhatsApp', 'email' => 'Email', 'pengalaman' => 'Pengalaman', 'lsp' => 'LSP', 'tgl_habis_sertifikat' => 'Tanggal Habis Sertifikat'];
+        $fields = ['nama' => 'Nama Lengkap', 'nik' => 'NIK', 'jabatan' => 'Jabatan', 'instansi' => 'Instansi', 'alamat_instansi' => 'Alamat', 'no_hp' => 'Nomor HP', 'no_wa' => 'Nomor WhatsApp', 'email' => 'Email', 'pengalaman' => 'Pengalaman', 'lsp' => 'LSP', 'tgl_habis_sertifikat' => 'Tanggal Habis Sertifikat'];
         $extra = $rows->flatMap(fn ($p) => array_keys(json_decode($p->isian_tambahan ?: '[]', true) ?: []))->unique()->values()->all();
         $xml = new \XMLWriter;
         $xml->openMemory();

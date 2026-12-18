@@ -29,6 +29,11 @@ abstract class MysqlTestCase extends BaseTestCase
         if (config('database.default') !== 'mysql' || ! str_ends_with((string) $database, '_test') || $database === 'db_labmania') {
             throw new \RuntimeException("Tes MySQL hanya boleh pada database *_test, bukan '$database'.");
         }
+        // resetSchema menjatuhkan semua tabel; phpunit.mysql.xml tidak mengunci host, jadi .env yang menunjuk server remote tidak boleh terpakai.
+        $host = (string) config('database.connections.mysql.host');
+        if (! in_array($host, ['127.0.0.1', 'localhost', 'rehearsal-db'], true)) {
+            throw new \RuntimeException("Tes MySQL hanya boleh pada host lokal atau rehearsal-db, bukan '$host'. Set DB_HOST=127.0.0.1 untuk proses ini.");
+        }
         $this->withoutVite();
         $this->resetSchema();
     }
@@ -49,6 +54,18 @@ abstract class MysqlTestCase extends BaseTestCase
         }
         $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
         DB::table('groups')->insert([['id_group' => 1, 'nm_group' => 'Superadmin', 'ket' => ''], ['id_group' => 2, 'nm_group' => 'Staf', 'ket' => '']]);
+        $this->applyLaterMigrations();
+    }
+
+    /**
+     * Salinan labmania_laravel belum tentu memuat migrasi terbaru. Migrasi yang kode terbarunya butuhkan diterapkan ke database _test
+     * (idempoten, hanya database _test); salinan itu sendiri tidak diubah.
+     */
+    private function applyLaterMigrations(): void
+    {
+        foreach (['2026_11_19_090000_penjualan_batal_dampak', '2026_11_19_100000_reschedule_deal_ulang', '2026_11_19_110000_penjualan_multi_master', '2026_12_01_090000_paket_produk_unik_judul', '2026_12_03_090000_ms_peserta_alamat'] as $migration) {
+            (require base_path('database/migrations/'.$migration.'.php'))->up();
+        }
     }
 
     /** Salin hanya konfigurasi non-pribadi (definisi menu, satuan, satu akun COA) dari salinan ke database _test. */

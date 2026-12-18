@@ -46,8 +46,11 @@ class MysqlIntegrationTest extends MysqlTestCase
             DB::table('paket_produk')->insert($this->paket($ids, 'PC-4', 1));
             $this->fail('Duplikat aktif lolos');
         } catch (QueryException $e) {
-            $this->assertStringContainsString('uk_paket_kombinasi_aktif', $e->getMessage());
+            $this->assertStringContainsString('uk_paket_judul_kombinasi_aktif', $e->getMessage());
         }
+        // Judul berbeda boleh memakai kombinasi aktif yang sama (UJK-1).
+        DB::table('paket_produk')->insert(['judul' => 'Judul Lain'] + $this->paket($ids, 'PC-5', 1));
+        $this->assertSame(2, DB::table('paket_produk')->where('aktif', 1)->count());
         $this->assertNull(DB::table('paket_produk')->where('nomor', 'PC-2')->value('kombinasi_aktif'));
         $this->assertSame($ids['ms_jenis_produk'].'-'.$ids['ms_jenis_sertifikasi'].'-'.$ids['ms_jenis_bidang'].'-'.$ids['ms_varian_pelaksanaan'], DB::table('paket_produk')->where('nomor', 'PC-1')->value('kombinasi_aktif'));
     }
@@ -93,13 +96,12 @@ class MysqlIntegrationTest extends MysqlTestCase
         DB::table('ms_trainer')->insert(['kode' => 'TR-4', 'nama' => 'D', 'aktif' => 1, 'id_user' => 5]);
     }
 
-    public function test_jp_nullable_untuk_data_lama_dan_unik_product_per_program(): void
+    public function test_jp_nullable_untuk_data_lama_dan_product_wajib(): void
     {
-        DB::table('master_program')->insert(['nomor' => 'MP-2601-001', 'durasi_hari' => 1, 'target_peserta' => 10, 'harga_jual_peserta' => 1, 'status' => 'draft']);
+        DB::table('master_program')->insert(['nomor' => 'MP-2601-001', 'id_paket_produk' => 5, 'durasi_hari' => 1, 'target_peserta' => 10, 'harga_jual_peserta' => 1, 'status' => 'draft']);
         $this->assertNull(DB::table('master_program')->value('jam_pembelajaran'));
-        DB::table('master_program_produk')->insert(['id_master_program' => 1, 'id_paket_produk' => 5, 'urutan' => 1]);
         $this->expectException(QueryException::class);
-        DB::table('master_program_produk')->insert(['id_master_program' => 1, 'id_paket_produk' => 5, 'urutan' => 2]);
+        DB::table('master_program')->insert(['nomor' => 'MP-2601-002', 'durasi_hari' => 1, 'target_peserta' => 10, 'harga_jual_peserta' => 1, 'status' => 'draft']);
     }
 
     public function test_kode_otomatis_berurutan_dan_unique_menjaga_bentrok(): void

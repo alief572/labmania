@@ -62,7 +62,11 @@ class Navigation
             if ($code === 'monitoring_peserta') {
                 return Participants::query()->count();
             }
-            if ($code === 'sales_order_refund') {
+            // Badge Daftar Refund = yang menunggu tindakan Sales/Finance (ditolak diperbaiki, disetujui ditransfer); Approval = menunggu keputusan.
+            if ($code === 'refund_daftar') {
+                return DB::table('sales_order_refund')->whereIn('status', ['ditolak', 'disetujui'])->count();
+            }
+            if ($code === 'refund_approval') {
                 return DB::table('sales_order_refund')->where('status', 'menunggu')->count();
             }
             if ($code === 'pengajuan_biaya') {
@@ -71,14 +75,17 @@ class Navigation
                 return $query->count();
             }
             if ($code === 'approval_pengajuan_biaya') {
-                $count = 0;
-                foreach (['pengajuan_biaya', 'pengajuan_overbudget'] as $source) {
-                    $query = DB::table($source.' as h')->join('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')
-                        ->join('users as u', 'u.id_user', '=', 'h.request_by')->where('p.status', 'final')->where('h.status', 'menunggu');
-                    Expenses::scope($query);
-                    $count += $query->count();
-                }
-                return $count;
+                $query = DB::table('pengajuan_biaya as h')->join('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')
+                    ->join('users as u', 'u.id_user', '=', 'h.request_by')->where('p.status', 'final')->where('h.status', 'menunggu');
+                Expenses::scope($query);
+                return $query->count();
+            }
+            // Menu Approval (ER-FR-14): hitungan = yang menunggu keputusan Finance.
+            if ($code === 'approval_expense_report') {
+                return DB::table('expense_report')->where('status', 'menunggu')->count();
+            }
+            if ($code === 'verifikasi_pengembalian_kasbon') {
+                return DB::table('expense_report')->where('status', 'menunggu_verifikasi')->count();
             }
             if ($table === null) {
                 return null;
@@ -107,13 +114,16 @@ class Navigation
                 'group' => $parent?->judul, 'sectionKey' => (string) ($parent?->id ?? $menu->id),
                 'subgroupKey' => (string) $menu->kelompok,
                 'subgroupLabel' => config('navigation-groups')[$parent?->kode ?? ''][(int) $menu->kelompok] ?? '',
-                'icon' => $parent?->ikon ?? $menu->ikon];
+                'icon' => $parent?->ikon ?? $menu->ikon,
+                'heading' => $parent ? config('navigation-groups.headings')[(int) $parent->kelompok] ?? '' : '',
+                'headingKey' => $parent ? (string) $parent->kelompok : ''];
             if (($count = self::count($menu->kode)) !== null) {
                 $item['count'] = $count;
             }
             $items[] = $item;
         };
-        foreach ($rows[0] ?? [] as $top) {
+        // Tingkat atas diurutkan per grup judul (kelompok) lalu urutan.
+        foreach (collect($rows[0] ?? [])->sortBy(fn ($menu) => [(int) $menu->kelompok, (int) $menu->urutan, (int) $menu->id]) as $top) {
             if ($top->link !== '#') {
                 $append($top);
 

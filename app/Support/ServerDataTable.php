@@ -62,6 +62,39 @@ class ServerDataTable
             'recordsFiltered' => $page->total(), 'data' => $page->items(), 'meta' => $meta]);
     }
 
+    /**
+     * Daftar berbasis array di memori (ringkasan dihitung di PHP, bukan SQL): cari, urut, halaman, dalam format DataTables.
+     * Cocok untuk daftar kecil (puluhan baris). $match memberi teks pencarian per baris; $sorts memetakan indeks kolom ke kunci urut; $map membentuk baris keluaran.
+     *
+     * @param  array<int,callable>  $sorts  kolom => fn(baris) => nilai pembanding
+     */
+    public static function fromArray(Request $request, array $rows, int $columns, callable $match, array $sorts, callable $map, int $defaultColumn = 1, string $defaultDir = 'asc')
+    {
+        $input = self::parameters($request, $columns);
+        $total = count($rows);
+        $term = mb_strtolower(trim((string) ($input['search']['value'] ?? $request->input('q', ''))));
+        if ($term !== '') {
+            $rows = array_values(array_filter($rows, fn ($r) => mb_strpos(mb_strtolower((string) $match($r)), $term) !== false));
+        }
+        $filtered = count($rows);
+        $order = $input['order'][0] ?? ['column' => $defaultColumn, 'dir' => $defaultDir];
+        $key = $sorts[(int) $order['column']] ?? $sorts[$defaultColumn];
+        $desc = $order['dir'] === 'desc';
+        usort($rows, function ($a, $b) use ($key, $desc) {
+            $cmp = $key($a) <=> $key($b);
+
+            return $desc ? -$cmp : $cmp;
+        });
+        $start = (int) ($input['start'] ?? 0);
+        $length = (int) ($input['length'] ?? 25);
+        $data = [];
+        foreach (array_slice($rows, $start, $length) as $i => $row) {
+            $data[] = $map($row, $start + $i + 1);
+        }
+
+        return response()->json(['draw' => (int) ($input['draw'] ?? 0), 'recordsTotal' => $total, 'recordsFiltered' => $filtered, 'data' => $data]);
+    }
+
     private static function parameters(Request $request, int $columns): array
     {
         return $request->validate([

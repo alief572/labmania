@@ -9,6 +9,7 @@ use App\Support\Reconfirmation;
 use App\Support\Sales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class ConfirmationController extends Controller
@@ -40,34 +41,61 @@ class ConfirmationController extends Controller
                 'berlaku_sampai' => $q->berlaku_sampai, 'pernyataan' => $q->konfirmasi_pernyataan, 'fields' => json_decode($q->konfirmasi_isian ?: '[]', true), 'kolom' => json_decode($q->kolom_peserta_b2b ?: '[]', true),
                 'paket_maks' => $q->paket_maks_peserta, 'tambahan' => $q->tambahan_per_peserta, 'sales_nama' => $sales?->nama, 'sales_telp' => $sales?->telp],
             'fieldLabels' => TemplateController::KF_FIELDS,
+            'instansi' => $q->tujuan === 'company' ? (string) $company?->name_customer : '',
             'company' => $closed ? null : ['nama_perusahaan' => $company?->name_customer ?? '', 'alamat_perusahaan' => $company?->address_office ?? '', 'pic_nama' => $company?->pic_name ?? '', 'pic_jabatan' => $company?->pic_jabatan ?? '', 'pic_hp' => $company?->pic_hp ?? '', 'pic_email' => $company?->pic_email ?? ''],
         ]);
     }
 
-    private function participantRules(string $prefix = ''): array
+    /** Aturan per peserta; kunci di $wajib menjadi wajib diisi (QTN-FR-25 / QTN-FR-31, [MWN]). */
+    private function participantRules(array $wajib, string $prefix = ''): array
     {
-        $rules = ['nama' => 'required|string|max:150', 'nik' => 'nullable|string|max:20', 'jabatan' => 'nullable|string|max:100', 'instansi' => 'nullable|string|max:150', 'alamat' => 'nullable|string|max:3000',
-            'hp' => ['nullable', 'regex:/^[0-9]{9,15}$/'], 'wa' => ['nullable', 'regex:/^[0-9]{9,15}$/'], 'email' => 'nullable|email|max:100', 'pengalaman' => 'nullable|string|max:100', 'lsp' => 'nullable|string|max:100', 'habis' => 'nullable|date_format:Y-m-d'];
+        $rules = ['nama' => ['string', 'max:150'], 'nik' => ['string', 'max:20'], 'jabatan' => ['string', 'max:100'], 'instansi' => ['string', 'max:150'], 'alamat' => ['string', 'max:3000'],
+            'hp' => ['regex:/^[0-9]{9,15}$/'], 'wa' => ['regex:/^[0-9]{9,15}$/'], 'email' => ['email', 'max:100'], 'pengalaman' => ['string', 'max:100'], 'lsp' => ['string', 'max:100'], 'habis' => ['date_format:Y-m-d']];
+        $out = [];
+        foreach ($rules as $key => $rule) {
+            $out[$prefix.$key] = [$key === 'nama' || in_array($key, $wajib, true) ? 'required' : 'nullable', ...$rule];
+        }
 
-        return array_combine(array_map(fn ($k) => $prefix.$k, array_keys($rules)), array_values($rules));
+        return $out;
+    }
+
+    private function labels(string $prefix = ''): array
+    {
+        $out = [];
+        foreach (TemplateController::KF_FIELDS as $key => $label) {
+            $out[$prefix.$key] = rtrim($label, '*');
+        }
+
+        return $out;
     }
 
     private function validated(Request $r, object $q, object $p): array
     {
         if ($p->jenis === 'public') {
-            $in = $r->validate($this->participantRules() + ['ex' => 'nullable|array|max:30', 'ex.*' => 'nullable|string|max:1000']);
-            $allowed = json_decode($q->konfirmasi_isian ?: '[]', true) ?: ['nama'];
-            $in['ex'] = array_intersect_key($in['ex'] ?? [], array_flip(array_diff($allowed, array_keys(TemplateController::KF_FIELDS))));
+            $allowed = array_values(array_unique(['nama', ...(json_decode($q->konfirmasi_isian ?: '[]', true) ?: [])]));
+            // Quotation ke Company: Nama Instansi mengikuti nama company, bukan ketikan calon peserta.
+            if ($q->tujuan === 'company') {
+                $r->merge(['instansi' => (string) DB::table('master_customer')->where('id_customer', $q->id_customer)->value('name_customer')]);
+            }
+            $in = $r->validate($this->participantRules($allowed) + ['ex' => 'nullable|array|max:30', 'ex.*' => 'nullable|string|max:1000'], [], $this->labels());
+            $extra = array_values(array_diff($allowed, array_keys(TemplateController::KF_FIELDS)));
+            // Isian tambahan berlabel bebas (boleh bertitik), jadi diperiksa di sini, bukan lewat kunci aturan.
+            foreach ($extra as $label) {
+                if (trim((string) ($in['ex'][$label] ?? '')) === '') {
+                    throw ValidationException::withMessages(['ex' => $label.' wajib diisi.']);
+                }
+            }
+            $in['ex'] = array_intersect_key($in['ex'] ?? [], array_flip($extra));
 
-            return array_intersect_key($in, array_flip([...$allowed, 'nama', 'ex']));
+            return array_intersect_key($in, array_flip([...$allowed, 'ex']));
         }
         if (is_array($r->input('peserta'))) {
             $r->merge(['peserta' => array_values(array_filter($r->input('peserta'), fn ($row) => ! is_array($row) || collect($row)->contains(fn ($v) => ! is_scalar($v) && $v !== null || trim((string) $v) !== '')))]);
         }
+        $columns = json_decode($q->kolom_peserta_b2b ?: '[]', true) ?: [];
         // ponytail: 1.000 baris menjaga ukuran satu request/PDF; pindah ke impor bertahap bila daftar lebih besar diperlukan.
         $in = $r->validate(['nama_perusahaan' => 'required|string|max:150', 'alamat_perusahaan' => 'required|string|max:3000', 'pic_nama' => 'required|string|max:100', 'pic_jabatan' => 'required|string|max:100',
-            'pic_hp' => ['required', 'regex:/^[0-9]{9,15}$/'], 'pic_email' => 'required|email|max:100', 'peserta' => 'required|array|min:10|max:1000', ...$this->participantRules('peserta.*.')]);
-        $columns = json_decode($q->kolom_peserta_b2b ?: '[]', true) ?: [];
+            'pic_hp' => ['required', 'regex:/^[0-9]{9,15}$/'], 'pic_email' => 'required|email|max:100', 'peserta' => 'required|array|min:10|max:1000', ...$this->participantRules($columns, 'peserta.*.')], [], $this->labels('peserta.*.'));
         $in['peserta'] = array_map(fn ($row) => array_intersect_key($row, array_flip(['nama', ...$columns])), $in['peserta']);
 
         return $in;

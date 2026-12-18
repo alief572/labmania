@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { appUrl } from '../../composables/appUrl';
 import { ref } from 'vue';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import { rupiah } from '../../composables/costing';
@@ -11,89 +12,126 @@ import { rupiah } from '../../composables/costing';
 type Pj = { id: number; nomor: string; judul: string; jenis: string; lokasi: string | null; company: string | null; tgl_mulai: string | null; tgl_selesai: string | null; target: number; status: string };
 type Todo = { type: 'mp' | 'pj'; id: number; nomor: string; judul: string; msg: string; warn: boolean };
 const props = defineProps<{
-    kpi: { final: number; public: number; b2b: number; pendapatan: number; peserta: number; profit: number; margin: number; draft: number };
-    jadwal: Pj[]; todo: Todo[]; todoTotal: number; can: { master: boolean; sales: boolean };
+    kpi: { final: number; public: number; b2b: number; pendapatan: number; peserta: number; profit: number; margin: number; draft: number; so: { total: number; open: number; siap: number; invoiced: number } };
+    jadwal: Pj[]; todo: Todo[]; todoTotal: number; can: { master: boolean; sales: boolean; so: boolean };
 }>();
 
-const key = ref<'final' | 'pend' | 'prof' | 'draft' | null>(null);
+const key = ref<'final' | 'pend' | 'prof' | 'draft' | 'so' | null>(null);
 const totals = ref<Record<string, number>>({});
-const titles = { final: 'Total Penjualan Program Final', pend: 'Total pendapatan rencana', prof: 'Total profit rencana', draft: 'Total masih Draft' } as const;
-const FINAL_SRC = 'Daftar Penjualan Program berstatus Final. Angka rencana memakai costing saat program difinalkan.';
-function open(k: 'final' | 'pend' | 'prof' | 'draft') { totals.value = {}; key.value = k; }
+const titles = { final: 'Total Penjualan Program Final', pend: 'Total pendapatan', prof: 'Total profit', draft: 'Total masih Draft' } as const;
+const FINAL_SRC = 'menu Daftar Penjualan Program, hanya yang berstatus Final (Draft dan Batal tidak dihitung). Angka rencana = isian Penjualan Program saat difinalkan.';
+async function open(k: 'final' | 'pend' | 'prof' | 'draft' | 'so') {
+    totals.value = {}; key.value = k;
+    if (k !== 'so') return;
+    sales.value = null; picked.value = null; soError.value = '';
+    const response = await fetch(appUrl('/dashboard/kpi/so'), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    if (response.ok) sales.value = (await response.json()).sales; else soError.value = 'Rincian tidak dapat dimuat.';
+}
+// Rencana vs aktual per Penjualan Program [DRA].
+const kolom = { final: ['Peserta rencana', 'Peserta aktual', 'Selisih'], pend: ['Rencana', 'Aktual (bersih)', 'Selisih'], prof: ['Biaya rencana', 'Biaya aktual', 'Profit rencana', 'Profit aktual', 'Selisih profit'] } as const;
 const columns = () => [
-    { title: 'No', orderable: false }, { title: 'Penjualan Program', orderable: true },
-    ...(key.value !== 'final' ? [{ title: 'Harga / peserta', orderable: false, className: 'dt-body-right' }] : []),
-    { title: 'Target', orderable: false, className: 'dt-body-right' },
-    ...(key.value === 'pend' ? [{ title: 'Pendapatan', orderable: false, className: 'dt-body-right' }] : []),
-    ...(key.value === 'prof' ? ['Pendapatan', 'Fixed', 'Variable', 'Profit', 'Margin'].map(title => ({ title, orderable: false, className: 'dt-body-right' })) : []),
+    { title: 'No', orderable: false }, { title: 'Penjualan Program', orderable: true }, { title: 'Status', orderable: false },
+    ...(key.value && key.value !== 'draft' && key.value !== 'so' ? kolom[key.value] : []).map(title => ({ title, orderable: false, className: 'dt-body-right dt-head-right' })),
 ];
+const selisih = (d: number, uang = true) => (d ? `${d > 0 ? '+' : '−'}${uang ? rupiah(Math.abs(d)) : Math.abs(d)}` : '0');
+const margin = (profit: number, dasar: number) => (dasar ? pct(Math.round((profit / dasar) * 1000) / 10) : '—');
+
+type SoRow = { id: number; nomor: string; tanggal: string; program: string; judul: string; quotation: string; status: string; nilai: number };
+type SalesRow = { id: number; nama: string; quotation: number; so: number; nilai: number; status: Record<string, number>; daftar: SoRow[] };
+const SO_ST: [string, string][] = [['open', 'Belum siap invoice'], ['siap', 'Siap invoice'], ['invoiced', 'Invoiced']];
+const sales = ref<SalesRow[] | null>(null);
+const picked = ref<SalesRow | null>(null);
+const soError = ref('');
+const jumlah = (f: (s: SalesRow) => number) => (sales.value ?? []).reduce((t, s) => t + f(s), 0);
 const loaded = (result: { meta?: Record<string, unknown> }) => { totals.value = (result.meta?.totals ?? {}) as Record<string, number>; };
-const range = (a: string | null, b: string | null) => (a && b && a !== b ? `${a} s/d ${b}` : a || b || '—');
+const tgl = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+const range = (a: string | null, b: string | null) => (a && b && a !== b ? `${tgl(a)} – ${tgl(b)}` : a || b ? tgl((a || b) as string) : '—');
 const where = (p: Pj) => (p.jenis === 'b2b' && p.company ? p.company : p.lokasi || '—');
 
-const link = (t: Todo) => (t.type === 'mp' ? `/program/${t.id}` : `/sales/${t.id}`);
+const link = (t: Todo) => appUrl(t.type === 'mp' ? `/program/${t.id}` : `/sales/${t.id}`);
 const pct = (v: number) => String(v).replace('.', ',') + '%';
 </script>
 
 <template>
     <Head title="Dashboard" />
     <AppLayout title="Dashboard" full-width>
-        <PageHead title="Dashboard" description="Ringkasan Master Program dan Penjualan Program. Angka adalah total seluruh Penjualan Program Final (rencana)." />
+        <PageHead title="Dashboard" description="Ringkasan Master Program dan Penjualan Program. Angka adalah total seluruh Penjualan Program Final (rencana)." reference="FR-40 – FR-42" />
         <div class="kpis" role="list">
-            <button type="button" class="kpi" role="listitem" @click="open('final')"><span class="kpi-l">Total Penjualan Program Final <small>rincian ›</small></span><strong class="kpi-v">{{ kpi.final }}</strong><span class="kpi-s">Public {{ kpi.public }} · B2B {{ kpi.b2b }}</span></button>
-            <button type="button" class="kpi" role="listitem" @click="open('pend')"><span class="kpi-l">Total pendapatan rencana <small>rincian ›</small></span><strong class="kpi-v">{{ rupiah(kpi.pendapatan) }}</strong><span class="kpi-s">{{ kpi.peserta }} peserta = total target peserta dari {{ kpi.final }} Penjualan Final</span></button>
-            <button type="button" class="kpi" :class="kpi.profit < 0 ? 'bad' : 'good'" role="listitem" @click="open('prof')"><span class="kpi-l">Total profit rencana <small>rincian ›</small></span><strong class="kpi-v">{{ rupiah(kpi.profit) }}</strong><span class="kpi-s">Pendapatan − biaya (HPP) · margin {{ pct(kpi.margin) }}</span></button>
-            <button type="button" class="kpi" :class="{ warn: kpi.draft }" role="listitem" @click="open('draft')"><span class="kpi-l">Total masih Draft <small>rincian ›</small></span><strong class="kpi-v">{{ kpi.draft }}</strong><span class="kpi-s">Master Program + Penjualan Program belum Final</span></button>
+            <button type="button" class="kpi" role="listitem" @click="open('final')"><span class="kpi-l">Total Penjualan Program Final <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ kpi.final }}</strong><span class="kpi-s">Public {{ kpi.public }} · B2B {{ kpi.b2b }}</span></button>
+            <button type="button" class="kpi" role="listitem" @click="open('pend')"><span class="kpi-l">Total pendapatan <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ rupiah(kpi.pendapatan) }}</strong><span class="kpi-s">Angka rencana: {{ kpi.peserta }} target peserta dari {{ kpi.final }} Penjualan Final</span></button>
+            <button type="button" class="kpi" :class="kpi.profit < 0 ? 'bad' : 'good'" role="listitem" @click="open('prof')"><span class="kpi-l">Total profit <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ rupiah(kpi.profit) }}</strong><span class="kpi-s">Angka rencana: pendapatan − biaya (HPP) · margin {{ pct(kpi.margin) }}</span></button>
+            <button type="button" class="kpi" :class="{ kwarn: kpi.draft }" role="listitem" @click="open('draft')"><span class="kpi-l">Total masih Draft <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ kpi.draft }}</strong><span class="kpi-s">Master Program + Penjualan Program belum Final</span></button>
+            <button type="button" class="kpi" role="listitem" @click="open('so')"><span class="kpi-l">Total Sales Order <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ kpi.so.total }}</strong><span class="kpi-s">Belum siap invoice {{ kpi.so.open }} · Siap invoice {{ kpi.so.siap }} · Invoiced {{ kpi.so.invoiced }}</span></button>
         </div>
 
         <div class="dash-grid">
-            <section class="panel" aria-labelledby="jadwal"><h2 id="jadwal">Jadwal pelaksanaan terdekat <small class="muted">Penjualan Program Final</small></h2>
+            <section class="panel dash-card" aria-labelledby="jadwal"><h2 id="jadwal">Jadwal pelaksanaan terdekat <small class="muted">Penjualan Program Final · klik baris untuk membuka</small></h2>
                 <div v-if="jadwal.length" class="table-wrap"><table>
                     <caption class="sr-only">Lima jadwal pelaksanaan terdekat</caption>
-                    <thead><tr><th scope="col">Tanggal</th><th scope="col">Program</th><th scope="col">Jenis</th><th scope="col">Peserta</th></tr></thead>
-                    <tbody><tr v-for="p in jadwal" :key="p.id">
-                        <td>{{ range(p.tgl_mulai, p.tgl_selesai) }}</td>
-                        <td><Link v-if="can.sales" :href="`/sales/${p.id}`">{{ p.judul }}</Link><template v-else>{{ p.judul }}</template><small>{{ p.nomor }} · {{ where(p) }}</small></td>
-                        <td>{{ p.jenis === 'b2b' ? 'B2B' : 'Public' }}</td><td>{{ p.target }}</td>
+                    <thead><tr><th scope="col">Tanggal</th><th scope="col">Program</th><th scope="col">Jenis</th><th scope="col" class="money">Peserta</th></tr></thead>
+                    <tbody><tr v-for="p in jadwal" :key="p.id" :class="{ 'dash-link': can.sales }" @click="can.sales && router.visit(appUrl(`/sales/${p.id}`))">
+                        <td class="nowrap">{{ range(p.tgl_mulai, p.tgl_selesai) }}</td>
+                        <td class="title"><Link v-if="can.sales" :href="appUrl(`/sales/${p.id}`)" @click.stop>{{ p.judul }}</Link><template v-else>{{ p.judul }}</template><small>{{ p.nomor }} · {{ where(p) }}</small></td>
+                        <td><span class="tag" :class="`tag-${p.jenis}`">{{ p.jenis === 'b2b' ? 'B2B' : 'Public' }}</span></td><td class="money">{{ p.target }}</td>
                     </tr></tbody>
                 </table></div>
                 <p v-else class="empty">Belum ada Penjualan Program Final yang akan dilaksanakan.</p>
             </section>
-            <section class="panel" aria-labelledby="tindakan"><h2 id="tindakan">Perlu tindakan</h2>
+            <section class="panel dash-card" aria-labelledby="tindakan"><h2 id="tindakan">Perlu tindakan</h2>
                 <ul v-if="todo.length" class="dash-list">
-                    <li v-for="t in todo" :key="`${t.type}-${t.id}-${t.msg}`"><Link :href="link(t)"><span class="code">{{ t.nomor }}</span> {{ t.judul }}</Link><small :class="t.warn ? 'error' : 'muted'">{{ t.msg }}</small></li>
+                    <li v-for="t in todo" :key="`${t.type}-${t.id}-${t.msg}`" class="dash-link" @click="router.visit(link(t))"><Link :href="link(t)" @click.stop><span class="code">{{ t.nomor }}</span> {{ t.judul }}</Link><small :class="t.warn ? 'error' : 'muted'">{{ t.msg }}</small></li>
                 </ul>
                 <p v-else class="empty">Tidak ada yang perlu ditindaklanjuti.</p>
-                <p v-if="todoTotal > todo.length" class="muted">+{{ todoTotal - todo.length }} lainnya</p>
+                <p v-if="todoTotal > todo.length" class="dash-empty">+{{ todoTotal - todo.length }} lainnya</p>
             </section>
         </div>
 
-        <ConfirmDialog v-if="key" :title="titles[key]" confirm-label="Tutup" @confirm="key = null" @cancel="key = null">
-            <template v-if="key === 'draft'">
+        <ConfirmDialog v-if="key" :title="key === 'so' ? (picked ? `Sales Order: ${picked.nama}` : 'Total Sales Order') : titles[key]" size="xwide" info @cancel="key = null">
+            <template v-if="key === 'so'">
+                <p v-if="soError" class="error" role="alert">{{ soError }}</p>
+                <p v-else-if="!sales" role="status">Memuat rincian…</p>
+                <template v-else-if="picked">
+                    <button type="button" class="btn btn-outline sm" @click="picked = null">← Semua sales</button>
+                    <div v-if="picked.daftar.length" class="table-wrap"><table><thead><tr><th>Nomor SO</th><th>Program / Quotation</th><th>Status</th><th class="money">Nilai (sebelum PPN)</th></tr></thead><tbody>
+                        <tr v-for="s in picked.daftar" :key="s.id"><td><Link v-if="can.so" class="code" :href="appUrl(`/sales-order/${s.id}`)">{{ s.nomor }}</Link><span v-else class="code">{{ s.nomor }}</span><br><span class="muted">{{ s.tanggal }}</span></td><td>{{ s.judul }}<br><span class="muted">{{ s.program }} · {{ s.quotation }}</span></td><td>{{ SO_ST.find(([k]) => k === s.status)?.[1] }}</td><td class="money">{{ rupiah(s.nilai) }}</td></tr>
+                    </tbody></table></div>
+                    <p v-else class="empty">Sales ini belum punya Sales Order. SO terbentuk saat quotation-nya Deal.</p>
+                </template>
+                <template v-else>
+                    <p class="dash-src"><b>Sumber data:</b> menu <b>Sales Order</b>, SO yang berlaku. SO batal karena reschedule atau program batal tidak dihitung. Sales = Sales pada quotation sumber SO.</p>
+                    <p class="dash-src"><b>Perbandingan:</b> quotation yang dibuat sales dibanding SO yang terbentuk (quotation Deal). Nilai SO sebelum PPN. Status mengikuti menu Sales Order (Invoiced = semua peserta Deal sudah ditagih). Klik nama sales untuk daftar SO-nya.</p>
+                    <div class="table-wrap"><table><thead><tr><th>Sales</th><th class="money">Quotation</th><th class="money">SO</th><th class="money">Jadi SO</th><th v-for="[k, l] in SO_ST" :key="k" class="money">{{ l }}</th><th class="money">Nilai SO</th></tr></thead>
+                        <tbody><tr v-for="s in sales" :key="s.id" class="dash-link" tabindex="0" role="button" :aria-label="`Lihat Sales Order ${s.nama}`" @click="picked = s" @keydown.enter.prevent="picked = s" @keydown.space.prevent="picked = s"><td>{{ s.nama }}<template v-if="!s.so"><br><span class="muted">Belum ada SO</span></template></td><td class="money">{{ s.quotation }}</td><td class="money"><b>{{ s.so }}</b></td><td class="money">{{ s.quotation ? pct(Math.round((s.so / s.quotation) * 100)) : '—' }}</td><td v-for="[k] in SO_ST" :key="k" class="money">{{ s.status[k] }}</td><td class="money">{{ rupiah(s.nilai) }}</td></tr></tbody>
+                        <tfoot><tr><td><b>Total {{ sales.length }} sales</b></td><td class="money">{{ jumlah((s) => s.quotation) }}</td><td class="money">{{ jumlah((s) => s.so) }}</td><td></td><td v-for="[k] in SO_ST" :key="k" class="money">{{ jumlah((s) => s.status[k]) }}</td><td class="money">{{ rupiah(jumlah((s) => s.nilai)) }}</td></tr></tfoot></table></div>
+                </template>
+            </template>
+            <template v-else-if="key === 'draft'">
+                <p class="dash-src"><b>Sumber data:</b> menu <b>Daftar Master Program</b> dan <b>Daftar Penjualan Program</b> yang berstatus <b>Draft</b> (belum difinalkan). Klik nomor untuk melanjutkan.</p>
+                <p class="dash-src">Tidak ada perbandingan rencana dan aktual: data Draft belum dijual, jadi belum punya angka aktual.</p>
                 <section v-for="source in ['master', 'penjualan']" :key="source">
                     <h3>{{ source === 'master' ? 'Master Program Draft' : 'Penjualan Program Draft' }}</h3>
-                    <ServerTable url="/dashboard/kpi/draft/data" :label="source + ' Draft'" :filters="{ source }" :columns="[{ title: 'No', orderable: false }, { title: 'Program', orderable: true }]">
+                    <ServerTable :url="appUrl('/dashboard/kpi/draft/data')" :label="source + ' Draft'" :filters="{ source }" :columns="[{ title: 'No', orderable: false }, { title: 'Program', orderable: true }]">
                         <template #cell-0="{ number }">{{ number }}</template>
-                        <template #cell-1="{ row }"><Link v-if="source === 'master' ? can.master : can.sales" :href="source === 'master' ? `/program/${row.id}` : `/sales/${row.id}`">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }}</small></template>
+                        <template #cell-1="{ row }"><Link v-if="source === 'master' ? can.master : can.sales" :href="appUrl(source === 'master' ? `/program/${row.id}` : `/sales/${row.id}`)">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }}</small></template>
                     </ServerTable>
                 </section>
             </template>
             <template v-else>
-                <p class="muted"><b>Sumber data:</b> {{ FINAL_SRC }}</p>
-                <p v-if="key === 'pend'">Pendapatan = harga jual / peserta × target peserta.</p>
-                <p v-if="key === 'prof'">Profit = pendapatan − Fixed Cost − Variable Cost.</p>
-                <ServerTable :key="key" :url="`/dashboard/kpi/${key}/data`" :label="titles[key]" :columns="columns()" @loaded="loaded">
+                <p class="dash-src"><b>Sumber data:</b> {{ FINAL_SRC }}</p>
+                <p v-if="key === 'pend'" class="dash-src"><b>Rumus rencana:</b> harga jual / peserta × target peserta, lalu dijumlah semua penjualan.</p>
+                <p v-if="key === 'prof'" class="dash-src"><b>Rumus:</b> profit = pendapatan − biaya. Biaya rencana = HPP (Fixed Cost + Variable Cost di form Penjualan Program).</p>
+                <p class="dash-src"><b>Aktual:</b> sama dengan Report Profit Loss. Peserta dan pendapatan dari invoice (sebelum PPN), dikurangi refund yang selesai; biaya dari Pengajuan Biaya yang sudah Paid dan terealisasi. Program berstatus <b>Berjalan</b> (belum Close) aktualnya belum lengkap.</p>
+                <ServerTable :key="key" :url="appUrl(`/dashboard/kpi/${key}/data`)" :label="titles[key]" :columns="columns()" @loaded="loaded">
                     <template #cell-0="{ number }">{{ number }}</template>
-                    <template #cell-1="{ row }"><Link v-if="can.sales" :href="`/sales/${row.id}`">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }} · {{ where(row) }}</small></template>
-                    <template #cell-2="{ row }">{{ key === 'final' ? row.target : rupiah(row.harga) }}</template>
-                    <template #cell-3="{ row }">{{ row.target }}</template>
-                    <template #cell-4="{ row }">{{ rupiah(row.pendapatan) }}</template>
-                    <template #cell-5="{ row }">{{ rupiah(row.fixed) }}</template>
-                    <template #cell-6="{ row }">{{ rupiah(row.variable) }}</template>
-                    <template #cell-7="{ row }"><span :class="{ error: row.profit < 0 }">{{ rupiah(row.profit) }}</span></template>
-                    <template #cell-8="{ row }">{{ row.pendapatan ? pct(row.margin) : '—' }}</template>
+                    <template #cell-1="{ row }"><Link v-if="can.sales" :href="appUrl(`/sales/${row.id}`)">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }} · {{ where(row) }}</small></template>
+                    <template #cell-2="{ row }"><span class="badge" :class="row.closed ? 'st-deal' : 'st-draft'">{{ row.closed ? 'Closed' : 'Berjalan' }}</span></template>
+                    <template #cell-3="{ row }"><template v-if="key === 'final'">{{ row.target }}</template><template v-else-if="key === 'pend'">{{ rupiah(row.pendapatan) }}<small>{{ rupiah(row.harga) }} × {{ row.target }}</small></template><template v-else>{{ rupiah(row.fixed + row.variable) }}</template></template>
+                    <template #cell-4="{ row }"><template v-if="key === 'final'">{{ row.akt_peserta }}</template><template v-else-if="key === 'pend'">{{ rupiah(row.akt_bersih) }}<small v-if="row.akt_refund">invoice {{ rupiah(row.akt_pendapatan) }} − refund {{ rupiah(row.akt_refund) }}</small></template><template v-else>{{ rupiah(row.akt_biaya) }}</template></template>
+                    <template #cell-5="{ row }"><template v-if="key === 'final'">{{ selisih(row.akt_peserta - row.target, false) }}</template><template v-else-if="key === 'pend'">{{ selisih(row.akt_bersih - row.pendapatan) }}</template><template v-else><span :class="{ error: row.profit < 0 }">{{ rupiah(row.profit) }}</span><small>margin {{ margin(row.profit, row.pendapatan) }}</small></template></template>
+                    <template #cell-6="{ row }"><span :class="{ error: row.akt_profit < 0 }">{{ rupiah(row.akt_profit) }}</span><small>margin {{ margin(row.akt_profit, row.akt_bersih) }}</small></template>
+                    <template #cell-7="{ row }">{{ selisih(row.akt_profit - row.profit) }}</template>
                 </ServerTable>
-                <div class="status-summary" role="status"><b>Total {{ totals.count ?? 0 }} penjualan</b><span>Target {{ totals.target ?? 0 }} peserta</span><span v-if="key !== 'final'">Pendapatan {{ rupiah(totals.pendapatan ?? 0) }}</span><template v-if="key === 'prof'"><span>Fixed {{ rupiah(totals.fixed ?? 0) }}</span><span>Variable {{ rupiah(totals.variable ?? 0) }}</span><span>Profit {{ rupiah(totals.profit ?? 0) }}</span></template></div>
+                <div class="status-summary" role="status"><b>Total {{ totals.count ?? 0 }} penjualan</b><template v-if="key === 'final'"><span>Peserta rencana {{ totals.target ?? 0 }}</span><span>aktual {{ totals.akt_peserta ?? 0 }}</span></template><template v-else-if="key === 'pend'"><span>Rencana {{ rupiah(totals.pendapatan ?? 0) }}</span><span>Aktual {{ rupiah(totals.akt_bersih ?? 0) }}</span></template><template v-else><span>Biaya rencana {{ rupiah((totals.fixed ?? 0) + (totals.variable ?? 0)) }}</span><span>aktual {{ rupiah(totals.akt_biaya ?? 0) }}</span><span>Profit rencana {{ rupiah(totals.profit ?? 0) }}</span><span>aktual {{ rupiah(totals.akt_profit ?? 0) }}</span></template></div>
             </template>
         </ConfirmDialog>
     </AppLayout>

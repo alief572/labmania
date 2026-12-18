@@ -201,7 +201,7 @@ Di mesin BA (13-11-2026) `C:\Program Files\draw.io\draw.io.exe` tidak ada (drawi
 CI3 (`users/setup_2fa`) membiarkan user yang sudah login password mendaftarkan autentikator sendiri. Di Laravel hal itu membuat 2FA tidak melindungi akun yang belum enroll atau habis reset: penyerang yang tahu password mendaftarkan autentikatornya sendiri. Keputusan pengguna 13-11-2026: admin dengan hak Manage Master User membuat token enroll sekali pakai (15 menit); tanpa token, login berhenti di halaman "hubungi admin".
 
 **Why:** hasil code review fase 1; plan di `.artifacts/perbaikan_fase1_review/`.
-**How to apply:** jangan port `setup_2fa` CI3 apa adanya ke Laravel; reset 2FA mandiri juga harus lewat jalur terkontrol. Delegasi hak: aktor non-Superadmin hanya boleh menambah grant yang ia punya dan tidak boleh mengubah override/role miliknya sendiri.
+**How to apply:** jangan port `setup_2fa` CI3 apa adanya ke Laravel; reset 2FA mandiri juga harus lewat jalur terkontrol. Aturan delegasi hak fase 1 sudah diganti: lihat entri 27-11-2026 "delegasi hak akses".
 
 ## Laravel: tes SQLite saja tidak cukup untuk SQL yang menyentuh MySQL
 
@@ -305,6 +305,16 @@ Backup `labmania:migrasi-operasi backup` berhasil dibuat dan terenkripsi, tetapi
 **Why:** gagal nyata pada rehearsal data asli 14-11-2026; sesudah perbaikan, restore ke target baru dan `CHECKSUM TABLE` 43 tabel identik dengan sumber, termasuk kolom generated yang dihitung ulang.
 **How to apply:** setiap perubahan skema yang menambah kolom generated harus lolos uji restore pada tabel berisi, bukan hanya tabel kosong. Saat restore gagal dengan pesan generik, reproduksi dump ke database scratch di container restore (bukan target) untuk melihat pesan SQL sebenarnya.
 
+## Laravel: delegasi hak akses — hanya diri sendiri yang dikunci
+
+- **type:** decision
+- **date:** 2026-11-27
+
+Keputusan pengguna 27-11-2026: pemegang hak di Role & Permission atau Master User boleh memberi hak apa pun ke role lain dan override user lain, serta memasang role apa pun (kecuali Superadmin) ke user lain, walau ia sendiri tidak punya hak itu. Tetap ditolak untuk non-Superadmin: mengubah hak role sendiri, override sendiri, mengganti role sendiri, dan menyentuh Superadmin. Ini menggantikan pembatasan "hanya boleh memberi grant yang dimiliki" dari review fase 1 (13-11-2026).
+
+**Why:** pembatasan lama tidak punya dasar di FR/NFR dan menghalangi pengelola hak mengatur role lain. Risiko yang diterima: pengelola bisa menaikkan haknya secara tidak langsung lewat role lain lalu akun baru atau reset password.
+**How to apply:** jangan pasang kembali pengecekan subset hak (`coversRole`, penolakan di `saveGrants`) tanpa keputusan baru. Belum diresmikan BA sebagai FR.
+
 ## driver.js 1.3.1: onDestroyed bisa tidak terpanggil, dan nextBtnText per langkah menimpa "Selesai"
 
 - **type:** tooling
@@ -316,3 +326,63 @@ Tutorial Dashboard mockup (`ui-mockup/produk-to-be/mod-dashboard.js`) perlu menu
 **How to apply:** aksi yang wajib jalan saat tutorial ditutup pakai `onDestroyStarted` (lalu panggil `destroy()` sendiri); jangan beri `nextBtnText` di langkah terakhir. Hasil `.driver-active-element` dan `tourDrv` di uji headless waktu virtual tidak bisa dipercaya.
 
 - **Mockup bisa diuji tanpa klik manual (30-11-2026).** Salin `Labmania.html` ke scratchpad, sisipkan `<base href="file:///.../ui-mockup/produk-to-be/">` di `<head>` dan satu `<script src=probe.js>` sebelum `</body>` yang memanggil fungsi modul langsung (mis. `pbPrint(r)`) lalu `console.log` hasilnya; jalankan `chrome.exe --headless=new --allow-file-access-from-files --enable-logging=stderr --v=0 --virtual-time-budget=3000 --dump-dom|--screenshot=...` dan grep `PROBE` di stderr. **Why:** `setTimeout` di probe tidak terpanggil dalam `--dump-dom`, dan `document.title` ditimpa render; probe sinkron + console log yang terbukti jalan.
+
+## Laravel: `labmania:sidebar-to-be --semua-modul` menolak bila menu sumber belum ada di database
+
+- **type:** tooling
+- **date:** 2026-12-06
+
+`SidebarToBe::syncAll` memeriksa setiap menu di daftar `$modules` dan melempar `Menu sumber tidak lengkap` bila satu kode menu belum ada. Saat menu PR Departemen (`pr_departemen`, `approval_pr_dept_finance`, `approval_pr_dept_management`, `master_data.departemen`, `pr_departemen_coa`) ditambahkan ke daftar itu, perintah hanya berjalan setelah migrasi `2026_12_06_090000_pr_departemen` dijalankan. Selain itu fixture tes sidebar membuat satu menu "Lama" untuk tiap entri `config/navigation.php`, sehingga entri baru di config tanpa susunan di `SidebarToBe` membuat `SidebarAllTest` gagal.
+
+**Why:** ditemukan saat regresi PR Departemen; tes `SidebarAllTest` gagal dengan lima induk "Lama" tambahan sampai susunan menu didaftarkan.
+**How to apply:** menu baru ditambahkan di tiga tempat sekaligus: migrasi (baris `ms_menu`), `config/navigation.php`, dan `SidebarToBe::syncAll`; jalankan migrasi sebelum `--semua-modul`. Mode lama `sync()` memakai `GROUPS` dan mewajibkan semua anggotanya ada, jadi jangan menambah menu baru ke `GROUPS`.
+
+## Laravel lokal: koneksi COA `gl` jatuh ke database yang tidak ada bila `.env` tanpa `COA_DB_*`
+
+- **type:** tooling
+- **date:** 2026-12-06
+
+`config/database.php` mendefinisikan koneksi `gl` dengan default database `gl_labmania`, akun `laravel_gl_reader`, dan tanpa password bila `COA_DB_*` tidak diisi. Di server development ada `gl_labmania_db` (243 COA level 5), `gl` (457), dan `coa_master` di `db_labmania` tanpa baris level 5 (344 baris total). `App\Support\Coa::query()` memfilter `level = '5'`, sehingga dropdown COA kosong atau error sampai `COA_DB_DATABASE` menunjuk GL yang benar.
+
+**Why:** diperiksa baca-saja pada runtime 06-12-2026; keputusan pengguna memilih `gl_labmania_db` sebagai sumber COA Labmania.
+**How to apply:** isi `COA_DB_DATABASE`, `COA_DB_USERNAME`, `COA_DB_PASSWORD` di `.env` (berkas privat) sebelum menguji fitur yang membaca COA; verifikasi dengan hitungan `Coa::query()->count()`, jangan mencetak kredensial.
+
+## Suite `tests/Mysql` butuh DB sumber `labmania_laravel`; di XAMPP lokal harus dibuat dari dump
+
+- **type:** tooling
+- **date:** 2026-12-06
+
+`MysqlTestCase::resetSchema` menyalin struktur dari database `labmania_laravel`, yang di mesin tanpa Docker tidak ada. Dump `database/schema/rehearsal.mysql.sql` (MySQL 8, "fase 1–6") bisa diimpor ke MariaDB bila `utf8mb4_0900_ai_ci` diterjemahkan lewat `sed`; migrasi sesudah `2026_11_14_110000` harus dijalankan ke DB lokal itu, kecuali dua migrasi sidebar yang butuh baris menu nyata. `phpunit.mysql.xml` tidak mengunci host, jadi tanpa override `DB_HOST=127.0.0.1` suite akan memakai server di `.env`; `MysqlTestCase` kini menolak host non-lokal.
+
+**Why:** baseline lokal 06-12-2026: 43 dari 158 tes lama lulus (GD tidak terpasang, `ms_menu` sumber kosong), sedangkan `PrDepartemenMysqlTest` lulus karena tidak bergantung pada seed lama.
+**How to apply:** ikuti `tests/Mysql/README.md`. Lokal adalah MariaDB 10.11, bukan MySQL 8; jangan menyimpulkan perilaku gap lock MySQL 8 dari hasil lokal.
+
+## Laravel: `selectRaw` menambah kolom ke select yang sudah ada, agregat `GROUP BY` gagal di MySQL strict tetapi lolos di SQLite
+
+- **type:** tooling
+- **date:** 2026-12-09
+
+Query dasar daftar (kolom `h.*` dan `selectSub`) yang dipakai ulang untuk ringkasan lalu diberi `->selectRaw('h.jenis, count(*) ...')->groupBy('h.jenis')` tetap membawa kolom lama, sehingga MySQL dengan `ONLY_FULL_GROUP_BY` menolak (1055 `h.id isn't in GROUP BY`) sedangkan SQLite diam saja. Ditemukan oleh `tests/Mysql/RequestPaymentMysqlTest` pada `RequestPayments::summary`.
+
+**Why:** tes Feature memakai SQLite `:memory:`, yang tidak menegakkan `ONLY_FULL_GROUP_BY`; hanya suite `tests/Mysql` yang melihatnya.
+**How to apply:** untuk agregat dari query dasar yang sudah punya select, pakai `->reorder()->select('kolom_kelompok')->selectRaw('agregat')` (`select()` mengganti kolom dan binding select), jangan `selectRaw` saja. Jalankan suite MySQL lokal untuk setiap query agregat baru.
+
+## Inertia: props filter yang bernilai `null` dikirim ServerTable sebagai teks "null" dan ditolak validasi 422
+
+- **type:** tooling
+- **date:** 2026-12-09
+
+`$r->validate([... 'keputusan' => ['nullable', Rule::in([...])]])` mengembalikan `null` untuk filter yang dikosongkan; bila `$f` itu langsung diteruskan sebagai props `filters`, `ServerTable` menambahkannya ke alamat data sebagai `keputusan=null`, dan validasi `Rule::in` menolak (422, tabel menampilkan "Filter atau permintaan tabel tidak valid"). Terjadi di Record, Request, dan Antrean Request Payment; query datanya sendiri sehat sehingga tes data lolos.
+
+**Why:** tes data memakai parameter yang dibuat tangan, bukan alamat yang dibangun komponen dari props halaman.
+**How to apply:** buang nilai null/kosong dari props (`array_filter($f, fn ($v) => $v !== null && $v !== '')`) dan tambahkan tes `assertInertia(where('filters', [...]))` untuk setiap halaman bertabel dengan filter.
+
+## Request Payment: status Paid Pengajuan Biaya ditandai saat Payment disimpan, bukan saat approval
+
+- **type:** decision
+- **date:** 2026-12-09
+
+Keputusan pengguna saat clone `payment_list`/`record_payment` Sendigs: approval Request Payment hanya menetapkan keputusan (transfer `disetujui`, dokumen tetap Waiting Payment); `Payments::pay` menandai dokumen `paid` (`paid_date` = tanggal bayar), transfer `dibayar`, dan menyimpan jurnal staging `sts=0` serta nomor BBK dalam satu transaksi. Alternatif yang ditolak: tetap Paid saat approval.
+
+**Why:** di Sendigs uang baru keluar di modul Payment; Paid saat approval mendahului pembayaran nyata.
+**How to apply:** jangan menambah penulisan `status='paid'` di `RequestPayments::decide`; tes yang mengharapkan `paid` setelah approval sudah disesuaikan.

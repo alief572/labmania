@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\CodeGenerator;
+use App\Support\Invoice;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,8 +14,8 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
- * Master Company = tabel master_customer (FR-30..32). NPWP wajib saat simpan (FR-31, JPT-41);
- * data lama tanpa NPWP tidak diubah dan baru diminta saat diedit. Hapus = soft delete, ditolak bila dipakai.
+ * Master Company = tabel master_customer (FR-30..32). Hanya Nama yang wajib; field lain opsional
+ * (NPWP bila diisi harus 15/16 digit, Perlakuan PPN kosong = PKP). Hapus = soft delete, ditolak bila dipakai.
  */
 class CompanyController extends Controller
 {
@@ -38,8 +39,10 @@ class CompanyController extends Controller
             $query = (clone $base)
                 ->when(($f['jenis'] ?? null) !== null, fn ($q) => $q->where('jenis_instansi', $f['jenis']));
 
-            return ServerDataTable::response($request, $base, $query, [null, 'id_customer', 'name_customer', 'jenis_instansi', 'kota', 'aktif', null], ['id_customer', 'name_customer', 'jenis_instansi', 'address_office', 'id_prov', 'provinsi', 'id_city', 'kota', 'telephone', 'email', 'pic_name', 'pic_jabatan', 'pic_hp', 'pic_email', 'npwp', 'perlakuan_ppn', 'aktif'], 'id_customer', ['id_customer', 'name_customer', 'jenis_instansi', 'kota', 'provinsi', 'pic_name'], function ($r) {
+            return ServerDataTable::response($request, $base, $query, [null, 'id_customer', 'name_customer', 'jenis_instansi', 'kota', 'aktif', null], ['id_customer', 'name_customer', 'jenis_instansi', 'address_office', 'id_prov', 'provinsi', 'id_city', 'kota', 'telephone', 'email', 'pic_name', 'pic_jabatan', 'pic_hp', 'pic_email', 'npwp', 'perlakuan_ppn', 'aktif', 'kurang'], 'id_customer', ['id_customer', 'name_customer', 'jenis_instansi', 'kota', 'provinsi', 'pic_name'], function ($r) {
                 $r->aktif = self::isActive($r->activation) ? 1 : 0;
+                // Belum lengkap = data pajak yang wajib sebelum Invoice (NPWP, Perlakuan PPN); dihitung, bukan kolom.
+                $r->kurang = Invoice::pajakKurang($r);
 
                 return $r;
             });
@@ -55,46 +58,53 @@ class CompanyController extends Controller
     {
         $request->merge(['telp' => preg_replace('/[\s-]/', '', (string) $request->input('telp')), 'picTelp' => preg_replace('/[\s-]/', '', (string) $request->input('picTelp'))]);
         $in = $request->validate([
-            'nama' => 'required|string|max:150', 'jenis' => ['required', Rule::in(config('labmania.jenis_instansi'))], 'alamat' => 'required|string|max:255',
-            'id_prov' => 'required|string|max:20', 'provinsi' => 'nullable|string|max:100', 'id_kab' => 'required|string|max:20', 'kabupaten' => 'nullable|string|max:100',
-            'telp' => ['required', 'regex:/^\+?\d{9,15}$/'], 'email' => 'required|email|max:150', 'picNama' => 'required|string|max:100', 'picJabatan' => 'required|string|max:100',
-            'picTelp' => ['required', 'regex:/^\+?\d{9,15}$/'], 'picEmail' => 'required|email|max:150', 'npwp' => 'required|string|max:40',
-            'perlakuan_ppn' => 'required|in:PKP,WAPU,KB',
+            'nama' => 'required|string|max:100', 'alamat' => 'nullable|string|max:255',
+            'jenis' => ['nullable', Rule::in(config('labmania.jenis_instansi'))],
+            'id_prov' => 'nullable|string|max:20', 'provinsi' => 'nullable|string|max:100', 'id_kab' => 'nullable|string|max:20', 'kabupaten' => 'nullable|string|max:100',
+            'telp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'email' => 'nullable|email|max:150', 'picNama' => 'nullable|string|max:100', 'picJabatan' => 'nullable|string|max:100',
+            'picTelp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'picEmail' => 'nullable|email|max:150', 'npwp' => 'nullable|string|max:40',
+            'perlakuan_ppn' => 'nullable|in:PKP,WAPU,KB',
         ], [
-            'nama.required' => 'Nama Company wajib diisi.', 'jenis.required' => 'Jenis Instansi wajib diisi.', 'jenis.in' => 'Jenis Instansi tidak valid.', 'alamat.required' => 'Alamat Lengkap wajib diisi.',
-            'id_prov.required' => 'Provinsi wajib diisi.', 'id_kab.required' => 'Kota/Kabupaten wajib diisi.', 'telp.required' => 'Telepon Kantor wajib diisi.', 'telp.regex' => 'Nomor hanya angka, 9–15 digit.',
-            'email.required' => 'Email Kantor wajib diisi.', 'email.email' => 'Format email tidak valid.', 'picNama.required' => 'Nama PIC wajib diisi.', 'picJabatan.required' => 'Jabatan PIC wajib diisi.',
-            'picTelp.required' => 'Telp/WA PIC wajib diisi.', 'picTelp.regex' => 'Nomor hanya angka, 9–15 digit.', 'picEmail.required' => 'Email PIC wajib diisi.', 'picEmail.email' => 'Format email tidak valid.',
-            'npwp.required' => 'NPWP Instansi wajib diisi.',
+            'nama.required' => 'Nama Company wajib diisi.', 'jenis.in' => 'Jenis Instansi tidak valid.',
+            'telp.regex' => 'Nomor hanya angka, 9–15 digit.', 'email.email' => 'Format email tidak valid.',
+            'picTelp.regex' => 'Nomor hanya angka, 9–15 digit.', 'picEmail.email' => 'Format email tidak valid.',
         ]);
-        $npwp = preg_replace('/[.\-\s]/', '', $in['npwp']);
-        if (! preg_match('/^(\d{15}|\d{16})$/', $npwp)) {
+        // NPWP opsional; bila diisi harus 15/16 digit.
+        $npwp = preg_replace('/[.\-\s]/', '', (string) ($in['npwp'] ?? ''));
+        if ($npwp !== '' && ! preg_match('/^(\d{15}|\d{16})$/', $npwp)) {
             throw ValidationException::withMessages(['npwp' => 'NPWP Instansi 15 atau 16 digit angka.']);
         }
+        $opt = fn (string $k): ?string => ($v = trim((string) ($in[$k] ?? ''))) !== '' ? $v : null;
 
         return [
-            'name_customer' => trim($in['nama']), 'jenis_instansi' => $in['jenis'], 'address_office' => trim($in['alamat']),
-            'id_prov' => $in['id_prov'], 'provinsi' => $in['provinsi'] ?? null, 'id_city' => $in['id_kab'], 'kota' => $in['kabupaten'] ?? null,
-            'telephone' => $in['telp'], 'email' => trim($in['email']),
-            'pic_name' => trim($in['picNama']), 'pic_jabatan' => trim($in['picJabatan']), 'pic_hp' => $in['picTelp'], 'pic_email' => trim($in['picEmail']),
-            'npwp' => $npwp, 'perlakuan_ppn' => $in['perlakuan_ppn'],
+            'name_customer' => trim($in['nama']), 'jenis_instansi' => $opt('jenis'), 'address_office' => $opt('alamat'),
+            'id_prov' => $opt('id_prov'), 'provinsi' => $opt('provinsi'), 'id_city' => $opt('id_kab'), 'kota' => $opt('kabupaten'),
+            'telephone' => $opt('telp'), 'email' => $opt('email'),
+            'pic_name' => $opt('picNama'), 'pic_jabatan' => $opt('picJabatan'), 'pic_hp' => $opt('picTelp'), 'pic_email' => $opt('picEmail'),
+            // Keduanya tentatif di sini, tetapi wajib terisi sebelum Invoice dibuat (IVC-FR-04).
+            'npwp' => $npwp !== '' ? $npwp : null, 'perlakuan_ppn' => $opt('perlakuan_ppn'),
         ];
     }
 
     public function store(Request $request)
     {
         Gate::authorize('menu', [self::MENU, 'Add']);
-        $data = $this->data($request);
-        $kode = DB::transaction(function () use ($data) {
+        $kode = self::create($this->data($request));
+
+        return back()->with('success', 'Company '.$kode.' ditambahkan.');
+    }
+
+    /** Dipakai Master Company dan form quotation (+ Company baru, KRL-11); selalu aktif dan tercatat di Activity Log. */
+    public static function create(array $data, ?string $description = null): string
+    {
+        return DB::transaction(function () use ($data, $description) {
             $kode = CodeGenerator::next('master_customer', config('labmania.code_prefix.company'), 'id_customer');
             $row = ['id_customer' => $kode] + $data + ['activation' => 'aktif', 'created_by' => Auth::id(), 'created_on' => now()];
             DB::table('master_customer')->insert($row);
-            write_log('Master Company', 'Tambah', 'Tambah Company '.$kode, $row, 'master_customer', null, $kode);
+            write_log('Master Company', 'Tambah', $description ?? 'Tambah Company '.$kode, $row, 'master_customer', null, $kode);
 
             return $kode;
         });
-
-        return back()->with('success', 'Company '.$kode.' ditambahkan.');
     }
 
     public function update(Request $request, string $id)

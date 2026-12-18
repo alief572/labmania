@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Invoice;
 use App\Support\Quotation;
 use App\Support\QuotationPdf;
 use App\Support\Sales;
@@ -19,30 +20,52 @@ class SalesOrderController extends Controller
     {
         Gate::authorize('menu', ['sales_order', 'View']);
         ServerDataTable::prepare($r);
-        $f = $r->validate(['tab' => 'nullable|in:so,surat', 'q' => 'nullable|string|max:100', 'jenis' => 'nullable|in:public,b2b', 'tahun' => 'nullable|integer|min:1900|max:2200', 'bulan' => 'nullable|integer|min:1|max:12']);
+        $f = $r->validate(['tab' => 'nullable|in:so,batal,surat', 'q' => 'nullable|string|max:100', 'jenis' => 'nullable|in:public,b2b', 'tahun' => 'nullable|integer|min:1900|max:2200', 'bulan' => 'nullable|integer|min:1|max:12']);
         $tab = $f['tab'] ?? 'so';
-        $query = $tab === 'so' ? DB::table('penjualan_program as p')->whereExists(fn ($q) => $q->selectRaw('1')->from('sales_order as so')->whereColumn('so.id_penjualan', 'p.id'))
-            : DB::table('surat_kerja_trainer as st')->join('penjualan_program as p', 'p.id', '=', 'st.id_penjualan');
+        $query = $tab === 'so' ? DB::table('penjualan_program as p')->whereExists(fn ($q) => $q->selectRaw('1')->from('sales_order as so')->whereColumn('so.id_penjualan', 'p.id')->where('so.status', '!=', 'batal'))
+            : ($tab === 'batal' ? DB::table('sales_order as so')->join('penjualan_program as p', 'p.id', '=', 'so.id_penjualan')->join('quotation as q', 'q.id', '=', 'so.id_quotation')->where('so.status', 'batal')
+                : DB::table('surat_kerja_trainer as st')->join('penjualan_program as p', 'p.id', '=', 'st.id_penjualan'));
         ServerDataTable::scope($r, $query);
         Sales::filter($query, $f);
-        if (($f['q'] ?? '') !== '') {
+        // Tab batal mencari per baris SO (di bawah); dua tab lain per Penjualan Program.
+        if (($f['q'] ?? '') !== '' && $tab !== 'batal') {
             $term = '%'.$f['q'].'%';
             $query->where(function ($w) use ($term, $tab) {
                 $w->where('p.nomor', 'like', $term)->orWhereExists(fn ($q) => $q->selectRaw('1')->from('sales_order as s')->join('quotation as q', 'q.id', '=', 's.id_quotation')->whereColumn('s.id_penjualan', 'p.id')->where(fn ($x) => $x->where('s.nomor', 'like', $term)->orWhere('q.nomor', 'like', $term)->orWhere('q.kepada_nama', 'like', $term)))
-                    ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('master_program_produk as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id_master_program', 'p.id_master_program')->where('k.judul', 'like', $term));
+                    ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id', 'p.id_master_program')->where('k.judul', 'like', $term));
                 if ($tab === 'surat') {
                     $w->orWhere('st.nomor', 'like', $term)->orWhere('st.snapshot', 'like', $term);
                 }
             });
         }
-        $rows = $query->select($tab === 'so' ? 'p.*' : ['st.*', 'p.jenis', 'p.nomor as program_nomor'])->orderByDesc($tab === 'so' ? 'p.id' : 'st.id')->pipe(fn ($builder) => ServerDataTable::page($r, $builder, ($tab === 'so' ? [null, 'p.nomor', null, null, null, null] : [null, 'st.nomor', 'st.status', 'p.nomor', null, null, null]), $tab === 'so' ? 'p.id' : 'st.id'));
+        if ($tab === 'batal') {
+            if (($f['q'] ?? '') !== '') {
+                $term = '%'.$f['q'].'%';
+                $query->where(fn ($w) => $w->where('so.nomor', 'like', $term)->orWhere('q.nomor', 'like', $term)->orWhere('p.nomor', 'like', $term)->orWhere('q.kepada_nama', 'like', $term)
+                    ->orWhereExists(fn ($x) => $x->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id', 'p.id_master_program')->where('k.judul', 'like', $term)));
+            }
+            $rows = $query->select('so.id', 'so.nomor', 'so.revisi', 'so.tanggal', 'so.updated_date as batal_date', 'so.batal_sebab', 'so.batal_revisi', 'so.batal_waktu', 'so.batal_peserta', 'so.batal_nilai', 'so.digantikan_oleh', 'p.id as id_penjualan', 'p.nomor as program_nomor', 'p.jenis', 'p.tgl_mulai', 'p.tgl_selesai', 'p.status as program_status', 'q.nomor as quotation_nomor', 'q.kepada_nama', 'q.status as quotation_status')
+                ->orderByDesc('so.updated_date')->orderByDesc('so.id')->pipe(fn ($builder) => ServerDataTable::page($r, $builder, [null, 'so.nomor', 'q.nomor', 'p.nomor', 'so.updated_date', null, null, null], 'so.id'));
+            $rows->through(function ($so) {
+                $so->nomor = Sales::display($so);
+                $so->sebab = ($so->batal_sebab ?? null) === 'program' || (($so->batal_sebab ?? null) === null && $so->program_status === 'batal') ? 'Program batal' : 'Reschedule rev'.($so->batal_revisi ?? $so->revisi);
+                $so->batal_date = $so->batal_waktu ?? $so->batal_date;
+                $next = $so->digantikan_oleh ? DB::table('sales_order')->where('id', $so->digantikan_oleh)->first(['id', 'nomor', 'revisi', 'tanggal']) : null;
+                $so->diganti = $next ? ['id' => $next->id, 'nomor' => Sales::display($next), 'tanggal' => $next->tanggal] : null;
+                $so->menunggu_deal_ulang = ! $next && ($so->batal_sebab ?? null) === 'reschedule';
+
+                return $so;
+            });
+        } else {
+            $rows = $query->select($tab === 'so' ? 'p.*' : ['st.*', 'p.jenis', 'p.nomor as program_nomor'])->orderByDesc($tab === 'so' ? 'p.id' : 'st.id')->pipe(fn ($builder) => ServerDataTable::page($r, $builder, ($tab === 'so' ? [null, 'p.nomor', null, null, null, null] : [null, 'st.nomor', 'st.status', 'p.nomor', null, null, null]), $tab === 'so' ? 'p.id' : 'st.id'));
+        }
         $ids = $rows->pluck($tab === 'so' ? 'id' : 'id_penjualan')->all();
         $titles = $tab === 'so' ? Sales::titles($rows->pluck('id_master_program')->unique()->all()) : [];
         $deals = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $ids)->where('x.status', 'deal')->selectRaw('q.id_penjualan, COUNT(*) as jumlah')->groupBy('q.id_penjualan')->pluck('jumlah', 'id_penjualan');
         $summaries = [];
         if ($tab === 'so') {
             DB::table('quotation as q')->join('sales_order as so', 'so.id_quotation', '=', 'q.id')->whereIn('so.id_penjualan', $ids)
-                ->select('q.*', 'so.status as so_status')->selectRaw("EXISTS (SELECT 1 FROM invoice i WHERE i.id_sales_order = so.id AND i.status = 'invoiced') as has_invoice")
+                ->select('q.*', 'so.status as so_status', 'so.id as so_id')->selectRaw("(SELECT COUNT(*) FROM invoice i WHERE i.id_sales_order = so.id AND i.status = 'invoiced') as n_invoice")
                 ->orderBy('q.id')->chunkById(250, function ($quotes) use (&$summaries) {
                     $counts = DB::table('quotation_peserta')->whereIn('id_quotation', $quotes->pluck('id'))->where('status', 'deal')->selectRaw('id_quotation, COUNT(*) as jumlah')->groupBy('id_quotation')->pluck('jumlah', 'id_quotation');
                     foreach ($quotes as $quote) {
@@ -50,13 +73,13 @@ class SalesOrderController extends Controller
                         $summary = $summaries[$id] ?? ['jumlah' => 0, 'nilai' => BigDecimal::zero(), 'statuses' => []];
                         $summary['jumlah']++;
                         $summary['nilai'] = $summary['nilai']->plus(Quotation::calculate($quote, (int) ($counts[$quote->id] ?? 0))['grand_total']);
-                        $status = $quote->has_invoice ? 'Invoiced' : ($quote->so_status === 'siap' ? 'Siap invoice' : 'Belum siap invoice');
+                        $status = $quote->n_invoice > 0 && Invoice::complete($quote, $quote->so_id) ? 'Invoiced' : ($quote->so_status === 'siap' ? 'Siap invoice' : 'Belum siap invoice');
                         $summary['statuses'][$status] = ($summary['statuses'][$status] ?? 0) + 1;
                         $summaries[$id] = $summary;
                     }
                 }, 'q.id', 'id');
         }
-        $rows->through(function ($p) use ($tab, $titles, $deals, $summaries) {
+        $tab === 'batal' ?: $rows->through(function ($p) use ($tab, $titles, $deals, $summaries) {
             $p->peserta_deal = (int) ($deals[$tab === 'so' ? $p->id : $p->id_penjualan] ?? 0);
             if ($tab === 'surat') {
                 $p->facts = json_decode($p->snapshot ?? '', true);
@@ -75,9 +98,7 @@ class SalesOrderController extends Controller
         });
 
         $props = ['rows' => $rows, 'filters' => $f, 'tab' => $tab,
-            'canRefund' => Gate::allows('menu', ['sales_order_refund', 'View']),
-            'refundPending' => Gate::allows('menu', ['sales_order_refund', 'View']) ? DB::table('sales_order_refund')->where('status', 'menunggu')->count() : 0,
-            'counts' => ['so' => DB::table('sales_order')->count(), 'surat' => DB::table('surat_kerja_trainer')->count()],
+                                    'counts' => ['so' => DB::table('sales_order')->where('status', '!=', 'batal')->count(), 'batal' => DB::table('sales_order')->where('status', 'batal')->count(), 'surat' => DB::table('surat_kerja_trainer')->count()],
             'years' => DB::table('penjualan_program')->whereNotNull('tgl_mulai')->pluck('tgl_mulai')->map(fn ($d) => (int) substr((string) $d, 0, 4))->unique()->sortDesc()->values()];
         if ($r->route('datatable')) {
             return ServerDataTable::result($r, $props['rows'], collect($props)->except('rows')->all());
@@ -88,13 +109,14 @@ class SalesOrderController extends Controller
 
     private function orders(int $id, ?array $ids = null)
     {
-        $orders = DB::table('sales_order')->where('id_penjualan', $id)->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->orderByDesc('id')->get();
+        $orders = DB::table('sales_order')->where('id_penjualan', $id)->where('status', '!=', 'batal')->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->orderByDesc('id')->get();
         $quotes = DB::table('quotation')->whereIn('id', $orders->pluck('id_quotation'))->get()->keyBy('id');
-        $people = DB::table('quotation_peserta')->whereIn('id_quotation', $orders->pluck('id_quotation'))->where('status', 'deal')->orderBy('id')->get(['id_quotation', 'nama'])->groupBy('id_quotation');
-        $invoices = DB::table('invoice')->whereIn('id_sales_order', $orders->pluck('id'))->where('status', 'invoiced')->get(['id', 'nomor', 'id_sales_order'])->keyBy('id_sales_order');
+        $people = DB::table('quotation_peserta')->whereIn('id_quotation', $orders->pluck('id_quotation'))->where('status', 'deal')->orderBy('id')->get()->groupBy('id_quotation');
+        $companies = DB::table('master_customer')->whereIn('id_customer', $quotes->pluck('id_customer')->filter())->get()->keyBy('id_customer');
+        $invoices = DB::table('invoice')->whereIn('id_sales_order', $orders->pluck('id'))->where('status', 'invoiced')->orderBy('id')->get(['id', 'nomor', 'id_sales_order'])->groupBy('id_sales_order');
         $users = DB::table('users')->whereIn('id_user', $orders->pluck('siap_by')->filter())->pluck('nm_lengkap', 'id_user');
 
-        return $orders->map(function ($so) use ($quotes, $people, $invoices, $users) {
+        return $orders->map(function ($so) use ($quotes, $people, $invoices, $users, $companies) {
             $q = $quotes[$so->id_quotation];
             $ps = $people->get($q->id, collect());
             $so->nomor_quotation = Sales::display($q);
@@ -103,10 +125,11 @@ class SalesOrderController extends Controller
             $so->tujuan = $q->tujuan;
             $so->up_nama = $q->up_nama;
             $so->jumlah_peserta = $ps->count();
+            $so->tagihan = $so->status === 'open' ? Invoice::dataTagihan($q, $companies->get($q->id_customer), $ps) : null;
             $so->nama_peserta = $ps->take(2)->pluck('nama')->implode(', ');
             $so->calc = Quotation::calculate($q, $ps->count());
-            $so->invoice = $invoices->get($so->id);
-            $so->status_tampil = $so->invoice ? 'Invoiced' : ($so->status === 'siap' ? 'Siap invoice' : 'Belum siap invoice');
+            $so->invoice = $invoices->get($so->id)?->first();
+            $so->status_tampil = $so->invoice && Invoice::complete($q, $so->id) ? 'Invoiced' : ($so->status === 'siap' ? 'Siap invoice' : 'Belum siap invoice');
             $so->siap_nama = $users[$so->siap_by] ?? null;
 
             return $so;
@@ -122,7 +145,7 @@ class SalesOrderController extends Controller
         if ($request->route('datatable')) {
             ServerDataTable::prepare($request);
             $f = $request->validate(['q' => 'nullable|string|max:100']);
-            $query = DB::table('sales_order as so')->join('quotation as q', 'q.id', '=', 'so.id_quotation')->where('so.id_penjualan', $id);
+            $query = DB::table('sales_order as so')->join('quotation as q', 'q.id', '=', 'so.id_quotation')->where('so.id_penjualan', $id)->where('so.status', '!=', 'batal');
             ServerDataTable::scope($request, $query);
             if (($f['q'] ?? '') !== '') {
                 $like = '%'.$f['q'].'%';

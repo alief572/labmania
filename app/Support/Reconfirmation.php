@@ -28,13 +28,15 @@ class Reconfirmation
 
     public static function deadline(object $p): Carbon
     {
-        return Carbon::parse($p->tgl_mulai, 'Asia/Jakarta')->subDay()->startOfDay();
+        return Carbon::parse($p->tgl_mulai, 'Asia/Jakarta')->endOfDay();
     }
 
     public static function invoice(object $q, ?int $person = null): ?object
     {
         return DB::table('invoice as i')->where('i.id_quotation', $q->id)->where('i.status', 'invoiced')
             ->when($person !== null, fn ($w) => $w->whereExists(fn ($x) => $x->selectRaw('1')->from('invoice_peserta as ip')->whereColumn('ip.id_invoice', 'i.id')->where('ip.id_quotation_peserta', $person)))
+            // TOP: banyak invoice termin; yang sudah dibayar didahulukan agar status bayar mewakili dana yang sudah masuk ([JMR-7]).
+            ->orderByRaw('CASE WHEN i.tanggal_bayar IS NULL THEN 1 ELSE 0 END')->orderBy('i.id')
             ->first(['i.*']);
     }
 
@@ -55,7 +57,7 @@ class Reconfirmation
             abort_if($q->link_token !== $token, 410, 'Link sudah diganti.');
             Sales::open($p);
             if ($q->status === 'batal' || ! $q->revisi || now('Asia/Jakarta')->gte(self::deadline($p))) {
-                throw ValidationException::withMessages(['konfirmasi' => 'Konfirmasi ulang sudah ditutup pada H-1 pukul 00.00 WIB.']);
+                throw ValidationException::withMessages(['konfirmasi' => 'Konfirmasi ulang sudah ditutup setelah hari H.']);
             }
             if ((int) $input['revisi'] !== (int) $q->revisi) {
                 throw ValidationException::withMessages(['konfirmasi' => 'Revisi sudah berubah; muat ulang link.']);
@@ -108,6 +110,17 @@ class Reconfirmation
         DB::table('quotation_peserta')->where('id', $id)->update(['surat_konfirmasi' => $file['path'], 'surat_konfirmasi_nama' => $file['name']]);
     }
 
+    /** TOP: batalkan semua invoice termin aktif yang belum dibayar; invoice yang sudah dibayar tetap dan menjadi dasar refund. */
+    public static function cancelUnpaid(object $q, string $reason): void
+    {
+        $unpaid = DB::table('invoice')->where('id_quotation', $q->id)->where('status', 'invoiced')->whereNull('tanggal_bayar')->orderBy('id')->lockForUpdate()->get();
+        foreach ($unpaid as $old) {
+            PenerimaanPiutang::assertNoReceipt((int) $old->id, 'pembatalan invoice');
+            DB::table('invoice')->where('id', $old->id)->update(['status' => 'batal', 'batal_by' => Auth::id(), 'batal_date' => now(), 'batal_alasan' => $reason, 'updated_by' => Auth::id(), 'updated_date' => now()]);
+            write_log('Invoice', 'Batal', 'Batal '.$old->nomor.': '.$reason, ['old' => ['status' => $old->status], 'new' => ['status' => 'batal'], 'alasan' => $reason], 'invoice', $old->id, $old->nomor);
+        }
+    }
+
     public static function process(int $personId, array $input): void
     {
         Sales::transaction(function () use ($personId, $input) {
@@ -149,7 +162,8 @@ class Reconfirmation
             if ($company && $decision === 'pindah_jadwal' && $targets->count() < 10) {
                 throw ValidationException::withMessages(['keputusan' => 'B2B Pindah jadwal minimal 10 peserta.']);
             }
-            $so = DB::table('sales_order')->where('id_quotation', $q->id)->first();
+            // Menunggu Deal ulang, SO berlaku sudah Batal: Refund merujuk SO terbaru, aktif didahulukan (SO-FR-21).
+            $so = DB::table('sales_order')->where('id_quotation', $q->id)->orderByRaw("CASE WHEN status = 'batal' THEN 1 ELSE 0 END")->orderByDesc('id')->first();
             $refundId = null;
             if ($decision === 'refund') {
                 if (! $so || ! $invoice?->tanggal_bayar || ! $targets->contains('status', 'deal')) {
@@ -168,11 +182,15 @@ class Reconfirmation
                 write_log('Quotation', $decision === 'pindah_jadwal' ? 'Konfirmasi Ulang' : 'Keluar', $old->nama.' - '.Sales::display($q), ['sub_module' => 'Data Peserta', 'old' => (array) $old, 'new' => array_merge((array) $old, $changes),
                     'detail_changes' => ['Keputusan' => ['old' => $a->keputusan, 'new' => $decision]], 'alasan' => $reason, 'refund_id' => $refundId], 'quotation_peserta', $old->id, Sales::display($q));
             }
-            if ($decision === 'batal' && $invoice) {
+            if (in_array($decision, ['batal', 'refund'], true) && Quotation::termin($q)) {
+                // TOP ([JMR-7]): refund dari termin yang sudah dibayar; semua termin yang belum dibayar dibatalkan (tidak dihapus).
+                self::cancelUnpaid($q, $reason);
+            } elseif ($decision === 'batal' && $invoice) {
                 $old = Invoice::row($invoice->id, true);
                 if ($old->tanggal_bayar !== null) {
                     throw ValidationException::withMessages(['invoice' => 'Invoice sudah dibayar; muat ulang untuk opsi Refund.']);
                 }
+                PenerimaanPiutang::assertNoReceipt((int) $old->id, 'pembatalan invoice');
                 $changes = ['status' => 'batal', 'batal_by' => Auth::id(), 'batal_date' => now(), 'batal_alasan' => $reason, 'updated_by' => Auth::id(), 'updated_date' => now()];
                 DB::table('invoice')->where('id', $old->id)->update($changes);
                 write_log('Invoice', 'Batal', 'Batal '.$old->nomor.': '.$reason, ['old' => ['status' => $old->status], 'new' => ['status' => 'batal'], 'alasan' => $reason], 'invoice', $old->id, $old->nomor);

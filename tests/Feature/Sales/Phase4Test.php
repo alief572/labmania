@@ -19,6 +19,13 @@ class Phase4Test extends MasterTestCase
         (require base_path('database/migrations/2026_11_13_130000_penjualan_quotation_to_be.php'))->up();
         (require base_path('database/migrations/2026_11_14_090000_sales_order_invoice.php'))->up();
         (require base_path('database/migrations/2026_11_14_100000_reschedule_refund.php'))->up();
+        (require base_path('database/migrations/2026_11_17_090000_quotation_top.php'))->up();
+        (require base_path('database/migrations/2026_11_18_100000_refund_approval.php'))->up();
+        (require base_path('database/migrations/2026_11_19_090000_penjualan_batal_dampak.php'))->up();
+        (require base_path('database/migrations/2026_11_19_100000_reschedule_deal_ulang.php'))->up();
+        (require base_path('database/migrations/2026_11_19_110000_penjualan_multi_master.php'))->up();
+        (require base_path('database/migrations/2027_01_14_090000_invoice_tgl_faktur.php'))->up();
+        (require base_path('database/migrations/2027_01_15_090000_invoice_no_kuitansi.php'))->up();
         $this->seedPhase4();
     }
 }

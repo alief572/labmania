@@ -1,0 +1,10 @@
+# Stub — file not committed
+
+**Document:** Reverse engineering modul `budget_periodik` (menu Budget Pembayaran Periodik) dan `approval_perubahan_budget` (menu Approval Perubahan Budget), aplikasi Sendigs Finance
+**Version:** 2026-12-09 (spesifikasi clone identik, keputusan D-BP-01; 12 kasus golden-master, 84 pemeriksaan, 0 selisih)
+**Author:** analis proyek (kerja internal, bukan dokumen terbitan pihak ketiga)
+**Expected location:** `specs_non_operation_cloning/docs/modules/budget_periodik/` pada repository `sendigs_finance`
+(`C:\xampp\htdocs\sendigs_finance\specs_non_operation_cloning\`), beserta `docs/database/budget_periodik.schema.sql`.
+Salinan berkas `.md` ada di `specs_non_operation_cloning/docs/modules/budget_periodik/` repo ini (belum di-commit).
+
+**Isi yang dirujuk:** `README.md` (status, D-BP-01), `M1-master-bg.md` (BR-BP-01 – BR-BP-10), `M2-approval.md` (BR-APB-01 – BR-APB-08), `06-findings.md` (F-BP-01 – F-BP-11, Q-BP-01, Q-BP-02), `05-interfaces.md` (kontrak pembaca `pengajuan_rutin`, `ms_budget`), `golden/`, `mockup/`.

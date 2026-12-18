@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\CodeGenerator;
+use App\Support\QuotationPdf;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +21,7 @@ class TemplateController extends Controller
 
     /** Isian Formulir Konfirmasi: kunci => label (urutan tetap). */
     public const KF_FIELDS = [
-        'nama' => 'Nama Lengkap Peserta*', 'nik' => 'NIK', 'jabatan' => 'Jabatan', 'instansi' => 'Nama Instansi', 'alamat' => 'Alamat Instansi',
+        'nama' => 'Nama Lengkap Peserta*', 'nik' => 'NIK', 'jabatan' => 'Jabatan', 'instansi' => 'Nama Instansi', 'alamat' => 'Alamat',
         'hp' => 'Nomor Hp', 'wa' => 'Nomor WhatsApp', 'email' => 'Alamat Email Aktif', 'pengalaman' => 'Masa Pengalaman Bekerja Sesuai Skema',
         'lsp' => 'LSP', 'habis' => 'Tanggal Habis Sertifikat',
     ];
@@ -170,20 +171,20 @@ class TemplateController extends Controller
     }
 
     /**
-     * Contoh formulir: Penjualan Program Final terbaru dibaca lewat master_program_produk (bukan kolom id_paket_produk
-     * yang sudah dihapus). Mengembalikan data mentah; tidak ada teks contoh yang disimpan atau ditambahkan.
+     * Contoh formulir: Penjualan Program Final terbaru dibaca lewat master_program.id_paket_produk. Preview tidak menyimpan data atau mengambil identitas peserta.
      */
     public function contoh(int $id)
     {
         Gate::authorize('menu', ['master_data.template_konfirmasi', 'View']);
         $t = DB::table('ms_template_konfirmasi')->where('id', $id)->first() ?? abort(404);
         $pj = DB::table('penjualan_program as pj')->where('pj.status', 'final')->orderByDesc('pj.id')->first();
-        $judul = $pj ? DB::table('master_program_produk as mpp')->join('paket_produk as pp', 'pp.id', '=', 'mpp.id_paket_produk')
-            ->where('mpp.id_master_program', $pj->id_master_program)->orderBy('mpp.urutan')->pluck('pp.judul')->implode(' + ') : null;
+        $judul = $pj ? DB::table('master_program as mpp')->join('paket_produk as pp', 'pp.id', '=', 'mpp.id_paket_produk')
+            ->where('mpp.id', $pj->id_master_program)->value('pp.judul') : null;
 
         return response()->json([
             'template' => ['nama' => $t->nama, 'label_kegiatan' => $t->label_kegiatan, 'isian' => json_decode((string) $t->isian, true) ?: [], 'pernyataan' => $t->pernyataan, 'catatan' => $t->catatan],
             'fields' => self::KF_FIELDS, 'program' => $judul,
+            'document' => QuotationPdf::confirmationPreview((array) $t, $pj, $judul),
         ]);
     }
 

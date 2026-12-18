@@ -26,8 +26,8 @@ class Participants
 
     public static function type(int $master): string
     {
-        $names = DB::table('master_program_produk as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')
-            ->join('ms_jenis_produk as j', 'j.id', '=', 'p.id_jenis_produk')->where('m.id_master_program', $master)->pluck('j.nama');
+        $names = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')
+            ->join('ms_jenis_produk as j', 'j.id', '=', 'p.id_jenis_produk')->where('m.id', $master)->pluck('j.nama');
         $cert = $names->contains(fn ($n) => str_contains(mb_strtolower($n), 'sertifikasi'));
         $training = $names->contains(fn ($n) => ! str_contains(mb_strtolower($n), 'sertifikasi'));
 
@@ -36,10 +36,10 @@ class Participants
 
     public static function enrichRows($rows)
     {
-        $masters = DB::table('master_program_produk as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')
+        $masters = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')
             ->join('ms_jenis_produk as j', 'j.id', '=', 'p.id_jenis_produk')->leftJoin('ms_varian_pelaksanaan as v', 'v.id', '=', 'p.id_varian_pelaksanaan')
-            ->whereIn('m.id_master_program', $rows->pluck('id_master_program')->unique())->orderBy('m.urutan')
-            ->get(['m.id_master_program', 'p.judul', 'v.nama as varian', 'j.nama as jenis'])->groupBy('id_master_program')->map(function ($products) {
+            ->whereIn('m.id', $rows->pluck('id_master_program')->unique())
+            ->get(['m.id as id_master_program', 'p.judul', 'v.nama as varian', 'j.nama as jenis'])->groupBy('id_master_program')->map(function ($products) {
                 $cert = $products->contains(fn ($p) => str_contains(mb_strtolower($p->jenis), 'sertifikasi'));
                 $training = $products->contains(fn ($p) => ! str_contains(mb_strtolower($p->jenis), 'sertifikasi'));
 
@@ -104,9 +104,6 @@ class Participants
         if (DB::table('quotation')->where('id_penjualan', $id)->whereIn('status', ['draft', 'terkirim'])->exists()) {
             $warnings[] = 'Masih ada quotation Draft/Terkirim; setelah Close tidak dapat diproses.';
         }
-        if (DB::table('pengajuan_biaya')->where('id_penjualan', $id)->where('status', 'menunggu')->exists() || DB::table('pengajuan_overbudget')->where('id_penjualan', $id)->where('status', 'menunggu')->exists()) {
-            $warnings[] = 'Masih ada biaya/overbudget Menunggu Approval; pengajuan existing tetap dapat diselesaikan setelah Close.';
-        }
         return $warnings;
     }
 
@@ -138,6 +135,16 @@ class Participants
         }
         if (DB::table('sales_order_refund as r')->join('sales_order as s', 's.id', '=', 'r.id_sales_order')->where('s.id_penjualan', $p->id)->where('r.status', '<>', 'selesai')->exists()) {
             $reasons[] = 'Refund belum selesai.';
+        }
+        // [PLK]: angka aktual program Closed harus lengkap untuk Laporan Profit Loss Penjualan.
+        $menunggu = DB::table('pengajuan_biaya')->where('id_penjualan', $p->id)->whereIn('status', ['menunggu', 'disetujui'])->orderBy('id')->pluck('nomor');
+        if ($menunggu->isNotEmpty()) {
+            $reasons[] = 'Pengajuan biaya masih menunggu approval atau pembayaran: '.$menunggu->implode(', ').'.';
+        }
+        $kasbon = DB::table('pengajuan_biaya as h')->where('h.id_penjualan', $p->id)->where('h.jenis', 'kasbon')->where('h.status', 'paid')
+            ->whereNotExists(fn ($w) => $w->selectRaw('1')->from('expense_report as r')->whereColumn('r.id_pengajuan', 'h.id')->where('r.status', 'selesai'))->orderBy('h.id')->pluck('h.nomor');
+        if ($kasbon->isNotEmpty()) {
+            $reasons[] = 'Kasbon belum punya Expense Report Selesai: '.$kasbon->implode(', ').'.';
         }
 
         return $reasons;

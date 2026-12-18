@@ -9,6 +9,7 @@ use App\Support\QuotationPdf;
 use App\Support\Reconfirmation;
 use App\Support\Sales;
 use App\Support\ServerDataTable;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -38,7 +39,7 @@ class InvoiceController extends Controller
                 if ($done) {
                     $w->orWhere('i.nomor', 'like', $term)->orWhere('i.snapshot', 'like', $term);
                 } else {
-                    $w->orWhereExists(fn ($q) => $q->selectRaw('1')->from('master_program_produk as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id_master_program', 'p.id_master_program')->where('k.judul', 'like', $term));
+                    $w->orWhereExists(fn ($q) => $q->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id', 'p.id_master_program')->where('k.judul', 'like', $term));
                 }
             });
         }
@@ -66,10 +67,14 @@ class InvoiceController extends Controller
             $r->sales_nama = $s['sales'];
             $r->jumlah_peserta = count($s['peserta']);
             $r->skema_harga = $s['quotation']['skema_harga'];
+            $r->termin = $s['termin'] ?? null;
             $r->tujuan = $s['quotation']['tujuan'];
             $r->tgl_mulai = $s['program']['tgl_mulai'];
             $r->tgl_selesai = $s['program']['tgl_selesai'];
+            $r->is_ppn = (bool) ($s['quotation']['is_ppn'] ?? false);
             $r->canManage = $r->status === 'invoiced' && ! $r->closed_date && Gate::allows('menu', ['invoicing', 'Manage']);
+            // Penanda reschedule (QTN-FR-43 butir 4): invoice tidak dibatalkan; menunggu konfirmasi ulang, lalu ikut jadwal baru setelah Deal ulang.
+            $r->resched = $r->resched_revisi === null ? null : ['revisi' => (int) $r->resched_revisi, 'menunggu' => Quotation::needsRedeal(Quotation::row($r->id_quotation))];
             unset($r->snapshot);
         } else {
             $r->nomor_so = Sales::display($r);
@@ -81,7 +86,12 @@ class InvoiceController extends Controller
             $r->tujuan = $q->tujuan;
             $r->jumlah_peserta = Quotation::count($q);
             $r->pending = Reconfirmation::pending($q);
+            $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first() : null;
+            $r->tagihan = Invoice::dataTagihan($q, $company, DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'deal')->orderBy('id')->get());
             $r->total_tagihan = Quotation::calculate($q, $r->jumlah_peserta)['grand_total'];
+            $state = Invoice::terminState($q, $r->id);
+            $r->pembayaran = $state ? ['cara' => 'top', 'jumlah' => $state['total'], 'berikutnya' => $state['next'],
+                'persen' => $state['next'] ? (string) $state['termin'][$state['next'] - 1]->persen : null, 'keterangan' => $state['next'] ? $state['termin'][$state['next'] - 1]->keterangan : null] : ['cara' => 'full'];
         }
 
         return $r;
@@ -116,9 +126,11 @@ class InvoiceController extends Controller
         Gate::authorize('menu', ['invoicing', 'Add']);
         $r->validate(['id_sales_order' => 'required|integer|min:1', 'coa_penjualan' => 'nullable|integer|min:1', 'tanggal' => 'nullable|date_format:Y-m-d']);
         $source = Invoice::source($r->integer('id_sales_order'));
-        if ($source['invoice']) {
+        // Redirect hanya bila tagihan SO sudah lengkap; SO TOP yang masih punya termin belum tertagih tetap membuka form.
+        if ($source['invoice'] && ! $source['termin']) {
             return redirect('/invoicing/'.$source['invoice']->id);
         }
+        Invoice::requireTagihan($source);
         $coa = $r->integer('coa_penjualan');
         $journal = [];
         $errors = [];
@@ -130,14 +142,17 @@ class InvoiceController extends Controller
             $errors = $e->errors();
         }
 
-        return Inertia::render('Invoice/Form', ['source' => array_intersect_key($source, array_flip(['so', 'quotation', 'program', 'judul', 'company', 'sales', 'peserta', 'amounts', 'perlakuan_ppn'])),
+        $tanggal = Carbon::parse($r->input('tanggal') ?: today());
+
+        return Inertia::render('Invoice/Form', ['saran' => ['bulan' => (int) $tanggal->format('n'), 'tahun' => $tanggal->format('y'), 'nomor_urut' => Invoice::saranUrut((int) $tanggal->format('n'), $tanggal->format('y'))], 'source' => array_intersect_key($source, array_flip(['so', 'quotation', 'program', 'judul', 'company', 'sales', 'peserta', 'amounts', 'perlakuan_ppn', 'termin'])),
             'coa' => $coa ?: '', 'accounts' => Coa::query()->orderBy('no_perkiraan')->orderBy('id')->get(['id', 'no_perkiraan', 'nama', 'kdcab']), 'journal' => $journal, 'configurationErrors' => $errors, 'tanggal' => $r->input('tanggal', today()->toDateString())]);
     }
 
     public function store(Request $r)
     {
         Gate::authorize('menu', ['invoicing', 'Add']);
-        $input = $r->validate(['id_sales_order' => 'required|integer|min:1', 'tanggal' => 'required|date_format:Y-m-d', 'no_faktur' => 'nullable|string|max:100', 'coa_penjualan' => 'required|integer|min:1']);
+        $input = $r->validate(['id_sales_order' => 'required|integer|min:1', 'termin_ke' => 'nullable|integer|min:1|max:12', 'tanggal' => 'required|date_format:Y-m-d', 'no_faktur' => 'nullable|string|max:100', 'coa_penjualan' => 'required|integer|min:1',
+            'bulan' => 'required|integer|between:1,12', 'tahun' => 'required|digits:2', 'nomor_urut' => 'required|integer|between:1,99999']);
         $id = Invoice::save($input['id_sales_order'], $input);
 
         return redirect('/invoicing?tab=invoiced')->with('success', 'Invoice '.Invoice::row($id)->nomor.' tersimpan.');
@@ -154,7 +169,17 @@ class InvoiceController extends Controller
             'journal' => DB::table('invoice_jurnal')->where('id_invoice', $id)->orderBy('jenis')->orderBy('urutan')->get(),
             'setor' => DB::table('invoice_bukti_setor')->where('id_invoice', $id)->first(),
             'canManage' => $i->status === 'invoiced' && ! Sales::program($i->id_penjualan)->closed_date && Gate::allows('menu', ['invoicing', 'Manage']), 'today' => today()->toDateString()];
+
         return $request->boolean('modal') ? response()->json($props) : Inertia::render('Invoice/Show', $props);
+    }
+
+    public function faktur(Request $r, int $id)
+    {
+        Gate::authorize('menu', ['invoicing', 'Manage']);
+        $in = $r->validate(['no_faktur' => 'required|string|max:100', 'tgl_faktur' => 'nullable|date_format:Y-m-d']);
+        Invoice::faktur($id, $in);
+
+        return back()->with('success', 'Nomor Faktur tersimpan.');
     }
 
     public function payment(Request $r, int $id)
@@ -179,17 +204,45 @@ class InvoiceController extends Controller
     {
         Gate::authorize('menu', ['invoicing', 'View']);
         $i = Invoice::row($id);
+        $config = $this->printConfig();
+        $snapshot = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
+        $pajak = (bool) $snapshot['quotation']['is_ppn'];
+        $pdf = QuotationPdf::document('Invoice '.$i->nomor, view('pdf.invoice', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render(),
+            watermark: $i->status === 'batal' ? 'BATAL' : null, header: view('pdf.kop-finance', ['pajak' => $pajak, 'invoice' => true])->render(),
+            margin: 13, footerHtml: view('pdf.invoice-footer', ['kode' => $pajak ? $config['kode_dokumen'] : null])->render());
+        write_log('Invoice', 'Cetak', 'Cetak '.$i->nomor, [], 'invoice', $id, $i->nomor);
+
+        return QuotationPdf::response($pdf, 'Invoice-'.$id.'.pdf');
+    }
+
+    public function kuitansi(int $id)
+    {
+        Gate::authorize('menu', ['invoicing', 'View']);
+        $config = $this->printConfig();
+        $baru = ! Invoice::row($id)->no_kuitansi;
+        $i = Invoice::kuitansi($id);
+        $snapshot = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
+        $pajak = (bool) $snapshot['quotation']['is_ppn'];
+        $html = view('pdf.kuitansi', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render();
+        $pdf = $pajak
+            ? QuotationPdf::document('Kuitansi '.$i->no_kuitansi, $html, header: view('pdf.kop-kuitansi')->render(), margin: 16,
+                footerHtml: view('pdf.invoice-footer', ['kode' => 'FR/LMI-TR-01/06/Ed.Rev-1.1', 'berlaku' => '01/01/2025'])->render())
+            : QuotationPdf::document('Kuitansi '.$i->no_kuitansi, $html, 'FR/LMI-TR-01/06/Ed.Rev-1.1 · Halaman {PAGENO} dari {nbpg} · Berlaku 06/01/2025');
+        write_log('Invoice', 'Cetak', 'Cetak Kuitansi '.$i->no_kuitansi.($baru ? '' : ' (cetak ulang)').' untuk '.$i->nomor, [], 'invoice', $id, $i->nomor);
+
+        return QuotationPdf::response($pdf, 'Kuitansi-'.$id.'.pdf');
+    }
+
+    private function printConfig(): array
+    {
         $config = config('labmania.invoice.print');
         foreach (['bank', 'rekening', 'atas_nama', 'penanda_tangan', 'jabatan', 'kota', 'kode_dokumen'] as $key) {
-            if (! is_string($config[$key]) || trim($config[$key]) === '') {
+            if (! is_string($config[$key] ?? null) || trim($config[$key]) === '') {
                 throw ValidationException::withMessages(['pdf' => 'Lengkapi konfigurasi cetak Invoice: '.$key.'.']);
             }
         }
-        $snapshot = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
-        $pdf = QuotationPdf::document('Invoice '.$i->nomor, view('pdf.invoice', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render(), $config['kode_dokumen'].' · {PAGENO} / {nbpg}', $i->status === 'batal' ? 'BATAL' : null);
-        write_log('Invoice', 'Cetak', 'Cetak '.$i->nomor, null, 'invoice', $id, $i->nomor);
 
-        return QuotationPdf::response($pdf, 'Invoice-'.$id.'.pdf');
+        return $config;
     }
 
     public function excel(Request $r)

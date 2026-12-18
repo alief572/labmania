@@ -69,7 +69,7 @@ CREATE TABLE "paket_produk" (
   "kombinasi_aktif" TEXT GENERATED ALWAYS AS ((case when (aktif = 1) then (id_jenis_produk || '-' || id_jenis_sertifikasi || '-' || id_jenis_bidang || '-' || ifnull(id_varian_pelaksanaan,0)) end)) STORED
 );
 CREATE UNIQUE INDEX "paket_produk_nomor" ON "paket_produk" ("nomor");
-CREATE UNIQUE INDEX "paket_produk_uk_paket_kombinasi_aktif" ON "paket_produk" ("kombinasi_aktif");
+CREATE UNIQUE INDEX "paket_produk_uk_paket_judul_kombinasi_aktif" ON "paket_produk" ("kombinasi_aktif", "judul" COLLATE NOCASE);
 
 CREATE TABLE "paket_produk_lingkup" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -82,9 +82,11 @@ CREATE TABLE "paket_produk_lingkup" (
 CREATE INDEX "paket_produk_lingkup_idx_ppl_paket" ON "paket_produk_lingkup" ("id_paket_produk","urutan");
 
 CREATE TABLE "ms_peserta" (
+  "ppn_perlakuan" TEXT,
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "kode" TEXT NOT NULL,
   "nama" TEXT NOT NULL,
+  "alamat" TEXT,
   "gender" TEXT,
   "instansi" TEXT,
   "id_jenis_bidang" INTEGER,
@@ -215,6 +217,7 @@ CREATE UNIQUE INDEX "coa_master_nomor" ON "coa_master" ("no_perkiraan","kdcab","
 CREATE TABLE "master_program" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
   "nomor" TEXT NOT NULL,
+  "id_paket_produk" INTEGER NOT NULL,
   "durasi_hari" INTEGER NOT NULL DEFAULT 1,
   "jam_pembelajaran" INTEGER,
   "target_peserta" INTEGER NOT NULL DEFAULT 10,
@@ -231,17 +234,6 @@ CREATE TABLE "master_program" (
   "updated_date" TEXT
 );
 CREATE UNIQUE INDEX "master_program_nomor" ON "master_program" ("nomor");
-
-CREATE TABLE "master_program_produk" (
-  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
-  "id_master_program" INTEGER NOT NULL,
-  "id_paket_produk" INTEGER NOT NULL,
-  "urutan" INTEGER NOT NULL,
-  "created_by" INTEGER,
-  "created_date" TEXT
-);
-CREATE UNIQUE INDEX "master_program_produk_uk_mpp_program_paket" ON "master_program_produk" ("id_master_program","id_paket_produk");
-CREATE UNIQUE INDEX "master_program_produk_uk_mpp_program_urutan" ON "master_program_produk" ("id_master_program","urutan");
 
 CREATE TABLE "master_program_biaya" (
   "id" INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -370,6 +362,7 @@ CREATE TABLE "ms_user_karyawan" (
   "tgl_masuk" TEXT,
   "tipe" TEXT,
   "jobdesc" TEXT,
+  "ttd_file" TEXT,
   "aktif" INTEGER NOT NULL DEFAULT 1,
   "id_user" INTEGER,
   "created_by" INTEGER,

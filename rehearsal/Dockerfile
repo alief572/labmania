@@ -3,7 +3,8 @@ WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY . .
-RUN npm run build
+ARG VITE_BASE=
+RUN VITE_BASE="$VITE_BASE" npm run build
 
 FROM php:8.5-apache
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -22,3 +23,4 @@ RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts \
     && chown -R www-data:www-data storage bootstrap/cache
 COPY --from=frontend /build/public/build ./public/build
 COPY rehearsal/apache.conf /etc/apache2/sites-available/000-default.conf
+COPY rehearsal/uploads.ini /usr/local/etc/php/conf.d/zz-labmania-uploads.ini

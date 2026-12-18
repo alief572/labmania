@@ -18,6 +18,8 @@ class RateController extends Controller
 {
     private const MENU = 'master_data.rate';
 
+    private const COA_DOWN = 'Master COA (database GL) tidak dapat diakses, jadi COA belum bisa dipilih. Hubungi admin untuk memeriksa koneksi database COA.';
+
     /** Satuan yang boleh per tab (kode ms_satuan) dan kategorinya. */
     private const SATUAN = ['fixed' => ['category' => 'rate_fixed', 'codes' => ['event', 'day']], 'variable' => ['category' => 'rate_variable', 'codes' => ['peserta_event', 'peserta_day']]];
 
@@ -46,11 +48,22 @@ class RateController extends Controller
             return ServerDataTable::response($request, $base, $query, [null, 'kode', 'item', 'nama_satuan', 'default_cost', 'aktif', null], ['id', 'kode', 'item', 'keterangan', 'id_satuan', 'nama_satuan', 'default_cost', 'coa', 'aktif'], 'id', ['kode', 'item', 'keterangan', 'nama_satuan'], null);
         }
 
+        // Master COA ada di database GL terpisah (koneksi labmania.coa_connection). Bila koneksi itu gagal (mis. kredensial COA_DB_* belum diisi),
+        // daftar rate tetap tampil; hanya pilihan COA yang kosong dan halaman memberi peringatan.
+        $coaError = null;
+        try {
+            $coa = Coa::query()->selectRaw('no_perkiraan, MAX(nama) as nama')->groupBy('no_perkiraan')->orderBy('no_perkiraan')->get();
+        } catch (QueryException $e) {
+            report($e);
+            $coa = collect();
+            $coaError = self::COA_DOWN;
+        }
+
         return Inertia::render('Master/Rate', [
             'tipe' => $tipe, 'title' => self::TITLE[$tipe], 'filters' => ['q' => $f['q'] ?? '', 'status' => $f['status'] ?? 'all'],
             'counts' => DB::table('ms_rate')->selectRaw('tipe, COUNT(*) as n')->groupBy('tipe')->pluck('n', 'tipe')->map(fn ($n) => (int) $n)->all() + ['fixed' => 0, 'variable' => 0],
             'satuans' => self::satuans($tipe),
-            'coa' => Coa::query()->selectRaw('no_perkiraan, MAX(nama) as nama')->groupBy('no_perkiraan')->orderBy('no_perkiraan')->get(),
+            'coa' => $coa, 'coaError' => $coaError,
             'can' => ['add' => Gate::allows('menu', [self::MENU, 'Add']), 'manage' => Gate::allows('menu', [self::MENU, 'Manage'])],
         ]);
     }
@@ -118,7 +131,13 @@ class RateController extends Controller
         if (! self::satuans($tipe)->contains('id', (int) $in['id_satuan'])) {
             throw ValidationException::withMessages(['id_satuan' => 'Satuan tidak sesuai dengan kategori '.self::TITLE[$tipe].'.']);
         }
-        if (! Coa::query()->where('no_perkiraan', $in['coa'])->exists()) {
+        try {
+            $coaExists = Coa::query()->where('no_perkiraan', $in['coa'])->exists();
+        } catch (QueryException $e) {
+            report($e);
+            throw ValidationException::withMessages(['coa' => self::COA_DOWN]);
+        }
+        if (! $coaExists) {
             throw ValidationException::withMessages(['coa' => 'Pilih COA level 5 dari master GL.']);
         }
 

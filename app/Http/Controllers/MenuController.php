@@ -51,6 +51,7 @@ class MenuController extends Controller
                 $query->where(fn ($w) => $w->where('m.judul', 'like', $like)->orWhere('m.kode', 'like', $like)->orWhere('m.link', 'like', $like)->orWhere('parent.judul', 'like', $like));
             }
             $query->select('m.*', 'parent.judul as parent_judul')
+                ->orderByRaw('CASE WHEN m.parent_id = 0 THEN m.kelompok ELSE parent.kelompok END')
                 ->orderByRaw('CASE WHEN m.parent_id = 0 THEN m.urutan ELSE parent.urutan END')
                 ->orderByRaw('CASE WHEN m.parent_id = 0 THEN m.id ELSE parent.id END')
                 ->orderByRaw('CASE WHEN m.parent_id = 0 THEN 0 ELSE 1 END')->orderBy('m.kelompok')->orderBy('m.urutan');
@@ -69,7 +70,7 @@ class MenuController extends Controller
         $aksi = DB::table('ms_menu_aksi')->get()->groupBy('id_menu')->map(fn ($g) => $g->pluck('aksi')->sort()->values()->all());
         $by = DB::table('ms_menu')->orderBy('urutan')->orderBy('id')->get()->map(fn ($r) => (array) $r + ['aksi' => $aksi[$r->id] ?? []])->groupBy('parent_id');
         $rows = [];
-        foreach ($by[0] ?? [] as $top) {
+        foreach (collect($by[0] ?? [])->sortBy(fn ($m) => [$m['kelompok'], $m['urutan'], $m['id']]) as $top) {
             $rows[] = $top + ['level' => 0, 'tipe' => self::isModul($top) ? 'modul' : 'menu'];
             foreach (collect($by[$top['id']] ?? [])->sortBy(fn ($k) => [$k['kelompok'], $k['urutan'], $k['id']])->values() as $kid) {
                 $rows[] = $kid + ['level' => 1, 'tipe' => 'menu'];
@@ -126,6 +127,9 @@ class MenuController extends Controller
             $ikon = trim((string) ($in['ikon'] ?? ''));
             $kelompok = max(1, min(99, (int) ($in['kelompok'] ?? 1)));
             $parent = $modul ? 0 : (int) ($in['parent_id'] ?? 0);
+            if ($modul && ! array_key_exists($kelompok, config('navigation-groups.headings'))) {
+                $kelompok = 1; // kelompok modul = nomor grup judul sidebar
+            }
             $link = '#';
             $aksi = [];
             if (! $modul) {
@@ -212,7 +216,7 @@ class MenuController extends Controller
         abort_unless(in_array($dir, ['up', 'down'], true), 404);
         $m = DB::transaction(function () use ($id, $dir) {
             $m = $this->find($id, true);
-            $sib = DB::table('ms_menu')->where('parent_id', $m['parent_id'])->when((int) $m['parent_id'] !== 0, fn ($q) => $q->where('kelompok', $m['kelompok']))
+            $sib = DB::table('ms_menu')->where('parent_id', $m['parent_id'])->where('kelompok', $m['kelompok'])
                 ->orderBy('urutan')->orderBy('id')->pluck('id')->map(fn ($v) => (int) $v)->all();
             $i = array_search($id, $sib, true);
             $to = $dir === 'up' ? $i - 1 : $i + 1;

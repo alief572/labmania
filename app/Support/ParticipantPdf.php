@@ -58,14 +58,14 @@ class ParticipantPdf
                     $m->WriteHTML('<div style="text-align:center;padding-top:20mm"><h1>DRAFT SERTIFIKAT PELATIHAN</h1><p>Pratinjau konfirmasi nama; tanpa nomor dan tanda tangan resmi.</p><p>Diberikan kepada</p><h1>'.e($x->nama_sertifikat ?: $x->nama).'</h1><p>'.e($x->instansi).'</p><h2>'.e($title).'</h2><p>'.e($p->tgl_mulai).' s.d. '.e($p->tgl_selesai).' · '.e($p->lokasi).'</p><p>'.e($p->jam_pembelajaran).' Jam Pembelajaran</p><p>Trainer: '.e(DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama')).'</p></div>');
                 }
             } else {
-                $variant = DB::table('master_program_produk as a')->join('paket_produk as b', 'b.id', '=', 'a.id_paket_produk')->join('ms_varian_pelaksanaan as v', 'v.id', '=', 'b.id_varian_pelaksanaan')->where('a.id_master_program', $p->id_master_program)->pluck('v.nama')->unique()->implode(' + ');
+                $variant = DB::table('master_program as a')->join('paket_produk as b', 'b.id', '=', 'a.id_paket_produk')->join('ms_varian_pelaksanaan as v', 'v.id', '=', 'b.id_varian_pelaksanaan')->where('a.id', $p->id_master_program)->pluck('v.nama')->unique()->implode(' + ');
                 $chunks = $people->chunk(10)->values();
                 for ($day = 0; $day < $p->durasi_hari; $day++) {
                     foreach ($chunks as $i => $chunk) {
                         $page();
                         $date = Carbon::parse($p->tgl_mulai)->addDays($day)->locale('id')->translatedFormat('l, j F Y');
                         $m->SetHTMLFooter('<table width="100%" style="font-size:8pt;border-top:1px solid black"><tr><td>FR/LMI-TR-05/17/Ed.Rev-1.0</td><td align="center">'.($i + 1).' dari '.$chunks->count().'</td><td align="right">Berlaku 01/08/2023</td></tr></table>');
-                        $html = '<table width="100%"><tr><td width="35%" style="font-size:24pt;font-weight:bold">LAB<br><span style="font-size:10pt">M A N I A</span></td><td align="right"><b>PT LABMANIA INDONESIA</b></td></tr></table><h2 align="center">DAFTAR HADIR PESERTA</h2>';
+                        $html = '<table width="100%"><tr><td width="35%">'.QuotationPdf::logo().'</td><td align="right"><b>PT LABMANIA INDONESIA</b></td></tr></table><h2 align="center">DAFTAR HADIR PESERTA</h2>';
                         foreach (['Jenis Kegiatan' => $variant, 'Judul Kegiatan' => $title, 'Hari/Tanggal' => $date, 'Tempat' => $p->lokasi] as $label => $value) {
                             $html .= '<div><b>'.$label.'</b>: '.e($value).'</div>';
                         }

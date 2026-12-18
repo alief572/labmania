@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Support\Costing;
+use App\Support\DashboardSo;
+use App\Support\ProfitLoss;
 use App\Support\Sales;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
@@ -27,11 +29,12 @@ class DashboardController extends Controller
         $rows = DB::table('penjualan_program as pj')->leftJoin('master_customer as c', 'c.id_customer', '=', 'pj.id_customer')
             ->whereIn('pj.status', $statuses)->when($ids !== null, fn ($q) => $q->whereIn('pj.id', $ids))->orderBy('pj.tgl_mulai')->orderBy('pj.id')->get(['pj.*', 'c.name_customer']);
         $costs = $this->costsFor($rows->pluck('id')->all());
+        $durations = Sales::durationsFor($rows->pluck('id')->all());
 
-        return $rows->map(function ($r) use ($costs) {
+        return $rows->map(function ($r) use ($costs, $durations) {
             $r->judul = $this->title((int) $r->id_master_program);
             $r->tampil = Sales::display($r);
-            $r->c = Costing::calculate($r->durasi_hari, $r->target_peserta, $r->harga_jual_peserta, $costs[$r->id] ?? []);
+            $r->c = Sales::costingOf($r, $costs[$r->id] ?? [], $durations);
 
             return $r;
         })->all();
@@ -113,10 +116,11 @@ class DashboardController extends Controller
                 'pendapatan' => $pendapatan, 'peserta' => array_sum(array_map(fn ($f) => (int) $f->target_peserta, $finals)),
                 'profit' => $profit, 'margin' => $pendapatan > 0 ? round($profit / $pendapatan * 100, 1) : 0,
                 'draft' => count($masters) + count($drafts),
+                'so' => DashboardSo::counts(DashboardSo::orders()),
             ],
             'jadwal' => array_map(fn ($f) => $this->pj($f), $jadwal),
             'todo' => array_slice($todo, 0, 8), 'todoTotal' => count($todo),
-            'can' => ['master' => Gate::allows('menu', ['master_program', 'View']), 'sales' => Gate::allows('menu', ['penjualan_program', 'View'])],
+            'can' => ['master' => Gate::allows('menu', ['master_program', 'View']), 'sales' => Gate::allows('menu', ['penjualan_program', 'View']), 'so' => Gate::allows('menu', ['sales_order', 'View'])],
         ]);
     }
 
@@ -132,11 +136,11 @@ class DashboardController extends Controller
         if (($input['q'] ?? '') !== '') {
             $term = '%'.$input['q'].'%';
             $query->where(fn ($q) => $q->where('p.nomor', 'like', $term)->orWhereExists(fn ($sub) => $sub->selectRaw('1')
-                ->from('master_program_produk as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')
-                ->whereColumn('m.id_master_program', $master ? 'p.id' : 'p.id_master_program')->where('k.judul', 'like', $term)));
+                ->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')
+                ->whereColumn('m.id', $master ? 'p.id' : 'p.id_master_program')->where('k.judul', 'like', $term)));
         }
         $filtered = clone $query;
-        $columns = array_fill(0, $kpi === 'draft' ? 2 : ($kpi === 'final' ? 3 : ($kpi === 'pend' ? 5 : 9)), null);
+        $columns = array_fill(0, $kpi === 'draft' ? 2 : ($kpi === 'prof' ? 8 : 6), null);
         $columns[1] = 'p.nomor';
         $page = ServerDataTable::page($request, $query->select('p.*')->orderBy('p.id'), $columns, 'p.id');
         if ($master) {
@@ -144,23 +148,40 @@ class DashboardController extends Controller
             return ServerDataTable::result($request, $page);
         }
         $rows = collect($this->penjualan([$kpi === 'draft' ? 'draft' : 'final'], $page->pluck('id')->all()))->keyBy('id');
+        $aktual = $this->aktual($page->pluck('id')->all());
         $page->through(fn ($r) => $this->pj($rows[$r->id]) + ['harga' => (float) $r->harga_jual_peserta,
             'pendapatan' => $rows[$r->id]->c['pendapatan'], 'fixed' => $rows[$r->id]->c['total_fixed'],
-            'variable' => $rows[$r->id]->c['total_var'], 'profit' => $rows[$r->id]->c['profit'], 'margin' => $rows[$r->id]->c['margin']]);
+            'variable' => $rows[$r->id]->c['total_var'], 'profit' => $rows[$r->id]->c['profit'], 'margin' => $rows[$r->id]->c['margin']] + ($aktual[$r->id] ?? []));
         // ponytail: totals use the existing costing engine across matching rows; SQL aggregation needs parity checks first.
         $all = $this->penjualan([$kpi === 'draft' ? 'draft' : 'final'], $filtered->pluck('p.id')->all());
         $totals = ['count' => count($all), 'target' => array_sum(array_column($all, 'target_peserta'))];
         foreach (['pendapatan' => 'pendapatan', 'fixed' => 'total_fixed', 'variable' => 'total_var', 'profit' => 'profit'] as $key => $field) {
             $totals[$key] = array_sum(array_map(fn ($r) => $r->c[$field], $all));
         }
+        $semua = $this->aktual($filtered->pluck('p.id')->all());
+        foreach (['akt_peserta', 'akt_bersih', 'akt_biaya', 'akt_profit'] as $key) {
+            $totals[$key] = array_sum(array_column($semua, $key));
+        }
         return ServerDataTable::result($request, $page, ['totals' => $totals]);
+    }
+
+    /** Aktual per Penjualan Program, hitungan yang sama dengan Report Profit Loss [DRA]; Berjalan = belum Close. */
+    private function aktual(array $ids): array
+    {
+        $programs = DB::table('penjualan_program')->whereIn('id', $ids)->get();
+
+        return collect(ProfitLoss::rows($programs))->mapWithKeys(fn ($r) => [$r['id'] => ['closed' => $r['closed_date'] !== null, 'akt_peserta' => $r['akt']['peserta'], 'akt_pendapatan' => $r['akt']['pendapatan'],
+            'akt_refund' => $r['akt']['refund'], 'akt_bersih' => $r['akt']['bersih'], 'akt_biaya' => $r['akt']['biaya'], 'akt_profit' => $r['akt']['profit']]])->all();
     }
 
     /** Rincian satu kartu KPI (FR-41): sumber data, rumus, dan baris penyusun angka. */
     public function detail(string $kpi)
     {
         Gate::authorize('menu', [self::MENU, 'View']);
-        abort_unless(in_array($kpi, self::KPI, true), 404);
+        abort_unless(in_array($kpi, [...self::KPI, 'so'], true), 404);
+        if ($kpi === 'so') {
+            return response()->json(['sales' => DashboardSo::bySales()]);
+        }
         if ($kpi === 'draft') {
             return response()->json([
                 'master' => array_map(fn ($m) => ['id' => $m->id, 'nomor' => $m->nomor, 'judul' => $m->judul], $this->draftMaster()),

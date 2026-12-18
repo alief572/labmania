@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Support\Costing;
+use App\Support\ProgramCancel;
 use App\Support\QuotationPdf;
+use App\Support\Reschedule;
 use App\Support\Sales;
 use App\Support\ServerDataTable;
 use Carbon\Carbon;
@@ -38,20 +40,28 @@ class SalesController extends Controller
         $rows = $query->select('p.*', 'c.name_customer', 'm.nomor as master_nomor', 't.nama as trainer_nama', 'a.nama as asisten_nama')->orderByDesc('p.id')->pipe(fn ($builder) => ServerDataTable::page($request, $builder, [null, 'p.nomor', 'p.jenis', 'm.nomor', 'p.tgl_mulai', 'p.target_peserta', 'p.harga_jual_peserta', 'p.status', null], 'p.id'));
         $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
         $reschedules = DB::table('penjualan_program_reschedule')->whereIn('id_penjualan', $rows->pluck('id'))->selectRaw('id_penjualan, COUNT(*) as total')->groupBy('id_penjualan')->pluck('total', 'id_penjualan');
+        $quoted = DB::table('quotation')->whereIn('id_penjualan', $rows->pluck('id'))->where('status', '!=', 'batal')->distinct()->pluck('id_penjualan')->flip();
         $deals = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $rows->pluck('id'))->where('x.status', 'deal')->selectRaw('q.id_penjualan, COUNT(*) as total')->groupBy('q.id_penjualan')->pluck('total', 'id_penjualan');
         $costs = Sales::costsFor($rows->pluck('id')->all());
-        $rows->through(function ($p) use ($titles, $reschedules, $deals, $costs) {
+        $durations = Sales::durationsFor($rows->pluck('id')->all());
+        $listed = DB::table('penjualan_program_master as m')->join('master_program as mp', 'mp.id', '=', 'm.id_master_program')->leftJoin('ms_trainer as tr', 'tr.id', '=', 'm.id_trainer')
+            ->whereIn('m.id_penjualan', $rows->pluck('id'))->orderBy('m.urutan')->get(['m.id_penjualan', 'mp.nomor', 'm.tgl_mulai', 'm.tgl_selesai', 'tr.nama as trainer_nama'])->groupBy('id_penjualan');
+        $rows->through(function ($p) use ($titles, $reschedules, $deals, $costs, $listed, $durations, $quoted) {
+            $p->masters = $listed->get($p->id, collect())->values();
             $p->judul = $titles[$p->id_master_program] ?? '';
             $p->nomor = Sales::display($p);
             $p->reschedule_count = (int) ($reschedules[$p->id] ?? 0);
             $p->peserta_deal = (int) ($deals[$p->id] ?? 0);
-            $p->costing = Costing::calculate($p->durasi_hari, $p->target_peserta, $p->harga_jual_peserta, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all());
+            $p->reschedulable = Reschedule::reason($p, $quoted->has($p->id)) === null;
+            $p->ubah_jadwal = Reschedule::directReason($p, $quoted->has($p->id)) === null;
+            $p->costing = Sales::costingOf($p, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all(), $durations);
             $p->warnings = Costing::warnings($p->costing, $p->target_peserta);
+            $p->lewat_hari_h = Sales::lewatHariH($p);
 
             return $p;
         });
 
-        $props = ['rows' => $rows, 'filters' => $f, 'can' => ['add' => Gate::allows('menu', [self::MENU, 'Add']), 'manage' => Gate::allows('menu', [self::MENU, 'Manage']), 'approve' => Gate::allows('menu', [self::MENU, 'Approve']), 'cancel' => Gate::allows('menu', [self::MENU, 'Delete']), 'quotation' => Gate::allows('menu', ['quotation_program', 'Add'])],
+        $props = ['rows' => $rows, 'filters' => $f, 'can' => ['add' => Gate::allows('menu', [self::MENU, 'Add']), 'manage' => Gate::allows('menu', [self::MENU, 'Manage']), 'approve' => Gate::allows('menu', [self::MENU, 'Approve']), 'cancel' => Gate::allows('menu', [self::MENU, 'Manage']), 'quotation' => Gate::allows('menu', ['quotation_program', 'Add'])],
             'years' => DB::table('penjualan_program')->whereNotNull('tgl_mulai')->pluck('tgl_mulai')->map(fn ($d) => (int) substr($d, 0, 4))->unique()->sortDesc()->values()];
         if ($request->route('datatable')) {
             return ServerDataTable::result($request, $props['rows'], collect($props)->except('rows')->all());
@@ -60,13 +70,31 @@ class SalesController extends Controller
         return Inertia::render('Sales/Index', $props);
     }
 
-    /** ?master=<id> dari tombol "Buat Penjualan Program" di Master Program Final: memilih master itu lebih dulu (hanya yang Final). */
+    /** Langkah awal (PJ-FR-02/03): pilih Master Program Final, lalu jenis Public atau B2B. ?master=<id> memilih master itu lebih dulu. */
+    public function start(Request $request)
+    {
+        Gate::authorize('menu', [self::MENU, 'Add']);
+        $masters = DB::table('master_program')->where('status', 'final')->orderByDesc('id')->get(['id', 'nomor', 'durasi_hari', 'target_peserta', 'harga_jual_peserta']);
+        $titles = Sales::titles($masters->pluck('id')->all());
+        $costs = DB::table('master_program_biaya as b')->leftJoin('ms_satuan as s', 's.id', '=', 'b.id_satuan')->whereIn('b.id_master_program', $masters->pluck('id'))
+            ->get(['b.*', 's.nama as nama_satuan'])->groupBy('id_master_program');
+        foreach ($masters as $m) {
+            $m->judul = $titles[$m->id] ?? '';
+            $m->hpp = Costing::calculate($m->durasi_hari, $m->target_peserta, $m->harga_jual_peserta, ($costs[$m->id] ?? collect())->map(fn ($b) => (array) $b)->all())['total_hpp'];
+        }
+        $preset = $request->integer('master');
+
+        return Inertia::render('Sales/Start', ['masters' => $masters, 'preset' => $masters->contains('id', $preset) ? $preset : null, 'minB2b' => 10]);
+    }
+
+    /** ?master=<id> memilih master itu lebih dulu (hanya yang Final); ?jenis=public|b2b mengunci jenis dari halaman Mulai. */
     public function create(Request $request)
     {
         Gate::authorize('menu', [self::MENU, 'Add']);
         $master = $request->integer('master') ?: null;
+        $jenis = in_array($request->query('jenis'), ['public', 'b2b'], true) ? $request->query('jenis') : null;
 
-        return $this->form(null, $master && DB::table('master_program')->where('id', $master)->where('status', 'final')->exists() ? $master : null);
+        return $this->form(null, $master && DB::table('master_program')->where('id', $master)->where('status', 'final')->exists() ? $master : null, $jenis);
     }
 
     public function show(int $id)
@@ -87,7 +115,7 @@ class SalesController extends Controller
         return QuotationPdf::response($pdf, 'Penawaran-Program-'.$id.'.pdf');
     }
 
-    private function form(?object $p, ?int $presetMaster = null)
+    private function form(?object $p, ?int $presetMaster = null, ?string $presetJenis = null)
     {
         $masters = DB::table('master_program')->where('status', 'final')->get();
         foreach ($masters as $m) {
@@ -102,11 +130,18 @@ class SalesController extends Controller
         if (! $p && $presetMaster) {
             $program['id_master_program'] = $presetMaster;
         }
+        if (! $p && $presetJenis) {
+            $program['jenis'] = $presetJenis;
+        }
         $program['biaya'] = $p ? Sales::costs($p->id) : [];
+        $program['ubah_jadwal'] = $p ? Reschedule::directReason($p) === null : false;
+        $program['reschedulable'] = $p ? Reschedule::reason($p) === null : false;
+        // Master Program dalam penjualan (PJ-FR-32): tersimpan, atau satu baris awal dari preset (jadwal, tim kosong; biaya disalin klien dari Master Program).
+        $program['masters'] = $p ? array_map(fn ($m) => $m + ['judul' => Sales::title((int) $m['id_master_program'])], Sales::masters($p)) : [];
         $actual = null;
         if ($p && $p->status === 'final') {
             $n = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->where('q.id_penjualan', $p->id)->where('x.status', 'deal')->count();
-            $actual = ['peserta' => $n, 'rencana' => Costing::calculate($p->durasi_hari, $p->target_peserta, $p->harga_jual_peserta, $program['biaya']), 'aktual' => Costing::calculate($p->durasi_hari, $n, $p->harga_jual_peserta, $program['biaya'])];
+            $actual = ['peserta' => $n, 'rencana' => Sales::costing(Sales::masters($p), $p->target_peserta), 'aktual' => Sales::costing(Sales::masters($p), $n)];
         }
 
         return Inertia::render('Sales/Form', ['program' => $program, 'masters' => $masters,
@@ -114,44 +149,78 @@ class SalesController extends Controller
             'trainers' => DB::table('ms_trainer')->where(fn ($w) => $w->where('aktif', 1)->when($p?->id_trainer, fn ($w) => $w->orWhere('id', $p->id_trainer)))->get(['id', 'nama', 'bidang_keahlian']),
             'assistants' => DB::table('ms_user_karyawan as u')->leftJoin('groups as g', 'g.id_group', '=', 'u.id_group')->where(fn ($w) => $w->where('u.aktif', 1)->when($p?->id_asisten, fn ($w) => $w->orWhere('u.id', $p->id_asisten)))->get(['u.id', 'u.nama', 'u.id_group', 'g.nm_group as role']),
             'rates' => DB::table('ms_rate as r')->leftJoin('ms_satuan as s', 's.id', '=', 'r.id_satuan')->where('r.aktif', 1)->get(['r.*', 's.nama as nama_satuan']),
-            'units' => DB::table('ms_satuan')->get(['id', 'nama']), 'actual' => $actual,
-            'can' => ['edit' => Gate::allows('menu', [self::MENU, $p ? 'Manage' : 'Add']), 'approve' => Gate::allows('menu', [self::MENU, 'Approve']), 'cancel' => Gate::allows('menu', [self::MENU, 'Delete'])]]);
+            'units' => DB::table('ms_satuan')->get(['id', 'nama']), 'actual' => $actual, 'jenisLocked' => (bool) $p || (bool) $presetJenis,
+            'can' => ['edit' => Gate::allows('menu', [self::MENU, $p ? 'Manage' : 'Add']), 'approve' => Gate::allows('menu', [self::MENU, 'Approve']), 'cancel' => Gate::allows('menu', [self::MENU, 'Manage'])]]);
     }
 
+    /**
+     * Payload baru memakai masters[] (PJ-FR-32): jadwal, tim, harga, target profit, dan biaya per Master Program. Payload lama (satu Master Program,
+     * field di tingkat atas) dibungkus menjadi satu baris agar klien dan tes lama tetap berlaku.
+     *
+     * @return array{0: array, 1: array, 2: int} header penjualan, Master Program beserta biayanya, jumlah item bernilai 0 yang dibuang
+     */
     private function validated(Request $r, ?object $old): array
     {
-        foreach (['harga_jual_peserta', 'target_profit'] as $key) {
-            if (is_string($r->input($key))) {
-                $r->merge([$key => str_replace('.', '', $r->input($key))]);
-            }
+        if (! $r->has('masters')) {
+            $r->merge(['masters' => [array_intersect_key($r->all(), array_flip(['id_master_program', 'id_trainer', 'id_asisten', 'tgl_mulai', 'tgl_selesai', 'jam_pembelajaran', 'harga_jual_peserta', 'target_profit', 'biaya']))]]);
         }
-        $in = $r->validate(['jenis' => 'required|in:public,b2b', 'id_master_program' => 'required|integer|exists:master_program,id', 'id_customer' => 'nullable|string|max:20',
-            'id_trainer' => 'required|integer', 'id_asisten' => 'required|integer', 'tgl_mulai' => 'required|date_format:Y-m-d', 'tgl_selesai' => 'required|date_format:Y-m-d|after_or_equal:tgl_mulai',
-            'waktu' => 'nullable|string|max:50', 'lokasi' => 'nullable|string|max:150', 'jam_pembelajaran' => 'required|integer|min:1|max:10000',
-            'target_peserta' => 'required|integer|min:1|max:100000', 'harga_jual_peserta' => 'required|integer|min:0|max:9999999999999', 'target_profit' => 'nullable|integer|min:0|max:9999999999999', 'biaya' => 'present|array|max:200']);
-        $master = DB::table('master_program')->where('id', $in['id_master_program'])->first();
-        if ($master->status !== 'final' || ($old && ($old->jenis !== $in['jenis'] || $old->id_master_program !== (int) $in['id_master_program']))) {
+        $masters = $r->input('masters');
+        if (is_array($masters)) {
+            foreach ($masters as $i => $m) {
+                foreach (['harga_jual_peserta', 'target_profit'] as $key) {
+                    if (is_array($m) && is_string($m[$key] ?? null)) {
+                        $masters[$i][$key] = str_replace('.', '', $m[$key]);
+                    }
+                }
+            }
+            $r->merge(['masters' => $masters]);
+        }
+        $in = $r->validate(['jenis' => 'required|in:public,b2b', 'id_customer' => 'nullable|string|max:20', 'waktu' => 'nullable|string|max:50', 'lokasi' => 'nullable|string|max:150',
+            'target_peserta' => 'required|integer|min:1|max:100000',
+            'masters' => 'required|array|min:1|max:50',
+            'masters.*.id_master_program' => 'required|integer|exists:master_program,id', 'masters.*.id_trainer' => 'required|integer', 'masters.*.id_asisten' => 'required|integer',
+            'masters.*.tgl_mulai' => 'required|date_format:Y-m-d', 'masters.*.tgl_selesai' => 'required|date_format:Y-m-d|after_or_equal:masters.*.tgl_mulai',
+            'masters.*.jam_pembelajaran' => 'required|integer|min:1|max:10000', 'masters.*.harga_jual_peserta' => 'required|integer|min:0|max:9999999999999',
+            'masters.*.target_profit' => 'nullable|integer|min:0|max:9999999999999', 'masters.*.biaya' => 'present|array|max:200']);
+        $ids = array_map(fn ($m) => (int) $m['id_master_program'], $in['masters']);
+        if (count($ids) !== count(array_unique($ids))) {
+            throw ValidationException::withMessages(['masters' => 'Master Program yang sama tidak dapat dipilih dua kali.']);
+        }
+        $oldIds = $old ? array_column(Sales::masters($old), 'id_master_program') : [];
+        if ($old && ($old->jenis !== $in['jenis'])) {
             throw ValidationException::withMessages(['id_master_program' => 'Pilih Master Program Final; jenis dan sumber terkunci setelah disimpan.']);
         }
-        if (! DB::table('ms_trainer')->where('id', $in['id_trainer'])->where('aktif', 1)->exists()) {
-            throw ValidationException::withMessages(['id_trainer' => 'Pilih trainer aktif.']);
-        }
-        if (! DB::table('ms_user_karyawan')->where('id', $in['id_asisten'])->where('aktif', 1)->exists()) {
-            throw ValidationException::withMessages(['id_asisten' => 'Pilih asisten trainer aktif.']);
+        $oldRates = $old ? DB::table('penjualan_program_biaya')->where('id_penjualan', $old->id)->pluck('id_rate')->filter()->all() : [];
+        $dropped = 0;
+        $rows = [];
+        foreach ($in['masters'] as $n => $m) {
+            $master = DB::table('master_program')->where('id', $m['id_master_program'])->first();
+            // Master Program yang sudah ada di penjualan ini boleh tetap walau statusnya berubah; yang baru harus Final.
+            if ($master->status !== 'final' && ! in_array((int) $m['id_master_program'], array_map('intval', $oldIds), true)) {
+                throw ValidationException::withMessages(['masters.'.$n.'.id_master_program' => 'Pilih Master Program Final; jenis dan sumber terkunci setelah disimpan.']);
+            }
+            if (! DB::table('ms_trainer')->where('id', $m['id_trainer'])->where('aktif', 1)->exists()) {
+                throw ValidationException::withMessages(['masters.'.$n.'.id_trainer' => 'Pilih trainer aktif.']);
+            }
+            if (! DB::table('ms_user_karyawan')->where('id', $m['id_asisten'])->where('aktif', 1)->exists()) {
+                throw ValidationException::withMessages(['masters.'.$n.'.id_asisten' => 'Pilih asisten trainer aktif.']);
+            }
+            [$costs, $errors, $drop] = Costing::cleanRows($m['biaya'], $oldRates);
+            if ($errors) {
+                throw ValidationException::withMessages(collect($errors)->mapWithKeys(fn ($v, $k) => ['masters.'.$n.'.'.$k => $v])->all());
+            }
+            $dropped += $drop;
+            $rows[] = ['id_master_program' => (int) $m['id_master_program'], 'urutan' => $n + 1, 'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'],
+                'durasi_hari' => (int) Carbon::parse($m['tgl_mulai'])->diffInDays(Carbon::parse($m['tgl_selesai'])) + 1, 'jam_pembelajaran' => (int) $m['jam_pembelajaran'],
+                'id_trainer' => (int) $m['id_trainer'], 'id_asisten' => (int) $m['id_asisten'], 'harga_jual_peserta' => (int) $m['harga_jual_peserta'], 'target_profit' => (int) ($m['target_profit'] ?? 0), 'biaya' => $costs];
         }
         if ($in['jenis'] === 'b2b' && ($in['target_peserta'] < 10 || ! DB::table('master_customer')->where('id_customer', $in['id_customer'] ?? '')->whereIn('activation', ['aktif', 'active', '1'])->exists())) {
             throw ValidationException::withMessages(['id_customer' => 'B2B wajib Company aktif dan target minimal 10.']);
         }
-        [$costs, $errors, $dropped] = Costing::cleanRows($in['biaya'], $old ? DB::table('penjualan_program_biaya')->where('id_penjualan', $old->id)->pluck('id_rate')->filter()->all() : []);
-        if ($errors) {
-            throw ValidationException::withMessages($errors);
-        }
-        unset($in['biaya']);
-        $in['id_customer'] = $in['jenis'] === 'b2b' ? $in['id_customer'] : null;
-        $in['durasi_hari'] = (int) Carbon::parse($in['tgl_mulai'])->diffInDays(Carbon::parse($in['tgl_selesai'])) + 1;
-        $in['target_profit'] = $in['target_profit'] ?? 0;
+        $header = ['jenis' => $in['jenis'], 'id_customer' => $in['jenis'] === 'b2b' ? $in['id_customer'] : null, 'waktu' => $in['waktu'] ?? null, 'lokasi' => $in['lokasi'] ?? null,
+            'target_peserta' => (int) $in['target_peserta']] + Sales::aggregate($rows);
 
-        return [$in, $costs, $dropped];
+        return [$header, $rows, $dropped];
     }
 
     public function store(Request $r)
@@ -167,7 +236,7 @@ class SalesController extends Controller
     private function save(Request $r, ?int $id)
     {
         Gate::authorize('menu', [self::MENU, $id ? 'Manage' : 'Add']);
-        [$id, $dropped] = Sales::transaction(function () use ($r, $id) {
+        [$id, $dropped, $nomor] = Sales::transaction(function () use ($r, $id) {
             $old = $id ? Sales::program($id, true) : null;
             if ($old) {
                 Sales::open($old);
@@ -175,8 +244,9 @@ class SalesController extends Controller
                     throw ValidationException::withMessages(['program' => 'Hanya Draft dapat diubah.']);
                 }
             }
-            [$data, $costs, $dropped] = $this->validated($r, $old);
+            [$data, $masters, $dropped] = $this->validated($r, $old);
             $before = $old ? DB::table('penjualan_program_biaya')->where('id_penjualan', $id)->get()->map(fn ($x) => (array) $x)->all() : [];
+            $costs = array_merge(...array_map(fn ($m) => $m['biaya'], $masters));
             if (! $old) {
                 $data += ['nomor' => Sales::number('penjualan_program', ($data['jenis'] === 'b2b' ? 'PJB' : 'PJP').'-'.now()->format('ym')), 'status' => 'draft', 'created_by' => Auth::id(), 'created_date' => now()];
                 $id = DB::table('penjualan_program')->insertGetId($data);
@@ -185,42 +255,67 @@ class SalesController extends Controller
                 DB::table('penjualan_program')->where('id', $id)->update($data);
             }
             DB::table('penjualan_program_biaya')->where('id_penjualan', $id)->delete();
-            foreach ($costs as $cost) {
-                DB::table('penjualan_program_biaya')->insert(['id_penjualan' => $id] + $cost);
+            DB::table('penjualan_program_master')->where('id_penjualan', $id)->delete();
+            foreach ($masters as $m) {
+                $biaya = $m['biaya'];
+                unset($m['biaya']);
+                $masterId = DB::table('penjualan_program_master')->insertGetId(['id_penjualan' => $id, 'created_by' => Auth::id(), 'created_date' => now()] + $m);
+                foreach ($biaya as $cost) {
+                    DB::table('penjualan_program_biaya')->insert(['id_penjualan' => $id, 'id_penjualan_master' => $masterId] + $cost);
+                }
             }
             $new = (array) Sales::program($id);
             write_log('Penjualan Program', $old ? 'Edit' : 'Tambah', ($old ? 'Update ' : 'Tambah ').$new['nomor'], ['old' => $old ? (array) $old : [], 'new' => $new, 'detail_changes' => Costing::changes($before, $costs)], 'penjualan_program', $id, $new['nomor']);
 
-            return [$id, $dropped];
+            return [$id, $dropped, Sales::display($new)];
         });
 
-        return redirect('/penjualan-program/'.$id)->with('success', 'Penjualan Program disimpan.'.($dropped ? " $dropped item bernilai 0 tidak dipakai." : ''));
+        // Pesan sama dengan Master Program dan mockup saveCost: nomor, status Draft, dan jumlah item bernilai 0 yang dibuang.
+        return redirect('/penjualan-program/'.$id)->with('success', 'Penjualan Program '.$nomor.' tersimpan sebagai Draft'.($dropped ? ' · '.$dropped.' item bernilai 0 dibuang' : '').'.');
     }
 
     public function status(Request $r, int $id, string $action)
     {
         abort_unless(in_array($action, ['finalkan', 'batalkan'], true), 404);
-        Gate::authorize('menu', [self::MENU, $action === 'finalkan' ? 'Approve' : 'Delete']);
-        DB::transaction(function () use ($id, $action) {
+        Gate::authorize('menu', [self::MENU, $action === 'finalkan' ? 'Approve' : 'Manage']);
+        $reason = $action === 'batalkan' ? $r->validate(['alasan' => 'required|string|max:300'], ['alasan.required' => 'Isi alasan pembatalan.'])['alasan'] : null;
+        $message = Sales::transaction(function () use ($id, $action, $reason) {
             $old = Sales::program($id, true);
             Sales::open($old);
+            if ($action === 'batalkan') {
+                $done = ProgramCancel::apply($old, trim($reason));
+
+                return 'Penjualan Program '.Sales::display($old).' dibatalkan'.($done['quotation'] || $done['sales_order'] || $done['invoice_belum'] || $done['refund_dibuat']
+                    ? '; '.$done['quotation'].' quotation, '.$done['sales_order'].' SO, '.$done['invoice_belum'].' invoice ikut batal'.($done['refund_dibuat'] ? ', '.$done['refund_dibuat'].' refund menunggu approval' : '') : '').'.';
+            }
             if ($old->status !== 'draft') {
-                throw ValidationException::withMessages(['program' => 'Hanya Draft dapat diproses.']);
+                throw ValidationException::withMessages(['program' => 'Hanya Draft dapat difinalkan.']);
             }
             if ($action === 'finalkan') {
+                // Validasi ulang seluruh Master Program (PJ-FR-32: validasi simpan berlaku untuk semua Master Program).
                 $input = (array) $old;
-                foreach (['harga_jual_peserta', 'target_profit'] as $field) {
-                    $input[$field] = (int) $old->$field;
-                }
-                $input['biaya'] = array_map(fn ($b) => array_replace($b, ['harga' => (int) $b['harga']]), Sales::costs($id));
+                $input['masters'] = array_map(fn ($m) => array_replace($m, [
+                    'harga_jual_peserta' => (int) $m['harga_jual_peserta'], 'target_profit' => (int) $m['target_profit'],
+                    'biaya' => array_map(fn ($b) => array_replace($b, ['harga' => (int) $b['harga']]), $m['biaya']),
+                ]), Sales::masters($old));
                 $this->validated(new Request($input), $old);
             }
-            $new = ['status' => $action === 'finalkan' ? 'final' : 'batal', 'updated_by' => Auth::id(), 'updated_date' => now()];
-            $new += $action === 'finalkan' ? ['confirmed_by' => Auth::id(), 'confirmed_date' => now()] : ['closed_by' => Auth::id(), 'closed_date' => now()];
+            $new = ['status' => 'final', 'updated_by' => Auth::id(), 'updated_date' => now(), 'confirmed_by' => Auth::id(), 'confirmed_date' => now()];
             DB::table('penjualan_program')->where('id', $id)->update($new);
-            write_log('Penjualan Program', $action === 'finalkan' ? 'Finalkan' : 'Batal', ucfirst($action).' '.$old->nomor, ['old' => (array) $old, 'new' => array_merge((array) $old, $new)], 'penjualan_program', $id, $old->nomor);
+            write_log('Penjualan Program', 'Finalkan', 'Finalkan '.$old->nomor, ['old' => (array) $old, 'new' => array_merge((array) $old, $new)], 'penjualan_program', $id, $old->nomor);
+
+            return 'Penjualan Program '.Sales::display($old).' Final: siap Quotation.';
         });
 
-        return back()->with('success', 'Status Penjualan Program diperbarui.');
+        return back()->with('success', $message);
+    }
+
+    /** Ringkasan dampak pembatalan untuk modal konfirmasi (mockup qtCancel). Hanya membaca. */
+    public function cancelImpact(int $id)
+    {
+        Gate::authorize('menu', [self::MENU, 'Manage']);
+        $p = Sales::program($id);
+
+        return response()->json(['allowed' => ProgramCancel::allowed($p), 'nomor' => Sales::display($p)] + ProgramCancel::impact($p));
     }
 }

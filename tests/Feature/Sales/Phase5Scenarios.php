@@ -39,22 +39,32 @@ trait Phase5Scenarios
         config(['labmania.document_root' => $this->root5, 'labmania.legacy_document_root' => null]);
         $a = $this->seedAttributes();
         $k = DB::table('paket_produk')->insertGetId(['nomor' => 'PC-5', 'judul' => 'Program Lima', 'id_jenis_produk' => $a['ms_jenis_produk'], 'id_jenis_bidang' => $a['ms_jenis_bidang'], 'id_jenis_sertifikasi' => $a['ms_jenis_sertifikasi'], 'id_varian_pelaksanaan' => $a['ms_varian_pelaksanaan'], 'aktif' => 1]);
-        $m = DB::table('master_program')->insertGetId(['nomor' => 'MP-5', 'status' => 'final', 'durasi_hari' => 2, 'target_peserta' => 10, 'harga_jual_peserta' => 1000000]);
-        DB::table('master_program_produk')->insert(['id_master_program' => $m, 'id_paket_produk' => $k, 'urutan' => 1]);
+        $m = DB::table('master_program')->insertGetId(['nomor' => 'MP-5', 'id_paket_produk' => $k, 'status' => 'final', 'durasi_hari' => 2, 'target_peserta' => 10, 'harga_jual_peserta' => 1000000]);
         $tr = DB::table('ms_trainer')->insertGetId(['kode' => 'TR-5', 'nama' => 'Trainer Lima', 'aktif' => 1]);
         $as = DB::table('ms_user_karyawan')->insertGetId(['kode' => 'USR-5', 'nama' => 'Asisten Lima', 'aktif' => 1]);
         $p = DB::table('penjualan_program')->insertGetId(['nomor' => 'PJP-2611-001', 'jenis' => 'public', 'id_master_program' => $m, 'id_trainer' => $tr, 'id_asisten' => $as, 'tgl_mulai' => '2026-12-20', 'tgl_selesai' => '2026-12-21', 'durasi_hari' => 2, 'jam_pembelajaran' => 8, 'waktu' => '08.00', 'lokasi' => 'Bekasi', 'status' => 'final']);
         $q = DB::table('quotation')->insertGetId(['nomor' => 'LMI/PW/11/26-001', 'tanggal' => '2026-11-14', 'berlaku_sampai' => '2026-12-31', 'id_penjualan' => $p, 'id_sales' => $as, 'tujuan' => 'personal', 'kepada_nama' => 'Peserta', 'alamat' => 'Alamat Uji', 'status' => 'deal', 'kuota_peserta' => 2, 'skema_harga' => 'peserta', 'harga_peserta' => 1000000, 'diskon' => 50000, 'biaya_lain' => 10001, 'is_ppn' => 1, 'link_token' => str_repeat('a', 32)]);
         $people = [];
         foreach (['Satu', 'Dua'] as $n) {
-            $people[] = DB::table('quotation_peserta')->insertGetId(['id_quotation' => $q, 'nama' => 'Peserta '.$n, 'status' => 'deal', 'sumber' => 'link']);
+            $people[] = DB::table('quotation_peserta')->insertGetId(['id_quotation' => $q, 'nama' => 'Peserta '.$n, 'status' => 'deal', 'sumber' => 'link', 'nik' => '3275000000000001']);
         }
         $so = DB::table('sales_order')->insertGetId(['nomor' => 'LMI/SO/11/26-001', 'id_quotation' => $q, 'id_penjualan' => $p, 'tanggal' => '2026-11-14', 'status' => 'siap']);
         DB::table('surat_kerja_trainer')->insert(['nomor' => 'SKT-2611-001', 'id_penjualan' => $p, 'id_trainer' => $tr, 'id_asisten' => $as, 'tanggal' => '2026-11-14', 'status' => 'berlaku', 'snapshot' => json_encode(SalesOrder::programSnapshot(Sales::program($p)))]);
         foreach (['1102-01-01', '2104-01-07', '4101-01-03', '4101-01-02', 'WAPU-UM', 'WAPU-HT'] as $i => $num) {
             DB::table('coa_master')->insert(['id' => 900 + $i, 'no_perkiraan' => $num, 'nama' => 'Akun Uji '.$num, 'level' => '5']);
         }
+        DB::table('quotation_dokumen')->insert(['id_quotation' => $q, 'nama_file' => 'po.pdf', 'path_file' => 'uploads/x/po.pdf', 'tipe_file' => 'pdf', 'ukuran_byte' => 10]);
         $this->ids5 = compact('p', 'q', 'so', 'tr', 'as', 'people');
+    }
+
+    /** Reschedule setelah Deal: SO lama Batal dan quotation Terkirim; Deal ulang menerbitkan SO -rev yang berlaku (SO-FR-21). Mengembalikan id SO baru. */
+    private function redeal5(array $people): int
+    {
+        $this->post('/quotation/'.$this->ids5['q'].'/deal', ['peserta' => $people])->assertSessionHasNoErrors();
+        $this->ids5['so'] = (int) DB::table('sales_order')->where('id_quotation', $this->ids5['q'])->where('status', '!=', 'batal')->value('id');
+        DB::table('sales_order')->where('id', $this->ids5['so'])->update(['status' => 'siap']);
+
+        return $this->ids5['so'];
     }
 
     protected function tearDown(): void
@@ -114,6 +124,26 @@ trait Phase5Scenarios
         $this->get($url)->assertInertia(fn ($page) => $page->where('history.0.team.trainer_lama', 'Trainer Lima'));
     }
 
+    public function test_monitoring_reschedule_lists_latest_revision_and_is_read_only(): void
+    {
+        $this->assertSame([], \App\Support\RescheduleMonitor::rows());
+        $this->post('/penjualan-program/'.$this->ids5['p'].'/reschedule', $this->reschedule5())->assertSessionHasNoErrors();
+        if (! DB::table('ms_menu')->where('kode', 'monitoring_peserta')->exists()) {
+            $menu = DB::table('ms_menu')->insertGetId(['kode' => 'monitoring_peserta', 'judul' => 'Monitoring Peserta', 'link' => '#', 'parent_id' => 0, 'kelompok' => 1, 'urutan' => 1, 'aktif' => 1, 'sistem' => 0]);
+            DB::table('ms_menu_aksi')->insert(['id_menu' => $menu, 'aksi' => 'lihat']);
+        }
+        $logs = DB::table('logs')->count();
+        $rows = \App\Support\RescheduleMonitor::rows();
+        $this->assertNotEmpty($rows);
+        $this->assertSame('belum', $rows[0]['kelompok']);
+        $this->assertStringStartsWith('Belum menjawab', $rows[0]['status']);
+        $this->assertSame('2027-01-10', substr($rows[0]['baru'][0], 0, 10));
+        $this->get('/manage-peserta/monitoring/reschedule')->assertOk()->assertInertia(fn ($p) => $p->component('Participants/MonitoringReschedule')->has('rows', count($rows)));
+        $this->assertSame($logs, DB::table('logs')->count());
+        $this->travelTo(now()->setDate(2027, 1, 11));
+        $this->assertSame('perlu', \App\Support\RescheduleMonitor::rows()[0]['kelompok']);
+    }
+
     public function test_public_answers_block_billing_cancel_unpaid_and_reinvoice_remaining(): void
     {
         $old = $this->invoice5();
@@ -129,6 +159,8 @@ trait Phase5Scenarios
         $this->assertSame('batal', Invoice::row($old->id)->status);
         $this->get('/invoicing/create?id_sales_order='.$this->ids5['so'])->assertSessionHasErrors('invoice');
         $this->post('/quotation/peserta/'.$b.'/konfirmasi-ulang', ['revisi' => 1, 'keputusan' => 'pindah_jadwal'])->assertSessionHasNoErrors();
+        // Reschedule setelah Deal: quotation kembali Terkirim dan SO lama Batal; penagihan ulang menunggu Deal ulang yang menerbitkan SO -rev1 (SO-FR-21).
+        $this->redeal5([$b]);
         $new = $this->invoice5();
         $this->assertNotSame($old->id, $new->id);
         $this->assertSame(1, DB::table('invoice_peserta')->where('id_invoice', $new->id)->count());
@@ -172,7 +204,10 @@ trait Phase5Scenarios
         $this->assertSame($old['path'], DB::table('quotation_peserta_surat_riwayat')->value('surat_konfirmasi'));
         $this->assertNotNull(DB::table('quotation_peserta_konfirmasi_ulang')->where('id_quotation_peserta', $person)->value('diproses_date'));
         $this->post($url, $in)->assertSessionHasErrors('konfirmasi');
-        $this->travelTo(Carbon::parse('2027-01-09 00:00:00', 'Asia/Jakarta'));
+        // KRL-3: konfirmasi ulang tetap terbuka pada hari H, tertutup mulai hari berikutnya.
+        $this->travelTo(Carbon::parse('2027-01-10 08:00:00', 'Asia/Jakarta'));
+        $this->assertTrue(now('Asia/Jakarta')->lte(Reconfirmation::deadline(Sales::program($this->ids5['p']))));
+        $this->travelTo(Carbon::parse('2027-01-11 00:00:00', 'Asia/Jakarta'));
         $before = DB::table('quotation_peserta')->orderBy('id')->get()->toJson();
         $this->get($url)->assertOk();
         $this->assertSame($before, DB::table('quotation_peserta')->orderBy('id')->get()->toJson());
@@ -182,7 +217,7 @@ trait Phase5Scenarios
 
     private function b2b5(): array
     {
-        DB::table('master_customer')->insert(['id_customer' => 'C5', 'name_customer' => 'Company Lima', 'activation' => 'aktif', 'perlakuan_ppn' => 'PKP']);
+        DB::table('master_customer')->insert(['id_customer' => 'C5', 'name_customer' => 'Company Lima', 'address_office' => 'Jl. Uji', 'activation' => 'aktif', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
         DB::table('penjualan_program')->where('id', $this->ids5['p'])->update(['jenis' => 'b2b', 'id_customer' => 'C5']);
         DB::table('quotation')->where('id', $this->ids5['q'])->update(['tujuan' => 'company', 'id_customer' => 'C5', 'skema_harga' => 'allin', 'harga_allin' => 10000000, 'kuota_peserta' => 11]);
         for ($i = 3; $i <= 11; $i++) {
@@ -222,22 +257,23 @@ trait Phase5Scenarios
         $this->post('/quotation/peserta/'.$person.'/konfirmasi-ulang', ['revisi' => 1, 'keputusan' => 'refund', 'alasan' => 'Tidak ikut'])->assertSessionHasNoErrors();
         $rf = DB::table('sales_order_refund')->first();
         $staff = $this->account('finance5');
-        foreach (['sales_order' => ['lihat', 'ubah'], 'sales_order_refund' => ['lihat']] as $code => $actions) {
+        foreach (['sales_order' => ['lihat', 'ubah'], 'refund_daftar' => ['lihat']] as $code => $actions) {
             foreach ($actions as $aksi) {
                 DB::table('ms_user_akses')->insert(['id_user' => $staff->id_user, 'id_menu' => DB::table('ms_menu')->where('kode', $code)->value('id'), 'aksi' => $aksi]);
             }
         }
         $this->login($staff);
-        $this->get('/sales-order/refund/'.$rf->id)->assertOk();
+        $this->get('/refund/'.$rf->id)->assertOk();
         $in = ['nominal_refund' => '1', 'bank' => 'Bank', 'no_rekening' => '123456', 'atas_nama' => 'Nama', 'catatan' => 'Potongan', 'bukti' => UploadedFile::fake()->image('bukti.png')];
-        $this->post('/sales-order/refund/'.$rf->id, $in)->assertForbidden();
+        $this->post('/refund/'.$rf->id, $in)->assertForbidden();
         $this->post('/quotation/peserta/'.$person.'/konfirmasi-ulang', ['revisi' => 1, 'keputusan' => 'refund', 'alasan' => 'Tidak ikut'])->assertForbidden();
-        $this->assertSame('menunggu', DB::table('sales_order_refund')->value('status'));
-        $this->assertSame(0, DB::table('ms_user_akses')->where('id_user', $staff->id_user)->where('aksi', 'ubah')->where('id_menu', DB::table('ms_menu')->where('kode', 'sales_order_refund')->value('id'))->count());
+        $this->assertSame('menunggu', DB::table('sales_order_refund')->value('status'), 'Refund baru menunggu approval, belum bisa ditransfer.');
+        $this->assertSame(0, DB::table('ms_user_akses')->where('id_user', $staff->id_user)->where('aksi', 'ubah')->where('id_menu', DB::table('ms_menu')->where('kode', 'refund_daftar')->value('id'))->count());
         $this->login($admin);
         $count = count(File::allFiles($this->root5));
         DB::table('penjualan_program')->where('id', $this->ids5['p'])->update(['closed_date' => now()]);
-        $this->post('/sales-order/refund/'.$rf->id, $in)->assertSessionHasErrors();
+        DB::table('sales_order_refund')->where('id', $rf->id)->update(['status' => 'disetujui']);
+        $this->post('/refund/'.$rf->id, $in)->assertSessionHasErrors();
         $this->assertSame($count, count(File::allFiles($this->root5)));
     }
 
@@ -270,7 +306,7 @@ trait Phase5Scenarios
 
     public function test_wapu_paid_allocation_excludes_withheld_tax_and_refunds_sum_to_paid_funds(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CW5', 'name_customer' => 'WAPU', 'activation' => 'aktif', 'perlakuan_ppn' => 'WAPU']);
+        DB::table('master_customer')->insert(['id_customer' => 'CW5', 'name_customer' => 'WAPU', 'address_office' => 'Jl. Uji', 'activation' => 'aktif', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->where('id', $this->ids5['q'])->update(['id_customer' => 'CW5', 'tujuan' => 'company']);
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 904, 'labmania.invoice.coa.hutang_wapu.id' => 905]);
         $invoice = $this->invoice5(true);
@@ -296,16 +332,20 @@ trait Phase5Scenarios
         $this->post($url, ['revisi' => 1, 'keputusan' => 'refund', 'alasan' => 'Bentrok jadwal'])->assertSessionHasNoErrors();
         $rf = DB::table('sales_order_refund')->first();
         $this->assertSame('1059501', (string) $rf->nominal_tagihan);
-        $this->getJson('/sales-order/refund/'.$rf->id.'?modal=1')->assertOk()->assertJsonPath('refund.id', $rf->id)->assertJsonMissingPath('refund.bukti_transfer');
+        $this->getJson('/refund/'.$rf->id.'?modal=1')->assertOk()->assertJsonPath('refund.id', $rf->id)->assertJsonMissingPath('refund.bukti_transfer');
         $this->assertSame('invoiced', Invoice::row($invoice->id)->status);
         $this->post($url, ['revisi' => 1, 'keputusan' => 'refund', 'alasan' => 'Bentrok jadwal'])->assertSessionHasNoErrors();
         $this->assertSame(1, DB::table('sales_order_refund')->count());
         $input = ['nominal_refund' => '1000000', 'bank' => 'Bank Uji', 'no_rekening' => '0012345678', 'atas_nama' => 'Penerima', 'catatan' => 'Potongan administrasi', 'bukti' => UploadedFile::fake()->image('transfer.png')];
-        $this->post('/sales-order/refund/'.$rf->id, array_replace($input, ['nominal_refund' => '999999999']))->assertSessionHasErrors('nominal_refund');
-        $this->post('/sales-order/refund/'.$rf->id, $input)->assertSessionHasNoErrors();
-        $this->post('/sales-order/refund/'.$rf->id, $input)->assertSessionHasNoErrors();
+        $this->post('/refund/'.$rf->id, $input)->assertSessionHasErrors('refund');
+        $this->assertSame('menunggu', DB::table('sales_order_refund')->value('status'), 'Belum disetujui: transfer ditolak.');
+        $this->post('/refund/'.$rf->id.'/keputusan', ['keputusan' => 'setujui'])->assertSessionHasNoErrors();
+        $this->assertSame('disetujui', DB::table('sales_order_refund')->value('status'));
+        $this->post('/refund/'.$rf->id, array_replace($input, ['nominal_refund' => '999999999']))->assertSessionHasErrors('nominal_refund');
+        $this->post('/refund/'.$rf->id, $input)->assertSessionHasNoErrors();
+        $this->post('/refund/'.$rf->id, $input)->assertSessionHasNoErrors();
         $this->assertSame('selesai', DB::table('sales_order_refund')->value('status'));
-        $this->getJson('/sales-order/refund/data')->assertOk()->assertJsonPath('data.0.status', 'selesai')->assertJsonPath('data.0.nominal_refund', fn ($value) => (int) $value === 1000000)->assertJsonStructure(['data' => [['selesai_oleh']]])->assertJsonMissingPath('data.0.bukti_transfer')->assertJsonMissingPath('data.0.no_rekening');
+        $this->getJson('/refund/data')->assertOk()->assertJsonPath('data.0.status', 'selesai')->assertJsonPath('data.0.nominal_refund', fn ($value) => (int) $value === 1000000)->assertJsonStructure(['data' => [['selesai_oleh']]])->assertJsonMissingPath('data.0.bukti_transfer')->assertJsonMissingPath('data.0.no_rekening');
         $this->get('/documents/refund/'.$rf->id)->assertOk();
         $this->assertSame(3, DB::table('invoice_jurnal')->count());
         $log = DB::table('logs')->where('action', 'Proses Refund')->value('data');

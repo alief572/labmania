@@ -5,12 +5,16 @@ namespace Tests\Feature\Sales;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\Quotation;
+use App\Support\QuotationFiles;
+use App\Support\QuotationPdf;
 use App\Support\Sales;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
+use Mpdf\Mpdf;
+use setasign\Fpdi\PdfParser\StreamReader;
 
 trait Phase3Scenarios
 {
@@ -33,8 +37,7 @@ trait Phase3Scenarios
         $this->travelTo(now()->setDate(2026, 11, 13)->startOfDay());
         $ids = $this->seedAttributes();
         $product = DB::table('paket_produk')->insertGetId(['nomor' => 'PC-UJI', 'judul' => 'Program Uji Sintetis', 'id_jenis_produk' => $ids['ms_jenis_produk'], 'id_jenis_bidang' => $ids['ms_jenis_bidang'], 'id_jenis_sertifikasi' => $ids['ms_jenis_sertifikasi'], 'id_varian_pelaksanaan' => $ids['ms_varian_pelaksanaan'], 'aktif' => 1]);
-        $this->master = DB::table('master_program')->insertGetId(['nomor' => 'MP-UJI', 'status' => 'final', 'durasi_hari' => 2, 'jam_pembelajaran' => 16, 'target_peserta' => 10, 'harga_jual_peserta' => 1000000]);
-        DB::table('master_program_produk')->insert(['id_master_program' => $this->master, 'id_paket_produk' => $product, 'urutan' => 1]);
+        $this->master = DB::table('master_program')->insertGetId(['nomor' => 'MP-UJI', 'id_paket_produk' => $product, 'status' => 'final', 'durasi_hari' => 2, 'jam_pembelajaran' => 16, 'target_peserta' => 10, 'harga_jual_peserta' => 1000000]);
         $this->unit = (int) (DB::table('ms_satuan')->where('category', 'rate_fixed')->where('code', 'event')->value('id')
             ?: DB::table('ms_satuan')->insertGetId(['category' => 'rate_fixed', 'code' => 'event', 'nama' => 'Event', 'deleted' => '0']));
         $this->trainer = DB::table('ms_trainer')->insertGetId(['kode' => 'TR-UJI', 'nama' => 'Trainer Sintetis', 'aktif' => 1]);
@@ -80,6 +83,12 @@ trait Phase3Scenarios
         return DB::table('quotation')->orderByDesc('id')->first();
     }
 
+    /** Isian link sesuai quotePayload (nama, nik, email, wa): semuanya wajib. */
+    private function isian(string $nama, array $over = []): array
+    {
+        return $over + ['nama' => $nama, 'nik' => '3201000000000001', 'email' => 'peserta@example.test', 'wa' => '081234567890'];
+    }
+
     private function letter(): UploadedFile
     {
         $image = imagecreatetruecolor(700, 160);
@@ -95,6 +104,52 @@ trait Phase3Scenarios
     private function participant(object $q, array $over = []): int
     {
         return DB::table('quotation_peserta')->insertGetId($over + ['id_quotation' => $q->id, 'nama' => 'Peserta Sintetis', 'status' => 'menunggu', 'sumber' => 'link', 'tgl_isi' => now()]);
+    }
+
+    public function test_alamat_isian_link_ikut_ke_master_peserta_kecuali_di_bawah_company(): void
+    {
+        $this->login($this->admin());
+        $q = $this->quote($p = $this->program(), ['kuota_peserta' => 5]);
+        $personal = $this->participant($q, ['nama' => 'Peserta Personal', 'alamat_instansi' => 'Jl. Rumah 1']);
+        Quotation::syncParticipant((array) DB::table('quotation_peserta')->find($personal), $q, Sales::program($p));
+        $this->assertSame('Jl. Rumah 1', DB::table('ms_peserta')->where('nama', 'Peserta Personal')->value('alamat'));
+        $company = $this->quote($p, ['tujuan' => 'company', 'id_customer' => 'CO-001', 'kuota_peserta' => 5]);
+        $staf = $this->participant($company, ['nama' => 'Peserta Company', 'alamat_instansi' => 'Jl. Diabaikan']);
+        Quotation::syncParticipant((array) DB::table('quotation_peserta')->find($staf), $company, Sales::program($p));
+        $this->assertNull(DB::table('ms_peserta')->where('nama', 'Peserta Company')->value('alamat'));
+    }
+
+    public function test_company_baru_dari_form_quotation_tersimpan_aktif_belum_lengkap_dan_tercatat(): void
+    {
+        $this->login($this->admin());
+        $before = DB::table('master_customer')->count();
+        $this->postJson('/quotation/company', ['nama' => '', 'alamat' => ''])->assertStatus(422)->assertJsonValidationErrors(['nama'])->assertJsonMissingValidationErrors(['alamat']);
+        $this->assertSame($before, DB::table('master_customer')->count());
+
+        $response = $this->postJson('/quotation/company', ['nama' => 'PT Baru Cepat', 'alamat' => 'Jl. Cepat 9', 'picNama' => 'Rina'])->assertCreated();
+        $row = DB::table('master_customer')->where('name_customer', 'PT Baru Cepat')->first();
+        $this->assertSame($before + 1, DB::table('master_customer')->count());
+        $this->assertSame($row->id_customer, $response->json('company.id_customer'));
+        $this->assertSame(['PT Baru Cepat', 'Jl. Cepat 9', 'Rina', 'aktif'], [$row->name_customer, $row->address_office, $row->pic_name, $row->activation]);
+        $this->assertNull($row->npwp, 'NPWP dan PPN dilengkapi nanti, wajib sebelum Invoice');
+        $this->assertSame(1, DB::table('logs')->where('action', 'Tambah')->where('ref_table', 'master_customer')->count());
+        $this->assertSame('Company PT Baru Cepat ditambahkan dari form quotation (Belum lengkap)', DB::table('logs')->where('ref_table', 'master_customer')->value('description'));
+        // Nama yang sudah ada (tanpa beda huruf besar/kecil dan spasi tepi) ditolak: pilih dari daftar (mockup qtnCoNew).
+        $this->postJson('/quotation/company', ['nama' => '  pt baru cepat ', 'alamat' => 'Jl. Lain'])->assertStatus(422)
+            ->assertJsonValidationErrors(['nama' => 'Nama Company sudah ada di Master Company; pilih dari daftar.']);
+        $this->assertSame($before + 1, DB::table('master_customer')->count());
+
+        $this->post('/quotation', $this->quotePayload($this->program(), ['tujuan' => 'company', 'id_customer' => $row->id_customer, 'kepada_nama' => null]))->assertSessionHasNoErrors();
+        $this->assertSame($row->id_customer, DB::table('quotation')->value('id_customer'), 'Company baru dapat langsung dipakai di quotation');
+
+        $this->postJson('/quotation/company', ['nama' => 'PT Tanpa Alamat'])->assertCreated()->assertJsonPath('company.address_office', null);
+    }
+
+    public function test_company_baru_dari_form_quotation_menolak_user_tanpa_hak_add_quotation(): void
+    {
+        $before = DB::table('master_customer')->count();
+        $this->login($this->account('tanpa-hak'))->postJson('/quotation/company', ['nama' => 'PT X', 'alamat' => 'Jl. X'])->assertForbidden();
+        $this->assertSame($before, DB::table('master_customer')->count());
     }
 
     public function test_phase3_has_authenticated_sales_and_quotation_routes(): void
@@ -116,7 +171,10 @@ trait Phase3Scenarios
     {
         $this->login($this->admin());
         $payload = $this->salesPayload();
-        $this->post('/penjualan-program', $payload)->assertSessionHasNoErrors();
+        $payload['biaya'][] = ['id_rate' => null, 'tipe' => 'fixed', 'item' => 'Biaya nol', 'id_satuan' => $this->unit, 'harga' => 0, 'is_manual' => true];
+        $this->post('/penjualan-program', $payload)->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Penjualan Program PJP-2611-001 tersimpan sebagai Draft · 1 item bernilai 0 dibuang.');
+        $payload['biaya'] = array_slice($payload['biaya'], 0, 1);
         $id = DB::table('penjualan_program')->value('id');
         $this->assertDatabaseHas('penjualan_program', ['id' => $id, 'nomor' => 'PJP-2611-001', 'durasi_hari' => 2, 'harga_jual_peserta' => 1000000]);
         $payload['harga_jual_peserta'] = 1200000;
@@ -133,7 +191,11 @@ trait Phase3Scenarios
         $this->post('/penjualan-program/'.$id.'/finalkan')->assertSessionHasNoErrors();
         $this->get('/penjualan-program')->assertInertia(fn ($p) => $p->where('rows.data.0.jam_pembelajaran', 16)->where('rows.data.0.asisten_nama', 'Sales Sintetis')->has('years', 1));
         $this->put('/penjualan-program/'.$id, $payload)->assertSessionHasErrors('program');
-        $this->post('/penjualan-program/'.$id.'/batalkan')->assertSessionHasErrors('program');
+        // Final kini boleh dibatalkan (mockup pjBatal) selama belum Closed; alasan wajib, Closed tetap ditolak. Dampak diuji di ProgramCancelTest.
+        $this->post('/penjualan-program/'.$id.'/batalkan')->assertSessionHasErrors('alasan');
+        DB::table('penjualan_program')->where('id', $id)->update(['closed_date' => now()]);
+        $this->post('/penjualan-program/'.$id.'/batalkan', ['alasan' => 'uji'])->assertSessionHasErrors('program');
+        DB::table('penjualan_program')->where('id', $id)->update(['closed_date' => null]);
         $this->get('/penjualan-program/'.$id)->assertInertia(fn ($p) => $p->component('Sales/Form')->where('actual.peserta', 0));
     }
 
@@ -159,8 +221,8 @@ trait Phase3Scenarios
         $this->get('/quotation/batch/'.$p)->assertOk();
         $this->get('/quotation/'.$q->id)->assertOk();
         $programPdf = $this->get('/penjualan-program/'.$p.'/pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $confirmationPdf = $this->postJson('/konfirmasi/'.$q->link_token.'/preview', ['nama' => 'Peserta Sintetis', 'email' => 'sintetis@example.test'])->assertOk();
-        $this->post('/konfirmasi/'.$q->link_token, ['nama' => 'Peserta Sintetis', 'email' => 'sintetis@example.test', 'setuju' => true, 'surat' => UploadedFile::fake()->createWithContent('signed.pdf', $confirmationPdf->getContent())])->assertSessionHasNoErrors();
+        $confirmationPdf = $this->postJson('/konfirmasi/'.$q->link_token.'/preview', $this->isian('Peserta Sintetis'))->assertOk();
+        $this->post('/konfirmasi/'.$q->link_token, $this->isian('Peserta Sintetis') + ['setuju' => true, 'surat' => UploadedFile::fake()->createWithContent('signed.pdf', $confirmationPdf->getContent())])->assertSessionHasNoErrors();
         $batch = $this->get('/quotation/batch/'.$p.'/pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         if ($dir = getenv('PHASE3_PDF_DIR')) {
             $root = realpath(base_path('.artifacts/fase3_penjualan_quotation'));
@@ -183,7 +245,9 @@ trait Phase3Scenarios
         Auth::logout();
         $this->get($url)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertInertia(fn ($p) => $p->component('Confirmation')->missing('peserta')->where('info.sisa', 1));
         $this->post($url, ['nama' => 'Peserta Link', 'setuju' => true])->assertSessionHasErrors('surat');
-        $this->post($url, ['nama' => 'Peserta Link', 'email' => 'link@example.test', 'jabatan' => 'Tidak dipilih', 'setuju' => true, 'surat' => $this->letter(), 'actor_type' => 'admin', 'input_by' => 999])->assertSessionHasNoErrors();
+        // MWN: setiap isian yang dipilih di template wajib diisi.
+        $this->post($url, ['nama' => 'Peserta Link', 'setuju' => true, 'surat' => $this->letter()])->assertSessionHasErrors(['nik', 'email', 'wa']);
+        $this->post($url, $this->isian('Peserta Link') + ['jabatan' => 'Tidak dipilih', 'setuju' => true, 'surat' => $this->letter(), 'actor_type' => 'admin', 'input_by' => 999])->assertSessionHasNoErrors();
         $row = DB::table('quotation_peserta')->first();
         $this->assertSame('Peserta Link', $row->nama);
         $this->assertNull($row->jabatan);
@@ -191,28 +255,31 @@ trait Phase3Scenarios
         $this->assertNull($row->input_by);
         $this->assertFileExists($this->documents.'/'.$row->surat_konfirmasi);
         $this->assertNull(DB::table('logs')->where('sub_module', 'Data Peserta')->value('created_by'));
-        $this->post($url, ['nama' => 'Melebihi Kuota', 'setuju' => true, 'surat' => $this->letter()])->assertStatus(410);
+        $this->post($url, $this->isian('Melebihi Kuota') + ['setuju' => true, 'surat' => $this->letter()])->assertStatus(410);
         $this->assertSame(1, DB::table('quotation_peserta')->count());
         $this->assertCount(1, File::allFiles($this->documents));
     }
 
-    public function test_h14_inclusive_expiry_and_closed_guards(): void
+    public function test_hari_h_inclusive_expiry_and_closed_guards(): void
     {
         $this->login($this->admin());
         $q = $this->quote($p = $this->program());
-        DB::table('penjualan_program')->where('id', $p)->update(['tgl_mulai' => '2026-11-27']);
-        $this->assertNull(Sales::linkState($q, Sales::program($p)));
+        // KRL-3: link terbuka sampai hari H (tanpa batas H-14 dan Berlaku sampai), tertutup mulai H+1.
+        DB::table('penjualan_program')->where('id', $p)->update(['tgl_mulai' => '2026-11-14']);
+        DB::table('quotation')->where('id', $q->id)->update(['berlaku_sampai' => '2026-11-13']);
         $this->travelTo(now()->addDay());
-        $this->assertStringContainsString('H-14', Sales::linkState($q, Sales::program($p)));
+        $this->assertNull(Sales::linkState(Quotation::row($q->id), Sales::program($p)));
+        $this->post('/quotation', $this->quotePayload($p))->assertSessionHasNoErrors();
+        $this->travelTo(now()->addDay());
+        $this->assertStringContainsString('Acara sudah dimulai (14-11-2026)', Sales::linkState(Quotation::row($q->id), Sales::program($p)));
         $this->postJson('/konfirmasi/'.$q->link_token.'/preview', ['nama' => 'Uji'])->assertStatus(410);
+        $this->post('/quotation', $this->quotePayload($p))->assertSessionHasErrors('id_penjualan');
         $this->travelBack();
         $this->travelTo(now()->setDate(2026, 11, 13)->startOfDay());
         DB::table('penjualan_program')->where('id', $p)->update(['tgl_mulai' => '2026-12-20', 'closed_date' => now()]);
         $this->post('/quotation/'.$q->id.'/batalkan')->assertSessionHasErrors('program');
         $this->postJson('/quotation/'.$q->id.'/kirim')->assertUnprocessable();
         DB::table('penjualan_program')->where('id', $p)->update(['closed_date' => null]);
-        DB::table('quotation')->where('id', $q->id)->update(['berlaku_sampai' => '2026-11-12']);
-        $this->assertStringContainsString('berakhir', Sales::linkState(Quotation::row($q->id), Sales::program($p)));
     }
 
     public function test_b2b_single_quote_pic_once_minimum_ten_and_more_than_25_with_extra(): void
@@ -230,6 +297,7 @@ trait Phase3Scenarios
         $url = '/konfirmasi/'.$q->link_token;
         $this->post($url, $in + ['peserta' => [['nama' => 'Kurang']], 'surat' => $this->letter()])->assertSessionHasErrors('peserta');
         $list = array_map(fn ($i) => ['nama' => 'Peserta '.$i, 'email' => 'peserta'.$i.'@example.test'], range(1, 26));
+        $this->post($url, $in + ['peserta' => array_map(fn ($r) => ['nama' => $r['nama']], $list), 'surat' => $this->letter()])->assertSessionHasErrors('peserta.0.email');
         $confirmationPdf = $this->postJson($url.'/preview', $in + ['peserta' => $list])->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->post($url, $in + ['peserta' => [...$list, ['nama' => '', 'email' => '']], 'surat' => $this->letter()])->assertSessionHasNoErrors();
         $this->assertSame(26, DB::table('quotation_peserta')->count());
@@ -313,7 +381,7 @@ trait Phase3Scenarios
         $this->login($admin);
         $q = $this->quote($this->program());
         $url = '/konfirmasi/'.$q->link_token;
-        $this->post($url, ['nama' => 'Peserta Uji', 'setuju' => true, 'surat' => $this->letter()])->assertSessionHasNoErrors();
+        $this->post($url, $this->isian('Peserta Uji') + ['setuju' => true, 'surat' => $this->letter()])->assertSessionHasNoErrors();
         $pid = DB::table('quotation_peserta')->value('id');
         $old = DB::table('quotation_peserta')->value('surat_konfirmasi');
         $this->get('/documents/confirmation/'.$pid)->assertOk();
@@ -327,7 +395,7 @@ trait Phase3Scenarios
         $this->login($admin);
         DB::table('quotation_peserta')->where('id', $pid)->update(['surat_konfirmasi' => 'uploads/konfirmasi_kehadiran/../../.env']);
         $this->get('/documents/confirmation/'.$pid)->assertNotFound();
-        $this->post($url, ['nama' => 'Serangan', 'setuju' => true, 'surat' => UploadedFile::fake()->createWithContent('evil.pdf', '<?php echo "bad";')])->assertSessionHasErrors('file');
+        $this->post($url, $this->isian('Serangan') + ['setuju' => true, 'surat' => UploadedFile::fake()->createWithContent('evil.pdf', '<?php echo "bad";')])->assertSessionHasErrors('file');
     }
 
     public function test_company_quota_reopens_link_but_personal_and_expired_links_stay_closed(): void
@@ -341,9 +409,10 @@ trait Phase3Scenarios
         $this->post('/quotation/'.$q->id.'/kuota', ['kuota_peserta' => 2])->assertSessionHasNoErrors();
         $this->assertNull(Sales::linkState(Quotation::row($q->id), Sales::program($p)));
         $this->post('/quotation/'.$q->id.'/kuota', ['kuota_peserta' => 1])->assertSessionHasErrors('kuota_peserta');
-        DB::table('quotation')->where('id', $q->id)->update(['berlaku_sampai' => '2026-11-12']);
+        DB::table('penjualan_program')->where('id', $p)->update(['tgl_mulai' => '2026-11-12']);
         $this->post('/quotation/'.$q->id.'/kuota', ['kuota_peserta' => 3])->assertSessionHasNoErrors();
         $this->assertNotNull(Sales::linkState(Quotation::row($q->id), Sales::program($p)));
+        DB::table('penjualan_program')->where('id', $p)->update(['tgl_mulai' => '2026-12-20']);
         $personal = $this->quote($p);
         DB::table('quotation')->where('id', $personal->id)->update(['status' => 'terkirim']);
         $this->post('/quotation/'.$personal->id.'/kuota', ['kuota_peserta' => 3])->assertSessionHasErrors('kuota_peserta');
@@ -353,7 +422,7 @@ trait Phase3Scenarios
     {
         $this->login($this->admin());
         $q = $this->quote($p = $this->program());
-        $this->post('/konfirmasi/'.$q->link_token, ['nama' => '=SUM(1,2)', 'nik' => '001234567890', 'setuju' => true, 'surat' => $this->letter()])->assertSessionHasNoErrors();
+        $this->post('/konfirmasi/'.$q->link_token, $this->isian('=SUM(1,2)', ['nik' => '001234567890']) + ['setuju' => true, 'surat' => $this->letter()])->assertSessionHasNoErrors();
         $xml = $this->get('/quotation/'.$q->id.'/excel')->assertOk()->getContent();
         $doc = new \DOMDocument;
         $this->assertTrue($doc->loadXML($xml));
@@ -366,6 +435,110 @@ trait Phase3Scenarios
         $this->assertDatabaseHas('logs', ['action' => 'Export Excel', 'ref_id' => $q->id]);
         DB::table('quotation_peserta')->where('id', $id)->update(['status' => 'batal']);
         $this->getJson('/quotation/batch/'.$p.'/pdf')->assertUnprocessable();
+    }
+
+    public function test_draft_document_previews_are_readonly_and_escape_current_fields(): void
+    {
+        $this->login($this->admin());
+        $p = $this->program();
+        $in = $this->quotePayload($p, ['kepada_nama' => '<script>alert(1)</script>',
+            'konfirmasi_isian' => ['nama', 'email', 'Isian tambahan uji'],
+            'konfirmasi_pernyataan' => '**{judul}** <script>alert(2)</script>']);
+        $counts = [DB::table('quotation')->count(), DB::table('logs')->count()];
+        $offer = $this->postJson('/quotation/preview', $in + ['preview_document' => 'offer'])->assertOk()->json('document');
+        $this->assertSame(3, substr_count($offer, '<section class="page"'));
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $offer);
+        $this->assertStringContainsString('SYARAT &amp; KETENTUAN', $offer);
+        $this->assertStringNotContainsString('<script>', $offer);
+        $letter = $this->postJson('/quotation/preview', $in + ['preview_document' => 'confirmation'])->assertOk()->json('document');
+        $this->assertSame(1, substr_count($letter, '<section class="page"'));
+        $this->assertStringContainsString('Konfirmasi Keikutsertaan Peserta', $letter);
+        $this->assertStringContainsString('Isian tambahan uji', $letter);
+        $this->assertStringNotContainsString('NIK', $letter);
+        $this->assertStringContainsString('&lt;script&gt;alert(2)&lt;/script&gt;', $letter);
+        $this->assertStringContainsString('<b>'.e(Sales::title($this->master)).'</b>', $letter);
+        $this->assertStringNotContainsString('<script>', $letter);
+        $this->assertSame($counts, [DB::table('quotation')->count(), DB::table('logs')->count()]);
+        $this->postJson('/quotation/preview', $in + ['preview_document' => 'invalid'])->assertUnprocessable();
+        $invalid = $in;
+        $invalid['id_sales'] = 0;
+        $this->postJson('/quotation/preview', $invalid + ['preview_document' => 'offer'])->assertUnprocessable();
+
+        $b2b = $this->program(true);
+        $company = $this->quotePayload($b2b, ['tujuan' => 'company', 'id_customer' => 'CO-001', 'kuota_peserta' => 10,
+            'harga_allin' => 10000000, 'kolom_peserta_b2b' => ['email', 'nik']]);
+        $counts = [DB::table('quotation')->count(), DB::table('logs')->count()];
+        $letter = $this->postJson('/quotation/preview', $company + ['preview_document' => 'confirmation'])->assertOk()->json('document');
+        $this->assertSame(2, substr_count($letter, '<section class="page"'));
+        $this->assertStringContainsString('Konfirmasi Keikutsertaan Perusahaan', $letter);
+        $this->assertStringContainsString('Lampiran: Daftar Peserta', $letter);
+        $this->assertStringContainsString('<th>Email</th><th>NIK</th>', $letter);
+        $this->assertSame($counts, [DB::table('quotation')->count(), DB::table('logs')->count()]);
+        $this->login($this->account('document-preview-denied'));
+        $this->postJson('/quotation/preview', $in + ['preview_document' => 'offer'])->assertForbidden();
+    }
+
+    public function test_create_quotation_modal_loads_defaults_and_preserves_access_checks(): void
+    {
+        $this->login($this->admin());
+        $id = $this->program();
+        $url = '/quotation/create?id_penjualan='.$id;
+        $this->getJson($url)->assertOk()->assertJsonPath('quotation.id', null)
+            ->assertJsonPath('quotation.id_penjualan', $id)->assertJsonPath('can.edit', true)
+            ->assertJsonStructure(['programs', 'companies', 'sales', 'templates', 'fields', 'keteranganOptions']);
+        $this->get('/quotation/create')->assertOk();
+        $this->getJson('/quotation/create?id_penjualan=invalid')->assertUnprocessable();
+        $this->login($this->account('create-denied'));
+        $this->getJson($url)->assertForbidden();
+    }
+
+    public function test_batch_pdf_merges_uploaded_pdf_and_image_and_reports_missing_letter(): void
+    {
+        $this->login($this->admin());
+        $q = $this->quote($p = $this->program());
+        $letter = QuotationPdf::document('Surat uji', '<p>Surat konfirmasi sintetis untuk tes.</p>');
+        $pdf = QuotationFiles::store(UploadedFile::fake()->createWithContent('surat.pdf', $letter));
+        $image = QuotationFiles::store($this->letter());
+        $id = $this->participant($q, ['surat_konfirmasi' => $pdf['path'], 'surat_konfirmasi_nama' => 'surat.pdf']);
+        $this->participant($q, ['status' => 'deal', 'surat_konfirmasi' => $image['path'], 'surat_konfirmasi_nama' => 'surat.png']);
+        $this->participant($q, ['status' => 'batal']);
+        $url = '/quotation/batch/'.$p.'/pdf';
+        $bytes = $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
+        $this->assertStringStartsWith('%PDF-', $bytes);
+        $reader = new Mpdf(['tempDir' => storage_path('app/mpdf')]);
+        $this->assertSame(3, $reader->setSourceFile(StreamReader::createByString($bytes)));
+        $this->assertDatabaseHas('logs', ['action' => 'Export PDF', 'ref_table' => 'penjualan_program', 'ref_id' => $p]);
+        DB::table('quotation_peserta')->where('id', $id)->update(['surat_konfirmasi' => null]);
+        $error = $this->getJson($url)->assertUnprocessable()->json('errors.pdf.0');
+        $this->assertStringContainsString('peserta #'.$id, $error);
+        $this->assertStringContainsString($q->nomor, $error);
+        $this->login($this->account('pdf-denied'));
+        $this->getJson($url)->assertForbidden();
+    }
+
+    public function test_deal_accepts_multiple_documents_and_rejects_invalid_uploads(): void
+    {
+        $this->login($this->admin());
+        $q = $this->quote($this->program());
+        DB::table('quotation')->where('id', $q->id)->update(['status' => 'terkirim']);
+        $pid = $this->participant($q);
+        $url = '/quotation/'.$q->id.'/deal';
+        foreach ([
+            [[UploadedFile::fake()->create('besar.pdf', 5121, 'application/pdf')], 'dokumen.0'],
+            [[UploadedFile::fake()->createWithContent('script.exe', 'tidak diizinkan')], 'dokumen.0'],
+            [array_fill(0, 21, $this->letter()), 'dokumen'],
+        ] as [$files, $field]) {
+            $this->post($url, ['peserta' => [$pid], 'dokumen' => $files])->assertSessionHasErrors($field);
+            $this->assertDatabaseHas('quotation', ['id' => $q->id, 'status' => 'terkirim']);
+            $this->assertDatabaseCount('quotation_dokumen', 0);
+        }
+        $pdf = QuotationPdf::document('PO sintetis', '<p>Dokumen uji.</p>');
+        $this->post($url, ['peserta' => [$pid], 'dokumen' => [
+            UploadedFile::fake()->createWithContent('PO.pdf', $pdf), $this->letter(),
+        ]])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('quotation_dokumen', 2);
+        $this->assertDatabaseHas('quotation', ['id' => $q->id, 'status' => 'deal']);
+        $this->assertCount(2, File::allFiles($this->documents));
     }
 
     public function test_after_deal_documents_append_and_closed_blocks_upload_without_orphans(): void

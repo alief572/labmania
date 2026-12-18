@@ -16,7 +16,7 @@ function moduleUrl(source) {
     return `data:text/javascript;base64,${Buffer.from(output).toString('base64')}`;
 }
 function externalImports(source) {
-    return source.replace(/from (['"])([^'"]+)\1/g, (_, quote, name) => `from '${import.meta.resolve(name)}'`);
+    return source.replace(/from (['"])([^'"]+)\1/g, (_, quote, name) => `from '${name.endsWith('/appUrl') ? new URL('../../resources/js/composables/appUrl.ts', import.meta.url).href : import.meta.resolve(name)}'`);
 }
 let source = readFileSync(new URL('../../resources/js/composables/confirmedMutation.ts', import.meta.url), 'utf8');
 source = source.replace(/import Swal from '[^']+';/, 'const Swal = globalThis.__confirmationTestSwal;').replace(/import '[^']+\.css';/g, '');
@@ -43,7 +43,7 @@ const pdfRequests = [];
 globalThis.__confirmationTestPdf = async url => { pdfRequests.push(url); };
 const pdfUrl = moduleUrl('export const postPdf = (...args) => globalThis.__confirmationTestPdf(...args);');
 const programTransitionUrl = moduleUrl(ts.transpileModule(readFileSync(new URL('../../resources/js/composables/programTransition.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ES2022 } }).outputText
-    .replace(/from 'vue'/g, `from '${import.meta.resolve('vue')}'`).replace(/from '\.\/confirmedMutation'/g, `from '${helperUrl}'`).replace(/from '\.\/costing'/g, `from '${new URL('../../resources/js/composables/costing.ts', import.meta.url).href}'`));
+    .replace(/from 'vue'/g, `from '${import.meta.resolve('vue')}'`).replace(/from '\.\/appUrl'/g, `from '${new URL('../../resources/js/composables/appUrl.ts', import.meta.url).href}'`).replace(/from '\.\/confirmedMutation'/g, `from '${helperUrl}'`).replace(/from '\.\/costing'/g, `from '${new URL('../../resources/js/composables/costing.ts', import.meta.url).href}'`));
 globalThis.window = { location: { search: '' } };
 globalThis.fetch = async () => ({ ok: true, json: async () => ({
     id: 77, nomor: 'MP-077', judul: 'Test', durasi: 2, jp: 16, target: 10,
@@ -283,16 +283,15 @@ try {
     }
     const program = { id: 77, nomor: 'PJP-077', status: 'draft', jenis: 'public', paket: [], biaya: [], tgl_mulai: '2026-12-01', tgl_selesai: '2026-12-02', durasi_hari: 2 };
     const quotation = { id: 77, nomor: 'QTN-077', status: 'draft', id_penjualan: 77, kuota_peserta: 1, konfirmasi_isian: [], kolom_peserta_b2b: [], keterangan: [] };
-    const base = { program, masters: [], rates: [], products: [], trainers: [], assistants: [], units: [], companies: [], can: { edit: true }, actual: null };
+    const base = { jenisLocked: false, program, masters: [], rates: [], products: [], trainers: [], assistants: [], units: [], companies: [], can: { edit: true }, actual: null };
     const quoteProps = { quotation, programs: [], peserta: [], templates: [], keteranganOptions: [], documents: [], quotaOther: 0, can: { edit: true }, revisions: [] };
     const operations = [
         ...['finalkan', 'batalkan'].map(kind => ['Master/Program/Index', {}, 'ask', [row, kind], `/program/77/${kind}`]),
-        ...['finalkan', 'batalkan'].map(kind => ['Sales/Index', {}, 'process', [{ ...row, costing: { pendapatan: 100000, total_hpp: 50000, profit: 50000, bep_peserta: 5 }, warnings: [] }, kind], `/penjualan-program/77/${kind}`]),
+        ...['finalkan'].map(kind => ['Sales/Index', {}, 'process', [{ ...row, costing: { pendapatan: 100000, total_hpp: 50000, profit: 50000, bep_peserta: 5 }, warnings: [] }, kind], `/penjualan-program/77/${kind}`]),
         ['Master/Program/Form', { ...base, satuan: { fixed: {}, variable: {} } }, 'save', [], '/program/77', 'put'],
         ['Sales/Form', base, 'save', [], '/penjualan-program/77', 'put'],
         ['Sales/Form', base, 'status', ['finalkan'], '/penjualan-program/77/finalkan'],
-        ['Sales/Form', base, 'status', ['batalkan'], '/penjualan-program/77/batalkan'],
-        ['Sales/Reschedule', { ...base, impact: { quotation: 1, peserta: 1, so: 1 }, requestId: 'request-77', version: 'v1' }, 'save', [], '/penjualan-program/77/reschedule'],
+        ['Sales/Reschedule', { ...base, impact: { quotation: 1, peserta: 1, so: 1, deal: 1, invoice: 1 }, requestId: 'request-77', version: 'v1' }, 'save', [], '/penjualan-program/77/reschedule'],
         ['Quotation/Form', quoteProps, 'save', [], '/quotation/77', 'put'],
         ['Quotation/Form', quoteProps, 'process', ['batalkan'], '/quotation/77/batalkan'],
         ['Quotation/Form', quoteProps, 'saveQuota', [], '/quotation/77/kuota'],
@@ -301,8 +300,10 @@ try {
         ['Invoice/Form', { source: { so: row, amounts: { total_tagihan: '100000' } }, accounts: [], coa: 7 }, 'save', [], '/invoicing'],
         ['components/InvoiceDetail', { invoice: { id: 77, nomor: 'INV-077', piutang: '100000', ppn: '11000' } }, 'save', [], '/invoicing/77/pembayaran', 'post', s => { s.action = 'pembayaran'; }],
         ['components/InvoiceDetail', { invoice: { id: 77, nomor: 'INV-077', piutang: '100000', ppn: '11000' } }, 'save', [], '/invoicing/77/bukti-setor', 'post', s => { s.action = 'bukti-setor'; }],
-        ['components/RefundDetail', { refund: { id: 77, nomor: 'RF-077', nominal_tagihan: '987654321012345678.00' } }, 'save', [], '/sales-order/refund/77'],
-        ...['pengajuan', 'overbudget'].map(creating => ['Expenses/Program', { ...base, creating, budget: { items: [] } }, 'submit', [], `/pengajuan-biaya/program/77/${creating}`]),
+        ['components/RefundDetail', { refund: { id: 77, nomor: 'RF-077', nominal_tagihan: '987654321012345678.00', alasan: 'Alasan', status: 'disetujui', sebab: 'reschedule' }, snapshot: { peserta: 'A', company: null, invoice: 'INV', nomor_so: 'SO', nomor_quotation: 'Q' }, riwayat: [], maks: '100000', canManage: true, canAjukan: true, canApprove: true, closed: false }, 'saveProses', [], '/refund/77', 'post', s => { s.proses.nominal_refund = '987654321012345678'; }],
+        ['components/RefundDetail', { refund: { id: 77, nomor: 'RF-077', nominal_tagihan: '987654321012345678.00', alasan: 'Alasan', status: 'menunggu', sebab: 'reschedule' }, snapshot: { peserta: 'A', company: null, invoice: 'INV', nomor_so: 'SO', nomor_quotation: 'Q' }, riwayat: [], maks: '100000', canManage: true, canAjukan: true, canApprove: true, closed: false }, 'saveKeputusan', [], '/refund/77/keputusan'],
+        ['components/RefundDetail', { refund: { id: 77, nomor: 'RF-077', nominal_tagihan: '987654321012345678.00', alasan: 'Alasan', status: 'ditolak', sebab: 'reschedule' }, snapshot: { peserta: 'A', company: null, invoice: 'INV', nomor_so: 'SO', nomor_quotation: 'Q' }, riwayat: [], maks: '100000', canManage: true, canAjukan: true, canApprove: true, closed: false }, 'savePerbaiki', [], '/refund/77/ajukan-ulang'],
+        ...['pengajuan'].map(creating => ['Expenses/Program', { ...base, creating, budget: { items: [] } }, 'submit', [], `/pengajuan-biaya/program/77/${creating}`]),
         ...['setujui', 'tolak', 'batal', 'paid'].map(kind => ['Expenses/Show', { header: { id: 77, nomor: 'PB-077', total: '100000' }, kind: 'pengajuan' }, 'send', [kind], `/pengajuan-biaya/pengajuan/77/${kind}`]),
         ['Participants/Show', { program, filters: {}, warnings: [], blockers: [] }, 'save', [], '/manage-peserta/peserta/77/nama', 'post', s => { s.editing = row; }],
         ['Participants/Show', { program, filters: {}, warnings: [], blockers: [] }, 'closeProgram', [], '/manage-peserta/77/close'],
@@ -328,7 +329,7 @@ try {
         dialogs.at(-1).resolve({ isConfirmed: false });
         await pending;
         assert.equal(requests.length, count, `${name}:${fn} cancel`);
-        const form = state.form || state.deal;
+        const form = state.form || state.deal || state.proses;
         if (form && 'bukti' in form) form.bukti = Array.isArray(form.bukti) ? [file] : file;
         if (form && 'surat' in form) form.surat = file;
         const chosenArgs = args.map(value => value && typeof value === 'object' ? { ...value } : value);
@@ -349,7 +350,7 @@ try {
         request.options.onError({ field: 'Validasi gagal.' });
         finish(request);
         if (form && 'surat' in form) assert.equal(form.surat, file, 'Error mempertahankan lampiran.');
-        if (name === 'components/RefundDetail') assert.equal(request.options.data.nominal_refund, '987654321012345678');
+        if (name === 'components/RefundDetail' && fn === 'saveProses') assert.equal(request.options.data.nominal_refund, '987654321012345678');
         app.unmount();
     }
     const pdfPage = await page('Quotation/Form', quoteProps);

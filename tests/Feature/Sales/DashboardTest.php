@@ -24,6 +24,10 @@ class DashboardTest extends MasterTestCase
         }
         DB::unprepared(file_get_contents(__DIR__.'/../../fixtures/sales_base.sql'));
         (require base_path('database/migrations/2026_11_13_130000_penjualan_quotation_to_be.php'))->up();
+        foreach (['2026_11_14_090000_sales_order_invoice.php', '2026_11_14_100000_reschedule_refund.php', '2026_11_17_090000_quotation_top.php', '2026_11_18_100000_refund_approval.php',
+            '2026_11_19_090000_penjualan_batal_dampak.php', '2026_11_19_100000_reschedule_deal_ulang.php', '2026_11_19_110000_penjualan_multi_master.php'] as $migration) {
+            (require base_path('database/migrations/'.$migration))->up();
+        }
         $this->travelTo(now()->setDate(2026, 11, 13)->startOfDay());
         foreach (['dashboard' => 50, 'penjualan_program' => 41] as $code => $id) {
             DB::table('ms_menu')->insert(['id' => $id, 'kode' => $code, 'judul' => $code, 'link' => '#', 'parent_id' => 0, 'kelompok' => 1, 'urutan' => $id, 'aktif' => 1, 'sistem' => 0]);
@@ -31,10 +35,12 @@ class DashboardTest extends MasterTestCase
                 DB::table('ms_menu_aksi')->insert(['id_menu' => $id, 'aksi' => $aksi]);
             }
         }
+        foreach (['2026_11_14_110000_operasional_biaya.php', '2026_12_04_100000_pengajuan_overbudget_menyatu.php', '2026_12_04_110000_expense_report.php'] as $migration) {
+            (require base_path('database/migrations/'.$migration))->up();
+        }
         $ids = $this->seedAttributes();
         $product = DB::table('paket_produk')->insertGetId(['nomor' => 'PC-UJI', 'judul' => 'Program Uji', 'id_jenis_produk' => $ids['ms_jenis_produk'], 'id_jenis_bidang' => $ids['ms_jenis_bidang'], 'id_jenis_sertifikasi' => $ids['ms_jenis_sertifikasi'], 'id_varian_pelaksanaan' => $ids['ms_varian_pelaksanaan'], 'aktif' => 1]);
-        $this->master = DB::table('master_program')->insertGetId(['nomor' => 'MP-UJI', 'status' => 'final', 'durasi_hari' => 2, 'jam_pembelajaran' => 16, 'target_peserta' => 10, 'harga_jual_peserta' => 1000000]);
-        DB::table('master_program_produk')->insert(['id_master_program' => $this->master, 'id_paket_produk' => $product, 'urutan' => 1]);
+        $this->master = DB::table('master_program')->insertGetId(['nomor' => 'MP-UJI', 'id_paket_produk' => $product, 'status' => 'final', 'durasi_hari' => 2, 'jam_pembelajaran' => 16, 'target_peserta' => 10, 'harga_jual_peserta' => 1000000]);
         $this->unit = (int) DB::table('ms_satuan')->insertGetId(['category' => 'rate_fixed', 'code' => 'event', 'nama' => 'Event', 'deleted' => '0']);
         $this->trainer = DB::table('ms_trainer')->insertGetId(['kode' => 'TR-UJI', 'nama' => 'Trainer', 'aktif' => 1]);
         $this->employee = DB::table('ms_user_karyawan')->insertGetId(['kode' => 'USR-UJI', 'nama' => 'Asisten Uji', 'aktif' => 1]);
@@ -73,6 +79,18 @@ class DashboardTest extends MasterTestCase
         $this->get('/')->assertOk()->assertInertia(fn ($p) => $p->component('Dashboard/Index')->where('can.sales', false));
     }
 
+    public function test_sales_order_card_and_actual_columns(): void
+    {
+        $id = $this->sale('2026-12-01', '2026-12-02', false, 1000000, 500000);
+        $this->login($this->admin());
+        $this->get('/')->assertInertia(fn ($p) => $p->where('kpi.so.total', 0));
+        $q = DB::table('quotation')->insertGetId(['nomor' => 'QTN-D', 'id_penjualan' => $id, 'id_sales' => $this->employee, 'tanggal' => '2026-11-13', 'berlaku_sampai' => '2026-12-31', 'status' => 'deal', 'kuota_peserta' => 2, 'harga_peserta' => 1000000]);
+        DB::table('sales_order')->insert(['nomor' => 'SO-D', 'id_quotation' => $q, 'id_penjualan' => $id, 'tanggal' => '2026-11-13', 'status' => 'siap']);
+        $this->get('/')->assertInertia(fn ($p) => $p->where('kpi.so.total', 1)->where('kpi.so.siap', 1)->where('kpi.so.invoiced', 0));
+        $this->getJson('/dashboard/kpi/so')->assertOk()->assertJsonPath('sales.0.nama', 'Asisten Uji')->assertJsonPath('sales.0.so', 1)->assertJsonPath('sales.0.daftar.0.status', 'siap');
+        $this->getJson('/dashboard/kpi/prof/data')->assertOk()->assertJsonPath('data.0.closed', false)->assertJsonPath('data.0.akt_profit', 0);
+    }
+
     public function test_empty_database_shows_zero_kpi(): void
     {
         $this->login($this->admin())->get('/')->assertInertia(fn ($p) => $p->where('kpi.final', 0)->where('kpi.pendapatan', 0)->where('kpi.margin', 0)->where('kpi.draft', 0)->where('jadwal', [])->where('todoTotal', 0));
@@ -86,7 +104,7 @@ class DashboardTest extends MasterTestCase
         $this->sale('2026-12-25', '2026-12-26', false, 1000000, 100000, false);
         $past = $this->sale('2026-12-05', '2026-12-06', false, 1000000, 100000);
         DB::table('penjualan_program')->where('id', $past)->update(['tgl_mulai' => '2026-11-01', 'tgl_selesai' => '2026-11-02']);
-        DB::table('master_program')->insert(['nomor' => 'MP-DRAFT', 'status' => 'draft', 'durasi_hari' => 1, 'jam_pembelajaran' => 8, 'target_peserta' => 5, 'harga_jual_peserta' => 0]);
+        DB::table('master_program')->insert(['nomor' => 'MP-DRAFT', 'id_paket_produk' => DB::table('master_program')->where('id', $this->master)->value('id_paket_produk'), 'status' => 'draft', 'durasi_hari' => 1, 'jam_pembelajaran' => 8, 'target_peserta' => 5, 'harga_jual_peserta' => 0]);
 
         $this->get('/')->assertOk()->assertInertia(function ($p) use ($b2bFinal, $loss) {
             $p->where('kpi.final', 4)->where('kpi.public', 3)->where('kpi.b2b', 1)->where('kpi.peserta', 40)

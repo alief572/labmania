@@ -1,0 +1,10 @@
+# Stub — file not committed
+
+**Document:** Reverse engineering modul `request_pr_stok` (menu PR Stok) dan `app_pr_stock` (Approval PR Stock Management), aplikasi Sendigs Finance
+**Version:** 2026-12-08 (spesifikasi clone identik, keputusan D-PRS-01 dan D-APS-01; golden-master 10 dan 9 kasus, 0 selisih)
+**Author:** analis proyek (kerja internal, bukan dokumen terbitan pihak ketiga)
+**Expected location:** `specs_non_operation_cloning/docs/modules/request_pr_stok/` dan `.../app_pr_stock/` pada repository `sendigs_finance`
+(`C:\xampp\htdocs\sendigs_finance\specs_non_operation_cloning\`), beserta `docs/database/request_pr_stok.schema.sql`.
+Salinan berkas `.md` ada di `specs_non_operation_cloning/docs/modules/` repo ini (belum di-commit).
+
+**Isi yang dirujuk:** `request_pr_stok/03-business-rules.md` (BR-PRS-01 – BR-PRS-21), `06-findings.md` (F-PRS-01 – F-PRS-22); `app_pr_stock/03-business-rules.md` (BR-APS), `06-findings.md` (F-APS-01 – F-APS-15).

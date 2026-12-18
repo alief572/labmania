@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appUrl } from '../composables/appUrl';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import DataTable from 'datatables.net-vue3';
@@ -8,7 +9,7 @@ import 'datatables.net-dt/css/dataTables.dataTables.css';
 import { lastTablePage, tableError, tableQuery } from '../composables/serverTable';
 
 DataTable.use(DataTablesCore);
-const props = defineProps<{ url: string; label: string; columns: { title: string; orderable: boolean; className?: string }[]; filters?: Record<string, string | number>; refreshOnVisit?: boolean; keyword?: string }>();
+const props = defineProps<{ url: string; label: string; columns: { title: string; orderable: boolean; className?: string; visible?: boolean }[]; filters?: Record<string, string | number>; refreshOnVisit?: boolean; keyword?: string }>();
 const emit = defineEmits<{ loaded: [result: { recordsTotal: number; recordsFiltered: number; data?: unknown[]; meta?: Record<string, unknown> }] }>();
 const instance = shallowRef<{ dt?: Api } | null>(null);
 const error = ref('');
@@ -24,7 +25,7 @@ const load: AjaxFunction = async (data, callback) => {
     pending = controller;
     error.value = '';
     try {
-        const response = await fetch(`${props.url}?${tableQuery(data, props.filters)}`, {
+        const response = await fetch(`${appUrl(props.url)}?${tableQuery(data, props.filters)}`, {
             signal: controller.signal, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         });
         if (!response.ok) throw new Error(tableError(response.status));
@@ -50,6 +51,7 @@ const load: AjaxFunction = async (data, callback) => {
 };
 const options: Options = {
     serverSide: true, processing: true, pageLength: 25, lengthMenu: [10, 25, 50, 100], searchDelay: 300,
+    layout: { topStart: null, topEnd: props.keyword !== undefined ? null : 'search', bottomStart: ['pageLength', 'info'], bottomEnd: 'paging' },
     order: [], autoWidth: false, scrollX: true, stateSave: false, search: { search: String(props.keyword ?? props.filters?.q ?? props.filters?.keyword ?? '') },
     language: {
         search: 'Cari:', searchPlaceholder: 'Cari data…', lengthMenu: 'Tampilkan _MENU_ baris',
@@ -58,8 +60,15 @@ const options: Options = {
         paginate: { first: 'Pertama', last: 'Terakhir', next: 'Berikutnya', previous: 'Sebelumnya' },
     },
 };
-async function reload(reset = false) { await nextTick(); instance.value?.dt?.ajax.reload(undefined, reset); }
-watch(() => props.filters, () => { if (props.refreshOnVisit) reload(true); }, { deep: true });
+async function reload(reset = false) {
+    await nextTick();
+    const api = instance.value?.dt;
+    if (!api) return;
+    // Setelah kunjungan halaman dari kotak cari, kata kunci baru langsung dipakai reload ini, sehingga watcher keyword tidak mengirim request kedua.
+    if (props.keyword !== undefined && api.search() !== props.keyword) api.search(props.keyword);
+    api.ajax.reload(undefined, reset);
+}
+watch(() => JSON.stringify(props.filters), () => { if (props.refreshOnVisit) reload(true); });
 // Kotak cari milik halaman (toolbar mockup) memakai search[value] bawaan DataTables; kotak "Cari:" bawaan disembunyikan lewat CSS.
 let keywordTimer: ReturnType<typeof setTimeout> | undefined;
 watch(() => props.keyword, (value) => {
@@ -67,12 +76,38 @@ watch(() => props.keyword, (value) => {
     keywordTimer = setTimeout(() => { const api = instance.value?.dt; if (api && api.search() !== (value ?? '')) api.search(value ?? '').draw(); }, 300);
 });
 const removeVisit = props.refreshOnVisit ? router.on('success', () => reload()) : undefined;
-onBeforeUnmount(() => { disposed = true; clearTimeout(keywordTimer); pending?.abort(); removeVisit?.(); });
+onBeforeUnmount(() => { disposed = true; clearTimeout(keywordTimer); clearTimeout(resizeTimer); observer?.disconnect(); pending?.abort(); removeVisit?.(); });
 defineExpose({ reload });
+
+// Dengan scrollX, header dan isi adalah dua tabel terpisah berlebar piksel. DataTables tidak memantau ukuran saat autoWidth mati,
+// jadi sesuaikan sendiri ketika lebar wadah berubah (mis. sidebar ditutup). Ditunda agar tidak dihitung di tiap frame animasi.
+const root = ref<HTMLElement | null>(null);
+let observer: ResizeObserver | undefined;
+let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+function fitColumns() {
+    const api = instance.value?.dt;
+    if (!api) return;
+    // DataTables mengunci tiap kolom dengan width/min-width piksel; tanpa dilepas dulu tabel bisa melebar tapi tidak bisa menyempit.
+    api.table().node().querySelectorAll<HTMLElement>(':scope > colgroup > col').forEach((col) => { col.style.width = ''; col.style.minWidth = ''; });
+    api.columns.adjust();
+}
+watch(root, (element) => {
+    observer?.disconnect();
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    let width = 0;
+    observer = new ResizeObserver(([entry]) => {
+        const next = Math.round(entry.contentRect.width);
+        if (!next || next === width) return;
+        width = next;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(fitColumns, 60);
+    });
+    observer.observe(element);
+});
 </script>
 
 <template>
-    <section class="server-table" :aria-label="label" :data-own-search="keyword !== undefined ? '' : undefined">
+    <section ref="root" data-tour="table" class="server-table" :aria-label="label" :data-own-search="keyword !== undefined ? '' : undefined">
         <p v-if="error" class="error table-error" role="alert">{{ error }} <button type="button" @click="reload()">Coba lagi</button></p>
         <DataTable ref="instance" :columns="columns" :ajax="load" :options="options" class="display" style="width: 100%">
             <caption class="sr-only">{{ label }}</caption>
@@ -82,3 +117,29 @@ defineExpose({ reload });
         </DataTable>
     </section>
 </template>
+
+<style scoped>
+.server-table :deep(.dt-length label) {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--ink-70);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.server-table :deep(.dt-length select) {
+    width: 76px;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid #6F7F94;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--navy);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.server-table :deep(.dt-length select:hover) { border-color: var(--navy); }
+</style>

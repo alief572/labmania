@@ -12,6 +12,8 @@ class ServerDataTableTest extends MasterTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        (require base_path('database/migrations/2026_12_06_090000_pr_departemen.php'))->up();
+        (require base_path('database/migrations/2026_12_17_120000_departemen_divisi_deskripsi.php'))->up();
         $this->login($this->admin());
     }
 
