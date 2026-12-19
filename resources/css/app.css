@@ -876,3 +876,7 @@ small .tag { font-size: 10.5px; padding: 0 6px; }
 
 /* Ikon gear kolom Action mengikuti mockup: 16px, garis 2. */
 .gear svg { width: 16px; height: 16px; stroke-width: 2; }
+
+/* Panah urutan kolom tersembunyi seperti mockup (tanpa panah). Sort tetap berfungsi: panah samar muncul saat kursor di header, dan jelas di kolom yang sedang diurutkan. */
+.server-table .dt-container { --dt-order-arrow_opacity: 0; }
+.server-table table.dataTable thead th.dt-orderable-asc:hover, .server-table table.dataTable thead th.dt-orderable-desc:hover { --dt-order-arrow_opacity: .35; outline: 0; }
