@@ -49,6 +49,8 @@ class UserController extends Controller
             'filters' => ['q' => $f['q'] ?? '', 'role' => $f['role'] ?? '', 'status' => $f['status'] ?? 'all'],
             'roles' => DB::table('groups')->orderBy('nm_group')->get(['id_group', 'nm_group']), 'superadmin' => self::SUPERADMIN,
             'departments' => DB::table('ms_departemen')->orderBy('nama')->get(['id', 'nama', 'aktif']),
+            // Employee ID bawaan di modal Tambah (hanya baca); boleh diganti, kosong = dibuat otomatis saat disimpan.
+            'nextKode' => CodeGenerator::next('ms_user_karyawan', 'USR'),
             'options' => config('labmania.user_options'), 'me' => $actor->id_user,
             'can' => ['add' => Gate::allows('menu', [self::MENU, 'Add']), 'manage' => Gate::allows('menu', [self::MENU, 'Manage'])],
         ]);
@@ -158,6 +160,29 @@ class UserController extends Controller
         }
     }
 
+    /** Employee ID user baru: boleh diketik (mockup); kosong = dibuat otomatis (USR-nnn). Tidak pernah mengubah ID yang sudah ada. */
+    private function employeeCode(Request $request): string
+    {
+        $in = $request->validate(['kode' => ['nullable', 'regex:/^[A-Za-z0-9._-]{1,20}$/']], ['kode.regex' => 'Employee ID: huruf, angka, titik, strip, atau garis bawah; maksimal 20 karakter.']);
+        $kode = trim((string) ($in['kode'] ?? ''));
+        if ($kode === '') {
+            return CodeGenerator::next('ms_user_karyawan', 'USR');
+        }
+        if (DB::table('ms_user_karyawan')->whereRaw('LOWER(kode) = ?', [mb_strtolower($kode)])->lockForUpdate()->exists()) {
+            throw ValidationException::withMessages(['kode' => 'Employee ID sudah dipakai.']);
+        }
+
+        return $kode;
+    }
+
+    /** Status dari radio Active / Non Active; null = form tidak mengirimnya (status tidak diubah). */
+    private function statusInput(Request $request): ?int
+    {
+        $in = $request->validate(['aktif' => 'sometimes|boolean']);
+
+        return array_key_exists('aktif', $in) ? (int) $in['aktif'] : null;
+    }
+
     public function store(Request $request)
     {
         Gate::authorize('menu', [self::MENU, 'Add']);
@@ -177,12 +202,13 @@ class UserController extends Controller
         return DB::transaction(function () use ($request, &$new) {
             [$in, $group, $withAccount, $emp] = $this->data($request, null, null);
             $new = $emp['ttd_file'] ?? null;
-            $kode = CodeGenerator::next('ms_user_karyawan', 'USR');
-            $row = ['kode' => $kode] + $emp + ['aktif' => 1, 'created_by' => Auth::id(), 'created_date' => now()];
+            $kode = $this->employeeCode($request);
+            $aktif = $this->statusInput($request) ?? 1;
+            $row = ['kode' => $kode] + $emp + ['aktif' => $aktif, 'created_by' => Auth::id(), 'created_date' => now()];
             $id = DB::table('ms_user_karyawan')->insertGetId($row);
             $log = [];
             if ($withAccount) {
-                $idUser = $this->saveAccount(null, $in, $emp, 1, $group);
+                $idUser = $this->saveAccount(null, $in, $emp, $aktif, $group);
                 DB::table('ms_user_karyawan')->where('id', $id)->update(['id_user' => $idUser]);
                 $log = ['username' => $in['username'], 'sandi_dibuat' => true, 'id_departemen' => $this->departmentOf($idUser)];
             }
@@ -216,12 +242,21 @@ class UserController extends Controller
             [$in, $group, $withAccount, $emp] = $this->data($request, $old, $old->id_user ? (int) $old->id_user : null);
             $new = $emp['ttd_file'] ?? null;
             $replaced = array_key_exists('ttd_file', $emp) ? $old->ttd_file : null;
+            // Status dari radio: sama dengan Aktifkan / Nonaktifkan (akun login ikut), dan tidak boleh menonaktifkan akun sendiri.
+            $status = $this->statusInput($request);
+            if ($status !== null && $status !== (int) $old->aktif) {
+                if ($status === 0 && $old->id_user && (int) $old->id_user === Auth::id()) {
+                    throw ValidationException::withMessages(['status' => 'Anda tidak dapat menonaktifkan akun Anda sendiri.']);
+                }
+                $emp['aktif'] = $status;
+            }
+            $aktifBaru = (int) ($emp['aktif'] ?? $old->aktif);
             $emp += ['updated_by' => Auth::id(), 'updated_date' => now()];
             DB::table('ms_user_karyawan')->where('id', $id)->update($emp);
             $log = [];
             $oldDept = $this->departmentOf($old->id_user ? (int) $old->id_user : null);
             if ($withAccount) {
-                $idUser = $this->saveAccount($old->id_user ? (int) $old->id_user : null, $in, $emp, (int) $old->aktif, $group);
+                $idUser = $this->saveAccount($old->id_user ? (int) $old->id_user : null, $in, $emp, $aktifBaru, $group);
                 if (! $old->id_user) {
                     DB::table('ms_user_karyawan')->where('id', $id)->update(['id_user' => $idUser]);
                 }

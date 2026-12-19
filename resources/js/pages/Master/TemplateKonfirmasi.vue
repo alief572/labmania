@@ -30,7 +30,7 @@ const mark = (v: string) => short(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'
 const editing = ref<Row | null>(null);
 const adding = ref(false);
 const form = useForm({ nama: '', label_kegiatan: '', id_jenis_produk: '' as string | number, isian: [] as string[], pernyataan: '', catatan: '' });
-const sample = ref<{ template: { nama: string }; program: string | null; document: string } | null>(null);
+const sample = ref<{ template: { nama: string }; program: string | null; nomor: string | null; document: string } | null>(null);
 const preview = ref<HTMLIFrameElement | null>(null);
 const sampleLoading = ref(false);
 const sampleError = ref('');
@@ -112,7 +112,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Kod
 
         <ConfirmDialog v-if="sample" :title="`Contoh — ${sample.template.nama}`" size="xwide" info @cancel="sample = null">
             <div class="preview-tools">
-                <span class="muted">Contoh dengan program: {{ sample.program ?? 'belum ada Penjualan Program Final' }}</span>
+                <span class="muted">{{ sample.nomor ? `Contoh dengan ${sample.nomor} — ${sample.program}` : 'Contoh: belum ada Penjualan Program Final' }}</span>
                 <button type="button" class="btn btn-ghost sm" @click="preview?.contentWindow?.print()">Cetak / Simpan PDF</button>
             </div>
             <iframe ref="preview" class="confirmation-preview" title="Contoh Formulir Konfirmasi Keikutsertaan" sandbox="allow-same-origin allow-modals" :srcdoc="sample.document"></iframe>

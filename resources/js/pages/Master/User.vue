@@ -4,7 +4,7 @@ import { useConfirmedMutation } from "../../composables/confirmedMutation";
 import ServerTable from "../../components/ServerTable.vue";
 import ActionMenu from "../../components/ActionMenu.vue";
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import FormField from '../../components/FormField.vue';
@@ -19,13 +19,13 @@ const { pending: confirming } = confirmation;
 type Row = { id: number; kode: string; nama: string; nik: string | null; tmp_lahir: string | null; tgl_lahir: string | null; id_group: number | null; nm_group: string | null; gender: string | null; agama: string | null; telp: string | null; email: string | null; alamat: string | null; npwp: string | null; tgl_masuk: string | null; tipe: string | null; jobdesc: string | null; ada_ttd?: number | boolean; aktif: number; id_user: number | null; username: string | null; n_override: number; id_departemen: number | null; departemen: string | null };
 const props = defineProps<{
     filters: { q: string; role: string | number; status: string }; roles: { id_group: number; nm_group: string }[]; superadmin: number; me: number;
-    departments: { id: number; nama: string; aktif: number }[];
+    departments: { id: number; nama: string; aktif: number }[]; nextKode: string;
     options: { gender: string[]; agama: string[]; tipe: string[] };
     can: { add: boolean; manage: boolean };
 }>();
 const filter = ref({ ...props.filters });
 watch(() => [filter.value.role, filter.value.status], () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
-const blank = () => ({ nama: '', id_group: '' as string | number, id_departemen: '' as string | number, nik: '', tmp_lahir: '', tgl_lahir: '', gender: '', agama: '', telp: '', email: '', alamat: '', npwp: '', tgl_masuk: '', tipe: '', jobdesc: '', akun: false, username: '', password: '', password_confirmation: '', ttd: null as File | null, hapus_ttd: false });
+const blank = () => ({ kode: '', aktif: true, nama: '', id_group: '' as string | number, id_departemen: '' as string | number, nik: '', tmp_lahir: '', tgl_lahir: '', gender: '', agama: '', telp: '', email: '', alamat: '', npwp: '', tgl_masuk: '', tipe: '', jobdesc: '', akun: false, username: '', password: '', password_confirmation: '', ttd: null as File | null, hapus_ttd: false });
 const form = useForm({ ...blank(), override: undefined as string[] | undefined });
 // Override Permission (FR-65): matriks dimuat dari /permissions/users/{id} (JSON) hanya untuk user ber-akun yang sedang diedit.
 type Ovr = { menus: Menu[]; selected: string[]; inherited: string[]; editable: boolean };
@@ -70,10 +70,10 @@ const mode = ref<'add' | 'edit' | null>(null);
 const current = ref<Row | null>(null);
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 const dateOnly = (v: unknown) => str(v).slice(0, 10);
-function openAdd() { ttdError.value = ''; form.reset(); form.clearErrors(); Object.assign(form, blank()); current.value = null; mode.value = 'add'; ovr.value = null; ovrError.value = ''; form.override = undefined; }
+function openAdd() { ttdError.value = ''; form.reset(); form.clearErrors(); Object.assign(form, blank()); form.kode = props.nextKode; current.value = null; mode.value = 'add'; ovr.value = null; ovrError.value = ''; form.override = undefined; }
 function openEdit(row: Row) {
     ttdError.value = ''; form.clearErrors(); current.value = row; mode.value = 'edit'; loadOverride(row);
-    Object.assign(form, { ...blank(), nama: row.nama, id_group: row.id_group ?? '', id_departemen: row.id_departemen ?? '', nik: str(row.nik), tmp_lahir: str(row.tmp_lahir), tgl_lahir: dateOnly(row.tgl_lahir), gender: str(row.gender), agama: str(row.agama), telp: str(row.telp), email: str(row.email), alamat: str(row.alamat), npwp: str(row.npwp), tgl_masuk: dateOnly(row.tgl_masuk), tipe: str(row.tipe), jobdesc: str(row.jobdesc), akun: !!row.id_user, username: str(row.username) });
+    Object.assign(form, { ...blank(), kode: row.kode, aktif: !!row.aktif, nama: row.nama, id_group: row.id_group ?? '', id_departemen: row.id_departemen ?? '', nik: str(row.nik), tmp_lahir: str(row.tmp_lahir), tgl_lahir: dateOnly(row.tgl_lahir), gender: str(row.gender), agama: str(row.agama), telp: str(row.telp), email: str(row.email), alamat: str(row.alamat), npwp: str(row.npwp), tgl_masuk: dateOnly(row.tgl_masuk), tipe: str(row.tipe), jobdesc: str(row.jobdesc), akun: !!row.id_user, username: str(row.username) });
 }
 const close = () => { mode.value = null; };
 function save() {
@@ -109,6 +109,8 @@ const doReset = () => confirmation.form(resetForm, 'post', `/master/user/${reset
     text: 'Password akun akan diganti.', confirmLabel: 'Ya, ganti password', danger: true,
 }, { preserveScroll: true, onSuccess: () => { resetting.value = null; resetForm.reset(); reload(); } });
 const locked = () => current.value?.id_group === props.superadmin;
+// Akun yang sedang login tidak boleh menonaktifkan dirinya sendiri (sama dengan menu Nonaktifkan).
+const ownAccount = computed(() => !!current.value?.id_user && current.value.id_user === props.me);
 const err = (k: string) => (form.errors as Record<string, string>)[k];
 // Departemen nonaktif hanya ditawarkan bila sudah dipakai user yang sedang diedit.
 const deptOptions = computed(() => props.departments.filter((d) => d.aktif || d.id === current.value?.id_departemen));
@@ -141,14 +143,13 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Emp
                         <button v-if="row.id_user && row.id_user !== me" type="button" @click="toggle(row)" :disabled="confirming">{{ row.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                         <button v-else-if="!row.id_user" type="button" @click="toggle(row)" :disabled="confirming">{{ row.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                         <button v-if="row.id_user" type="button" @click="resetting = row" :disabled="confirming">Reset Password</button>
-                        <Link v-if="row.id_user && row.id_group !== superadmin && row.id_user !== me" :href="appUrl(`/permissions/users/${row.id_user}`)">Override</Link>
                     </ActionMenu></template>
         </ServerTable>
 
         <ConfirmDialog v-if="mode" :title="mode === 'edit' ? `Edit User ${current?.kode}` : 'Add New User'" size="wide" :busy="form.processing || confirming" @confirm="save" @cancel="close">
             <div class="grid2">
                 <div class="stack">
-                    <FormField id="ukode" label="Employee ID" hint="Dibuat otomatis oleh sistem; tidak dapat diubah." :error="undefined" v-slot="{ describedBy, invalid }"><input id="ukode" :value="current?.kode ?? ''" placeholder="Dibuat otomatis saat disimpan" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
+                    <FormField id="ukode" label="Employee ID" :hint="current ? 'Tidak dapat diubah' : undefined" :error="form.errors.kode" v-slot="{ describedBy, invalid }"><input id="ukode" v-model="form.kode" maxlength="20" placeholder="Employee ID" :required="!current" :readonly="!!current" :aria-readonly="!!current" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="unama" label="Employee Name" :error="form.errors.nama" v-slot="{ describedBy, invalid }"><input id="unama" v-model="form.nama" maxlength="100" placeholder="Employee Name" required :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="unik" label="Personal ID Number" :error="form.errors.nik" v-slot="{ describedBy, invalid }"><input id="unik" v-model="form.nik" maxlength="16" inputmode="numeric" placeholder="NIK" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="utl" label="Birth Place" :error="form.errors.tmp_lahir" v-slot="{ describedBy, invalid }"><input id="utl" v-model="form.tmp_lahir" maxlength="50" placeholder="Birth Place" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
@@ -166,7 +167,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Emp
                     <FormField id="ujd" label="Join Date" :error="form.errors.tgl_masuk" v-slot="{ describedBy, invalid }"><input id="ujd" v-model="form.tgl_masuk" type="date" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="uti" label="Employee Type" :error="form.errors.tipe" v-slot="{ describedBy, invalid }"><select id="uti" v-model="form.tipe"  :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">Choose one</option><option v-for="g in options.tipe" :key="g" :value="g">{{ g }}</option></select></FormField>
                     <FormField id="ujob" label="Job Desc." :error="form.errors.jobdesc" v-slot="{ describedBy, invalid }"><textarea id="ujob" v-model="form.jobdesc" rows="2" maxlength="500" placeholder="Job Description" :aria-invalid="invalid" :aria-describedby="describedBy"></textarea></FormField>
-                    <div class="field"><span class="static-label">Status</span><p class="static" id="ustatus">{{ !current || current.aktif ? 'Active' : 'Non Active' }}</p><small>Ubah lewat menu Aktifkan / Nonaktifkan di kolom Action.</small></div>
+                    <div class="field"><span class="static-label">Status</span><div class="static" id="ustatus" role="radiogroup" aria-label="Status"><label><input v-model="form.aktif" type="radio" name="ustatus" :value="true" /> Active</label> &nbsp; <label><input v-model="form.aktif" type="radio" name="ustatus" :value="false" :disabled="ownAccount" /> Non Active</label></div><small v-if="ownAccount">Anda tidak dapat menonaktifkan akun Anda sendiri.</small><p v-if="err('status')" class="error" role="alert">{{ err('status') }}</p></div>
                 </div>
             </div>
             <div class="form-sec ttd-sec">Tanda Tangan <span class="muted">untuk PDF Penawaran</span></div>

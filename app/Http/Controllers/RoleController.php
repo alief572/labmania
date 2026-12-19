@@ -49,7 +49,8 @@ class RoleController extends Controller
             throw ValidationException::withMessages(['nama' => 'Nama Role sudah dipakai.']);
         }
 
-        return [$nama, trim((string) ($in['ket'] ?? ''))];
+        // null = form tidak mengirim Keterangan (modal mengikuti mockup, tanpa kolom itu): nilai lama jangan ditimpa.
+        return [$nama, array_key_exists('ket', $in) ? trim((string) $in['ket']) : null];
     }
 
     /** Aktor non-Superadmin tidak boleh menyentuh role yang ia miliki sendiri (aturan delegasi fase 1). */
@@ -66,7 +67,7 @@ class RoleController extends Controller
         Gate::authorize('menu', [self::MENU, 'Add']);
         $nama = DB::transaction(function () use ($request) {
             [$nama, $ket] = $this->data($request, null);
-            $row = ['nm_group' => $nama, 'ket' => $ket, 'st_default' => 0, 'created_by' => Auth::id(), 'created_date' => now()];
+            $row = ['nm_group' => $nama, 'ket' => $ket ?? '', 'st_default' => 0, 'created_by' => Auth::id(), 'created_date' => now()];
             $id = DB::table('groups')->insertGetId($row, 'id_group');
             write_log('Permission Group', 'Tambah', 'Tambah Permission Group '.$nama, $row, 'groups', $id, $nama);
 
@@ -86,7 +87,7 @@ class RoleController extends Controller
             if ($id === self::ADMIN && $nama !== $old['nm_group']) {
                 throw ValidationException::withMessages(['nama' => 'Nama role Superadmin tidak dapat diubah.']);
             }
-            $data = ['nm_group' => $nama, 'ket' => $ket, 'updated_by' => Auth::id(), 'updated_date' => now()];
+            $data = ['nm_group' => $nama, 'ket' => $ket ?? $old['ket'], 'updated_by' => Auth::id(), 'updated_date' => now()];
             DB::table('groups')->where('id_group', $id)->update($data);
             write_log('Permission Group', 'Edit', 'Update Permission Group '.$old['nm_group'], ['old' => $old, 'new' => array_merge($old, $data)], 'groups', $id, $old['nm_group']);
         });

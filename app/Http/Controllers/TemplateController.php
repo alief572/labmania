@@ -187,7 +187,7 @@ class TemplateController extends Controller
 
         return response()->json([
             'template' => ['nama' => $t->nama, 'label_kegiatan' => $t->label_kegiatan, 'isian' => json_decode((string) $t->isian, true) ?: [], 'pernyataan' => $t->pernyataan, 'catatan' => $t->catatan],
-            'fields' => self::KF_FIELDS, 'program' => $judul,
+            'fields' => self::KF_FIELDS, 'program' => $judul, 'nomor' => $pj->nomor ?? null,
             'document' => QuotationPdf::confirmationPreview((array) $t, $pj, $judul),
         ]);
     }

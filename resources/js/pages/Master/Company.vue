@@ -74,7 +74,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Kod
         <ServerTable ref="table" :url="appUrl('/master/company/data')" :columns="columns" :filters="appliedFilters" :keyword="filter.q" :label="'Company'">
             <template #cell-0="{ number }">{{ number }}</template>
             <template #cell-1="{ row }"><span class="code">{{ row.id_customer }}</span></template>
-            <template #cell-2="{ row }">{{ row.name_customer }}<small>PIC: {{ row.pic_name ?? '—' }}</small><small v-if="row.kurang?.length"><span class="badge warn" :title="`Belum diisi: ${row.kurang.join(', ')}`">Belum lengkap</span> {{ row.kurang.join(' dan ') }} wajib sebelum Invoice; lengkapi lewat Edit</small></template>
+            <template #cell-2="{ row }">{{ row.name_customer }}<span v-if="row.kurang?.length" class="badge warn" :title="`Belum diisi: ${row.kurang.join(', ')}`">Belum lengkap</span><small>PIC: {{ row.pic_name ?? '—' }}</small></template>
             <template #cell-3="{ row }">{{ row.jenis_instansi ?? '—' }}<small>PPN: {{ row.perlakuan_ppn === 'KB' ? 'Kawasan Berikat' : (row.perlakuan_ppn || 'belum diisi') }}</small></template>
             <template #cell-4="{ row }">{{ row.kota ?? '—' }}<small>{{ row.provinsi }}</small></template>
             <template #cell-5="{ row }"><StatusBadge :active="row.aktif" /></template>
@@ -103,7 +103,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Kod
                 <FormField id="cpe" label="Email PIC" :error="form.errors.picEmail" v-slot="{ describedBy, invalid }"><input id="cpe" v-model="form.picEmail" type="email" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                 <div class="form-sec span2">5 · Pajak</div>
                 <FormField id="cnpwp" label="NPWP Company" hint="Wajib sebelum invoice dibuat" :error="form.errors.npwp" v-slot="{ describedBy, invalid }"><input id="cnpwp" v-model="form.npwp" maxlength="40" inputmode="numeric" placeholder="15 atau 16 digit" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
-                <FormField id="cppn" label="Perlakuan PPN" hint="Dipakai invoice untuk perhitungan dan jurnal. WAPU biasanya BUMN; Kawasan Berikat tidak bayar PPN." :error="form.errors.perlakuan_ppn" v-slot="{ describedBy, invalid }"><select id="cppn" v-model="form.perlakuan_ppn" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Pilih perlakuan PPN —</option><option value="PKP">PKP</option><option value="WAPU">WAPU (PPN disetor customer)</option><option value="KB">Kawasan Berikat</option></select></FormField>
+                <FormField id="cppn" label="Perlakuan PPN" hint="Dipakai di Invoice untuk perhitungan dan jurnal" :error="form.errors.perlakuan_ppn" v-slot="{ describedBy, invalid }"><select id="cppn" v-model="form.perlakuan_ppn" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Pilih perlakuan PPN —</option><option value="PKP">PKP</option><option value="WAPU">WAPU (PPN disetor customer)</option><option value="KB">Kawasan Berikat</option></select></FormField>
             </div>
         </ConfirmDialog>
     </AppLayout>

@@ -5,7 +5,7 @@ import MoneyInput from '../../components/MoneyInput.vue';
 import ServerTable from "../../components/ServerTable.vue";
 import ActionMenu from "../../components/ActionMenu.vue";
 import { computed, ref, watch } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import FormField from '../../components/FormField.vue';
@@ -20,7 +20,7 @@ const { pending: confirming } = confirmation;
 type Row = { id: number; kode: string; item: string; keterangan: string | null; id_satuan: number; nama_satuan: string | null; default_cost: string | number; coa: string; aktif: number };
 const props = defineProps<{
     tipe: 'fixed' | 'variable'; title: string; nextKode: string; filters: { q: string; status: string }; counts: { fixed: number; variable: number };
-    satuans: { id: number; nama: string }[]; coa: { no_perkiraan: string; nama: string }[]; coaError?: string | null; can: { add: boolean; manage: boolean };
+    satuans: { id: number; nama: string }[]; satuanByTipe: Record<'fixed' | 'variable', { id: number; nama: string }[]>; kodeByTipe: Record<'fixed' | 'variable', string>; coa: { no_perkiraan: string; nama: string }[]; coaError?: string | null; can: { add: boolean; manage: boolean };
 }>();
 const filter = ref({ ...props.filters });
 watch(() => filter.value.status, () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
@@ -28,14 +28,18 @@ const tabs = [['fixed', 'Fixed Cost'], ['variable', 'Variable Cost']] as const;
 const editing = ref<Row | null>(null);
 const adding = ref(false);
 const form = useForm({ item: '', id_satuan: '' as string | number, default_cost: '', keterangan: '', coa: '' });
+// Kategori hanya dipilih saat Tambah (mockup); saat Edit tetap kategori tersimpan. Bukan bagian data yang dikirim.
+const kat = ref<'fixed' | 'variable'>(props.tipe);
+const satuanList = computed(() => (editing.value ? props.satuans : props.satuanByTipe[kat.value]));
+watch(kat, () => { if (adding.value) form.id_satuan = ''; });
 function open(row: Row | null) {
-    form.reset(); form.clearErrors(); editing.value = row; adding.value = !row;
+    form.reset(); form.clearErrors(); editing.value = row; adding.value = !row; kat.value = props.tipe;
     if (row) Object.assign(form, { item: row.item, id_satuan: row.id_satuan, default_cost: String(Math.round(Number(row.default_cost))), keterangan: row.keterangan ?? '', coa: row.coa });
 }
 const close = () => { editing.value = null; adding.value = false; };
 function save() {
-    return confirmation.form(form, editing.value ? 'put' : 'post', editing.value ? `/master/rate/${props.tipe}/${editing.value.id}` : `/master/rate/${props.tipe}`, { title: `${editing.value ? 'Simpan perubahan' : 'Tambahkan'} ${form.item}${editing.value ? ` (${editing.value.kode})` : ''}?` }, {
-        preserveScroll: true, onSuccess: () => { close(); reload(); },
+    return confirmation.form(form, editing.value ? 'put' : 'post', editing.value ? `/master/rate/${props.tipe}/${editing.value.id}` : `/master/rate/${kat.value}`, { title: `${editing.value ? 'Simpan perubahan' : 'Tambahkan'} ${form.item}${editing.value ? ` (${editing.value.kode})` : ''}?` }, {
+        preserveScroll: true, onSuccess: () => { const pindah = adding.value && kat.value !== props.tipe; close(); if (pindah) router.visit(appUrl(`/master/rate/${kat.value}`)); else reload(); },
     });
 }
 const toggle = (row: Row) => confirmation.visit('post', `/master/rate/${props.tipe}/${row.id}/toggle`, {}, {
@@ -55,8 +59,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: `Kod
         <PageHead title="Master Rate" description="Item biaya beserta Default Cost yang dipakai costing Master Program dan Penjualan Program."><button v-if="can.add" type="button" class="primary" @click="open(null)" :disabled="confirming">+ Tambah {{ title }}</button></PageHead>
         <p v-if="coaError" class="notice" role="alert"><span>{{ coaError }}</span></p>
         <div class="rate-notice">
-            <p><strong>{{ title }}</strong> memakai satuan <strong>{{ tipe === 'fixed' ? 'Event atau Day' : 'Peserta/Event atau Peserta/Day' }}</strong>.<template v-if="tipe === 'fixed'"> Biaya per jam dicatat sebagai Event.</template></p>
-            <p>Satu item memiliki satu Default Cost. Nilainya dapat disesuaikan di Master Program dan Penjualan Program tanpa mengubah master. Item tidak dapat dihapus; gunakan <strong>Nonaktifkan</strong>.</p>
+            <p>Satuan <strong>Fixed Cost</strong>: Event, Day (biaya per jam dicatat sebagai Event). Satuan <strong>Variable Cost</strong>: Peserta/Event, Peserta/Day. Satu item satu <strong>Default Cost</strong>, yang dapat disesuaikan di Master Program dan Penjualan Program tanpa mengubah master. Item tidak dapat dihapus — gunakan <strong>Nonaktifkan</strong>.</p>
         </div>
         <div class="rate-list">
             <nav class="tabs" aria-label="Kategori rate">
@@ -79,11 +82,11 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: `Kod
 
         <ConfirmDialog v-if="adding || editing" :title="`${editing ? 'Edit' : 'Tambah'} ${title}`" :busy="form.processing || confirming" @confirm="save" @cancel="close">
             <div class="grid2 rate-form">
-                <FormField id="rkode" label="Kode" hint="Diisi otomatis oleh sistem" v-slot="{ describedBy }"><input id="rkode" :value="editing?.kode ?? nextKode" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
-                <FormField id="rkat" label="Kategori" :hint="editing ? 'Kategori tidak dapat diubah setelah disimpan' : 'Ganti kategori lewat tab di atas'" v-slot="{ describedBy }"><select id="rkat" :value="tipe" disabled :aria-describedby="describedBy"><option v-for="[key, label] in tabs" :key="key" :value="key">{{ key === 'fixed' ? 'Fixed' : 'Variable' }}</option></select></FormField>
+                <FormField id="rkode" label="Kode" hint="Diisi otomatis oleh sistem" v-slot="{ describedBy }"><input id="rkode" :value="editing?.kode ?? kodeByTipe[kat]" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
+                <FormField id="rkat" label="Kategori" :hint="editing ? 'Kategori tidak dapat diubah setelah disimpan' : undefined" v-slot="{ describedBy }"><select v-if="editing" id="rkat" :value="tipe" disabled :aria-describedby="describedBy"><option v-for="[key] in tabs" :key="key" :value="key">{{ key === 'fixed' ? 'Fixed' : 'Variable' }}</option></select><select v-else id="rkat" v-model="kat" :aria-describedby="describedBy"><option v-for="[key] in tabs" :key="key" :value="key">{{ key === 'fixed' ? 'Fixed' : 'Variable' }}</option></select></FormField>
                 <FormField class="span2" id="item" label="Item" :error="form.errors.item" v-slot="{ describedBy, invalid }"><input id="item" v-model="form.item" maxlength="150" placeholder="Nama item biaya" required :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
-                <FormField id="satuan" label="Satuan" :hint="tipe === 'fixed' ? 'Biaya per jam dicatat sebagai Event' : 'Pilih satuan biaya per peserta'" :error="form.errors.id_satuan" v-slot="{ describedBy, invalid }">
-                    <select id="satuan" v-model="form.id_satuan" required :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Pilih Satuan —</option><option v-for="s in satuans" :key="s.id" :value="s.id">{{ s.nama }}</option></select>
+                <FormField id="satuan" label="Satuan" :hint="(editing ? tipe : kat) === 'fixed' ? 'Biaya per jam dicatat sebagai Event' : 'Pilih satuan biaya per peserta'" :error="form.errors.id_satuan" v-slot="{ describedBy, invalid }">
+                    <select id="satuan" v-model="form.id_satuan" required :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Pilih Satuan —</option><option v-for="s in satuanList" :key="s.id" :value="s.id">{{ s.nama }}</option></select>
                 </FormField>
                 <FormField id="cost" label="Default Cost (Rp)" hint="Nilai awal; dapat diedit di Master Program & Penjualan Program" :error="form.errors.default_cost" v-slot="{ describedBy, invalid }">
                     <MoneyInput id="cost" v-model="form.default_cost" required :aria-invalid="invalid" :aria-describedby="describedBy" />
