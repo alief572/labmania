@@ -81,7 +81,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
             </ServerTable>
         </div>
 
-        <ConfirmDialog v-if="adding || editing" :title="editing ? `Edit ${label} ${editing.kode}` : `Tambah ${label}`" :busy="form.processing || confirming" @confirm="save" @cancel="close">
+        <ConfirmDialog v-if="adding || editing" :title="editing ? `Edit ${label}` : `Tambah ${label}`" :busy="form.processing || confirming" @confirm="save" @cancel="close">
             <div :class="{ 'jenis-produk-form': slug === 'jenis-produk' }">
                 <FormField id="akode" :label="presentation?.code || 'Kode'" hint="Diisi otomatis oleh sistem saat disimpan" v-slot="{ describedBy }">
                     <input id="akode" :value="editing?.kode || nextKode" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" />

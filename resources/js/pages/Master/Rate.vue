@@ -82,12 +82,12 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: `Kod
 
         <ConfirmDialog v-if="adding || editing" :title="`${editing ? 'Edit' : 'Tambah'} ${title}`" :busy="form.processing || confirming" @confirm="save" @cancel="close">
             <div class="grid2 rate-form">
-                <FormField id="rkode" label="Kode" hint="Diisi otomatis oleh sistem" v-slot="{ describedBy }"><input id="rkode" :value="editing?.kode ?? kodeByTipe[kat]" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
+                <FormField id="rkode" :label="`Kode ${title}`" hint="Diisi otomatis oleh sistem" v-slot="{ describedBy }"><input id="rkode" :value="editing?.kode ?? kodeByTipe[kat]" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
                 <FormField id="rkat" label="Kategori" :hint="editing ? 'Kategori tidak dapat diubah setelah disimpan' : undefined" v-slot="{ describedBy }"><select v-if="editing" id="rkat" :value="tipe" disabled :aria-describedby="describedBy"><option v-for="[key] in tabs" :key="key" :value="key">{{ key === 'fixed' ? 'Fixed' : 'Variable' }}</option></select><select v-else id="rkat" v-model="kat" :aria-describedby="describedBy"><option v-for="[key] in tabs" :key="key" :value="key">{{ key === 'fixed' ? 'Fixed' : 'Variable' }}</option></select></FormField>
-                <FormField class="span2" id="item" label="Item" :error="form.errors.item" v-slot="{ describedBy, invalid }"><input id="item" v-model="form.item" maxlength="150" placeholder="Nama item biaya" required :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                 <FormField id="satuan" label="Satuan" :hint="(editing ? tipe : kat) === 'fixed' ? 'Biaya per jam dicatat sebagai Event' : 'Pilih satuan biaya per peserta'" :error="form.errors.id_satuan" v-slot="{ describedBy, invalid }">
                     <select id="satuan" v-model="form.id_satuan" required :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Pilih Satuan —</option><option v-for="s in satuanList" :key="s.id" :value="s.id">{{ s.nama }}</option></select>
                 </FormField>
+                <FormField class="span2" id="item" label="Item" :error="form.errors.item" v-slot="{ describedBy, invalid }"><input id="item" v-model="form.item" maxlength="150" placeholder="Nama item biaya" required :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                 <FormField id="cost" label="Default Cost (Rp)" hint="Nilai awal; dapat diedit di Master Program & Penjualan Program" :error="form.errors.default_cost" v-slot="{ describedBy, invalid }">
                     <MoneyInput id="cost" v-model="form.default_cost" required :aria-invalid="invalid" :aria-describedby="describedBy" />
                 </FormField>

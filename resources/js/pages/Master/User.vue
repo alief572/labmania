@@ -184,7 +184,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Emp
             <fieldset class="stack"><legend>Akun Login <span class="muted">— tambahan di luar form acuan</span></legend>
                 <label><input v-model="form.akun" type="checkbox" :disabled="!!current?.id_user" /> User ini dapat login ke sistem</label>
                 <template v-if="form.akun">
-                    <FormField id="uusr" label="Username" hint="Huruf kecil, angka, titik, garis bawah; 3–45 karakter." :error="form.errors.username" v-slot="{ describedBy, invalid }"><input id="uusr" v-model="form.username" maxlength="45" autocomplete="off" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
+                    <FormField id="uusr" label="Username" hint="Huruf kecil, angka, titik, garis bawah; 3–45 karakter." :error="form.errors.username" v-slot="{ describedBy, invalid }"><input id="uusr" v-model="form.username" maxlength="45" autocomplete="off" required :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="upw" :label="current?.id_user ? 'Password baru (kosongkan bila tidak diganti)' : 'Password'" hint="Minimal 8 karakter." :error="form.errors.password" v-slot="{ describedBy, invalid }"><input id="upw" v-model="form.password" type="password" autocomplete="new-password" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="upw2" label="Konfirmasi Password" :error="err('password_confirmation')" v-slot="{ describedBy, invalid }"><input id="upw2" v-model="form.password_confirmation" type="password" autocomplete="new-password" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                 </template>

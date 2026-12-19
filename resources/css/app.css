@@ -880,3 +880,7 @@ small .tag { font-size: 10.5px; padding: 0 6px; }
 /* Panah urutan kolom tersembunyi seperti mockup (tanpa panah). Sort tetap berfungsi: panah samar muncul saat kursor di header, dan jelas di kolom yang sedang diurutkan. */
 .server-table .dt-container { --dt-order-arrow_opacity: 0; }
 .server-table table.dataTable thead th.dt-orderable-asc:hover, .server-table table.dataTable thead th.dt-orderable-desc:hover { --dt-order-arrow_opacity: .35; outline: 0; }
+
+@media (max-width: 640px) {
+    .server-table .dt-scroll-headInner table.dataTable, .server-table .dt-scroll-body table.dataTable { min-width: 640px; }
+}
