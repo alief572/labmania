@@ -6,7 +6,7 @@ import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 
-type Master = { id: number; nomor: string; judul: string; durasi_hari: number; target_peserta: number; harga_jual_peserta: string; hpp: number };
+type Master = { id: number; nomor: string; judul: string; durasi_hari: number; target_peserta: number; harga_jual_peserta: string; hpp: number; sertifikat?: string | null };
 const props = defineProps<{ masters: Master[]; preset: number | null; minB2b: number }>();
 const selected = ref<number | ''>(props.preset ?? '');
 const master = computed(() => props.masters.find((m) => m.id === Number(selected.value)));
@@ -20,7 +20,7 @@ const target = (jenis: 'public' | 'b2b') => appUrl(`/penjualan-program/create?ma
             <label>Master Program
                 <select v-model="selected" data-tour="qt-mp" required>
                     <option value="">— Pilih Master Program Final —</option>
-                    <option v-for="m in masters" :key="m.id" :value="m.id">{{ m.nomor }} — {{ m.judul }}</option>
+                    <option v-for="m in masters" :key="m.id" :value="m.id">{{ m.nomor }} — {{ m.judul }}{{ m.sertifikat ? ' · ' + m.sertifikat : '' }}</option>
                 </select>
             </label>
             <p v-if="master" class="hint">Master: {{ master.durasi_hari }} hari · target {{ master.target_peserta }} peserta · harga standar {{ rupiah(Number(master.harga_jual_peserta)) }} · HPP {{ rupiah(master.hpp) }}</p>
@@ -34,7 +34,7 @@ const target = (jenis: 'public' | 'b2b') => appUrl(`/penjualan-program/create?ma
                 </component>
                 <component :is="master ? Link : 'button'" class="choice" data-tour="jenis-b2b" v-bind="master ? { href: target('b2b') } : { type: 'button', disabled: true }">
                     <span class="badge">B2B</span><h3>Penjualan B2B</h3><p>Acara untuk satu company (in-house).</p>
-                    <ul><li>Company wajib; target peserta <b>minimal {{ minB2b }}</b></li><li>Simulasi pendapatan, HPP, profit, titik impas</li><li>Final → <b>satu Quotation</b> ke Company penjualan, tanpa Formulir Konfirmasi</li></ul>
+                    <ul><li>Company wajib; target peserta <b>minimal {{ minB2b }}</b></li><li>Simulasi pendapatan, HPP, profit, titik impas</li><li>Final → <b>satu Quotation</b> ke Company penjualan — harga per peserta atau <b>all-in</b>, tanpa Formulir Konfirmasi</li></ul>
                 </component>
             </div>
             <p v-if="!master" class="hint">Pilih Master Program dahulu.</p>

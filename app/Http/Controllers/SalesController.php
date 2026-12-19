@@ -76,10 +76,13 @@ class SalesController extends Controller
         Gate::authorize('menu', [self::MENU, 'Add']);
         $masters = DB::table('master_program')->where('status', 'final')->orderByDesc('id')->get(['id', 'nomor', 'durasi_hari', 'target_peserta', 'harga_jual_peserta']);
         $titles = Sales::titles($masters->pluck('id')->all());
+        $sertifikat = DB::table('master_program as m')->join('paket_produk as pp', 'pp.id', '=', 'm.id_paket_produk')->leftJoin('ms_jenis_sertifikasi as js', 'js.id', '=', 'pp.id_jenis_sertifikasi')
+            ->whereIn('m.id', $masters->pluck('id'))->pluck('js.nama', 'm.id');
         $costs = DB::table('master_program_biaya as b')->leftJoin('ms_satuan as s', 's.id', '=', 'b.id_satuan')->whereIn('b.id_master_program', $masters->pluck('id'))
             ->get(['b.*', 's.nama as nama_satuan'])->groupBy('id_master_program');
         foreach ($masters as $m) {
             $m->judul = $titles[$m->id] ?? '';
+            $m->sertifikat = $sertifikat[$m->id] ?? null;
             $m->hpp = Costing::calculate($m->durasi_hari, $m->target_peserta, $m->harga_jual_peserta, ($costs[$m->id] ?? collect())->map(fn ($b) => (array) $b)->all())['total_hpp'];
         }
         $preset = $request->integer('master');
