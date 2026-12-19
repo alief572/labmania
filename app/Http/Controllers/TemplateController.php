@@ -119,6 +119,8 @@ class TemplateController extends Controller
 
         return Inertia::render('Master/TemplateKonfirmasi', [
             'fields' => self::KF_FIELDS, 'produk' => DB::table('ms_jenis_produk')->orderBy('nama')->get(['id', 'nama']),
+            // Pratinjau kode berikutnya di modal Tambah (hanya baca); kode asli dibuat saat disimpan.
+            'nextKode' => CodeGenerator::next('ms_template_konfirmasi', config('labmania.code_prefix.template_konfirmasi')),
             'can' => ['add' => Gate::allows('menu', ['master_data.template_konfirmasi', 'Add']), 'manage' => Gate::allows('menu', ['master_data.template_konfirmasi', 'Manage'])],
         ]);
     }

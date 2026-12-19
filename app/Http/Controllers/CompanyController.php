@@ -50,6 +50,8 @@ class CompanyController extends Controller
 
         return Inertia::render('Master/Company', [
             'filters' => ['q' => $f['q'] ?? '', 'jenis' => $f['jenis'] ?? ''], 'jenis' => config('labmania.jenis_instansi'),
+            // Pratinjau kode berikutnya di modal Tambah (hanya baca); kode asli dibuat saat disimpan.
+            'nextKode' => CodeGenerator::next('master_customer', config('labmania.code_prefix.company'), 'id_customer'),
             'can' => ['add' => Gate::allows('menu', [self::MENU, 'Add']), 'manage' => Gate::allows('menu', [self::MENU, 'Manage']), 'delete' => Gate::allows('menu', [self::MENU, 'Delete'])],
         ]);
     }

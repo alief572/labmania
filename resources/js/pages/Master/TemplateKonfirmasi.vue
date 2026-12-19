@@ -17,7 +17,7 @@ const { pending: confirming } = confirmation;
 
 type Row = { id: number; kode: string; nama: string; label_kegiatan: string; id_jenis_produk: number | null; nama_produk: string | null; isian: string[]; pernyataan: string; catatan: string | null; aktif: number };
 const props = defineProps<{
-    fields: Record<string, string>; produk: { id: number; nama: string }[]; can: { add: boolean; manage: boolean };
+    fields: Record<string, string>; produk: { id: number; nama: string }[]; nextKode: string; can: { add: boolean; manage: boolean };
 }>();
 // Isian standar tidak ditampilkan sebagai chip di daftar (mockup listKfTpl).
 const STANDARD = ['nama', 'nik', 'jabatan', 'instansi', 'alamat', 'email'];
@@ -25,6 +25,8 @@ const filter = ref({ q: '', status: 'all' });
 const appliedFilters = ref({ q: '', status: 'all' });
 watch(() => filter.value.status, () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
 const short = (v: string) => (v.length > 110 ? `${v.slice(0, 110)}…` : v);
+// **teks** tampil tebal seperti mockup; isi di-escape dulu supaya aman dipakai v-html.
+const mark = (v: string) => short(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const editing = ref<Row | null>(null);
 const adding = ref(false);
 const form = useForm({ nama: '', label_kegiatan: '', id_jenis_produk: '' as string | number, isian: [] as string[], pernyataan: '', catatan: '' });
@@ -65,7 +67,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Kod
 <template>
     <Head title="Template Formulir Konfirmasi" />
     <AppLayout title="Template Formulir Konfirmasi" full-width>
-        <PageHead title="Template Formulir Konfirmasi"><button v-if="can.add" type="button" class="primary" @click="open(null)" :disabled="confirming">+ Tambah Template</button></PageHead>
+        <PageHead title="Template Formulir Konfirmasi" description="Template Formulir Konfirmasi Keikutsertaan yang dicetak bersama quotation. Template dipilih otomatis dari Jenis Produk paket, lalu isian dan kalimat pernyataannya dapat disesuaikan per quotation."><button v-if="can.add" type="button" class="primary" @click="open(null)" :disabled="confirming">+ Tambah Template</button></PageHead>
         <p class="notice">Perubahan di sini hanya berlaku untuk quotation <strong>baru</strong>. Tidak dapat dihapus — gunakan Nonaktifkan.</p>
         <div class="filters">
             <label class="grow">Cari<input v-model="filter.q" type="search" maxlength="100" placeholder="Cari kode atau nama template…" /></label>
@@ -77,7 +79,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Kod
             <template #cell-2="{ row }"><b>{{ row.nama }}</b><small>subject: kegiatan {{ row.label_kegiatan }}</small></template>
             <template #cell-3="{ row }"><template v-if="row.nama_produk">{{ row.nama_produk }}</template><span v-else class="muted">— (pilih manual)</span></template>
             <template #cell-4="{ row }"><b>{{ row.isian.length }}</b> <span class="muted">isian</span><br><template v-for="k in row.isian.filter((x: string) => !STANDARD.includes(x))" :key="k"><span class="chip">{{ fields[k] }}</span> </template></template>
-            <template #cell-5="{ row }"><span class="muted">{{ short(row.pernyataan) }}</span></template>
+            <template #cell-5="{ row }"><span class="muted" v-html="mark(row.pernyataan)"></span></template>
             <template #cell-6="{ row }"><StatusBadge :active="row.aktif" /></template>
             <template #cell-7="{ row }"><ActionMenu><button v-if="can.manage" type="button" @click="open(row)" :disabled="confirming">Edit</button><button type="button" @click="contoh(row)" :disabled="confirming">Lihat contoh</button><button v-if="can.manage" type="button" @click="toggle(row)" :disabled="confirming">{{ row.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button></ActionMenu></template>
         </ServerTable>
@@ -88,7 +90,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Kod
             <div class="kf-grid">
                 <div>
                     <div class="grid2">
-                        <FormField id="kfkode" label="Kode" v-slot="{ describedBy }"><input id="kfkode" :value="editing?.kode ?? ''" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
+                        <FormField id="kfkode" label="Kode" v-slot="{ describedBy }"><input id="kfkode" :value="editing?.kode ?? nextKode" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
                         <FormField id="nama" label="Nama template" :error="form.errors.nama" v-slot="{ describedBy, invalid }"><input id="nama" v-model="form.nama" maxlength="80" placeholder="mis. Workshop" required :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                         <FormField id="lk" label="Label kegiatan" hint="Dipakai di subject email: &quot;kegiatan … dengan judul …&quot;" :error="form.errors.label_kegiatan" v-slot="{ describedBy, invalid }"><input id="lk" v-model="form.label_kegiatan" maxlength="80" placeholder="mis. Training dan Sertifikasi" required :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                         <FormField id="jp" label="Default untuk Jenis Produk" :error="form.errors.id_jenis_produk" v-slot="{ describedBy, invalid }">

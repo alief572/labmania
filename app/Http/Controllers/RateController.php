@@ -64,6 +64,8 @@ class RateController extends Controller
             'counts' => DB::table('ms_rate')->selectRaw('tipe, COUNT(*) as n')->groupBy('tipe')->pluck('n', 'tipe')->map(fn ($n) => (int) $n)->all() + ['fixed' => 0, 'variable' => 0],
             'satuans' => self::satuans($tipe),
             'coa' => $coa, 'coaError' => $coaError,
+            // Pratinjau kode berikutnya di modal Tambah (hanya baca); kode asli dibuat saat disimpan.
+            'nextKode' => CodeGenerator::next('ms_rate', config('labmania.code_prefix.rate_'.$tipe)),
             'can' => ['add' => Gate::allows('menu', [self::MENU, 'Add']), 'manage' => Gate::allows('menu', [self::MENU, 'Manage'])],
         ]);
     }

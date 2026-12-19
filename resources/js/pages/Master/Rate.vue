@@ -19,7 +19,7 @@ const { pending: confirming } = confirmation;
 
 type Row = { id: number; kode: string; item: string; keterangan: string | null; id_satuan: number; nama_satuan: string | null; default_cost: string | number; coa: string; aktif: number };
 const props = defineProps<{
-    tipe: 'fixed' | 'variable'; title: string; filters: { q: string; status: string }; counts: { fixed: number; variable: number };
+    tipe: 'fixed' | 'variable'; title: string; nextKode: string; filters: { q: string; status: string }; counts: { fixed: number; variable: number };
     satuans: { id: number; nama: string }[]; coa: { no_perkiraan: string; nama: string }[]; coaError?: string | null; can: { add: boolean; manage: boolean };
 }>();
 const filter = ref({ ...props.filters });
@@ -46,13 +46,13 @@ const toggle = (row: Row) => confirmation.visit('post', `/master/rate/${props.ti
 const table = ref<InstanceType<typeof ServerTable> | null>(null);
 const reload = () => table.value?.reload();
 const appliedFilters = ref({ ...props.filters });
-const columns = computed(() => [{ title: 'No', orderable: false }, { title: `Kode ${props.title}`, orderable: true }, { title: 'Item', orderable: true }, { title: 'Satuan', orderable: true }, { title: 'Default Cost', orderable: true, className: 'dt-body-right' }, { title: 'Status', orderable: true }, { title: 'Aksi', orderable: false }]);
+const columns = computed(() => [{ title: 'No', orderable: false }, { title: `Kode ${props.title}`, orderable: true }, { title: 'Item', orderable: true }, { title: 'Satuan', orderable: true }, { title: 'Default Cost', orderable: true, className: 'dt-body-right' }, { title: 'Status', orderable: true }, { title: 'Action', orderable: false }]);
 </script>
 
 <template>
     <Head :title="`Master Rate · ${title}`" />
     <AppLayout title="Master Rate" full-width>
-        <PageHead title="Master Rate"><button v-if="can.add" type="button" class="primary" @click="open(null)" :disabled="confirming">+ Tambah {{ title }}</button></PageHead>
+        <PageHead title="Master Rate" description="Item biaya beserta Default Cost yang dipakai costing Master Program dan Penjualan Program."><button v-if="can.add" type="button" class="primary" @click="open(null)" :disabled="confirming">+ Tambah {{ title }}</button></PageHead>
         <p v-if="coaError" class="notice" role="alert"><span>{{ coaError }}</span></p>
         <div class="rate-notice">
             <p><strong>{{ title }}</strong> memakai satuan <strong>{{ tipe === 'fixed' ? 'Event atau Day' : 'Peserta/Event atau Peserta/Day' }}</strong>.<template v-if="tipe === 'fixed'"> Biaya per jam dicatat sebagai Event.</template></p>
@@ -77,9 +77,9 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: `Kod
             </ServerTable>
         </div>
 
-        <ConfirmDialog v-if="adding || editing" :title="editing ? `Edit ${title} ${editing.kode}` : `Tambah ${title}`" :busy="form.processing || confirming" @confirm="save" @cancel="close">
+        <ConfirmDialog v-if="adding || editing" :title="`${editing ? 'Edit' : 'Tambah'} ${title}`" :busy="form.processing || confirming" @confirm="save" @cancel="close">
             <div class="grid2 rate-form">
-                <FormField id="rkode" label="Kode" hint="Diisi otomatis oleh sistem" v-slot="{ describedBy }"><input id="rkode" :value="editing?.kode ?? ''" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
+                <FormField id="rkode" label="Kode" hint="Diisi otomatis oleh sistem" v-slot="{ describedBy }"><input id="rkode" :value="editing?.kode ?? nextKode" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
                 <FormField id="rkat" label="Kategori" :hint="editing ? 'Kategori tidak dapat diubah setelah disimpan' : 'Ganti kategori lewat tab di atas'" v-slot="{ describedBy }"><select id="rkat" :value="tipe" disabled :aria-describedby="describedBy"><option v-for="[key, label] in tabs" :key="key" :value="key">{{ key === 'fixed' ? 'Fixed' : 'Variable' }}</option></select></FormField>
                 <FormField class="span2" id="item" label="Item" :error="form.errors.item" v-slot="{ describedBy, invalid }"><input id="item" v-model="form.item" maxlength="150" placeholder="Nama item biaya" required :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                 <FormField id="satuan" label="Satuan" :hint="tipe === 'fixed' ? 'Biaya per jam dicatat sebagai Event' : 'Pilih satuan biaya per peserta'" :error="form.errors.id_satuan" v-slot="{ describedBy, invalid }">
