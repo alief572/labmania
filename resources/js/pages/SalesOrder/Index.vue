@@ -19,6 +19,11 @@ watch(() => [f.jenis, f.tahun, f.bulan], () => { clearTimeout(timer); search(); 
 watch(() => f.q, () => { clearTimeout(timer); timer = setTimeout(search, 300); });
 onBeforeUnmount(() => clearTimeout(timer));
 const surat = () => props.tab === 'surat';
+const head = () => surat()
+    ? { description: 'Surat Tugas untuk trainer dan asisten trainer program. Terbit saat program mendapat Sales Order pertama; bila reschedule mengganti tanggal, trainer, atau asisten, surat lama berstatus Diganti dan surat baru terbit dengan nomor baru.', reference: 'SO-FR-11 – SO-FR-14' }
+    : props.tab === 'batal'
+        ? { description: 'Sales Order yang dibatalkan karena reschedule setelah quotation-nya Deal. SO tetap tersimpan sebagai riwayat; setelah peserta konfirmasi ulang dan quotation di-Deal ulang, terbentuk SO dengan nomor yang sama + -rev.', reference: 'SO-FR-21' }
+        : { description: 'Setiap quotation yang Deal otomatis menjadi satu Sales Order, yaitu surat konfirmasi pesanan dari LabMania ke customer. Sales Order tidak dapat dibatalkan manual; bila program di-reschedule, SO pindah ke tab SO Batal dan terbit lagi (-rev) saat Deal ulang. Buka Lihat SO untuk melihat, mencetak, dan menandai siap dibuatkan invoice. Invoice dibuat dari Sales Order yang sudah siap.', reference: 'SO-FR-01 – SO-FR-03' };
 const batal = () => props.tab === 'batal';
 const bulan = (n: number) => new Date(2026, n - 1).toLocaleString('id-ID', { month: 'long' });
 const fmt = (d?: string) => (d ? new Date(`${d.slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -28,7 +33,7 @@ const statusText = (p: Row) => Object.entries(p.statuses ?? {}).map(([s, n]) => 
 <template>
     <Head title="Sales Order" />
     <AppLayout title="Sales Order" full-width>
-        <PageHead title="Sales Order" />
+        <PageHead title="Sales Order" :description="head().description" :reference="head().reference" />
         <p v-for="e in $page.props.errors" :key="String(e)" class="error" role="alert">{{ e }}</p>
         <div class="batch-card">
             <nav class="tabs" aria-label="Jenis dokumen">
@@ -63,7 +68,7 @@ const statusText = (p: Row) => Object.entries(p.statuses ?? {}).map(([s, n]) => 
             <ServerTable :keyword="filters.q || ''" v-else :url="appUrl('/sales-order/data')" label="Surat Kerja Trainer" :columns='[{"title":"No","orderable":false},{"title":"Nomor Surat","orderable":true},{"title":"Status","orderable":true},{"title":"Penjualan Program","orderable":true},{"title":"Trainer & Asisten","orderable":false},{"title":"Peserta deal","orderable":false,"className":"dt-body-right"},{"title":"Action","orderable":false}]' :filters="{ ...filters, tab }" refresh-on-visit>
                 <template #cell-0="{ number }">{{ number }}</template>
                 <template #cell-1="{ row: s }"><Link data-tour-next="sktDetail" class="code" :href="appUrl(`/surat-kerja-trainer/${s.id}`)">{{ s.nomor }}</Link><small>{{ fmt(s.tanggal) }}</small></template>
-                <template #cell-2="{ row: s }"><span v-if="s.status === 'diganti'" class="badge st-draft">Diganti</span><span v-else-if="s.status === 'batal'" class="badge st-batal">Batal</span><span v-else class="badge st-terkirim">Berlaku</span></template>
+                <template #cell-2="{ row: s }"><span v-if="s.status === 'diganti'" class="badge st-draft">Diganti</span><span v-else-if="s.status === 'batal'" class="badge st-batal">Batal</span><span v-else class="badge st-terkirim">Berlaku</span><small v-if="s.status === 'batal'">program dibatalkan</small></template>
                 <template #cell-3="{ row: s }"><span class="code">{{ s.facts?.program.nomor || s.program_nomor }}</span><br>{{ s.facts?.judul || 'Snapshot belum tersedia — perlu rekonsiliasi' }}<small>{{ range(s.facts?.program.tgl_mulai, s.facts?.program.tgl_selesai) }} · {{ s.facts?.program.lokasi }}</small></template>
                 <template #cell-4="{ row: s }"><b v-if="s.facts?.trainer.nama">{{ s.facts?.trainer.nama }}</b><span v-else class="muted">Trainer belum dipilih</span><small>{{ s.facts?.trainer.bidang_keahlian }}</small><small>Asisten: {{ s.facts?.asisten.nama || '—' }}</small></template>
                 <template #cell-5="{ row: s }">{{ s.peserta_deal }}</template>

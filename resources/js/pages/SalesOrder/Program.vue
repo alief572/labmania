@@ -15,7 +15,7 @@ const stamp = (d?: string | null) => (d ? new Date(d.replace(' ', 'T')).toLocale
 <template>
     <Head :title="`Sales Order: ${program.nomor}`" />
     <AppLayout title="Sales Order" full-width>
-        <PageHead :title="`Sales Order: ${program.nomor}`">
+        <PageHead :title="`Sales Order: ${program.nomor}`" reference="SO-FR-04 – SO-FR-07">
             <Link :href="appUrl('/sales-order')">← Semua program</Link>
         </PageHead>
         <p class="batch-info"><span class="tag" :class="program.jenis === 'b2b' ? 'tag-b2b' : 'tag-public'">{{ program.jenis === 'b2b' ? 'B2B' : 'Public' }}</span> <b>{{ program.judul }}</b> · {{ range(program.tgl_mulai, program.tgl_selesai) }} · {{ program.lokasi || '—' }}<template v-if="program.jenis === 'b2b' && program.name_customer"> · {{ program.name_customer }}</template></p>

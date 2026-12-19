@@ -888,3 +888,21 @@ small .tag { font-size: 10.5px; padding: 0 6px; }
 .items .meta.diff { color: var(--orange-600); }
 .items .meta:empty { display: none; }
 .swal2-html-container { white-space: pre-line; }
+/* Detail Sales Order dan Surat Kerja Trainer: kartu berisi pasangan label dan nilai (mockup .ivc-sec, .qv-kv, .totals). */
+.so-detail > .panel, .so-detail > .kv-grid { margin-top: 16px; }
+.so-detail .panel > h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; padding: 0; border: 0; font-size: 15px; color: var(--navy); }
+.so-detail .panel > h2 .muted { font-weight: 400; font-size: 12.5px; }
+.so-detail .section-number { width: 26px; height: 26px; margin-right: 0; font-size: 13px; }
+.kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.kv-grid > .panel { margin-top: 0; }
+.kv-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.kv-list dt, .kv-list dd { margin: 0; padding: 0; border: 0; font-size: 13px; }
+.kv-list dd { font-weight: 600; }
+.kv-list .pre { white-space: pre-line; }
+.kv-totals { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; margin: 0; }
+.kv-totals dt, .kv-totals dd { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.kv-totals dd { text-align: right; font-variant-numeric: tabular-nums; }
+.kv-totals .muted { font-size: 12px; font-weight: 400; }
+.kv-totals .grand { background: var(--navy-50); font-weight: 700; color: var(--navy); border-top: 2px solid var(--line); }
+@media (max-width: 860px) { .kv-grid { grid-template-columns: 1fr; gap: 16px; } }
+@media (max-width: 600px) { .kv-list { grid-template-columns: 1fr; gap: 4px; } .kv-list dd { margin-bottom: 8px; } }
