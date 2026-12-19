@@ -426,7 +426,7 @@ progress { accent-color: var(--gold); height: 8px; }
 
 .req { color: #7A5A00; }
 
-.filters .grow { flex: 2 1 280px; max-width: none; }
+.filters .grow { flex: 1 1 280px; max-width: 380px; }
 .filters.filters-compact { align-items: center; justify-content: flex-start; }
 .filters.filters-compact label { display: block; position: relative; flex: 0 0 auto; min-width: 0; max-width: none; margin: 0; }
 .filters.filters-compact label.search { flex: 0 1 320px; min-width: 200px; }
@@ -863,3 +863,9 @@ tr.is-off > td { color: var(--ink-50); }
 
 /* Ikon cetak di depan nomor dokumen (Request Payment, Record, Atur, Payment). */
 .rp-docnum { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Baris total rincian KPI Dashboard (mockup to-be: .dash-prev tfoot). Tabel server-side tidak punya tfoot, jadi total dibuat sebagai bar di bawah tabel. */
+.dash-total { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 12px; padding: 10px 12px; border-top: 2px solid var(--line); background: var(--navy-50); font-size: 13.5px; }
+.dash-total b.pos, .dash-total b.neg { font-weight: 700; }
+.table-wrap tfoot td { border-top: 2px solid var(--line); background: var(--navy-50); }
+small .tag { font-size: 10.5px; padding: 0 6px; }

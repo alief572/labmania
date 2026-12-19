@@ -34,6 +34,7 @@ const columns = () => [
     ...(key.value && key.value !== 'draft' && key.value !== 'so' ? kolom[key.value] : []).map(title => ({ title, orderable: false, className: 'dt-body-right dt-head-right' })),
 ];
 const selisih = (d: number, uang = true) => (d ? `${d > 0 ? '+' : '−'}${uang ? rupiah(Math.abs(d)) : Math.abs(d)}` : '0');
+const selCls = (d: number) => (d ? (d > 0 ? 'pos' : 'neg') : 'muted');
 const margin = (profit: number, dasar: number) => (dasar ? pct(Math.round((profit / dasar) * 1000) / 10) : '—');
 
 type SoRow = { id: number; nomor: string; tanggal: string; program: string; judul: string; quotation: string; status: string; nilai: number };
@@ -103,6 +104,7 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
                     <div class="table-wrap"><table><thead><tr><th>Sales</th><th class="money">Quotation</th><th class="money">SO</th><th class="money">Jadi SO</th><th v-for="[k, l] in SO_ST" :key="k" class="money">{{ l }}</th><th class="money">Nilai SO</th></tr></thead>
                         <tbody><tr v-for="s in sales" :key="s.id" class="dash-link" tabindex="0" role="button" :aria-label="`Lihat Sales Order ${s.nama}`" @click="picked = s" @keydown.enter.prevent="picked = s" @keydown.space.prevent="picked = s"><td>{{ s.nama }}<template v-if="!s.so"><br><span class="muted">Belum ada SO</span></template></td><td class="money">{{ s.quotation }}</td><td class="money"><b>{{ s.so }}</b></td><td class="money">{{ s.quotation ? pct(Math.round((s.so / s.quotation) * 100)) : '—' }}</td><td v-for="[k] in SO_ST" :key="k" class="money">{{ s.status[k] }}</td><td class="money">{{ rupiah(s.nilai) }}</td></tr></tbody>
                         <tfoot><tr><td><b>Total {{ sales.length }} sales</b></td><td class="money">{{ jumlah((s) => s.quotation) }}</td><td class="money">{{ jumlah((s) => s.so) }}</td><td></td><td v-for="[k] in SO_ST" :key="k" class="money">{{ jumlah((s) => s.status[k]) }}</td><td class="money">{{ rupiah(jumlah((s) => s.nilai)) }}</td></tr></tfoot></table></div>
+                    <p class="dash-src muted">Klik baris untuk membuka daftar SO sales itu.</p>
                 </template>
             </template>
             <template v-else-if="key === 'draft'">
@@ -123,15 +125,20 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
                 <p class="dash-src"><b>Aktual:</b> sama dengan Report Profit Loss. Peserta dan pendapatan dari invoice (sebelum PPN), dikurangi refund yang selesai; biaya dari Pengajuan Biaya yang sudah Paid dan terealisasi. Program berstatus <b>Berjalan</b> (belum Close) aktualnya belum lengkap.</p>
                 <ServerTable search-start :key="key" :url="appUrl(`/dashboard/kpi/${key}/data`)" :label="titles[key]" :columns="columns()" @loaded="loaded">
                     <template #cell-0="{ number }">{{ number }}</template>
-                    <template #cell-1="{ row }"><Link v-if="can.sales" :href="appUrl(`/sales/${row.id}`)">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }} · {{ where(row) }}</small></template>
+                    <template #cell-1="{ row }"><Link v-if="can.sales" :href="appUrl(`/sales/${row.id}`)">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }}</small><small><span class="tag" :class="`tag-${row.jenis}`">{{ row.jenis === 'b2b' ? 'B2B' : 'Public' }}</span> {{ where(row) }} · {{ range(row.tgl_mulai, row.tgl_selesai) }}</small></template>
                     <template #cell-2="{ row }"><span class="badge" :class="row.closed ? 'st-deal' : 'st-draft'">{{ row.closed ? 'Closed' : 'Berjalan' }}</span></template>
                     <template #cell-3="{ row }"><template v-if="key === 'final'">{{ row.target }}</template><template v-else-if="key === 'pend'">{{ rupiah(row.pendapatan) }}<small>{{ rupiah(row.harga) }} × {{ row.target }}</small></template><template v-else>{{ rupiah(row.fixed + row.variable) }}</template></template>
                     <template #cell-4="{ row }"><template v-if="key === 'final'">{{ row.akt_peserta }}</template><template v-else-if="key === 'pend'">{{ rupiah(row.akt_bersih) }}<small v-if="row.akt_refund">invoice {{ rupiah(row.akt_pendapatan) }} − refund {{ rupiah(row.akt_refund) }}</small></template><template v-else>{{ rupiah(row.akt_biaya) }}</template></template>
-                    <template #cell-5="{ row }"><template v-if="key === 'final'">{{ selisih(row.akt_peserta - row.target, false) }}</template><template v-else-if="key === 'pend'">{{ selisih(row.akt_bersih - row.pendapatan) }}</template><template v-else><span :class="{ error: row.profit < 0 }">{{ rupiah(row.profit) }}</span><small>margin {{ margin(row.profit, row.pendapatan) }}</small></template></template>
+                    <template #cell-5="{ row }"><span v-if="key === 'final'" :class="selCls(row.akt_peserta - row.target)">{{ selisih(row.akt_peserta - row.target, false) }}</span><span v-else-if="key === 'pend'" :class="selCls(row.akt_bersih - row.pendapatan)">{{ selisih(row.akt_bersih - row.pendapatan) }}</span><template v-else><span :class="{ error: row.profit < 0 }">{{ rupiah(row.profit) }}</span><small>margin {{ margin(row.profit, row.pendapatan) }}</small></template></template>
                     <template #cell-6="{ row }"><span :class="{ error: row.akt_profit < 0 }">{{ rupiah(row.akt_profit) }}</span><small>margin {{ margin(row.akt_profit, row.akt_bersih) }}</small></template>
-                    <template #cell-7="{ row }">{{ selisih(row.akt_profit - row.profit) }}</template>
+                    <template #cell-7="{ row }"><span :class="selCls(row.akt_profit - row.profit)">{{ selisih(row.akt_profit - row.profit) }}</span></template>
                 </ServerTable>
-                <div class="status-summary" role="status"><b>Total {{ totals.count ?? 0 }} penjualan</b><template v-if="key === 'final'"><span>Peserta rencana {{ totals.target ?? 0 }}</span><span>aktual {{ totals.akt_peserta ?? 0 }}</span></template><template v-else-if="key === 'pend'"><span>Rencana {{ rupiah(totals.pendapatan ?? 0) }}</span><span>Aktual {{ rupiah(totals.akt_bersih ?? 0) }}</span></template><template v-else><span>Biaya rencana {{ rupiah((totals.fixed ?? 0) + (totals.variable ?? 0)) }}</span><span>aktual {{ rupiah(totals.akt_biaya ?? 0) }}</span><span>Profit rencana {{ rupiah(totals.profit ?? 0) }}</span><span>aktual {{ rupiah(totals.akt_profit ?? 0) }}</span></template></div>
+                <div class="dash-total" role="status"><b>Total {{ totals.count ?? 0 }} penjualan</b>
+                    <template v-if="key === 'final'"><span>Peserta rencana {{ totals.target ?? 0 }}</span><span>aktual {{ totals.akt_peserta ?? 0 }}</span><span>Selisih <b :class="selCls((totals.akt_peserta ?? 0) - (totals.target ?? 0))">{{ selisih((totals.akt_peserta ?? 0) - (totals.target ?? 0), false) }}</b></span></template>
+                    <template v-else-if="key === 'pend'"><span>Rencana {{ rupiah(totals.pendapatan ?? 0) }}</span><span>Aktual {{ rupiah(totals.akt_bersih ?? 0) }}</span><span>Selisih <b :class="selCls((totals.akt_bersih ?? 0) - (totals.pendapatan ?? 0))">{{ selisih((totals.akt_bersih ?? 0) - (totals.pendapatan ?? 0)) }}</b></span></template>
+                    <template v-else><span>Biaya rencana {{ rupiah((totals.fixed ?? 0) + (totals.variable ?? 0)) }}</span><span>aktual {{ rupiah(totals.akt_biaya ?? 0) }}</span><span>Profit rencana {{ rupiah(totals.profit ?? 0) }}</span><span>aktual {{ rupiah(totals.akt_profit ?? 0) }}</span><span>Selisih <b :class="selCls((totals.akt_profit ?? 0) - (totals.profit ?? 0))">{{ selisih((totals.akt_profit ?? 0) - (totals.profit ?? 0)) }}</b></span></template>
+                </div>
+                <p class="dash-src muted">Klik nomor penjualan untuk membuka datanya.</p>
             </template>
         </ConfirmDialog>
     </AppLayout>
