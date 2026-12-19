@@ -36,7 +36,7 @@ const range = (a: string, b: string) => (!b || a === b ? fmt(a) : `${fmt(a)} –
 <template>
     <Head title="Quotation" />
     <AppLayout title="Quotation" full-width>
-        <PageHead title="Daftar Quotation">
+        <PageHead title="Daftar Quotation" description="Penjualan Program Final, Public maupun B2B, dibuatkan quotation sebagai persiapan invoice. Satu baris per Penjualan Program; Public dapat dibuatkan quotation berkali-kali. Klik Lihat detail untuk quotation-nya." reference="QTN-FR-01 – QTN-FR-29">
             <button type="button" data-tour-next="qtnModal" class="primary" @click="createProgram = null">+ Buat Quotation</button>
         </PageHead>
 

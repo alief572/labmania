@@ -150,11 +150,12 @@ class QuotationController extends Controller
         // Ringkasan header (mockup bpRows): peserta per status dan jumlah quotation batch ini; Aktif = Deal + Menunggu.
         $perStatus = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->where('q.id_penjualan', $id)->groupBy('x.status')->selectRaw('x.status, COUNT(*) as n')->pluck('n', 'x.status');
         $summary = ['deal' => (int) ($perStatus['deal'] ?? 0), 'menunggu' => (int) ($perStatus['menunggu'] ?? 0), 'batal' => (int) ($perStatus['batal'] ?? 0), 'keluar' => (int) ($perStatus['keluar'] ?? 0),
-            'quotation' => DB::table('quotation')->where('id_penjualan', $id)->count(), 'harga' => (float) $p->harga_jual_peserta];
+            'quotation' => DB::table('quotation')->where('id_penjualan', $id)->count(), 'harga' => (float) $p->harga_jual_peserta,
+            'bep' => Sales::costingOf($p, Sales::costsFor([$id])->get($id, collect())->map(fn ($b) => (array) $b)->all(), Sales::durationsFor([$id]))['bep_peserta']];
         $summary['total'] = $summary['deal'] + $summary['menunggu'] + $summary['batal'] + $summary['keluar'];
         $summary['aktif'] = $summary['deal'] + $summary['menunggu'];
 
-        return Inertia::render('Quotation/Batch', ['summary' => $summary, 'program' => (array) $p + ['judul' => Sales::title($p->id_master_program)], 'quotations' => [], 'peserta' => [], 'hasParticipants' => $hasParticipants, 'dataTab' => $data, 'filters' => $f, 'canManage' => Gate::allows('menu', [self::MENU, 'Manage']), 'canCancel' => ! $p->closed_date && Gate::allows('menu', [self::MENU, 'Delete']),
+        return Inertia::render('Quotation/Batch', ['summary' => $summary, 'program' => (array) $p + ['judul' => Sales::title($p->id_master_program), 'name_customer' => $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('name_customer') : null], 'quotations' => [], 'peserta' => [], 'hasParticipants' => $hasParticipants, 'dataTab' => $data, 'filters' => $f, 'canManage' => Gate::allows('menu', [self::MENU, 'Manage']), 'canCancel' => ! $p->closed_date && Gate::allows('menu', [self::MENU, 'Delete']),
             'pesertaStatus' => $r->input('peserta_status', 'aktif'), 'canAdd' => $p->status === 'final' && ! $p->closed_date && ! Sales::lewatHariH($p) && Gate::allows('menu', [self::MENU, 'Add']) && ($p->jenis !== 'b2b' || ! DB::table('quotation')->where('id_penjualan', $id)->where('status', '!=', 'batal')->exists())]);
     }
 
