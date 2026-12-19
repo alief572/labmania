@@ -26,18 +26,14 @@ class MasterAtributController extends Controller
         Gate::authorize('menu', [$cfg['menu'], 'View']);
         $filters = $request->validate(['q' => 'nullable|string|max:100', 'status' => 'nullable|in:all,on,off']);
         if ($request->route('datatable')) {
-            // Jejak "Dibuat / Diubah" (LOG-FR-02): nama pembuat dan pengubah diambil dari users, terlihat semua pengguna yang boleh membuka daftar.
-            $base = DB::table($cfg['table'].' as a')
-                ->leftJoin('users as cu', 'cu.id_user', '=', 'a.created_by')
-                ->leftJoin('users as uu', 'uu.id_user', '=', 'a.updated_by')
-                ->select('a.id', 'a.kode', 'a.nama', 'a.aktif', 'a.created_date', 'a.updated_date',
-                    DB::raw('COALESCE(cu.nm_lengkap, cu.username) as created_name'), DB::raw('COALESCE(uu.nm_lengkap, uu.username) as updated_name'))
-                ->orderBy('a.id');
+            // Tabel ringkas (permintaan BA 12-11-2026): tanpa kolom Dibuat / Diubah. created_date hanya penanda baris punya jejak untuk menu Lihat Riwayat.
+            $base = DB::table($cfg['table'])
+                ->orderBy('id');
             $query = (clone $base)
-                ->when(($filters['status'] ?? 'all') === 'on', fn ($q) => $q->where('a.aktif', 1))
-                ->when(($filters['status'] ?? 'all') === 'off', fn ($q) => $q->where('a.aktif', 0));
+                ->when(($filters['status'] ?? 'all') === 'on', fn ($q) => $q->where('aktif', 1))
+                ->when(($filters['status'] ?? 'all') === 'off', fn ($q) => $q->where('aktif', 0));
 
-            return ServerDataTable::response($request, $base, $query, [null, 'kode', 'nama', 'aktif', 'created_date', null], ['id', 'kode', 'nama', 'aktif', 'created_date', 'created_name', 'updated_date', 'updated_name'], 'id', ['kode', 'nama'], null);
+            return ServerDataTable::response($request, $base, $query, [null, 'kode', 'nama', 'aktif', null], ['id', 'kode', 'nama', 'aktif', 'created_date'], 'id', ['kode', 'nama'], null);
         }
 
         return Inertia::render('Master/Atribut', [

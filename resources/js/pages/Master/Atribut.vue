@@ -15,7 +15,7 @@ import StatusBadge from '../../components/StatusBadge.vue';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 
-type Row = { id: number; kode: string; nama: string; aktif: number; created_date: string | null; created_name: string | null; updated_date: string | null; updated_name: string | null };
+type Row = { id: number; kode: string; nama: string; aktif: number; created_date: string | null };
 const props = defineProps<{
     slug: string; label: string; nextKode: string; filters: { q: string; status: string };
     can: { add: boolean; manage: boolean };
@@ -39,7 +39,6 @@ const page = usePage();
 const canLog = computed(() => ((page.props.permissions as Record<string, string[]>)?.activity_log ?? []).includes('View'));
 const historyUrl = (row: Row) => appUrl(`/activity-log?ref_table=${encodeURIComponent(tableName.value)}&ref_id=${row.id}`);
 const tableName = computed(() => ({ 'jenis-produk': 'ms_jenis_produk', 'jenis-sertifikat': 'ms_jenis_sertifikasi', 'jenis-bidang': 'ms_jenis_bidang', 'varian-pelaksanaan': 'ms_varian_pelaksanaan' } as Record<string, string>)[props.slug]);
-const waktu = (value: string) => value.replace(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2}).*$/, '$3-$2-$1 $4');
 watch(() => filter.value.status, () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
 const editing = ref<Row | null>(null);
 const adding = ref(false);
@@ -59,7 +58,7 @@ const toggle = (row: Row) => confirmation.visit('post', `/master/${props.slug}/$
 const table = ref<InstanceType<typeof ServerTable> | null>(null);
 const reload = () => table.value?.reload();
 const appliedFilters = ref({ ...props.filters });
-const columns = computed(() => [{ title: 'No', orderable: false }, { title: presentation.value?.code || 'Kode', orderable: true }, { title: presentation.value?.name || 'Nama', orderable: true }, { title: 'Status', orderable: true }, { title: 'Dibuat / Diubah', orderable: true, className: 'hist' }, { title: 'Action', orderable: false }]);
+const columns = computed(() => [{ title: 'No', orderable: false }, { title: presentation.value?.code || 'Kode', orderable: true }, { title: presentation.value?.name || 'Nama', orderable: true }, { title: 'Status', orderable: true }, { title: 'Action', orderable: false }]);
 </script>
 
 <template>
@@ -77,11 +76,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
                 <template #cell-1="{ row }"><span class="code">{{ row.kode }}</span></template>
                 <template #cell-2="{ row }">{{ row.nama }}</template>
                 <template #cell-3="{ row }"><StatusBadge :active="row.aktif" /></template>
-                <template #cell-4="{ row }">
-                    <template v-if="row.created_date"><span class="hist-l">Dibuat <b>{{ row.created_name || '—' }}</b><br>{{ waktu(row.created_date) }}</span><span v-if="row.updated_date" class="hist-l">Diubah <b>{{ row.updated_name || '—' }}</b><br>{{ waktu(row.updated_date) }}</span></template>
-                    <span v-else class="muted">—</span>
-                </template>
-                <template #cell-5="{ row }"><ActionMenu v-if="can.manage || (canLog && row.created_date)"><template v-if="can.manage"><button type="button" @click="open(row)" :disabled="confirming">Edit</button><button type="button" @click="toggle(row)" :disabled="confirming">{{ row.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button></template><template v-if="canLog && row.created_date"><div v-if="can.manage" class="menu-sep" role="separator"></div><Link :href="historyUrl(row)">Lihat Riwayat</Link></template></ActionMenu></template>
+                <template #cell-4="{ row }"><ActionMenu v-if="can.manage || (canLog && row.created_date)"><template v-if="can.manage"><button type="button" @click="open(row)" :disabled="confirming">Edit</button><button type="button" @click="toggle(row)" :disabled="confirming">{{ row.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button></template><template v-if="canLog && row.created_date"><div v-if="can.manage" class="menu-sep" role="separator"></div><Link :href="historyUrl(row)">Lihat Riwayat</Link></template></ActionMenu></template>
             </ServerTable>
         </div>
 
@@ -131,7 +126,6 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
 .jenis-produk-list :deep(th:nth-child(2)), .jenis-produk-list :deep(td:nth-child(2)) { width: 180px; white-space: nowrap; }
 .jenis-produk-list :deep(td:nth-child(3)) { min-width: 180px; font-weight: 600; }
 .jenis-produk-list :deep(th:nth-child(4)), .jenis-produk-list :deep(td:nth-child(4)) { width: 110px; white-space: nowrap; }
-.jenis-produk-list :deep(th:nth-child(5)), .jenis-produk-list :deep(td:nth-child(5)) { width: 170px; }
 .jenis-produk-list :deep(th:last-child), .jenis-produk-list :deep(td:last-child:not([colspan])) { width: 72px; text-align: center; }
 .jenis-produk-form { display: grid; gap: 20px; }
 .jenis-produk-form :deep(.field) { margin: 0; }
@@ -139,10 +133,4 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
 .jenis-produk-form :deep(input[aria-invalid=true]) { border-color: #9C2636; }
 .jenis-produk-form :deep(input[readonly]) { background: var(--navy-50); color: var(--ink-70); font-family: var(--mono); }
 .jenis-produk-form :deep(small) { color: var(--ink-70); }
-</style>
-
-<style>
-/* Isi sel DataTables dirender di root Vue terpisah, jadi aturan ini sengaja tidak scoped. */
-td.hist .hist-l { display: block; }
-td.hist .hist-l + .hist-l { margin-top: 4px; }
 </style>
