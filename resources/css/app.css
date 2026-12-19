@@ -78,7 +78,7 @@ h2 { margin-top: 0; font-size: 18px; }
 .filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 20px 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: white; }
 .filters label { min-width: 140px; max-width: 260px; flex: 1; }
 .filters > a { padding: 10px; }
-.table-wrap { overflow: auto; max-width: 100%; }
+.table-wrap { position: relative; overflow: auto; max-width: 100%; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 thead { background: var(--navy-50); }
@@ -884,3 +884,6 @@ small .tag { font-size: 10.5px; padding: 0 6px; }
 @media (max-width: 640px) {
     .server-table .dt-scroll-headInner table.dataTable, .server-table .dt-scroll-body table.dataTable { min-width: 640px; }
 }
+.items .meta { display: block; margin-top: 2px; color: var(--ink-70); font-size: 12px; }
+.items .meta.diff { color: var(--orange-600); }
+.items .meta:empty { display: none; }

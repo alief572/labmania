@@ -90,7 +90,9 @@ const summarySchedule = computed(() => {
     return { mulai: mulai[0] ?? '', selesai: selesai[selesai.length - 1] ?? '', jp: liveParts.value.reduce((t, p) => t + (Number(p.jam_pembelajaran) || 0), 0) };
 });
 const margin = (profit: number, pendapatan: number) => (pendapatan > 0 ? `${(profit / pendapatan * 100).toFixed(1).replace('.', ',')}%` : '—');
-const partRange = (p: Part) => (p.tgl_mulai ? `${p.tgl_mulai} – ${p.tgl_selesai || '…'}` : '');
+const fmtTgl = (d?: string | null) => (d ? new Date(`${d.slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const fmtRange = (a?: string | null, b?: string | null) => (!a ? '—' : !b || a === b ? fmtTgl(a) : `${fmtTgl(a)} – ${fmtTgl(b)}`);
+const partRange = (p: Part) => (p.tgl_mulai ? fmtRange(p.tgl_mulai, p.tgl_selesai) : '');
 const days = computed(() => Math.max(1, (Date.parse(form.tgl_selesai) - Date.parse(form.tgl_mulai)) / 86400000 + 1 || 1));
 const result = computed(() => calc(days.value, form.target_peserta, rupiahInput(form.harga_jual_peserta), form.biaya.map((b) => ({ ...b, harga: rupiahInput(b.harga), satuan: b.nama_satuan }))));
 const activeLabel = computed(() => (multi.value ? (masterById(form.id_master_program)?.nomor ?? '') : ''));
@@ -102,6 +104,8 @@ function addRate(unitName: string) {
 function costRows(category: 'fixed' | 'variable', unitName: string) {
     return form.biaya.map((b, i) => ({ b, i })).filter(({ b }) => b.tipe === category && (b.nama_satuan === unitName || (!b.nama_satuan && unitName === (category === 'fixed' ? 'Event' : 'Peserta/Event'))));
 }
+const defaultCost = (b: Cost) => { const r = b.id_rate ? props.rates.find((x) => x.id === b.id_rate) : null; return r ? Math.round(Number(r.default_cost)) : null; };
+const defaultText = (b: Cost) => { if (b.is_manual) return 'Biaya lain (di luar Master Rate)'; const d = defaultCost(b); return d === null ? '' : `default ${rupiah(d)}${rupiahInput(b.harga) !== d ? ', diubah' : ''}`; };
 function revealInvalid(event: Event) {
     if (event.target instanceof HTMLElement) event.target.closest('details')?.setAttribute('open', '');
 }
@@ -117,13 +121,15 @@ const b2bProgram = computed(() => form.jenis === 'b2b');
 const lockText = computed(() => props.program.status === 'final'
     ? 'Penjualan Program Final — terkunci. Buat Quotation dari menu Quotation (' + (b2bProgram.value ? 'ke Company penjualan' : 'ke Company atau Personal') + ') — persiapan invoice dengan peserta yang sudah fix.' + scheduleText.value
     : props.program.status === 'batal' ? 'Penjualan Program dibatalkan dan tidak dapat diubah.' : '');
+const minusDays = (iso: string, n: number) => { const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 // Kalimat jadwal mengikuti mockup lockInfo: Ubah jadwal sebelum ada quotation, Reschedule sampai H-7 setelahnya.
 const scheduleText = computed(() => {
     const p = props.program;
     if (p.closed_date) return ' Program sudah Closed, jadi jadwal tidak dapat di-reschedule.';
     if (p.ubah_jadwal) return ' Belum ada quotation, jadi jadwal, trainer, dan asisten dapat diubah langsung lewat Ubah jadwal tanpa alasan dan evidence.';
-    if (p.reschedulable) return ' Jadwal, trainer, dan asisten masih dapat diubah lewat Reschedule sampai H-7 tanggal mulai, dengan alasan dan evidence.';
-    return ' Batas reschedule H-7 sudah lewat, jadi jadwal tidak dapat diubah lagi.';
+    const batas = p.tgl_mulai ? fmtTgl(minusDays(p.tgl_mulai, 7)) : '';
+    if (p.reschedulable) return batas ? ` Jadwal, trainer, dan asisten masih dapat diubah lewat Reschedule sampai ${batas} (H-7).` : ' Jadwal, trainer, dan asisten masih dapat diubah lewat Reschedule sampai H-7 tanggal mulai.';
+    return batas ? ` Batas reschedule H-7 (${batas}) sudah lewat, jadi jadwal tidak dapat diubah lagi.` : ' Batas reschedule H-7 sudah lewat, jadi jadwal tidak dapat diubah lagi.';
 });
 const ubahJadwal = ref(false);
 const transition = useForm({});
@@ -136,6 +142,7 @@ function status(kind: 'finalkan') { return confirmation.form(transition, 'post',
         <div class="pf-formbar">
             <Link class="back-link" :href="appUrl('/penjualan-program')">← Kembali</Link>
             <h1>{{ program.nomor ? 'Penjualan Program ' + program.nomor : 'Buat Penjualan Program ' + (b2bProgram ? 'B2B' : 'Public') }}</h1>
+            <span class="ref">PJ-FR-04 – PJ-FR-10</span>
             <TutorialButton />
         </div>
         <p v-if="lockText" class="notice">{{ lockText }}</p>
@@ -151,7 +158,7 @@ function status(kind: 'finalkan') { return confirmation.form(transition, 'post',
             </section>
 
             <section v-if="parts.length" class="csec pj-mps-block" aria-labelledby="sales-masters" data-tour="table">
-                <h2 id="sales-masters" class="csec-h">Master Program</h2>
+                <h2 id="sales-masters" class="csec-h">Master Program <span class="muted">satu penjualan boleh berisi lebih dari satu Master Program; tanggal, Jam Pembelajaran, trainer, asisten (bagian 1) dan costing (bagian 2 – 4) diisi per Master Program. Klik nama Master Program untuk menampilkan isiannya.</span></h2>
                 <div class="table-wrap">
                     <table class="pj-mps">
                         <caption class="sr-only">Master Program dalam penjualan</caption>
@@ -159,7 +166,7 @@ function status(kind: 'finalkan') { return confirmation.form(transition, 'post',
                         <tbody>
                             <tr v-for="(p, i) in liveParts" :key="String(p.id_master_program)" :class="{ on: i === current }">
                                 <td><button type="button" class="pj-mp-btn" :aria-current="i === current ? 'true' : undefined" @click="load(i)"><span class="code">{{ masterById(p.id_master_program)?.nomor }}</span> {{ p.judul ?? masterById(p.id_master_program)?.judul }}</button><span v-if="i === current" class="tag">tampil di bawah</span></td>
-                                <td><template v-if="p.tgl_mulai">{{ p.tgl_mulai }} – {{ p.tgl_selesai || '…' }} · {{ partDays(p) }} hari · {{ p.jam_pembelajaran }} JP</template><span v-else class="muted">Tanggal belum diisi</span><small>{{ trainers.find(t => t.id === Number(p.id_trainer))?.nama ?? 'Trainer —' }} · {{ assistants.find(a => a.id === Number(p.id_asisten))?.nama ?? 'Asisten —' }}</small></td>
+                                <td><template v-if="p.tgl_mulai">{{ partRange(p) }} · {{ partDays(p) }} hari · {{ p.jam_pembelajaran }} JP</template><span v-else class="muted">Tanggal belum diisi</span><small>{{ trainers.find(t => t.id === Number(p.id_trainer))?.nama ?? 'Trainer —' }} · {{ assistants.find(a => a.id === Number(p.id_asisten))?.nama ?? 'Asisten —' }}</small></td>
                                 <td class="money">{{ rupiah(rupiahInput(p.harga_jual_peserta)) }}</td><td class="money">{{ rupiah(partCalc(p).hpp) }}</td><td class="money" :class="{ neg: partCalc(p).profit < 0 }">{{ rupiah(partCalc(p).profit) }}</td>
                                 <td><button v-if="editable && multi" type="button" class="row-remove" :aria-label="'Hapus ' + masterById(p.id_master_program)?.nomor + ' dari penjualan ini'" @click="removeMaster(i)">Hapus</button></td>
                             </tr>
@@ -168,6 +175,7 @@ function status(kind: 'finalkan') { return confirmation.form(transition, 'post',
                     </table>
                 </div>
                 <div v-if="editable" class="pickrow"><select v-model="addPick" aria-label="Tambah Master Program" @change="addMaster"><option value="">+ Tambah Master Program Final…</option><option v-for="m in addOptions" :key="m.id" :value="m.id">{{ m.nomor }} — {{ m.judul }} · {{ rupiah(m.harga_jual_peserta) }}</option></select></div>
+                <p v-if="editable" class="hint">Master Program tambahan: pilih tanggal, trainer, dan asistennya sendiri (klik namanya). Harga jual / peserta di quotation = jumlah harga semua Master Program; peserta ikut semua Master Program. Target peserta, waktu, dan lokasi berlaku untuk seluruh program. Jadwal program = tanggal mulai paling awal s.d. selesai paling akhir.</p>
             </section>
 
             <details class="csec step" open>
@@ -176,23 +184,23 @@ function status(kind: 'finalkan') { return confirmation.form(transition, 'post',
                     <div class="grid3">
                         <div v-if="parts.length"><span class="field-label">{{ multi ? 'Master Program (costing yang tampil)' : 'Master Program' }}</span><div class="static"><span class="code">{{ masterById(form.id_master_program)?.nomor }}</span> {{ masterById(form.id_master_program)?.judul }}</div></div>
                         <label v-else>Master Program<select v-model="form.id_master_program" required :disabled="!!program.id" @change="source"><option value="">— Pilih Master Program Final —</option><option v-for="m in masters" :key="m.id" :value="m.id">{{ m.nomor }} · {{ m.judul }}</option></select></label>
-                        <label v-if="form.jenis === 'b2b'">Company<select v-model="form.id_customer" required><option value="">— Pilih Company aktif —</option><option v-for="c in companies" :key="c.id_customer" :value="c.id_customer">{{ c.name_customer }}</option></select></label>
+                        <label v-if="form.jenis === 'b2b'">Company<select v-model="form.id_customer" required><option value="">— Pilih Company aktif —</option><option v-for="c in companies" :key="c.id_customer" :value="c.id_customer">{{ c.id_customer }} — {{ c.name_customer }}</option></select><small class="hint">dari Master Company</small></label>
                         <p v-if="multi" class="hint span3 mp-aktif-note">Tanggal, Jam Pembelajaran, trainer, dan asisten di bawah milik <b>{{ activeLabel }}</b>. Pilih Master Program lain di tabel untuk mengisi jadwalnya.</p>
                         <label>Tanggal mulai<input v-model="form.tgl_mulai" type="date" required /></label>
                         <label>Tanggal selesai<input v-model="form.tgl_selesai" type="date" :min="form.tgl_mulai" required /><small class="hint">durasi = selesai − mulai + 1 hari</small></label>
                         <label>Waktu<input v-model="form.waktu" maxlength="50" placeholder="mis. 09.00–15.15 WIB" /><small class="hint">Jam pelaksanaan; tercetak di Penawaran &amp; Formulir Konfirmasi</small></label>
-                        <label>Jam Pembelajaran<div class="input-unit"><input v-model="form.jam_pembelajaran" type="number" min="1" required aria-label="Jam Pembelajaran" placeholder="mis. 16" /><span class="unit">JP</span></div></label>
+                        <label>Jam Pembelajaran<div class="input-unit"><input v-model="form.jam_pembelajaran" type="number" min="1" required aria-label="Jam Pembelajaran" placeholder="mis. 16" /><span class="unit">JP</span></div><small class="hint">Nilai awal dari Master Program; tercetak di Penawaran quotation</small></label>
                         <label>Lokasi acara<input v-model="form.lokasi" maxlength="150" placeholder="mis. Offline Bekasi" /></label>
-                        <label>Trainer<select v-model="form.id_trainer" required><option value="">— Pilih trainer aktif —</option><option v-for="t in trainers" :key="t.id" :value="t.id">{{ t.nama }}</option></select></label>
-                        <label>Asisten trainer<select v-model="form.id_asisten" required><option value="">— Pilih asisten aktif —</option><option v-for="a in assistants" :key="a.id" :value="a.id">{{ a.nama }}{{ a.role ? ' · ' + a.role : '' }}</option></select></label>
+                        <label>Trainer<select v-model="form.id_trainer" required><option value="">— Pilih Trainer —</option><option v-for="t in trainers" :key="t.id" :value="t.id">{{ t.nama }}</option></select><small class="hint">Dari Master Trainer aktif; satu trainer per event. Dipakai untuk Surat Kerja Trainer.</small></label>
+                        <label>Asisten trainer<select v-model="form.id_asisten" required><option value="">— Pilih Asisten trainer —</option><option v-for="a in assistants" :key="a.id" :value="a.id">{{ a.nama }}{{ a.role ? ' · ' + a.role : '' }}</option></select><small class="hint">Staf LabMania dari Master User; ikut tercetak di Surat Tugas.</small></label>
                     </div>
                     <div class="sim-in">
-                        <h3>Input simulasi</h3>
+                        <h3>Input simulasi <span class="muted">terisi dari {{ masterById(form.id_master_program)?.nomor ?? 'Master Program' }}; perubahan hanya berlaku di penjualan ini. Juga tampil di bagian 4.</span></h3>
                         <div class="grid4">
-                            <label>Durasi (hari)<input :value="days" type="number" readonly /><small class="hint">otomatis dari tanggal</small></label>
-                            <label>Target peserta<input v-model="form.target_peserta" type="number" :min="form.jenis === 'b2b' ? 10 : 1" required /></label>
-                            <label>Harga jual / peserta (Rp)<MoneyInput v-model="form.harga_jual_peserta" required /></label>
-                            <label>Target profit (Rp)<MoneyInput v-model="form.target_profit" /></label>
+                            <label>Durasi (hari)<input :value="days" type="number" readonly /><small class="hint">otomatis dari tanggal{{ masterById(form.id_master_program)?.durasi_hari ? ` · master: ${masterById(form.id_master_program)?.durasi_hari} hari` : '' }}</small></label>
+                            <label>Target peserta<input v-model="form.target_peserta" type="number" :min="form.jenis === 'b2b' ? 10 : 1" required /><small v-if="masterById(form.id_master_program)" class="hint">master: {{ masterById(form.id_master_program)?.target_peserta }}{{ form.jenis === 'b2b' ? ' · B2B minimal 10' : '' }}</small></label>
+                            <label>Harga jual / peserta (Rp)<MoneyInput v-model="form.harga_jual_peserta" required /><small v-if="masterById(form.id_master_program)" class="hint">master: {{ rupiah(Number(masterById(form.id_master_program)?.harga_jual_peserta)) }}</small></label>
+                            <label>Target profit (opsional)<MoneyInput v-model="form.target_profit" /></label>
                         </div>
                     </div>
                 </fieldset>
@@ -200,7 +208,7 @@ function status(kind: 'finalkan') { return confirmation.form(transition, 'post',
 
             <p v-if="program.id && program.status === 'final'"><Link :href="appUrl('/penjualan-program/' + program.id + '/reschedule')">Reschedule / Riwayat</Link></p>
             <details v-for="(category, ci) in (['fixed', 'variable'] as const)" :key="category" class="csec step cost-section" open>
-                <summary :id="'sales-' + category" class="csec-h">{{ ci + 2 }}. {{ category === 'fixed' ? 'Fixed Cost' : 'Variable Cost' }}<span v-if="multi" class="code">{{ activeLabel }}</span><span class="step-sum">Total {{ rupiah(category === 'fixed' ? result.fixed : result.totalVar) }}</span></summary>
+                <summary :id="'sales-' + category" class="csec-h">{{ ci + 2 }}. {{ category === 'fixed' ? 'Fixed Cost' : 'Variable Cost' }}<span v-if="multi" class="code">{{ activeLabel }}</span><span class="muted">{{ category === 'fixed' ? 'disalin dari Master Program; nominal, item, dan biaya lain dapat diubah; item bernilai 0 tidak disimpan. Qty: event = 1, day = durasi.' : 'pilih item yang dipakai saja, isi nominal per peserta; item bernilai 0 tidak disimpan. Qty otomatis dari jumlah peserta dan durasi.' }}</span><span class="step-sum">Total {{ rupiah(category === 'fixed' ? result.fixed : result.totalVar) }}</span></summary>
                 <fieldset class="step-body" :disabled="!editable || form.processing" :aria-labelledby="'sales-' + category">
                     <div v-for="unitName in (category === 'fixed' ? ['Event', 'Day'] : ['Peserta/Event', 'Peserta/Day'])" :key="unitName" class="cost-group">
                         <h3 class="csec-sub">{{ category === 'fixed' ? 'Fixed Cost' : 'Variable Cost' }} / {{ unitName }}<span v-if="!costRows(category, unitName).length" class="muted"> — belum ada item</span></h3>
@@ -215,7 +223,7 @@ function status(kind: 'finalkan') { return confirmation.form(transition, 'post',
                                 <thead><tr><th>Item</th><th class="money">{{ unitName.endsWith('Day') ? 'Nominal / hari' : 'Nominal / event' }}{{ category === 'variable' ? ' / peserta' : '' }}</th><th class="money">Qty</th><th class="money">Total</th><th><span class="sr-only">Aksi</span></th></tr></thead>
                                 <tbody>
                                     <tr v-for="{ b, i } in costRows(category, unitName)" :key="i">
-                                        <td><input v-if="b.is_manual" v-model="b.item" :aria-label="'Item ' + (i + 1)" placeholder="Nama biaya lain" maxlength="150" required /><span v-else>{{ b.item }}</span></td>
+                                        <td><input v-if="b.is_manual" v-model="b.item" :aria-label="'Item ' + (i + 1)" placeholder="Nama biaya lain" maxlength="150" required /><span v-else>{{ b.item }}</span><small class="meta" :class="{ diff: defaultCost(b) !== null && rupiahInput(b.harga) !== defaultCost(b) }">{{ defaultText(b) }}</small></td>
                                         <td class="money"><MoneyInput v-model="b.harga" :aria-label="'Nominal ' + b.item" required /></td>
                                         <td class="money">{{ costQuantity(b.tipe, b.nama_satuan, days, form.target_peserta) }}</td>
                                         <td class="money">{{ rupiah(rupiahInput(b.harga) * costQuantity(b.tipe, b.nama_satuan, days, form.target_peserta)) }}</td>
@@ -231,13 +239,13 @@ function status(kind: 'finalkan') { return confirmation.form(transition, 'post',
             </details>
 
             <details class="csec step" open>
-                <summary id="sales-simulation" class="csec-h">4. Simulasi Hasil<span v-if="multi" class="code">{{ activeLabel }}</span><span class="step-sum">Profit {{ rupiah((multi ? programResult : result).profit) }}</span></summary>
+                <summary id="sales-simulation" class="csec-h">4. Simulasi Hasil<span v-if="multi" class="code">{{ activeLabel }}</span><span class="muted">apakah penjualan ini untung, dan berapa titik impasnya</span><span class="step-sum">Profit {{ rupiah((multi ? programResult : result).profit) }}</span></summary>
                 <div class="step-body">
-                    <div class="sim-in"><h3>Input simulasi</h3><div class="grid4">
+                    <div class="sim-in"><h3>Input simulasi <span class="muted">sama dengan bagian 1 — ubah di sini atau di bagian 1, keduanya ikut berubah</span></h3><div class="grid4">
                         <label>Durasi (hari)<input :value="days" type="number" readonly /></label>
                         <label>Target peserta<input v-model="form.target_peserta" type="number" :min="form.jenis === 'b2b' ? 10 : 1" :disabled="!editable || form.processing" required /></label>
                         <label>Harga jual / peserta (Rp)<MoneyInput v-model="form.harga_jual_peserta" :disabled="!editable || form.processing" required /></label>
-                        <label>Target profit (Rp)<MoneyInput v-model="form.target_profit" :disabled="!editable || form.processing" /></label>
+                        <label>Target profit (opsional)<MoneyInput v-model="form.target_profit" :disabled="!editable || form.processing" /></label>
                     </div></div>
                     <p v-if="multi" class="hint">Ringkasan seluruh program ({{ parts.length }} Master Program): harga jual, HPP, pendapatan, dan profit dijumlah; biaya per hari memakai durasi tiap Master Program.</p>
                     <CostingSimulation :result="multi ? programResult : result" :participants="form.target_peserta" :price="multi ? programResult.price : form.harga_jual_peserta" :target-profit="multi ? programTarget : form.target_profit" />
@@ -250,7 +258,7 @@ function status(kind: 'finalkan') { return confirmation.form(transition, 'post',
                 <div class="step-body">
                     <p class="hint">Gabungan {{ parts.length }} Master Program: rincian per Master Program dan simulasi nilai program.</p>
                     <dl class="sum-head">
-                        <div><dt>Jadwal program</dt><dd>{{ summarySchedule.mulai ? `${summarySchedule.mulai} – ${summarySchedule.selesai || '…'}` : '—' }} · {{ summarySchedule.jp }} JP</dd></div>
+                        <div><dt>Jadwal program</dt><dd>{{ fmtRange(summarySchedule.mulai, summarySchedule.selesai) }} · {{ summarySchedule.jp }} JP</dd></div>
                         <div><dt>Target peserta</dt><dd>{{ form.target_peserta }} peserta <span class="muted">(ikut semua Master Program)</span></dd></div>
                         <div><dt>Harga jual / peserta di quotation</dt><dd>{{ rupiah(summaryTotal.harga) }}</dd></div>
                     </dl>
