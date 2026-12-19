@@ -10,6 +10,7 @@ import UbahJadwalDialog from '../../components/UbahJadwalDialog.vue';
 import CancelProgramDialog from '../../components/CancelProgramDialog.vue';
 import { calc, rupiah, rupiahInput, costQuantity } from '../../composables/costing';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
+import { finalizeConfirmation } from '../../composables/salesFinalize';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 type Cost = { id_rate: number | null; tipe: 'fixed' | 'variable'; item: string; id_satuan: number; nama_satuan: string | null; harga: number | string; is_manual: number | boolean };
@@ -134,7 +135,15 @@ const scheduleText = computed(() => {
 const ubahJadwal = ref(false);
 const transition = useForm({});
 const cancelling = ref(false);
-function status(kind: 'finalkan') { return confirmation.form(transition, 'post', `/penjualan-program/${props.program.id}/${kind}`, { title: `Finalkan ${props.program.nomor}?`, text: 'Program terkunci setelah Final. Periksa jadwal, tim dan costing sebelum melanjutkan.', confirmLabel: 'Ya, finalkan' }, { preserveState: 'errors' }); }
+function status(kind: 'finalkan') {
+    const r = multi.value ? programResult.value : result.value;
+    const judul = multi.value ? parts.value.map((p) => masterById(p.id_master_program)?.judul ?? '').join(' + ') : (masterById(form.id_master_program)?.judul ?? '');
+    return confirmation.form(transition, 'post', `/penjualan-program/${props.program.id}/${kind}`, finalizeConfirmation({
+        nomor: props.program.nomor, judul, jenis: form.jenis, company: props.companies.find((c) => c.id_customer === form.id_customer)?.name_customer,
+        masters: liveParts.value.map((p) => `${masterById(p.id_master_program)?.nomor ?? ''} ${rupiah(rupiahInput(p.harga_jual_peserta))}`),
+        durasi: days.value, target: Number(form.target_peserta) || 0, harga: multi.value ? programResult.value.price : rupiahInput(form.harga_jual_peserta), pendapatan: r.pendapatan, hpp: r.hpp, profit: r.profit, bep: r.bep,
+    }), { preserveState: 'errors' });
+}
 </script>
 <template>
     <Head :title="program.nomor || 'Buat Penjualan Program'" />

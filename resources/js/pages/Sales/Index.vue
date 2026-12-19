@@ -16,6 +16,7 @@ import AppLayout from '../../layouts/AppLayout.vue';
 
 import { rupiah } from '../../composables/costing';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
+import { finalizeConfirmation } from '../../composables/salesFinalize';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 
@@ -40,11 +41,10 @@ const cancelling = ref<Row | null>(null);
 const ubahJadwal = ref<number | null>(null);
 function process(row:Row,action:'finalkan') {
     transition.clearErrors();
-    return confirmation.form(transition,'post',`/penjualan-program/${row.id}/${action}`,{
-        title:`Finalkan ${row.nomor}?`,
-        text:`${row.judul}\n${row.durasi_hari} hari, ${row.target_peserta} peserta, ${rupiah(row.harga_jual_peserta)} / peserta.\nPendapatan ${rupiah(row.costing.pendapatan)}, HPP ${rupiah(row.costing.total_hpp)}, profit ${rupiah(row.costing.profit)}, BEP ${row.costing.bep_peserta ?? 'tidak tercapai'}.\n${row.warnings.join('\n')}\nDraft terkunci setelah diproses.`,
-        confirmLabel:'Ya, finalkan',
-    },{preserveScroll:true});
+    return confirmation.form(transition,'post',`/penjualan-program/${row.id}/${action}`,finalizeConfirmation({
+        nomor:row.nomor, judul:row.judul, jenis:row.jenis, company:row.name_customer, masters:row.masters?.map((m)=>m.nomor),
+        durasi:row.durasi_hari, target:row.target_peserta, harga:Number(row.harga_jual_peserta), pendapatan:row.costing.pendapatan, hpp:row.costing.total_hpp, profit:row.costing.profit, bep:row.costing.bep_peserta,
+    }),{preserveScroll:true});
 }
 </script>
 

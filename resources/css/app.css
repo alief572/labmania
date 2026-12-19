@@ -887,3 +887,4 @@ small .tag { font-size: 10.5px; padding: 0 6px; }
 .items .meta { display: block; margin-top: 2px; color: var(--ink-70); font-size: 12px; }
 .items .meta.diff { color: var(--orange-600); }
 .items .meta:empty { display: none; }
+.swal2-html-container { white-space: pre-line; }
