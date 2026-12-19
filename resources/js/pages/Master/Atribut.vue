@@ -25,14 +25,15 @@ const presentation = computed(() => ({
     'jenis-produk': { code: 'Kode Jenis Product', name: 'Jenis Product' },
     'jenis-sertifikat': { code: 'Kode Sertifikat', name: 'Jenis Sertifikat' },
     'jenis-bidang': { code: 'Kode Bidang', name: 'Jenis Bidang' },
-    'varian-pelaksanaan': { code: 'Kode Varian', name: 'Varian' },
-} as Record<string, { code: string; name: string }>)[props.slug]);
+    'varian-pelaksanaan': { code: 'Kode Varian', name: 'Varian', form: 'Jenis Varian' },
+} as Record<string, { code: string; name: string; form?: string }>)[props.slug]);
 const usedIn = computed(() => 'form Product dan Peserta');
-// Subjudul halaman mengikuti mockup (Varian Pelaksanaan dihapus dari mockup, jadi tanpa subjudul).
+// Subjudul halaman mengikuti mockup to-be (Varian Pelaksanaan kembali di to-be, 06-11-2026).
 const description = computed(() => ({
     'jenis-produk': 'Jenis produk yang dijual Labmania, mis. Pelatihan atau Sertifikasi.',
     'jenis-sertifikat': 'Jenis sertifikat yang diterima peserta, mis. Sertifikat BNSP.',
     'jenis-bidang': 'Bidang keilmuan/standar yang dibahas di pelatihan. Juga dipakai untuk mengelompokkan peserta.',
+    'varian-pelaksanaan': 'Cara melaksanakan suatu jenis bidang.',
 } as Record<string, string>)[props.slug]);
 // Lihat Riwayat (LOG-FR-02): hanya untuk pengguna yang boleh membuka Activity Log, ke log yang difilter per baris.
 const page = usePage();
@@ -85,8 +86,8 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
                 <FormField id="akode" :label="presentation?.code || 'Kode'" hint="Diisi otomatis oleh sistem saat disimpan" v-slot="{ describedBy }">
                     <input id="akode" :value="editing?.kode || nextKode" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" />
                 </FormField>
-                <FormField id="nama" :label="presentation?.name || 'Nama'" :error="form.errors.nama" v-slot="{ describedBy, invalid }">
-                    <input id="nama" v-model="form.nama" maxlength="100" required :placeholder="`Ketik ${(presentation?.name || 'nama').toLowerCase()}`" :aria-invalid="invalid" :aria-describedby="describedBy" @keydown.enter.prevent="save" />
+                <FormField id="nama" :label="presentation?.form || presentation?.name || 'Nama'" :error="form.errors.nama" v-slot="{ describedBy, invalid }">
+                    <input id="nama" v-model="form.nama" maxlength="100" required :placeholder="`Ketik ${(presentation?.form || presentation?.name || 'nama').toLowerCase()}`" :aria-invalid="invalid" :aria-describedby="describedBy" @keydown.enter.prevent="save" />
                 </FormField>
             </div>
         </ConfirmDialog>

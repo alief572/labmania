@@ -46,6 +46,8 @@ class TemplateController extends Controller
         return Inertia::render('Master/TemplateKeterangan', [
             'filters' => ['kategori' => $f['kategori'] ?? '', 'status' => $f['status'] ?? 'all'],
             'kategori' => self::KATEGORI, 'untuk' => self::UNTUK,
+            // Pratinjau kode berikutnya di modal Tambah (mockup to-be); kode asli tetap dibuat saat disimpan.
+            'nextKode' => CodeGenerator::next('ms_template_keterangan', config('labmania.code_prefix.template_keterangan')),
             'can' => ['add' => Gate::allows('menu', ['master_data.template_keterangan', 'Add']), 'manage' => Gate::allows('menu', ['master_data.template_keterangan', 'Manage'])],
         ]);
     }
