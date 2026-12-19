@@ -48,6 +48,8 @@ class TrainerController extends Controller
         return Inertia::render('Master/Trainer', [
             'filters' => ['q' => $f['q'] ?? '', 'status' => $f['status'] ?? 'all'],
             'users' => DB::table('users')->where('st_aktif', 1)->where('deleted', 0)->orderBy('nm_lengkap')->get(['id_user', 'nm_lengkap', 'username']),
+            // Pratinjau kode berikutnya di modal Tambah (hanya baca); kode asli dibuat saat disimpan.
+            'nextKode' => CodeGenerator::next('ms_trainer', config('labmania.code_prefix.trainer')),
             'can' => ['add' => Gate::allows('menu', [self::MENU, 'Add']), 'manage' => Gate::allows('menu', [self::MENU, 'Manage'])],
         ]);
     }

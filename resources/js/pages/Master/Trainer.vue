@@ -20,7 +20,7 @@ type Detail = { trainer: Record<string, string | number | null>; pelatihan: Reco
 type Lampiran = { dokumen: string; tahun: string; file: File | null; file_id: number | null; ada_file: boolean };
 const props = defineProps<{
     filters: { q: string; status: string };
-    users: { id_user: number; nm_lengkap: string; username: string }[]; can: { add: boolean; manage: boolean };
+    users: { id_user: number; nm_lengkap: string; username: string }[]; nextKode: string; can: { add: boolean; manage: boolean };
 }>();
 const filter = ref({ ...props.filters });
 watch(() => filter.value.status, () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
@@ -34,7 +34,7 @@ const blank = () => ({ nama: '', tempat_lahir: '', tgl_lahir: '', alamat: '', no
 const form = useForm(blank());
 const cv = ref<Detail | null>(null);
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
-function openAdd() { form.reset(); form.clearErrors(); Object.assign(form, blank()); tab.value = 'identitas'; currentId.value = null; mode.value = 'add'; }
+function openAdd() { form.reset(); form.clearErrors(); Object.assign(form, blank()); tab.value = 'identitas'; currentId.value = null; currentCode.value = ''; mode.value = 'add'; }
 async function fetchDetail(id: number): Promise<Detail> { return (await fetch(appUrl(`/master/trainer/${id}`), { headers: { Accept: 'application/json' } })).json(); }
 async function openEdit(row: Row) {
     const d = await fetchDetail(row.id); form.clearErrors(); tab.value = 'identitas'; currentId.value = row.id; currentCode.value = row.kode;
@@ -77,7 +77,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'ID 
 <template>
     <Head title="Master Trainer" />
     <AppLayout title="Master Trainer" full-width>
-        <PageHead title="Master Trainer"><button v-if="can.add" type="button" class="primary" @click="openAdd" :disabled="confirming">+ Tambah Trainer</button></PageHead>
+        <PageHead title="Master Trainer" description="Data trainer/fasilitator beserta riwayatnya (format CV trainer). Trainer aktif wajib dipilih di Penjualan Program (satu trainer per event) dan menerima Surat Kerja Trainer dari menu Sales Order."><button v-if="can.add" type="button" class="primary" @click="openAdd" :disabled="confirming">+ Tambah Trainer</button></PageHead>
         <p class="notice">Trainer <strong>tidak dapat dihapus</strong> — gunakan <strong>Nonaktifkan</strong>. Trainer nonaktif tidak muncul di pilihan Penjualan Program.</p>
         <div class="filters">
             <label class="grow">Cari<input v-model="filter.q" type="search" maxlength="100" placeholder="Cari ID, nama, atau bidang keahlian…" /></label>
@@ -94,18 +94,18 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'ID 
             <template #cell-7="{ row }"><ActionMenu><button v-if="can.manage" type="button" @click="openEdit(row)" :disabled="confirming">Edit</button><button type="button" @click="viewCv(row)" :disabled="confirming">Lihat CV</button><button v-if="can.manage" type="button" @click="toggle(row)" :disabled="confirming">{{ row.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button></ActionMenu></template>
         </ServerTable>
 
-        <ConfirmDialog v-if="mode" size="xwide" :title="mode === 'edit' ? `Edit Trainer ${currentCode}` : 'Tambah Trainer'" :busy="form.processing || confirming" @confirm="save" @cancel="close">
+        <ConfirmDialog v-if="mode" size="xwide" :title="mode === 'edit' ? `Edit Trainer ${currentCode}` : 'Tambah Master Trainer'" :busy="form.processing || confirming" @confirm="save" @cancel="close">
             <div class="tabs tr-tabs" role="tablist"><button v-for="[key, label] in tabs" :key="key" type="button" role="tab" :aria-selected="tab === key" :class="{ active: tab === key }" @click="tab = key" :disabled="confirming">{{ label }}<span v-if="count(key) !== null" class="nav-count">{{ count(key) }}</span></button></div>
 
             <div v-show="tab === 'identitas'">
                 <div class="grid2">
-                    <FormField id="tkode" label="ID Trainer" hint="Diisi otomatis oleh sistem saat disimpan" v-slot="{ describedBy }"><input id="tkode" :value="currentCode" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
+                    <FormField id="tkode" label="ID Trainer" hint="Diisi otomatis oleh sistem saat disimpan" v-slot="{ describedBy }"><input id="tkode" :value="currentCode || nextKode" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
                     <FormField id="tnama" label="Nama lengkap" :error="form.errors.nama" v-slot="{ describedBy, invalid }"><input id="tnama" v-model="form.nama" maxlength="150" placeholder="Nama dan gelar" required :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="ttl" label="Tempat lahir" :error="form.errors.tempat_lahir" v-slot="{ describedBy, invalid }"><input id="ttl" v-model="form.tempat_lahir" maxlength="100" placeholder="mis. Jakarta" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="ttg" label="Tanggal lahir" :error="form.errors.tgl_lahir" v-slot="{ describedBy, invalid }"><input id="ttg" v-model="form.tgl_lahir" type="date" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField class="span2" id="talm" label="Alamat rumah" :error="form.errors.alamat" v-slot="{ describedBy, invalid }"><textarea id="talm" v-model="form.alamat" rows="2" :aria-invalid="invalid" :aria-describedby="describedBy"></textarea></FormField>
                     <FormField class="span2" id="ttel" label="No. telepon rumah/HP" :error="form.errors.no_telp" v-slot="{ describedBy, invalid }"><input id="ttel" v-model="form.no_telp" maxlength="50" placeholder="08xxxxxxxxxx / 08xxxxxxxxxx" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
-                    <FormField class="span2" id="tusr" label="Akun login (Master User)" hint="Opsional; satu akun untuk satu trainer." :error="form.errors.id_user" v-slot="{ describedBy, invalid }"><select id="tusr" v-model="form.id_user" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Tanpa akun —</option><option v-for="u in users" :key="u.id_user" :value="u.id_user">{{ u.nm_lengkap }} ({{ u.username }})</option></select></FormField>
+                    <FormField class="span2" id="tusr" label="Akun login (Master User)" hint="Dipakai untuk hak data Pengajuan Biaya" :error="form.errors.id_user" v-slot="{ describedBy, invalid }"><select id="tusr" v-model="form.id_user" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Tanpa akun —</option><option v-for="u in users" :key="u.id_user" :value="u.id_user">{{ u.nm_lengkap }} ({{ u.username }})</option></select></FormField>
                 </div>
                 <p class="qtn-h">Pendidikan formal</p>
                 <div class="grid2">

@@ -122,12 +122,12 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Emp
 <template>
     <Head title="Master User" />
     <AppLayout title="Master User" full-width>
-        <PageHead title="Master User"><button v-if="can.add" type="button" class="primary" @click="openAdd" :disabled="confirming">+ Tambah User</button></PageHead>
+        <PageHead title="Master User" description="Data karyawan Labmania dan akun login ke sistem. Role dipilih dari Master Role; hak aksesnya diatur di Role & Permission. Override Permission memberi satu user hak menu tambahan di luar role-nya. User nonaktif tidak dapat login; data tidak dihapus."><button v-if="can.add" type="button" class="primary" @click="openAdd" :disabled="confirming">+ Tambah User</button></PageHead>
         <p v-if="($page.props.errors as Record<string, string>).status" class="error" role="alert">{{ ($page.props.errors as Record<string, string>).status }}</p>
         <div class="filters">
             <label class="grow">Cari<input v-model="filter.q" type="search" maxlength="100" placeholder="Cari ID, nama, username, email, atau role…" /></label>
-            <label>Role<select v-model="filter.role"><option value="">Semua role</option><option v-for="r in roles" :key="r.id_group" :value="r.id_group">{{ r.nm_group }}</option></select></label>
             <label>Status<select v-model="filter.status"><option value="all">Semua status</option><option value="on">Aktif</option><option value="off">Nonaktif</option></select></label>
+            <label>Role<select v-model="filter.role"><option value="">Semua role</option><option v-for="r in roles" :key="r.id_group" :value="r.id_group">{{ r.nm_group }}</option></select></label>
         </div>
         <ServerTable ref="table" :url="appUrl('/master/user/data')" :columns="columns" :filters="appliedFilters" :keyword="filter.q" :label="'User'">
             <template #cell-0="{ number }">{{ number }}</template>
@@ -181,11 +181,11 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Emp
                 </div>
             </FormField>
             <fieldset class="stack"><legend>Akun Login <span class="muted">— tambahan di luar form acuan</span></legend>
-                <label><input v-model="form.akun" type="checkbox" :disabled="!!current?.id_user" /> User ini memiliki akun login</label>
+                <label><input v-model="form.akun" type="checkbox" :disabled="!!current?.id_user" /> User ini dapat login ke sistem</label>
                 <template v-if="form.akun">
                     <FormField id="uusr" label="Username" hint="Huruf kecil, angka, titik, garis bawah; 3–45 karakter." :error="form.errors.username" v-slot="{ describedBy, invalid }"><input id="uusr" v-model="form.username" maxlength="45" autocomplete="off" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                     <FormField id="upw" :label="current?.id_user ? 'Password baru (kosongkan bila tidak diganti)' : 'Password'" hint="Minimal 8 karakter." :error="form.errors.password" v-slot="{ describedBy, invalid }"><input id="upw" v-model="form.password" type="password" autocomplete="new-password" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
-                    <FormField id="upw2" label="Konfirmasi password" :error="err('password_confirmation')" v-slot="{ describedBy, invalid }"><input id="upw2" v-model="form.password_confirmation" type="password" autocomplete="new-password" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
+                    <FormField id="upw2" label="Konfirmasi Password" :error="err('password_confirmation')" v-slot="{ describedBy, invalid }"><input id="upw2" v-model="form.password_confirmation" type="password" autocomplete="new-password" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                 </template>
                 <p v-if="ovrError" class="error" role="alert">{{ ovrError }}</p>
                 <details v-if="ovr" class="ovr-box" :open="ovrOpen" @toggle="ovrOpen = ($event.target as HTMLDetailsElement).open">

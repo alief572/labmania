@@ -4,7 +4,7 @@ namespace Tests\Feature\Master;
 
 use Illuminate\Support\Facades\DB;
 
-/** Modal Tambah Peserta, Company, Master Rate, dan Template Konfirmasi menampilkan kode berikutnya (hanya baca). */
+/** Modal Tambah Peserta, Company, Master Rate, Template Konfirmasi, dan Trainer menampilkan kode berikutnya (hanya baca). */
 class KodeBerikutnyaTest extends MasterTestCase
 {
     public function test_halaman_membawa_pratinjau_kode_tanpa_membuat_baris(): void
@@ -16,6 +16,7 @@ class KodeBerikutnyaTest extends MasterTestCase
             '/master/rate/fixed' => ['Master/Rate', 'FC-001', 'ms_rate'],
             '/master/rate/variable' => ['Master/Rate', 'VC-001', 'ms_rate'],
             '/master/template-konfirmasi' => ['Master/TemplateKonfirmasi', 'KF-001', 'ms_template_konfirmasi'],
+            '/master/trainer' => ['Master/Trainer', 'TR-001', 'ms_trainer'],
         ];
         foreach ($cek as $url => [$komponen, $kode, $tabel]) {
             $this->get($url)->assertOk()->assertInertia(fn ($p) => $p->component($komponen)->where('nextKode', $kode));

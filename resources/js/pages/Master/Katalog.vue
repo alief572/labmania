@@ -62,7 +62,7 @@ const save = () => confirmation.visit('put', `/master/product/${editing.value!.i
 <template>
     <Head title="Katalog Produk" />
     <AppLayout title="Katalog Produk" full-width>
-        <PageHead title="Katalog Produk">
+        <PageHead title="Katalog Produk" description="Katalog disusun otomatis dari Paket Produk berstatus Aktif. Isi Lingkup dan harga &quot;start from&quot; tiap paket lewat tombol di kartunya. Saring berdasarkan Bidang dan Sertifikat, lalu cetak sebagai PDF untuk Promosi.">
             <a v-if="can.print" class="primary" :href="pdfUrl()" target="_blank" rel="noopener">Cetak Katalog (PDF)</a>
         </PageHead>
         <p v-if="($page.props.errors as Record<string, string>).pdf" class="error" role="alert">{{ ($page.props.errors as Record<string, string>).pdf }}</p>
@@ -89,7 +89,7 @@ const save = () => confirmation.visit('put', `/master/product/${editing.value!.i
                             <p class="kt-var"><span>Varian</span> {{ item.nama_varian ?? '—' }}</p>
                             <div class="kt-cert"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6" /><path d="m8.5 13.5-1.5 8 5-3 5 3-1.5-8" /></svg><span>{{ item.nama_sertifikasi }}</span></div>
                             <p v-if="item.harga_mulai !== null && item.harga_mulai !== undefined && Number(item.harga_mulai) > 0" class="kt-price"><b>Start from {{ rupiah(item.harga_mulai) }}</b><small>perkiraan, belum harga final</small></p>
-                            <p v-else class="kt-price muted">Harga start from belum diisi</p>
+                            <p v-else class="kt-price muted">Harga start from belum diisi.</p>
                             <div class="kt-lk">
                                 <template v-if="item.lingkup.length"><p class="kt-lk-h">Lingkup</p><ul><li v-for="l in item.lingkup" :key="l">{{ l }}</li></ul></template>
                                 <p v-else class="muted kt-lk-empty">Lingkup belum diisi.</p>
@@ -103,7 +103,8 @@ const save = () => confirmation.visit('put', `/master/product/${editing.value!.i
 
         <ConfirmDialog v-if="editing" size="wide" :title="`Lingkup & Harga: ${editing.item.judul}`" confirm-label="Simpan" :busy="form.processing || confirming" @confirm="save" @cancel="editing = null">
             <p class="kt-hint"><span class="kt-code">{{ editing.item.nomor }}</span> · {{ [editing.item.nama_produk, editing.bidang, editing.item.nama_varian, editing.item.nama_sertifikasi].filter(Boolean).join(' · ') }}. Lingkup tampil di kartu Katalog Produk dan di PDF katalog. Satu baris untuk satu item; tekan Enter untuk menambah baris.</p>
-            <div class="field"><label for="hm">Harga start from (Rp) <span class="muted">(opsional)</span></label><MoneyInput id="hm" v-model="form.harga_mulai" :aria-describedby="form.errors.harga_mulai ? 'hm-err' : 'hm-hint'" /><small id="hm-hint">Perkiraan untuk promosi, bukan harga final. Tidak dipakai di Master Program, Penjualan Program, quotation, atau invoice.</small><p v-if="form.errors.harga_mulai" id="hm-err" class="error" role="alert">{{ form.errors.harga_mulai }}</p></div>
+            <div class="field"><label for="hm">Harga start from</label><MoneyInput id="hm" v-model="form.harga_mulai" placeholder="mis. 3.500.000" :aria-describedby="form.errors.harga_mulai ? 'hm-err' : 'hm-hint'" /><small id="hm-hint">Perkiraan untuk promosi, bukan harga final. Tidak dipakai di Master Program, Penjualan Program, quotation, atau invoice.</small><p v-if="form.errors.harga_mulai" id="hm-err" class="error" role="alert">{{ form.errors.harga_mulai }}</p></div>
+            <p class="qtn-h">Lingkup</p>
             <ol class="ling-list">
                 <li v-for="(_, i) in form.items" :key="i" class="ling-row">
                     <label class="sr-only" :for="`lk-${i}`">Item lingkup {{ i + 1 }}</label>
