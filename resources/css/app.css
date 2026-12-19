@@ -869,3 +869,10 @@ tr.is-off > td { color: var(--ink-50); }
 .dash-total b.pos, .dash-total b.neg { font-weight: 700; }
 .table-wrap tfoot td { border-top: 2px solid var(--line); background: var(--navy-50); }
 small .tag { font-size: 10.5px; padding: 0 6px; }
+
+/* Tombol aksi utama di kepala halaman berwarna emas, seperti mockup to-be (.btn-accent). Aksi berisiko (.danger) tetap gelap. */
+.page-head-actions > .primary:not(.danger), .page-head > .primary:not(.danger) { background: var(--orange); border-color: var(--orange); color: var(--ink); }
+.page-head-actions > .primary:not(.danger):hover:not(:disabled), .page-head > .primary:not(.danger):hover:not(:disabled) { background: var(--orange-600); border-color: var(--orange-600); color: var(--ink); }
+
+/* Ikon gear kolom Action mengikuti mockup: 16px, garis 2. */
+.gear svg { width: 16px; height: 16px; stroke-width: 2; }
