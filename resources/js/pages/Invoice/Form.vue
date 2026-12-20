@@ -15,6 +15,7 @@ const form = useForm({ id_sales_order: props.source.so.id, termin_ke: props.sour
 // Saran ikut Tanggal Invoice selama Finance belum mengubah nomornya.
 const manual = ref(false);
 watch(() => props.saran, (saran) => { if (!manual.value) Object.assign(form, saran); });
+const nomorSaran = computed(() => `LM-I/AM/INV/${String(props.saran.bulan).padStart(2, '0')}/${props.saran.tahun}-${String(props.saran.nomor_urut).padStart(3, '0')}`);
 const nomor = computed(() => `LM-I/AM/INV/${String(form.bulan).padStart(2, '0')}/${String(form.tahun).padStart(2, '0')}-${String(form.nomor_urut).padStart(3, '0')}`);
 const save = () => confirmation.form(form, 'post', '/invoicing', { title: 'Buat Invoice dari Sales Order?', text: `${props.source.so.nomor}: ${money(props.source.amounts.total_tagihan)}. Nomor ${nomor.value}. Periksa tanggal, nomor, dan COA sebelum menyimpan.`, confirmLabel: 'Ya, buat Invoice' });
 const b2b = computed(() => props.source.program.jenis === 'b2b');
@@ -26,8 +27,8 @@ const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: 
 <template>
     <Head title="Add Invoicing" />
     <AppLayout title="Add Invoicing" full-width>
-        <div class="pf-formbar"><Link class="kt-btn" :href="appUrl('/invoicing')">Kembali</Link><h1>Add Invoicing</h1><TutorialButton /></div>
-        <div class="notice invoice-context"><p>No. Program <span class="code">{{ source.program.nomor }}</span> <span class="tag" :class="b2b ? 'tag-b2b' : 'tag-public'">{{ b2b ? 'B2B' : 'Public' }}</span> &middot; {{ source.judul }}</p><p>Sales Order <span class="code">{{ source.so.nomor }}</span> &middot; Quotation <span class="code">{{ source.quotation.nomor }}</span></p></div>
+        <div class="pf-formbar"><Link class="kt-btn" :href="appUrl('/invoicing')">Kembali</Link><h1>Add Invoicing</h1><span class="ref">IVC-FR-04 – IVC-FR-11</span><TutorialButton /></div>
+        <div class="notice invoice-context"><p>No. Program <span class="code">{{ source.program.nomor }}</span> <span class="tag" :class="b2b ? 'tag-b2b' : 'tag-public'">{{ b2b ? 'B2B' : 'Public' }}</span> &middot; {{ source.judul }}</p><p>Sales Order <span class="code">{{ source.so.nomor }}</span> &middot; Quotation <span class="code">{{ source.quotation.nomor }}</span> &middot; {{ source.peserta.length }} peserta deal &middot; {{ source.termin ? 'nilai tagihan termin' : 'nilai quotation' }} <b>{{ money(source.amounts.total_tagihan) }}</b></p></div>
         <form class="invoice-create" @submit.prevent="save">
             <p v-for="error in form.errors" :key="error" class="error" role="alert">{{ error }}</p>
             <section class="panel"><h2><span class="section-number">1</span> Data Invoice</h2>
@@ -37,10 +38,10 @@ const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: 
                     <div class="field"><span>Ditujukan</span><div class="ro">{{ source.quotation.up_nama || recipient || '-' }}</div></div>
                     <div class="field"><span>Perlakuan PPN</span><div class="ro">{{ treatmentLabels[source.perlakuan_ppn] || source.perlakuan_ppn }}</div></div>
                 </div><div class="invoice-fields">
-                    <label>Tanggal Invoice<input v-model="form.tanggal" type="date" required @change="preview" /></label>
+                    <label><span>Tanggal Invoice<span class="req" aria-hidden="true"> *</span></span><input v-model="form.tanggal" type="date" required @change="preview" /></label>
                     <div class="field" @input="manual = true"><span>Nomor Invoice</span>
                         <div class="invoice-nomor"><span class="code">LM-I/AM/INV/</span><input v-model.number="form.bulan" type="number" min="1" max="12" required aria-label="Bulan" /><span>/</span><input v-model="form.tahun" inputmode="numeric" pattern="[0-9]{2}" maxlength="2" required aria-label="Tahun, 2 digit" /><span>-</span><input v-model.number="form.nomor_urut" type="number" min="1" max="99999" required aria-label="Nomor urut" /></div>
-                        <small class="muted">Bulan, tahun, nomor urut: {{ nomor }}</small></div>
+                        <small class="muted">LM-I/AM/INV/ dari sistem; isi bulan, tahun, dan nomor. Saran nomor berikutnya: {{ nomorSaran }}</small></div>
                     <label v-if="source.quotation.is_ppn">Nomor Faktur (opsional)<input v-model="form.no_faktur" maxlength="100" placeholder="Boleh diisi setelah faktur terbit" /></label>
                     <div v-else class="field"><span>Nomor Faktur</span><div class="ro muted">Tidak perlu: tanpa PPN</div></div>
                 </div></div>
@@ -81,16 +82,11 @@ const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: 
 .invoice-lines td small { display: block; margin-top: 5px; }
 .invoice-lines td:nth-child(3) { min-width: 220px; }
 .invoice-lines td:nth-child(4) { min-width: 180px; }
-.invoice-amounts :deep(dl) { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.invoice-amounts :deep(dt), .invoice-amounts :deep(dd) { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.invoice-amounts :deep(dd) { text-align: right; font-variant-numeric: tabular-nums; }
-.invoice-amounts :deep(dt:nth-last-of-type(2)), .invoice-amounts :deep(dd:nth-last-of-type(2)) { font-weight: 700; background: var(--navy-50); color: var(--navy); }
-.invoice-amounts :deep(dt:last-of-type), .invoice-amounts :deep(dd:last-of-type) { border: 0; }
 .invoice-coa { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; max-width: 620px; }
 .invoice-journal :deep(table) { width: 100%; min-width: 1050px; table-layout: fixed; }
 .invoice-journal :deep(th), .invoice-journal :deep(td) { overflow-wrap: anywhere; vertical-align: top; }
 .invoice-journal :deep(th:nth-child(5)), .invoice-journal :deep(th:nth-child(6)) { width: 20%; }
 .invoice-journal :deep(th:nth-child(7)), .invoice-journal :deep(th:nth-child(8)) { width: 140px; }
 .invoice-create-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin: 0; padding: 0; }
-@media (max-width: 760px) { .invoice-head { grid-template-columns: minmax(0, 1fr); gap: 20px; } .invoice-amounts :deep(dt), .invoice-amounts :deep(dd) { padding: 10px; } }
+@media (max-width: 760px) { .invoice-head { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
 </style>

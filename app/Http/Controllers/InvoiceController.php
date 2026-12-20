@@ -51,7 +51,7 @@ class InvoiceController extends Controller
             }
         }
 
-        return $query->select($done ? ['i.*', 'p.closed_date', 'b.id as setor_id', 'b.tanggal as setor_tanggal'] : ['s.*', 'q.kepada_nama', 'q.nomor as nomor_quotation', 'q.tanggal as tanggal_quotation', 'p.nomor as nomor_program', 'p.revisi as revisi_program', 'q.revisi as revisi_quotation', 'p.jenis', 'p.closed_date', 'p.id_master_program', 'p.lokasi', 'p.tgl_mulai', 'p.tgl_selesai', 'u.nama as sales_nama'])->orderByDesc($done ? 'i.id' : 's.id');
+        return $query->select($done ? ['i.*', 'p.closed_date', 'b.id as setor_id', 'b.tanggal as setor_tanggal', 's.tanggal as tanggal_so', 'q.tanggal as tanggal_quotation'] : ['s.*', 'q.kepada_nama', 'q.nomor as nomor_quotation', 'q.tanggal as tanggal_quotation', 'p.nomor as nomor_program', 'p.revisi as revisi_program', 'q.revisi as revisi_quotation', 'p.jenis', 'p.closed_date', 'p.id_master_program', 'p.lokasi', 'p.tgl_mulai', 'p.tgl_selesai', 'u.nama as sales_nama'])->orderByDesc($done ? 'i.id' : 's.id');
     }
 
     private function listing(object $r, bool $done): object
@@ -62,7 +62,8 @@ class InvoiceController extends Controller
             $r->nomor_quotation = $s['quotation']['nomor'];
             $r->nomor_program = $s['program']['nomor'];
             $r->jenis = $s['program']['jenis'];
-            $r->kepada_nama = $s['quotation']['kepada_nama'];
+            // Quotation company bisa tanpa kepada_nama: pakai nama company dari snapshot.
+            $r->kepada_nama = $s['quotation']['kepada_nama'] ?: ($s['company']['name_customer'] ?? '');
             $r->judul = $s['judul'];
             $r->sales_nama = $s['sales'];
             $r->jumlah_peserta = count($s['peserta']);
@@ -88,6 +89,8 @@ class InvoiceController extends Controller
             $r->pending = Reconfirmation::pending($q);
             $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first() : null;
             $r->tagihan = Invoice::dataTagihan($q, $company, DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'deal')->orderBy('id')->get());
+            $r->kepada_nama = $r->kepada_nama ?: ($company->name_customer ?? '');
+            $r->perlakuan_ppn = $q->is_ppn ? $r->tagihan['perlakuan'] : 'NON';
             $r->total_tagihan = Quotation::calculate($q, $r->jumlah_peserta)['grand_total'];
             $state = Invoice::terminState($q, $r->id);
             $r->pembayaran = $state ? ['cara' => 'top', 'jumlah' => $state['total'], 'berikutnya' => $state['next'],
@@ -104,7 +107,7 @@ class InvoiceController extends Controller
         $f = $this->filters($r);
         $done = ($f['tab'] ?? 'uninvoiced') === 'invoiced';
         ServerDataTable::scope($r, $this->query(['tab' => $done ? 'invoiced' : 'uninvoiced']));
-        $rows = $this->query($f)->pipe(fn ($builder) => ServerDataTable::page($r, $builder, ($done ? [null, 'p.nomor', 'i.nomor', null, 'i.perlakuan_ppn', 'i.total_tagihan', 'i.status', null] : [null, 'p.nomor', 's.nomor', 'q.nomor', 'q.kepada_nama', 'p.nomor', 'u.nama', null, null, 's.status', null]), $done ? 'i.id' : 's.id'))->through(fn ($r) => $this->listing($r, $done));
+        $rows = $this->query($f)->pipe(fn ($builder) => ServerDataTable::page($r, $builder, ($done ? [null, 'i.nomor', 's.nomor', 'q.nomor', null, 'i.perlakuan_ppn', 'i.total_tagihan', 'i.status', null] : [null, 's.nomor', 'q.nomor', 'q.kepada_nama', 'p.nomor', 'u.nama', null, null, 's.status', null]), $done ? 'i.id' : 's.id'))->through(fn ($r) => $this->listing($r, $done));
 
         $choices = ['tab' => $done ? 'invoiced' : 'uninvoiced', 'jenis' => $f['jenis'] ?? null];
         $programs = $this->query($choices)->reorder()->select('p.id', 'p.nomor')->distinct()->orderBy('p.nomor')->get();
