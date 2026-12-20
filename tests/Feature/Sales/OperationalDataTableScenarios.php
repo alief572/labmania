@@ -80,9 +80,9 @@ trait OperationalDataTableScenarios
     public function test_participant_tabs_count_closed_only_and_expose_searchable_master_code(): void
     {
         DB::table('penjualan_program')->where('id', $this->program6)->update(['tgl_selesai' => '2020-01-01']);
-        $this->getJson('/manage-peserta/data')->assertOk()->assertJsonPath('meta.counts.ongoing', 1)->assertJsonPath('meta.counts.selesai', 0)->assertJsonCount(1, 'data');
+        $this->getJson('/manage-peserta/data')->assertOk()->assertJsonPath('meta.counts.ongoing', 1)->assertJsonPath('meta.counts.selesai', 0)->assertJsonCount(1, 'data')->assertJsonStructure(['data' => [['operational_status', 'siap_close']]]);
         $this->getJson('/manage-peserta/'.$this->program6.'/data')->assertOk()->assertJsonStructure(['data' => [['kode', 'nama']]]);
-        $this->get('/manage-peserta/'.$this->program6.'?q=not-a-participant')->assertOk()->assertInertia(fn ($p) => $p->where('program.peserta', 1)->where('program.operational_status', 'Acara selesai')->where('rows.total', 0));
+        $this->get('/manage-peserta/'.$this->program6.'?q=not-a-participant')->assertOk()->assertInertia(fn ($p) => $p->where('program.peserta', 1)->where('program.operational_status', 'Acara selesai')->has('sertifikat.total')->where('sertifikat.dibuat', 0)->where('rows.total', 0));
         $this->getJson('/manage-peserta/monitoring/data')->assertOk()->assertJsonStructure(['meta' => ['years']]);
         $nomor = DB::table('penjualan_program')->where('id', $this->program6)->value('nomor');
         $this->getJson('/manage-peserta/data?q='.urlencode($nomor).'&search%5Bvalue%5D='.urlencode($nomor))->assertOk()->assertJsonCount(1, 'data');
