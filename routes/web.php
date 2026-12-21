@@ -161,6 +161,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/{id}', [ExpenseReportController::class, 'show'])->whereNumber('id');
         Route::post('/{id}/{action}', [ExpenseReportController::class, 'decide'])->whereNumber('id')->where('action', 'setujui|tolak');
         Route::get('/{id}/pengembalian', [ExpenseReportController::class, 'returnForm'])->whereNumber('id');
+        Route::get('/verifikasi/{id}', [ExpenseReportController::class, 'verifyForm'])->whereNumber('id');
         Route::post('/{id}/pengembalian', [ExpenseReportController::class, 'sendReturn'])->whereNumber('id');
         Route::post('/{id}/verifikasi/{action}', [ExpenseReportController::class, 'verify'])->whereNumber('id')->where('action', 'verifikasi|tolak');
         Route::post('/{id}/reimburse', [ExpenseReportController::class, 'reimburse'])->whereNumber('id');

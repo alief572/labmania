@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Lihat / Review approval Expense Report (mockup viewErApd + erDecide, ER-FR-07, ER-FR-08). Verifikasi pengembalian dan reimburse
-// tetap di halaman ini sebagai dialog, karena alurnya diteruskan dari sini.
+// Lihat / Review approval Expense Report (mockup viewErApd + erDecide, ER-FR-07, ER-FR-08). Reimburse tetap di halaman ini sebagai
+// dialog; verifikasi pengembalian punya halaman sendiri (VerifikasiDetail.vue).
 import { appUrl } from '../../composables/appUrl';
 import PageHead from '../../components/PageHead.vue';
 import FileLink from '../../components/FileLink.vue';
@@ -55,7 +55,7 @@ const after = computed(() => selisih.value > 0 ? `Jika disetujui, jurnal disimpa
     : selisih.value < 0 ? `Jika disetujui, jurnal disimpan final dan hutang expense ${money(-selisih.value)} masuk tab Lebih Expense untuk dibayar ke pemohon.` : 'Jika disetujui, jurnal disimpan final dan laporan selesai.');
 
 // Approve / Reject dari halaman (mockup erDecide); verifikasi & reimburse lewat dialog.
-const form = useForm({ alasan_tolak: '', catatan: '', checklist: [false, false, false] as boolean[], reimburse_date: '', reimburse_keterangan: '' });
+const form = useForm({ alasan_tolak: '', reimburse_date: '', reimburse_keterangan: '' });
 const noteError = ref('');
 const decide = (ok: boolean) => {
     noteError.value = '';
@@ -63,13 +63,10 @@ const decide = (ok: boolean) => {
     return confirmation.form(form, 'post', `/expense-report/${props.report.id}/${ok ? 'setujui' : 'tolak'}`, { title: `${ok ? 'Approve' : 'Reject'} ${props.report.nomor}?`,
         text: ok ? after.value : 'Laporan kembali ke pemohon untuk direvisi.', confirmLabel: ok ? 'Approve' : 'Reject', danger: !ok }, { onSuccess: () => form.reset() });
 };
-const action = ref('');
-const checks = ['Nominal transfer sama dengan piutang kasbon', 'Tanggal transfer sesuai', 'Dana sudah masuk di mutasi rekening'];
-const url = (k: string) => ({ verifikasi: 'verifikasi/verifikasi', 'tolak-verifikasi': 'verifikasi/tolak', reimburse: 'reimburse' }[k]);
-const title = (k: string) => ({ verifikasi: 'Verifikasi & Simpan Jurnal', 'tolak-verifikasi': 'Tolak, Minta Upload Ulang', reimburse: 'Tandai Dibayar' }[k] ?? '');
-const send = (kind = action.value) => confirmation.form(form, 'post', `/expense-report/${props.report.id}/${url(kind)}`, { title: `${title(kind)} ${props.report.nomor}?`, danger: kind === 'tolak-verifikasi' },
-    { onSuccess: () => { action.value = ''; form.reset(); } });
-const start = (kind: string) => { form.clearErrors(); action.value = kind; };
+const paying = ref(false);
+const send = () => confirmation.form(form, 'post', `/expense-report/${props.report.id}/reimburse`, { title: `Tandai Dibayar ${props.report.nomor}?` },
+    { onSuccess: () => { paying.value = false; form.reset(); } });
+const start = () => { form.clearErrors(); paying.value = true; };
 </script>
 <template>
     <Head :title="report.nomor" /><AppLayout :title="fromApproval ? 'Approval Expense Report' : 'Expense Report'" full-width>
@@ -149,14 +146,12 @@ const start = (kind: string) => { form.clearErrors(); action.value = kind; };
             <template v-if="reviewing"><button type="button" class="btn btn-outline" :disabled="confirming" @click="decide(false)">Reject</button><button type="button" class="btn btn-primary primary" :disabled="confirming" @click="decide(true)">Approve</button></template>
             <Link v-if="can.revise" class="btn btn-primary primary" :href="appUrl(`/expense-report/kasbon/${kasbon.id}/buat`)">Revisi Expense Report</Link>
             <Link v-if="can.return" class="btn btn-primary primary" :href="appUrl(`/expense-report/${report.id}/pengembalian`)">Upload Bukti Pengembalian</Link>
-            <template v-if="can.verify"><button type="button" class="btn btn-outline" :disabled="confirming" @click="start('tolak-verifikasi')">Tolak, Minta Upload Ulang</button><button type="button" class="btn btn-primary primary" :disabled="confirming" @click="start('verifikasi')">Verifikasi & Simpan Jurnal</button></template>
-            <button v-if="can.pay" type="button" class="btn btn-primary primary" :disabled="confirming" @click="start('reimburse')">Tandai Dibayar</button>
+            <Link v-if="can.verify" class="btn btn-primary primary" :href="appUrl(`/expense-report/verifikasi/${report.id}`)">Verifikasi Pengembalian</Link>
+            <button v-if="can.pay" type="button" class="btn btn-primary primary" :disabled="confirming" @click="start">Tandai Dibayar</button>
         </div>
 
-        <ConfirmDialog v-if="action" :title="title(action)" :busy="form.processing || confirming" @cancel="action = ''" @confirm="send()">
-            <template v-if="action === 'verifikasi'"><fieldset class="stack"><legend>Checklist verifikasi</legend><label v-for="(c, n) in checks" :key="n"><input v-model="form.checklist[n]" type="checkbox" /> {{ c }}</label></fieldset><label>Catatan Finance (opsional)<textarea v-model="form.catatan" maxlength="2000" /></label></template>
-            <label v-if="action === 'tolak-verifikasi'">Catatan Finance (wajib)<textarea v-model="form.catatan" maxlength="2000" required /></label>
-            <template v-if="action === 'reimburse'"><p>Dibayar ke rekening kasbon pemohon sebesar {{ money(expenseLebih) }}.</p><label>Tanggal bayar (wajib)<input v-model="form.reimburse_date" type="date" required /></label><label>Keterangan<input v-model="form.reimburse_keterangan" maxlength="150" /></label></template>
+        <ConfirmDialog v-if="paying" title="Tandai Dibayar" :busy="form.processing || confirming" @cancel="paying = false" @confirm="send">
+            <p>Dibayar ke rekening kasbon pemohon sebesar {{ money(expenseLebih) }}.</p><label>Tanggal bayar (wajib)<input v-model="form.reimburse_date" type="date" required /></label><label>Keterangan<input v-model="form.reimburse_keterangan" maxlength="150" /></label>
             <p v-for="e in form.errors" :key="e" class="error" role="alert">{{ e }}</p>
         </ConfirmDialog>
     </AppLayout>

@@ -106,7 +106,7 @@ class ExpenseReports
      * Simpan Expense Report baru, atau revisi laporan Ditolak milik sendiri (nomor sama, approval dari awal).
      *
      * @param  array{keterangan: string, alasan_selisih?: ?string, items: list<array{id: int|string, qty: string, harga: string, keterangan?: ?string}>}  $input
-     * @param  array<int, array{path: string, name: string}>  $nota  berkas baru per id_pengajuan_detail
+     * @param  array<int, list<array{path: string, name: string}>>  $nota  berkas baru per id_pengajuan_detail; menggantikan nota lama item itu
      * @return array{id: int, replaced: list<array{path: string}>}
      */
     public static function save(int $pengajuanId, array $input, array $nota = []): array
@@ -173,8 +173,10 @@ class ExpenseReports
                         $replaced[] = ['path' => $old->file_path];
                         DB::table('expense_report_lampiran')->where('id', $old->id)->delete();
                     }
-                    DB::table('expense_report_lampiran')->insert(['id_expense_report' => $reportId, 'id_expense_report_detail' => $detailId, 'jenis' => 'nota',
-                        'nama_file' => $nota[$id]['name'], 'file_path' => $nota[$id]['path'], ...Invoice::audit()]);
+                    foreach ($nota[$id] as $file) {
+                        DB::table('expense_report_lampiran')->insert(['id_expense_report' => $reportId, 'id_expense_report_detail' => $detailId, 'jenis' => 'nota',
+                            'nama_file' => $file['name'], 'file_path' => $file['path'], ...Invoice::audit()]);
+                    }
                 }
             }
             $number = DB::table('expense_report')->where('id', $reportId)->value('nomor');
@@ -241,10 +243,10 @@ class ExpenseReports
     }
 
     /** Pemohon mengirim bukti transfer pengembalian lebih kasbon; nominal selalu sebesar yang harus dikembalikan (ER-FR-09). */
-    public static function sendReturn(int $id, array $input, array $file): void
+    public static function sendReturn(int $id, array $input, array $files): void
     {
         Gate::authorize('menu', ['expense_report', 'View']);
-        Sales::transaction(function () use ($id, $input, $file) {
+        Sales::transaction(function () use ($id, $input, $files) {
             $old = DB::table('expense_report')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
             abort_unless((int) $old->request_by === (int) Auth::id() || Permissions::superadmin(Auth::user()), 403, 'Hanya pemohon yang dapat mengirim bukti pengembalian.');
             if ($old->status !== 'menunggu_pengembalian' || $old->tipe !== 'lebih_kasbon') {
@@ -256,7 +258,9 @@ class ExpenseReports
             }
             $new = ['status' => 'menunggu_verifikasi', 'kembali_bank' => trim($input['kembali_bank']), 'kembali_tanggal' => $date, 'kembali_upload_date' => now(), 'updated_by' => Auth::id(), 'updated_date' => now()];
             DB::table('expense_report')->where('id', $id)->update($new);
-            DB::table('expense_report_lampiran')->insert(['id_expense_report' => $id, 'id_expense_report_detail' => null, 'jenis' => 'bukti_pengembalian', 'nama_file' => $file['name'], 'file_path' => $file['path'], ...Invoice::audit()]);
+            foreach ($files as $file) {
+                DB::table('expense_report_lampiran')->insert(['id_expense_report' => $id, 'id_expense_report_detail' => null, 'jenis' => 'bukti_pengembalian', 'nama_file' => $file['name'], 'file_path' => $file['path'], ...Invoice::audit()]);
+            }
             self::history($id, 'kirim_bukti');
             write_log('Pengajuan Biaya', 'Kirim Bukti', 'Kirim bukti pengembalian kasbon '.$old->nomor, ['sub_module' => 'Expense Report', 'old' => (array) $old, 'new' => array_merge((array) $old, $new)], 'expense_report', $id, $old->nomor);
         });

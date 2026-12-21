@@ -34,7 +34,7 @@ class ExpenseReportController extends Controller
 
     private function select($q)
     {
-        return $q->select('r.id', 'r.nomor', 'r.tanggal', 'r.keterangan', 'r.alasan_tolak', 'r.total_kasbon', 'r.total_realisasi', 'r.selisih', 'r.tipe', 'r.status', 'r.request_by', 'r.approved_date', 'r.catatan_verifikasi',
+        return $q->select('r.id', 'r.id_pengajuan', 'r.nomor', 'r.tanggal', 'r.keterangan', 'r.alasan_tolak', 'r.total_kasbon', 'r.total_realisasi', 'r.selisih', 'r.tipe', 'r.status', 'r.request_by', 'r.approved_date', 'r.catatan_verifikasi',
             'r.kembali_upload_date', 'r.reimburse_date', 'r.reimburse_keterangan', 'k.nomor as nomor_kasbon', 'k.tipe_biaya', 'p.id as id_penjualan', 'p.nomor as program_nomor', 'p.jenis as jenis_program', 'p.id_master_program',
             'u.nm_lengkap as pemohon', 'a.nm_lengkap as approver');
     }
@@ -61,6 +61,15 @@ class ExpenseReportController extends Controller
         $tab = $f['tab'] ?? 'laporan';
         $counts = ['laporan' => $this->base()->count(), 'pengembalian' => (clone $this->base('pengembalian'))->where('r.status', 'menunggu_pengembalian')->count(),
             'reimburse' => (clone $this->base('reimburse'))->where('r.status', 'menunggu_reimburse')->count()];
+        // Tab Pengembalian dan Lebih Expense memakai pil status (ER-FR-09, ER-FR-11); pil pertama terpilih bila belum memilih.
+        $pills = ['pengembalian' => ['menunggu_pengembalian', 'menunggu_verifikasi', 'selesai'], 'reimburse' => ['menunggu_reimburse', 'selesai']][$tab] ?? [];
+        if ($pills) {
+            $f['status'] = in_array($f['status'] ?? null, $pills, true) ? $f['status'] : $pills[0];
+            $perStatus = $this->base($tab)->groupBy('r.status')->select('r.status', DB::raw('COUNT(*) as n'))->pluck('n', 'status');
+            foreach ($pills as $status) {
+                $counts[$tab.'_'.$status] = (int) ($perStatus[$status] ?? 0);
+            }
+        }
         if ($r->route('datatable')) {
             $q = $this->base($tab);
             ServerDataTable::scope($r, $q);
@@ -96,8 +105,10 @@ class ExpenseReportController extends Controller
     {
         Gate::authorize('menu', ['expense_report', 'Add']);
         ServerDataTable::prepare($r);
-        $q = $this->kasbonQuery()->leftJoin('expense_report as r', 'r.id_pengajuan', '=', 'k.id')->where(fn ($w) => $w->whereNull('r.id')->orWhere('r.status', 'ditolak'))
-            ->groupBy('p.id')->select('p.id', 'p.nomor', 'p.jenis', 'p.id_master_program', 'p.id_customer', 'p.id_trainer', 'p.tgl_mulai', 'p.tgl_selesai', DB::raw('COUNT(k.id) as kasbon_baru'));
+        // Semua kolom p ikut GROUP BY: MariaDB menolak kolom di luar GROUP BY (error 1055) walau p.id primary key.
+        $cols = ['p.id', 'p.nomor', 'p.jenis', 'p.id_master_program', 'p.id_customer', 'p.id_trainer', 'p.tgl_mulai', 'p.tgl_selesai'];
+        $q = $this->kasbonQuery()->leftJoin('expense_report as r', 'r.id_pengajuan', '=', 'k.id')
+            ->groupBy($cols)->select([...$cols, DB::raw('SUM(CASE WHEN r.id IS NULL THEN 1 ELSE 0 END) as kasbon_baru')]);
         $q->when($r->input('q'), fn ($w, $v) => $w->where('p.nomor', 'like', '%'.$v.'%'));
         $rows = $q->orderByDesc('p.id')->pipe(fn ($b) => ServerDataTable::page($r, $b, [null, 'p.nomor', null, null, 'p.tgl_mulai', null, null], 'p.id'));
         $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
@@ -178,16 +189,18 @@ class ExpenseReportController extends Controller
         ExpenseReports::authorizeAuthor($kasbon);
         $data = $r->validate(['keterangan' => 'required|string|max:2000', 'alasan_selisih' => 'nullable|string|max:2000', 'items' => 'required|array|min:1|max:200', 'items.*.id' => 'required|integer',
             'items.*.qty' => ['required', 'regex:/^[0-9]{1,8}(\.[0-9]{1,2})?$/'], 'items.*.harga' => ['required', 'regex:/^[0-9]{1,15}$/'], 'items.*.keterangan' => 'nullable|string|max:255',
-            'bukti' => 'nullable|array|max:200', 'bukti.*' => 'file|max:2048|mimes:pdf,jpg,jpeg,png'], ['bukti.*.max' => 'Bukti nota maksimal 2 MB per berkas.', 'bukti.*.mimes' => 'Bukti nota harus JPG, PNG, atau PDF.', 'keterangan.required' => 'Keterangan Laporan wajib diisi.']);
+            'bukti' => 'nullable|array|max:200', 'bukti.*' => 'array|max:10', 'bukti.*.*' => 'file|max:2048|mimes:pdf,jpg,jpeg,png'], ['bukti.*.*.max' => 'Bukti nota maksimal 2 MB per berkas.', 'bukti.*.*.mimes' => 'Bukti nota harus JPG, PNG, atau PDF.', 'bukti.*.max' => 'Bukti nota maksimal 10 berkas per item.', 'keterangan.required' => 'Keterangan Laporan wajib diisi.']);
         unset($data['bukti']);
         $files = [];
         try {
-            foreach ($r->file('bukti') ?? [] as $detail => $file) {
-                $files[(int) $detail] = QuotationFiles::store($file, false, 'uploads/expense_report/');
+            foreach ($r->file('bukti') ?? [] as $detail => $list) {
+                foreach ($list as $file) {
+                    $files[(int) $detail][] = QuotationFiles::store($file, false, 'uploads/expense_report/');
+                }
             }
             $saved = ExpenseReports::save($kasbonId, $data, $files);
         } catch (\Throwable $e) {
-            QuotationFiles::discard($files);
+            QuotationFiles::discard(collect($files)->flatten(1)->all());
             throw $e;
         }
         QuotationFiles::discard($saved['replaced']);
@@ -256,13 +269,16 @@ class ExpenseReportController extends Controller
 
     public function sendReturn(Request $r, int $id)
     {
-        $data = $r->validate(['kembali_bank' => ['required', 'string', Rule::in(array_column(config('labmania.expense_bank'), 'akun'))], 'kembali_tanggal' => 'required|date_format:Y-m-d', 'bukti' => 'required|file|max:2048|mimes:pdf,jpg,jpeg,png'],
-            ['bukti.required' => 'Bukti transfer balik wajib diunggah.', 'bukti.max' => 'Bukti maksimal 2 MB.', 'bukti.mimes' => 'Bukti harus JPG, PNG, atau PDF.', 'kembali_bank.required' => 'Pilih bank tujuan transfer.', 'kembali_bank.in' => 'Bank tujuan transfer tidak dikenal.']);
-        $file = QuotationFiles::store($r->file('bukti'), false, 'uploads/expense_report/');
+        $data = $r->validate(['kembali_bank' => ['required', 'string', Rule::in(array_column(config('labmania.expense_bank'), 'akun'))], 'kembali_tanggal' => 'required|date_format:Y-m-d', 'bukti' => 'required|array|min:1|max:10', 'bukti.*' => 'file|max:2048|mimes:pdf,jpg,jpeg,png'],
+            ['bukti.required' => 'Bukti transfer balik wajib diunggah.', 'bukti.max' => 'Bukti maksimal 10 berkas.', 'bukti.*.max' => 'Bukti maksimal 2 MB per berkas.', 'bukti.*.mimes' => 'Bukti harus JPG, PNG, atau PDF.', 'kembali_bank.required' => 'Pilih bank tujuan transfer.', 'kembali_bank.in' => 'Bank tujuan transfer tidak dikenal.']);
+        $files = [];
         try {
-            ExpenseReports::sendReturn($id, $data, $file);
+            foreach ($r->file('bukti') as $file) {
+                $files[] = QuotationFiles::store($file, false, 'uploads/expense_report/');
+            }
+            ExpenseReports::sendReturn($id, $data, $files);
         } catch (\Throwable $e) {
-            QuotationFiles::discard([$file]);
+            QuotationFiles::discard($files);
             throw $e;
         }
 
@@ -278,7 +294,22 @@ class ExpenseReportController extends Controller
             ExpenseReports::rejectReturn($id, (string) $r->validate(['catatan' => 'required|string|max:2000'], ['catatan.required' => 'Catatan Finance wajib diisi bila bukti ditolak.'])['catatan']);
         }
 
-        return back()->with('success', 'Verifikasi pengembalian diperbarui.');
+        return redirect('/expense-report/verifikasi')->with('success', $action === 'verifikasi' ? 'Terverifikasi. Jurnal pengembalian disimpan final dan piutang ditutup.' : 'Ditolak. Pemohon diminta upload ulang bukti transfer.');
+    }
+
+    /** Halaman Verifikasi satu pengembalian (mockup viewErVfd, ER-FR-10): bukti pemohon, data pencocokan mutasi, checklist, jurnal. */
+    public function verifyForm(int $id)
+    {
+        Gate::authorize('menu', ['verifikasi_pengembalian_kasbon', 'View']);
+        $r = ExpenseReports::find($id);
+        abort_unless($r->tipe === 'lebih_kasbon' && $r->kembali_upload_date, 404);
+        $kasbon = DB::table('pengajuan_biaya')->where('id', $r->id_pengajuan)->first();
+        $r->pemohon = DB::table('users')->where('id_user', $r->request_by)->value('nm_lengkap');
+
+        return Inertia::render('ExpenseReport/VerifikasiDetail', ['report' => $r, 'kasbon' => $kasbon, 'program' => Sales::program((int) $kasbon->id_penjualan),
+            'files' => DB::table('expense_report_lampiran')->where('id_expense_report', $id)->where('jenis', 'bukti_pengembalian')->orderByDesc('id')->get(['id', 'nama_file']),
+            'journal' => ExpenseReports::journal($r, $kasbon), 'today' => today()->toDateString(),
+            'canVerify' => $r->status === 'menunggu_verifikasi' && Gate::allows('menu', ['verifikasi_pengembalian_kasbon', 'Manage'])]);
     }
 
     public function reimburse(Request $r, int $id)

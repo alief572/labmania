@@ -46,7 +46,7 @@ trait ExpenseReportScenarios
     {
         $detail = (int) DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $kasbon)->value('id');
 
-        return ExpenseReports::save($kasbon, ['keterangan' => 'Pertanggungjawaban', 'items' => [['id' => $detail, 'qty' => $qty, 'harga' => $harga]]], [$detail => $nota ?? $this->nota6()])['id'];
+        return ExpenseReports::save($kasbon, ['keterangan' => 'Pertanggungjawaban', 'items' => [['id' => $detail, 'qty' => $qty, 'harga' => $harga]]], [$detail => [$nota ?? $this->nota6()]])['id'];
     }
 
     public function test_expense_report_only_for_paid_kasbon_and_requires_nota_per_realized_item(): void
@@ -89,10 +89,10 @@ trait ExpenseReportScenarios
             ->where('coa.company', config('labmania.expense_coa.company'))->has('coa.uang_muka_kasbon.coa')->has('program.alamat_customer')->where('report', null));
         // Setelah simpan kembali ke daftar Expense Report (mockup: state.erTab = 'ls'; go('er')).
         $this->post('/expense-report/kasbon/'.$kasbon, ['keterangan' => 'Pertanggungjawaban', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '30000']],
-            'bukti' => [$detail => UploadedFile::fake()->createWithContent('nota.pdf', "%PDF-1.4
+            'bukti' => [$detail => [UploadedFile::fake()->createWithContent('nota.pdf', "%PDF-1.4
 1 0 obj<<>>endobj
 trailer<<>>
-%%EOF")]])->assertSessionHasNoErrors()->assertRedirect('/expense-report');
+%%EOF")]]])->assertSessionHasNoErrors()->assertRedirect('/expense-report');
         $this->assertSame(1, DB::table('expense_report')->where('id_pengajuan', $kasbon)->count());
         // Approval Expense Report (mockup listErAppr): tiap baris membawa Sales / Trainer / Customer; cari juga lewat keterangan.
         $this->getJson('/expense-report/approval/data')->assertOk()->assertJsonPath('data.0.nomor_kasbon', DB::table('pengajuan_biaya')->where('id', $kasbon)->value('nomor'))
@@ -128,15 +128,16 @@ trailer<<>>
 
         // Pemohon mengirim bukti pengembalian; tanggal masa depan ditolak.
         $this->login6($this->root6);
-        $proof = fn (array $over = []) => $over + ['kembali_bank' => 'Bank BCA PT LabMania', 'kembali_tanggal' => '2026-11-14', 'bukti' => UploadedFile::fake()->image('transfer.png')];
+        $proof = fn (array $over = []) => $over + ['kembali_bank' => 'Bank BCA PT LabMania', 'kembali_tanggal' => '2026-11-14', 'bukti' => [UploadedFile::fake()->image('transfer.png'), UploadedFile::fake()->image('mutasi.png')]];
         $this->post('/expense-report/'.$id.'/pengembalian', $proof(['kembali_tanggal' => '2026-11-20']))->assertSessionHasErrors('kembali_tanggal');
         $this->post('/expense-report/'.$id.'/pengembalian', $proof(['bukti' => null]))->assertSessionHasErrors('bukti');
         $this->post('/expense-report/'.$id.'/pengembalian', $proof())->assertSessionHasNoErrors();
         $this->assertSame('menunggu_verifikasi', DB::table('expense_report')->where('id', $id)->value('status'));
-        $this->assertSame(1, DB::table('expense_report_lampiran')->where('id_expense_report', $id)->where('jenis', 'bukti_pengembalian')->whereNull('id_expense_report_detail')->count());
+        $this->assertSame(2, DB::table('expense_report_lampiran')->where('id_expense_report', $id)->where('jenis', 'bukti_pengembalian')->whereNull('id_expense_report_detail')->count());
 
         // Verifikasi: checklist lengkap wajib; tolak wajib catatan dan mengembalikan ke Perlu Upload.
         $this->login6($finance);
+        $this->get('/expense-report/verifikasi/'.$id)->assertOk()->assertInertia(fn ($p) => $p->component('ExpenseReport/VerifikasiDetail')->where('canVerify', true)->has('files', 2));
         $this->post('/expense-report/'.$id.'/verifikasi/verifikasi', ['checklist' => ['1', '1']])->assertSessionHasErrors('checklist');
         $this->post('/expense-report/'.$id.'/verifikasi/tolak', ['catatan' => ''])->assertSessionHasErrors('catatan');
         $this->post('/expense-report/'.$id.'/verifikasi/tolak', ['catatan' => 'Nominal tidak cocok'])->assertSessionHasNoErrors();
@@ -225,7 +226,7 @@ trailer<<>>
 
         // Revisi kedua dengan nota baru: berkas lama dibuang.
         DB::table('expense_report')->where('id', $id)->update(['status' => 'ditolak']);
-        $this->post('/expense-report/kasbon/'.$kasbon, ['keterangan' => 'Revisi 2', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '45000']], 'bukti' => [$detail => UploadedFile::fake()->image('baru.png')]])->assertSessionHasNoErrors();
+        $this->post('/expense-report/kasbon/'.$kasbon, ['keterangan' => 'Revisi 2', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '45000']], 'bukti' => [$detail => [UploadedFile::fake()->image('baru.png')]]])->assertSessionHasNoErrors();
         $this->assertFileDoesNotExist(config('labmania.document_root').'/'.$first['path']);
         $this->assertSame(1, DB::table('expense_report_lampiran')->where('jenis', 'nota')->count());
         $this->assertSame(['ajukan', 'tolak', 'revisi', 'revisi'], DB::table('expense_report_riwayat')->where('id_expense_report', $id)->orderBy('id')->pluck('aksi')->all());
@@ -233,8 +234,8 @@ trailer<<>>
         // Laporan yang tidak Ditolak tidak dapat direvisi; berkas 3 MB atau bertipe salah ditolak [ER-NFR-04].
         $this->post('/expense-report/kasbon/'.$kasbon, ['keterangan' => 'x', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '1000']]])->assertSessionHasErrors('pengajuan');
         DB::table('expense_report')->where('id', $id)->update(['status' => 'ditolak']);
-        $this->post('/expense-report/kasbon/'.$kasbon, ['keterangan' => 'x', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '1000']], 'bukti' => [$detail => UploadedFile::fake()->create('besar.pdf', 3000)]])->assertSessionHasErrors('bukti.'.$detail);
-        $this->post('/expense-report/kasbon/'.$kasbon, ['keterangan' => 'x', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '1000']], 'bukti' => [$detail => UploadedFile::fake()->create('x.exe', 10)]])->assertSessionHasErrors('bukti.'.$detail);
+        $this->post('/expense-report/kasbon/'.$kasbon, ['keterangan' => 'x', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '1000']], 'bukti' => [$detail => [UploadedFile::fake()->create('besar.pdf', 3000)]]])->assertSessionHasErrors('bukti.'.$detail.'.0');
+        $this->post('/expense-report/kasbon/'.$kasbon, ['keterangan' => 'x', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '1000']], 'bukti' => [$detail => [UploadedFile::fake()->create('x.exe', 10)]]])->assertSessionHasErrors('bukti.'.$detail.'.0');
     }
 
     public function test_visibility_download_and_menu_counts_follow_roles(): void
