@@ -52,6 +52,7 @@ const qty = (n: string) => Number(n).toLocaleString('id-ID', { maximumFractionDi
             </ol></b></div>
             <div><span>Deskripsi</span><b>{{ h.deskripsi }}</b></div>
             <div><span>Request By</span><b>{{ h.pengaju }}</b></div>
+            <div><span>Tanggal Dibutuhkan</span><b>{{ h.tgl_dibutuhkan ? tglPanjang(h.tgl_dibutuhkan) : '-' }}</b></div>
             <div v-if="overbudget > 0"><span>Overbudget</span><b><span class="pbd-ob">{{ money(overbudget) }}</span> <span class="muted">· dalam budget {{ money(Number(h.total) - overbudget) }}</span><br>Alasan: {{ h.alasan_overbudget }}</b></div>
             <div v-if="h.bank"><span>Rekening tujuan</span><b>{{ h.bank }} · {{ h.no_rekening }} · a.n. {{ h.nama_rekening }}</b></div>
             <div><span>Bukti</span><b><template v-if="detail.files.length"><FileLink v-for="f in detail.files" :key="f.id" :href="`/documents/expense/${f.id}`" :name="f.nama_file" /></template><template v-else>—</template></b></div>

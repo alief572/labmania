@@ -65,7 +65,7 @@ trait Phase6Scenarios
 
     private function input6(array $over = []): array
     {
-        return $over + ['tipe_biaya' => 'fixed', 'jenis' => 'kasbon', 'deskripsi' => 'Sewa tempat', 'bank' => 'Bank Uji', 'no_rekening' => '00123456', 'nama_rekening' => 'Penerima', 'items' => [['key' => 'c'.$this->cost6, 'qty' => '0.50', 'harga' => '100000']]];
+        return $over + ['tgl_dibutuhkan' => '2026-11-30', 'tipe_biaya' => 'fixed', 'jenis' => 'kasbon', 'deskripsi' => 'Sewa tempat', 'bank' => 'Bank Uji', 'no_rekening' => '00123456', 'nama_rekening' => 'Penerima', 'items' => [['key' => 'c'.$this->cost6, 'qty' => '0.50', 'harga' => '100000']]];
     }
 
     public function test_budget_reservation_and_migration_without_grants(): void

@@ -22,6 +22,7 @@ class Phase6MysqlTest extends MysqlTestCase
         $this->seedConfiguration();
         (require base_path('database/migrations/2026_11_14_110000_operasional_biaya.php'))->up();
         (require base_path('database/migrations/2026_12_04_100000_pengajuan_overbudget_menyatu.php'))->up();
+        (require base_path('database/migrations/2027_01_18_090000_pengajuan_biaya_tgl_dibutuhkan.php'))->up();
         (require base_path('database/migrations/2026_12_04_110000_expense_report.php'))->up();
         (require base_path('database/migrations/2026_12_04_120000_monitoring_budget.php'))->up();
         $this->seedPhase6();

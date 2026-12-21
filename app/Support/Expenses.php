@@ -269,7 +269,7 @@ class Expenses
             $data = ['nomor' => $old?->nomor ?? Sales::number('pengajuan_biaya', 'LMI/'.$code.'/'.now()->format('m/y')), 'id_penjualan' => $program,
                 'tipe_biaya' => $input['tipe_biaya'], 'tanggal' => today()->toDateString(), 'total' => (string) $sum, 'nominal_overbudget' => $over['total'], 'alasan_overbudget' => $reason !== '' ? $reason : null,
                 'status' => 'menunggu', 'request_by' => Auth::id(), 'deskripsi' => $input['deskripsi'], ...Invoice::audit()]
-                + array_intersect_key($input, array_flip(['jenis', 'bank', 'no_rekening', 'nama_rekening']));
+                + array_intersect_key($input, array_flip(['jenis', 'bank', 'no_rekening', 'nama_rekening', 'tgl_dibutuhkan']));
             $oldDetails = [];
             if ($old) {
                 $id = (int) $old->id;

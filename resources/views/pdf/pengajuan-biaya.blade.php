@@ -34,6 +34,7 @@
     <tr><td class="l">Waktu</td><td>{{ $program['waktu'] }}</td></tr>
     <tr><td class="l">Lokasi</td><td>{{ $program['lokasi'] }}</td></tr>
     <tr><td class="l">Keperluan</td><td>{{ $keperluan }}</td></tr>
+    <tr><td class="l">Tgl Dibutuhkan</td><td>{{ $tgl_dibutuhkan }}</td></tr>
   </table></td>
 </tr></table>
 

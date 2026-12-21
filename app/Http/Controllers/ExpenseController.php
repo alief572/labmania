@@ -52,7 +52,7 @@ class ExpenseController extends Controller
                 }
             });
         }
-        $rows = $base->select($done ? ['h.id', 'h.nomor', 'h.id_penjualan', 'h.request_by', 'er.id as id_expense_report', 'er.status as status_expense_report', 'h.jenis', 'h.tipe_biaya', 'h.deskripsi', 'h.total', 'h.nominal_overbudget', 'h.status', 'h.tanggal', 'u.nm_lengkap as pengaju', 'p.closed_date', 'p.id_master_program', 'p.nomor as program_nomor'] : ['p.*'])
+        $rows = $base->select($done ? ['h.id', 'h.nomor', 'h.id_penjualan', 'h.request_by', 'er.id as id_expense_report', 'er.status as status_expense_report', 'h.jenis', 'h.tipe_biaya', 'h.deskripsi', 'h.total', 'h.nominal_overbudget', 'h.status', 'h.tanggal', 'h.tgl_dibutuhkan', 'u.nm_lengkap as pengaju', 'p.closed_date', 'p.id_master_program', 'p.nomor as program_nomor'] : ['p.*'])
             ->when($done, fn ($q) => $q->orderByDesc('h.id'), fn ($q) => $q->orderBy('p.tgl_mulai'))->pipe(fn ($builder) => ServerDataTable::page($r, $builder, ($done ? [null, 'h.nomor', 'p.nomor', 'h.deskripsi', 'h.total', 'u.nm_lengkap', 'h.status', null] : [null, 'p.nomor', null, null, null, null]), $done ? 'h.id' : 'p.id'));
         $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
         $budgets = $done ? [] : Expenses::budgets($rows->pluck('id')->all());
@@ -102,10 +102,10 @@ class ExpenseController extends Controller
                 $like = '%'.$f['q'].'%';
                 $query->where(fn ($w) => $w->where('h.nomor', 'like', $like)->orWhere('h.deskripsi', 'like', $like)->orWhere('u.nm_lengkap', 'like', $like));
             }
-            $query->select('h.id', 'h.nomor', 'h.request_by', 'h.total', 'h.nominal_overbudget', 'h.status', 'h.tanggal', 'u.nm_lengkap as pengaju', 'h.deskripsi', 'h.jenis')->orderByDesc('h.id');
+            $query->select('h.id', 'h.nomor', 'h.request_by', 'h.total', 'h.nominal_overbudget', 'h.status', 'h.tanggal', 'h.tgl_dibutuhkan', 'u.nm_lengkap as pengaju', 'h.deskripsi', 'h.jenis')->orderByDesc('h.id');
             // Gear baris mengikuti mockup rowGear: Batalkan hanya untuk pengaju saat Waiting Approval (aturan sama dengan show()->canCancel).
             $canAdd = Gate::allows('menu', ['pengajuan_biaya', 'Add']);
-            $rows = ServerDataTable::page($r, $query, [null, 'h.nomor', 'h.deskripsi', 'h.total', 'h.jenis', 'u.nm_lengkap', 'h.status', 'h.tanggal', null], 'h.id');
+            $rows = ServerDataTable::page($r, $query, [null, 'h.nomor', 'h.deskripsi', 'h.total', 'h.jenis', 'u.nm_lengkap', 'h.status', 'h.tanggal', 'h.tgl_dibutuhkan', null], 'h.id');
             $rows->through(function ($x) use ($canAdd) {
                 $x->canCancel = $canAdd && $x->status === 'menunggu' && (int) $x->request_by === (int) Auth::id();
                 $x->canRevise = Expenses::mayRevise($x);
@@ -171,7 +171,8 @@ class ExpenseController extends Controller
             'items.*.qty' => ['required', 'regex:/^[0-9]{1,8}(\.[0-9]{1,2})?$/'], 'items.*.harga' => ['required', 'regex:/^[0-9]{1,13}(\.[0-9]{1,2})?$/'],
             'alasan_overbudget' => 'nullable|string|max:300', 'jenis' => 'required|in:kasbon,direct_payment', 'deskripsi' => 'required|string|max:2000', 'bank' => 'required|string|max:50',
             'no_rekening' => ['required', 'regex:/^[0-9 -]{3,30}$/'], 'nama_rekening' => 'required|string|max:100', 'bukti' => [$old ? 'nullable' : 'required_if:jenis,direct_payment', 'array', 'max:10'], 'bukti.*' => 'file|max:5120|mimes:pdf,jpg,jpeg,png',
-            'hapus_lampiran' => 'nullable|array|max:10', 'hapus_lampiran.*' => 'integer']);
+            'hapus_lampiran' => 'nullable|array|max:10', 'hapus_lampiran.*' => 'integer', 'tgl_dibutuhkan' => 'required|date_format:Y-m-d|after_or_equal:today'],
+            ['tgl_dibutuhkan.required' => 'Tanggal Dibutuhkan wajib diisi.', 'tgl_dibutuhkan.date_format' => 'Tanggal Dibutuhkan tidak valid.', 'tgl_dibutuhkan.after_or_equal' => 'Tanggal Dibutuhkan tidak boleh sebelum hari ini.']);
         unset($data['bukti']);
         $files = [];
         try {
@@ -265,7 +266,7 @@ class ExpenseController extends Controller
         ServerDataTable::scope($r, $q);
         $q->when($f['q'] ?? null, fn ($w, $v) => $w->where(fn ($z) => $z->where('h.nomor', 'like', '%'.$v.'%')->orWhere('p.nomor', 'like', '%'.$v.'%')->orWhere('h.deskripsi', 'like', '%'.$v.'%')->orWhere('u.nm_lengkap', 'like', '%'.$v.'%')));
         $canApprove = (Permissions::superadmin(Auth::user()) || Expenses::role('Direktur')) && Gate::allows('menu', ['approval_pengajuan_biaya', 'Approve']);
-        $rows = $q->select('h.id', 'h.nomor', 'h.request_by', 'h.total', 'h.nominal_overbudget', 'h.alasan_overbudget', 'h.tanggal', 'h.tipe_biaya', 'h.deskripsi', 'h.jenis', 'p.id_master_program', 'p.jenis as jenis_program', 'p.nomor as program_nomor', 'u.nm_lengkap as pengaju')
+        $rows = $q->select('h.id', 'h.nomor', 'h.request_by', 'h.total', 'h.nominal_overbudget', 'h.alasan_overbudget', 'h.tanggal', 'h.tgl_dibutuhkan', 'h.tipe_biaya', 'h.deskripsi', 'h.jenis', 'p.id_master_program', 'p.jenis as jenis_program', 'p.nomor as program_nomor', 'u.nm_lengkap as pengaju')
             ->orderByDesc('h.id')->pipe(fn ($builder) => ServerDataTable::page($r, $builder, [null, 'h.nomor', 'p.nomor', 'h.tipe_biaya', 'h.deskripsi', 'h.total', 'u.nm_lengkap', null], 'h.id'));
         $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
         $rows->through(function ($row) use ($canApprove, $titles) {

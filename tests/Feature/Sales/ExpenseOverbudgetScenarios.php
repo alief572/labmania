@@ -163,4 +163,25 @@ trait ExpenseOverbudgetScenarios
         $this->post('/pengajuan-biaya/pengajuan/'.$first->id.'/setujui')->assertSessionHasNoErrors();
         $this->assertDatabaseHas('pengajuan_biaya', ['id' => $first->id, 'status' => 'disetujui']);
     }
+
+    public function test_tanggal_dibutuhkan_wajib_tidak_boleh_lampau_dan_ikut_tercetak(): void
+    {
+        $this->grant6($this->root6, 'pengajuan_biaya', 'lihat', 'tambah');
+        $url = '/pengajuan-biaya/program/'.$this->program6.'/pengajuan';
+        $this->post($url, $this->input6(['tgl_dibutuhkan' => '']))->assertSessionHasErrors('tgl_dibutuhkan');
+        $this->post($url, $this->input6(['tgl_dibutuhkan' => '2026-11-13']))->assertSessionHasErrors('tgl_dibutuhkan');
+        $this->assertSame(0, DB::table('pengajuan_biaya')->count());
+
+        // Hari ini boleh.
+        $this->post($url, $this->input6(['tgl_dibutuhkan' => '2026-11-14']))->assertSessionHasNoErrors();
+        $row = DB::table('pengajuan_biaya')->first();
+        $this->assertSame('2026-11-14', substr((string) $row->tgl_dibutuhkan, 0, 10));
+        $this->assertSame('14 November 2026', ExpensePdf::data($row)['tgl_dibutuhkan']);
+
+        $this->login6($this->approver6());
+        $this->post('/pengajuan-biaya/pengajuan/'.$row->id.'/tolak', ['alasan_tolak' => 'Jadwal mundur'])->assertSessionHasNoErrors();
+        $this->login6($this->root6);
+        $this->post('/pengajuan-biaya/pengajuan/'.$row->id.'/ajukan-ulang', $this->input6(['tgl_dibutuhkan' => '2026-11-20']))->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-20', substr((string) DB::table('pengajuan_biaya')->value('tgl_dibutuhkan'), 0, 10));
+    }
 }

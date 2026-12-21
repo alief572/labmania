@@ -67,6 +67,7 @@ class ExpensePdf
             'overbudget' => ['nominal' => Expenses::money($h->nominal_overbudget ?? 0), 'dalam' => (string) BigDecimal::of((string) $h->total)->minus((string) ($h->nominal_overbudget ?? 0)), 'alasan' => $h->alasan_overbudget], 'posisi' => ['budget' => $budget['budget'], 'aktual' => $budget['aktual'], 'pengajuan' => Expenses::money($h->total), 'sisa' => $budget['sisa']],
             'rekening' => ['bank' => $h->bank, 'nomor' => $h->no_rekening, 'nama' => $h->nama_rekening],
             'pengaju' => DB::table('users')->where('id_user', $h->request_by)->value('nm_lengkap'), 'tgl_pengajuan' => $tgl($h->tanggal),
+            'tgl_dibutuhkan' => $tgl($h->tgl_dibutuhkan ?? null) ?: '-',
             'penyetuju' => $approver, 'tgl_approve' => $h->approved_date ? $tgl($h->approved_date) : '', 'jam_approve' => $h->approved_date ? Carbon::parse($h->approved_date)->format('H:i:s') : '',
             'role_penyetuju' => $role ?: 'Manajemen', 'posisi_per' => $tgl(today()->toDateString()),
             'printed' => (Auth::user()->nm_lengkap ?? '-').', '.$printed->isoFormat('dddd, D MMMM YYYY [[]HH:mm:ss[]]').' / '.$h->nomor,
