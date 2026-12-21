@@ -42,7 +42,7 @@ const cols = computed(() => ({ program: 8, kasbon: 8, riwayat: 7 })[tab.value] ?
 </script>
 <template>
     <Head title="Monitoring Budget" /><AppLayout title="Monitoring Budget" full-width>
-        <PageHead title="Monitoring Budget"><a class="btn btn-accent" :href="appUrl(`/pengajuan-biaya/monitoring/export?${qs({ page: undefined })}`)">Export Excel</a></PageHead>
+        <PageHead title="Monitoring Budget"><a class="btn btn-accent primary" :href="appUrl(`/pengajuan-biaya/monitoring/export?${qs({ page: undefined })}`)">Export Excel</a></PageHead>
         <div class="batch-card">
             <nav class="tabs" aria-label="Laporan Monitoring Budget"><Link v-for="[key, label] in tabs" :key="key" :href="tabUrl(key)" :aria-current="tab === key ? 'page' : undefined">{{ label }}</Link></nav>
             <form class="toolbar" role="search" @submit.prevent="go()">
@@ -83,7 +83,7 @@ const cols = computed(() => ({ program: 8, kasbon: 8, riwayat: 7 })[tab.value] ?
                         <td class="nowrap">{{ r.umur ?? '-' }} hari<template v-if="r.terlambat"><br><span class="badge st-ditolak mb-late">Terlambat</span></template></td></tr></tbody></template>
                 <template v-else><thead><tr><th class="num">No</th><th class="nowrap">Tanggal / No. Pengajuan</th><th>Program / Kategori</th><th>Pengaju</th><th class="money">Pengajuan / Overbudget</th><th>Alasan</th><th>Keputusan</th></tr></thead><tbody>
                     <tr v-for="(r, n) in rows" :key="r.id" :class="{ 'is-off': r.status === 'batal' }"><td class="num">{{ from + n }}</td>
-                        <td class="nowrap">{{ date(r.tanggal, 'long') }}<br><span class="code">{{ r.nomor }}</span><br><span class="tag" :class="r.jenis === 'Kasbon' ? 'tag-b2b' : 'tag-public'">{{ r.jenis }}</span></td>
+                        <td class="nowrap">{{ date(r.tanggal, 'long') }}<br><span class="code">{{ r.nomor }}</span><br><span class="tag" :class="r.jenis === 'Kasbon' ? 'tag-pb-kasbon' : 'tag-pb-direct_payment'">{{ r.jenis }}</span></td>
                         <td><span class="code">{{ r.program }}</span><br><span class="muted">{{ r.kategori }}</span></td>
                         <td>{{ r.pengaju }}</td>
                         <td class="money">{{ rupiah(r.total) }}<br><span class="tag tag-ob">Overbudget</span><br><b class="pb-obnom">{{ rupiah(r.overbudget) }}</b></td>
@@ -101,7 +101,10 @@ const cols = computed(() => ({ program: 8, kasbon: 8, riwayat: 7 })[tab.value] ?
 <style scoped>
 /* Port mockup style.css: .mb-kpis, .mb-bar, .er-sel, .tag-ob, .pb-obnom. KPI di sini hanya ringkasan, bukan tombol. */
 .toolbar label:not(.search) { display: contents; }
-.toolbar select { width: auto; max-width: 260px; }
+/* margin-top global pada select dinolkan dan tinggi kotak cari disamakan, supaya sejajar dengan filter. */
+.toolbar { align-items: center; }
+.toolbar .search, .toolbar .search input { height: 44px; margin: 0; }
+.toolbar select { width: auto; max-width: 260px; margin: 0; }
 .mb-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 14px 16px 12px; }
 .mb-kpis .kpi { cursor: default; } .mb-kpis .kpi:hover { transform: none; box-shadow: none; border-color: var(--line); }
 .mb-kpis .kpi-v { font-size: 19px; overflow-wrap: anywhere; }

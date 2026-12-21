@@ -46,7 +46,8 @@ class MonitoringBudgetController extends Controller
     {
         Gate::authorize('menu', ['monitoring_budget', 'View']);
         $f = $this->filters($r);
-        $main = MonitoringBudget::report(['tab' => 'program'] + $f);
+        // Tab aktif ikut dipakai supaya angka Ringkasan sama dengan yang tampil di layar (MB-NFR-01).
+        $main = MonitoringBudget::report($f);
         $kasbon = MonitoringBudget::report(['tab' => 'kasbon', 'q' => ''] + $f)['kasbon'];
         $yes = fn (bool $v) => $v ? 'Ya' : 'Tidak';
         $num = fn ($v) => $v === null ? '' : $v;

@@ -76,6 +76,13 @@ trait MonitoringBudgetScenarios
         $this->assertSame([], $ids('terlambat'), 'Belum lewat 7 hari setelah tanggal selesai acara');
         $this->travelTo(now()->setDate(2026, 12, 5)->startOfDay());
         $this->assertSame([$c['nomor']], $ids('terlambat'));
+        // Laporan yang sudah dikirim tetapi belum disetujui bukan "terlambat dilaporkan".
+        DB::table('expense_report')->update(['status' => 'menunggu']);
+        $this->assertSame([$c['nomor']], $ids('terlambat'));
+        $cari = fn (string $q) => MonitoringBudget::report($this->filters6(['tab' => 'kasbon', 'q' => $q]))['summary'];
+        $this->assertSame([1, 100000.0], [$cari($c['nomor'])['program'], $cari($c['nomor'])['budget']], 'Ringkasan mengikuti pencarian kasbon');
+        $this->assertSame(0, $cari('tidak-ada')['program']);
+        DB::table('expense_report')->update(['status' => 'menunggu_pengembalian']);
         $this->assertSame([$c['nomor']], $ids('belum'));
         $this->assertSame([$a['nomor']], $ids('menunggu_pengembalian'), 'Laporan disetujui, menunggu pengembalian lebih kasbon');
         $this->assertSame([], $ids('selesai'));
