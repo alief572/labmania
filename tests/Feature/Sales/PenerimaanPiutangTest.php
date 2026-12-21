@@ -39,7 +39,7 @@ class PenerimaanPiutangTest extends MasterTestCase
         foreach (['2026_11_13_130000_penjualan_quotation_to_be.php', '2026_11_14_090000_sales_order_invoice.php', '2026_11_14_100000_reschedule_refund.php', '2026_11_14_110000_operasional_biaya.php',
             '2026_12_04_100000_pengajuan_overbudget_menyatu.php', '2026_12_04_110000_expense_report.php', '2026_12_04_120000_monitoring_budget.php', '2026_11_17_090000_quotation_top.php', '2026_11_18_100000_refund_approval.php',
             '2026_11_19_090000_penjualan_batal_dampak.php', '2026_11_19_100000_reschedule_deal_ulang.php', '2026_11_19_110000_penjualan_multi_master.php', '2026_12_13_090000_master_bank.php', '2026_12_16_110000_tr_jurnal.php',
-            '2026_12_30_090000_alokasi.php', '2027_01_04_090000_penerimaan_piutang.php'] as $f) {
+            '2026_12_30_090000_alokasi.php', '2027_01_04_090000_penerimaan_piutang.php', '2027_01_17_090000_perlakuan_ppn_nonpkp.php'] as $f) {
             (require base_path('database/migrations/'.$f))->up();
         }
         $this->travelTo(now()->setDate(2026, 12, 20)->setTime(9, 0));
@@ -238,6 +238,12 @@ class PenerimaanPiutangTest extends MasterTestCase
         $this->assertSame(0.0, $this->saldo($inv));
         $this->assertSame('2026-12-15', DB::table('invoice')->where('id', $inv)->value('tanggal_bayar'));
         $this->assertSame('00002/RKN-KRG/XII/26', DB::table('tr_penerimaan_piutang')->orderByDesc('id')->value('no_surat'));
+    }
+
+    public function test_pph_default_nol_untuk_invoice_non_pkp(): void
+    {
+        $inv = $this->invoice('C1', 'PT Alfa', 100000, 'NONPKP');
+        $this->assertSame(['0.00'], array_column(PenerimaanPiutang::preview($this->split('100000'), 'Y', [$inv])['rows'], 'pph'));
     }
 
     public function test_dua_invoice_satu_customer_dengan_pph_dipotong_sebagian(): void

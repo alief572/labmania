@@ -21,7 +21,7 @@ class InvoiceController extends Controller
     private function filters(Request $r): array
     {
         return $r->validate(['tab' => 'nullable|in:uninvoiced,invoiced', 'q' => 'nullable|string|max:100', 'jenis' => 'nullable|in:public,b2b',
-            'tahun' => 'nullable|integer|min:1900|max:2200', 'program' => 'nullable|integer|min:1', 'perlakuan_ppn' => 'nullable|in:PKP,WAPU,KB', 'pembayaran' => 'nullable|in:lunas,belum', 'status' => 'nullable|in:invoiced,batal']);
+            'tahun' => 'nullable|integer|min:1900|max:2200', 'program' => 'nullable|integer|min:1', 'perlakuan_ppn' => 'nullable|in:PKP,WAPU,KB,NONPKP', 'pembayaran' => 'nullable|in:lunas,belum', 'status' => 'nullable|in:invoiced,batal']);
     }
 
     private function query(array $f)

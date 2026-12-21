@@ -59,7 +59,7 @@ onBeforeUnmount(() => { clearTimeout(timer); closePdf(); });
 const bepText = () => (props.summary.bep == null ? 'BEP tidak tercapai' : props.summary.deal >= props.summary.bep ? `Lewat BEP (${props.summary.bep})` : `BEP ${props.summary.bep}, kurang ${props.summary.bep - props.summary.deal}`);
 // Rincian harga di kolom Nilai, mengikuti mockup listQtn: per peserta atau all-in, diskon, dan PPN.
 function nilaiText(p: Quote) {
-    const diskon = Number(p.diskon) || 0, ppn = p.is_ppn ? ` + PPN ${Number(p.ppn_persen) || 11}%` : '';
+    const diskon = Number(p.diskon) || 0, ppn = p.is_ppn ? ` + PPN ${Number(p.ppn_persen ?? 11)}%` : '';
     if (p.skema_harga === 'allin') return `All-in ${rupiah(Number(p.harga_allin) || 0)}${p.calc.n_tambahan ? ` + ${p.calc.n_tambahan} × ${rupiah(Number(p.tambahan_per_peserta) || 0)}` : ''}${diskon ? ` − diskon ${rupiah(diskon)}` : ''}${ppn}`;
     const harga = Number(p.harga_peserta) || 0;
     return `${rupiah(harga - diskon)} / peserta${diskon ? ` (diskon ${rupiah(diskon)})` : ''}${ppn}`;

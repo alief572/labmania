@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class Invoice
 {
-    public const PERLAKUAN = ['PKP', 'WAPU', 'KB'];
+    public const PERLAKUAN = ['PKP', 'WAPU', 'KB', 'NONPKP'];
 
     public static function uninvoiced()
     {
@@ -144,9 +144,7 @@ class Invoice
             }
         } else {
             $person = $people->first();
-            $master = ($person->id_peserta ?? null) ? DB::table('ms_peserta')->where('id', $person->id_peserta)->whereNull('deleted_date')->first() : null;
-            $employer = ($master->id_customer ?? null) ? DB::table('master_customer')->where('id_customer', $master->id_customer)->first(['id_customer', 'name_customer', 'perlakuan_ppn']) : null;
-            $treatment = $employer ? $employer->perlakuan_ppn : (($master->ppn_perlakuan ?? null) ?: 'PKP');
+            [$master, $employer, $treatment] = self::perorangan($person);
             $target = ['master' => 'Master Peserta', 'nama' => $master->nama ?? $person->nama ?? '-', 'url' => '/master/peserta'.($master ? '?q='.$master->kode : '')];
             if (trim((string) $q->alamat) === '' && trim((string) ($master->alamat ?? '')) === '') {
                 $kurang[] = 'Alamat';
@@ -169,6 +167,25 @@ class Invoice
         ];
 
         return ['perlakuan' => in_array($treatment, self::PERLAKUAN, true) ? $treatment : 'PKP', 'kurang' => $kurang, 'pembeli' => $pembeli] + $target;
+    }
+
+    /** Master Peserta pemesan, company tempatnya bekerja, dan Perlakuan PPN-nya (peserta di bawah company mengikuti company). */
+    public static function perorangan(?object $person): array
+    {
+        $master = ($person->id_peserta ?? null) ? DB::table('ms_peserta')->where('id', $person->id_peserta)->whereNull('deleted_date')->first() : null;
+        $employer = ($master->id_customer ?? null) ? DB::table('master_customer')->where('id_customer', $master->id_customer)->first(['id_customer', 'name_customer', 'perlakuan_ppn']) : null;
+
+        return [$master, $employer, $employer ? $employer->perlakuan_ppn : (($master->ppn_perlakuan ?? null) ?: 'PKP')];
+    }
+
+    /** Persen PPN quotation: 0 untuk customer Non PKP. Quotation ke company memakai Master Company, Personal memakai peserta pemesan. */
+    public static function ppnPersen(?string $idCustomer, ?object $person): int
+    {
+        $treatment = $idCustomer
+            ? DB::table('master_customer')->where('id_customer', $idCustomer)->value('perlakuan_ppn')
+            : self::perorangan($person)[2];
+
+        return $treatment === 'NONPKP' ? 0 : 11;
     }
 
     private static function npwpSah(?string $npwp): bool
@@ -230,7 +247,7 @@ class Invoice
             $a = $accounts[$r[0]];
 
             return ['urutan' => $i + 1, 'tanggal' => $date, 'company' => 'PT LabMania Indonesia Jaya', 'coa' => $a->id,
-                'no_coa' => $a->no_perkiraan, 'nama_coa' => $a->nama, 'deskripsi' => $a->nama.' - '.$number.' - '.$quotation.($treatment === 'KB' ? ' - Kawasan Berikat' : ''), 'debit' => $r[1], 'credit' => $r[2]];
+                'no_coa' => $a->no_perkiraan, 'nama_coa' => $a->nama, 'deskripsi' => $a->nama.' - '.$number.' - '.$quotation.(['KB' => ' - Kawasan Berikat', 'NONPKP' => ' - Non PKP'][$treatment] ?? ''), 'debit' => $r[1], 'credit' => $r[2]];
         }, $rows, array_keys($rows));
     }
 
@@ -481,7 +498,8 @@ class Invoice
         $sale = BigDecimal::of($part['penjualan'] ?? $q['dpp'])->toScale(0, RoundingMode::HalfUp);
         $other = BigDecimal::of($part['biaya_lain'] ?? $q['biaya_lain'])->toScale(0, RoundingMode::HalfUp);
         $dpp = $quotation->is_ppn ? $sale->multipliedBy(11)->dividedBy(12, 0, RoundingMode::HalfUp) : BigDecimal::zero();
-        $tax = $dpp->multipliedBy(12)->dividedBy(100, 0, RoundingMode::HalfUp);
+        // Non PKP: DPP tetap dihitung, PPN tidak dipungut (mengikuti Invoicing Sendigs).
+        $tax = $treatment === 'NONPKP' ? BigDecimal::zero() : $dpp->multipliedBy(12)->dividedBy(100, 0, RoundingMode::HalfUp);
         $total = $sale->plus($tax)->plus($other);
         if ($sale->isNegative() || $other->isNegative() || $total->isGreaterThan('999999999999999999')) {
             throw ValidationException::withMessages(['invoice' => 'Nilai Invoice di luar batas yang didukung.']);

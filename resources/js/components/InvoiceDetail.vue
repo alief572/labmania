@@ -20,7 +20,7 @@ const form = useForm({ tanggal: props.today, keterangan: '', nomor: '' });
 const fakturForm = useForm({ no_faktur: props.invoice.no_faktur ?? '', tgl_faktur: props.invoice.tgl_faktur ?? props.invoice.tanggal });
 const saveFaktur = () => confirmation.form(fakturForm, 'post', `/invoicing/${props.invoice.id}/faktur`, { title: 'Simpan Nomor Faktur?', text: `${props.invoice.nomor}: ${fakturForm.no_faktur}` }, { preserveScroll: true, onSuccess: () => { action.value = ''; emit('saved'); } });
 const kepada = () => props.snapshot.quotation.kepada_nama || props.snapshot.company?.name_customer || '—';
-const ppnLabel = () => !props.snapshot.quotation.is_ppn ? 'Tanpa PPN' : props.invoice.perlakuan_ppn === 'KB' ? 'Kawasan Berikat' : props.invoice.perlakuan_ppn;
+const ppnLabel = () => !props.snapshot.quotation.is_ppn ? 'Tanpa PPN' : props.invoice.perlakuan_ppn === 'KB' ? 'Kawasan Berikat' : props.invoice.perlakuan_ppn === 'NONPKP' ? 'Non PKP' : props.invoice.perlakuan_ppn;
 const coaPenjualan = () => { const j = props.journal.find((r) => r.jenis === 'invoice' && BigInt(String(r.credit).split('.')[0] || '0') > 0n && !/ppn/i.test(r.nama_coa)); return j ? `${j.no_coa} · ${j.nama_coa}` : '—'; };
 const pesertaTeks = () => `${props.snapshot.peserta.length} — ${props.snapshot.peserta.map((p) => p.nama).join(', ')}`;
 watch(()=>form.processing || fakturForm.processing || confirming.value,value=>emit('busy',value),{immediate:true});

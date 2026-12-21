@@ -52,7 +52,7 @@ const allowed = (menu: string) => ((page.props.permissions as Record<string, str
                 <dt>Kepada</dt><dd>{{ quotation.kepada_nama || '—' }}</dd>
                 <dt>u.p.</dt><dd>{{ quotation.tujuan === 'company' ? quotation.up_nama || '—' : quotation.kepada_nama || '—' }}</dd>
                 <dt>Alamat</dt><dd class="pre">{{ quotation.alamat || '—' }}</dd>
-                <template v-if="company"><dt>Perlakuan PPN</dt><dd>{{ company.perlakuan_ppn || 'Belum dilengkapi' }}</dd></template>
+                <template v-if="company"><dt>Perlakuan PPN</dt><dd>{{ company.perlakuan_ppn === 'NONPKP' ? 'Non PKP' : company.perlakuan_ppn || 'Belum dilengkapi' }}</dd></template>
             </dl></section>
         </div>
         <section class="panel"><h2><span class="section-number">3</span> Program</h2><dl class="kv-list">
@@ -67,7 +67,7 @@ const allowed = (menu: string) => ((page.props.permissions as Record<string, str
             <template v-if="quotation.skema_harga === 'allin'"><dt>Harga all-in <span class="muted">{{ calc.n_peserta }} peserta deal<template v-if="Number(calc.n_tambahan)"> · tambahan {{ calc.n_tambahan }} peserta {{ money(calc.tambahan) }}</template></span></dt><dd>{{ money(calc.subtotal) }}</dd><dt>Diskon <span class="muted">Rupiah total</span></dt><dd>− {{ money(calc.diskon) }}</dd></template>
             <template v-else><dt>Subtotal <span class="muted">{{ calc.n_peserta }} peserta deal × {{ money(quotation.harga_peserta) }}</span></dt><dd>{{ money(calc.subtotal) }}</dd><dt>Diskon <span class="muted">{{ calc.n_peserta }} × {{ money(quotation.diskon) }}</span></dt><dd>− {{ money(calc.diskon) }}</dd></template>
             <dt>Setelah diskon</dt><dd>{{ money(calc.dpp) }}</dd>
-            <dt>PPN <span v-if="quotation.is_ppn">11%</span><span v-else class="muted">(tidak dikenakan)</span></dt><dd>{{ money(calc.ppn) }}</dd>
+            <dt>PPN <span v-if="quotation.is_ppn">{{ Number(quotation.ppn_persen ?? 11) }}%</span><span v-else class="muted">(tidak dikenakan)</span></dt><dd>{{ money(calc.ppn) }}</dd>
             <dt>Biaya lain-lain</dt><dd>{{ money(calc.biaya_lain) }}</dd>
             <dt class="grand">Total Sales Order</dt><dd class="grand">{{ money(calc.grand_total) }}</dd>
         </dl></section>

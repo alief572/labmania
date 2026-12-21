@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sales;
 
 use App\Support\Invoice;
+use App\Support\Quotation;
 use App\Support\Sales;
 use App\Support\SalesOrder;
 use Illuminate\Database\QueryException;
@@ -203,6 +204,24 @@ trait Phase4Scenarios
         $id = Invoice::save($this->so, $this->invoiceInput(['no_faktur' => null]));
         $this->assertSame('0', (string) Invoice::row($id)->ppn);
         $this->assertNull(Invoice::row($id)->no_faktur);
+    }
+
+    public function test_invoice_company_non_pkp_tanpa_ppn_dan_jurnal_dua_baris(): void
+    {
+        DB::table('master_customer')->insert(['id_customer' => 'CO-NP', 'name_customer' => 'Company Non PKP', 'address_office' => 'Jl. Uji', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'NONPKP']);
+        DB::table('quotation')->update(['id_customer' => 'CO-NP', 'tujuan' => 'company', 'ppn_persen' => 0]);
+        DB::table('sales_order')->where('id', $this->so)->update(['status' => 'siap']);
+
+        $i = Invoice::row(Invoice::save($this->so, $this->invoiceInput()));
+        $this->assertSame('NONPKP', $i->perlakuan_ppn);
+        $this->assertSame('0', (string) (int) $i->ppn);
+        $this->assertGreaterThan(0, (int) $i->dpp);
+        $this->assertEquals((int) $i->penjualan + (int) $i->biaya_lain, (int) $i->total_tagihan);
+        $this->assertSame((int) Quotation::calculate(Quotation::row($i->id_quotation), 2)['grand_total'], (int) $i->total_tagihan);
+        $journals = DB::table('invoice_jurnal')->where('id_invoice', $i->id)->get();
+        $this->assertCount(2, $journals);
+        $this->assertStringEndsWith(' - Non PKP', $journals->first()->deskripsi);
+        $this->get('/invoicing/'.$i->id.'/pdf')->assertOk();
     }
 
     public function test_historical_wapu_uses_snapshot_when_master_source_changes(): void

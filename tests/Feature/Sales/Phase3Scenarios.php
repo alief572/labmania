@@ -319,6 +319,29 @@ trait Phase3Scenarios
         }
     }
 
+    public function test_customer_non_pkp_quotation_tanpa_ppn_saat_simpan_dan_deal(): void
+    {
+        $this->login($this->admin());
+        $p = $this->program();
+
+        // Company: langsung 0% saat simpan.
+        DB::table('master_customer')->where('id_customer', 'CO-001')->update(['perlakuan_ppn' => 'NONPKP']);
+        $company = $this->quote($p, ['tujuan' => 'company', 'id_customer' => 'CO-001']);
+        $this->assertEquals(0, $company->ppn_persen);
+        $this->assertSame('0.00', Quotation::calculate($company, 1)['ppn']);
+
+        // Personal: peserta belum ada saat simpan; 0% begitu peserta pemesan yang Deal ternyata Non PKP.
+        $q = $this->quote($p);
+        $this->assertEquals(11, $q->ppn_persen);
+        DB::table('quotation')->where('id', $q->id)->update(['status' => 'terkirim']);
+        $pid = $this->participant($q, ['email' => 'nonpkp@example.test', 'nama' => 'Peserta Non PKP', 'nik' => '3201000000000009']);
+        DB::table('ms_peserta')->insert(['kode' => 'PS-NP', 'nama' => 'Peserta Non PKP', 'email' => 'nonpkp@example.test', 'nik' => '3201000000000009', 'ppn_perlakuan' => 'NONPKP']);
+        $this->post('/quotation/'.$q->id.'/deal', ['peserta' => [$pid], 'dokumen' => [$this->letter()]])->assertSessionHasNoErrors();
+        $row = Quotation::row($q->id);
+        $this->assertEquals(0, $row->ppn_persen);
+        $this->assertSame('0.00', Quotation::calculate($row, 1)['ppn']);
+    }
+
     public function test_deal_atomic_idempotent_one_so_per_quote_and_one_active_letter_per_program(): void
     {
         $this->login($this->admin());

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Costing;
+use App\Support\Invoice;
 use App\Support\Quotation;
 use App\Support\QuotationFiles;
 use App\Support\QuotationPdf;
@@ -217,6 +218,7 @@ class QuotationController extends Controller
             'documents' => $q ? DB::table('quotation_dokumen')->where('id_quotation', $q->id)->get(['id', 'nama_file', 'ukuran_byte']) : [],
             'link' => $q ? url('/konfirmasi/'.$q->link_token) : null, 'linkClosed' => $q ? (Reconfirmation::targets($q)->exists() ? ($p->closed_date || now('Asia/Jakarta')->gte(Reconfirmation::deadline($p)) ? 'Konfirmasi ulang ditutup' : null) : Sales::linkState($q, $p)) : null,
             'calc' => $q ? Quotation::calculate($q, Quotation::count($q)) : null,
+            'perlakuanPeserta' => $q ? Invoice::perorangan(DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', '!=', 'batal')->orderBy('id')->first())[2] : null,
             'salesOrder' => $q ? DB::table('sales_order')->where('id_quotation', $q->id)->orderByRaw("CASE WHEN status = 'batal' THEN 1 ELSE 0 END")->orderByDesc('id')->first(['id', 'nomor', 'revisi', 'status']) : null,
             'redeal' => $q ? Quotation::redealMarker($q) : null, 'needsRedeal' => $q ? Quotation::needsRedeal($q) : false, 'hasDocuments' => $q ? DB::table('quotation_dokumen')->where('id_quotation', $q->id)->exists() : false,
             'quotaOther' => $p ? DB::table('quotation')->where('id_penjualan', $p->id)->where('status', '!=', 'batal')->when($q, fn ($w) => $w->where('id', '!=', $q->id))->sum('kuota_peserta') : 0,
@@ -306,7 +308,9 @@ class QuotationController extends Controller
         }
         $in['skema_harga'] = $b2b ? 'allin' : 'peserta';
         $in['harga_peserta'] = $p->harga_jual_peserta;
-        $in['ppn_persen'] = 11;
+        // Personal: peserta pemesan baru ada setelah quotation tersimpan; dihitung ulang saat Deal.
+        $pemesan = $old ? DB::table('quotation_peserta')->where('id_quotation', $old->id)->where('status', '!=', 'batal')->orderBy('id')->first() : null;
+        $in['ppn_persen'] = Invoice::ppnPersen($in['id_customer'], $pemesan);
         $in['paket_maks_peserta'] = $b2b ? ($old?->paket_maks_peserta ?? 25) : null;
         $in['tambahan_per_peserta'] = $b2b ? ($old?->tambahan_per_peserta ?? 300000) : null;
         $in['id_template_konfirmasi'] = $template?->id;

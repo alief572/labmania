@@ -21,7 +21,7 @@ const save = () => confirmation.form(form, 'post', '/invoicing', { title: 'Buat 
 const b2b = computed(() => props.source.program.jenis === 'b2b');
 const sectionStart = computed(() => b2b.value ? 2 : 1);
 const recipient = computed(() => props.source.quotation.tujuan === 'company' ? props.source.company?.name_customer || props.source.quotation.kepada_nama : props.source.peserta[0]?.nama || props.source.quotation.kepada_nama);
-const treatmentLabels: Record<string, string> = { PKP: 'PKP', WAPU: 'WAPU', KB: 'Kawasan Berikat', NON: 'Tanpa PPN' };
+const treatmentLabels: Record<string, string> = { PKP: 'PKP', WAPU: 'WAPU', KB: 'Kawasan Berikat', NONPKP: 'Non PKP', NON: 'Tanpa PPN' };
 const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: form.id_sales_order, tanggal: form.tanggal, coa_penjualan: form.coa_penjualan }, { preserveState: true, preserveScroll: true });
 </script>
 <template>
