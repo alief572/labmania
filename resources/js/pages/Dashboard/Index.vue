@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { appUrl } from '../../composables/appUrl';
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -13,21 +13,30 @@ type Pj = { id: number; nomor: string; judul: string; jenis: string; lokasi: str
 type Todo = { type: 'mp' | 'pj'; id: number; nomor: string; judul: string; msg: string; warn: boolean };
 const props = defineProps<{
     kpi: { final: number; public: number; b2b: number; pendapatan: number; peserta: number; profit: number; margin: number; draft: number; so: { total: number; open: number; siap: number; invoiced: number } };
-    years: number[]; jadwal: Pj[]; todo: Todo[]; todoTotal: number; can: { master: boolean; sales: boolean; so: boolean };
+    periode: { tahun: number | null; bulan: number | null }; years: number[]; jadwal: Pj[]; jadwalTotal: number; todo: Todo[]; todoTotal: number; can: { master: boolean; sales: boolean; so: boolean };
 }>();
 
 const key = ref<'final' | 'pend' | 'prof' | 'draft' | 'so' | null>(null);
 const totals = ref<Record<string, number>>({});
 const titles = { final: 'Total Penjualan Program Final', pend: 'Total pendapatan', prof: 'Total profit', draft: 'Total masih Draft' } as const;
 const FINAL_SRC = 'menu Daftar Penjualan Program, hanya yang berstatus Final (Draft dan Batal tidak dihitung). Angka rencana = isian Penjualan Program saat difinalkan.';
-// Filter periode rincian pendapatan; kembali ke "Semua" tiap modal dibuka.
-const periode = reactive<{ tahun: number | ''; bulan: number | '' }>({ tahun: '', bulan: '' });
+// Satu filter periode (tanggal mulai program) untuk seluruh Dashboard; disimpan di URL supaya tidak hilang saat dimuat ulang.
+const periode = reactive<{ tahun: number | ''; bulan: number | '' }>({ tahun: props.periode.tahun ?? '', bulan: props.periode.bulan ?? '' });
 const months = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString('id-ID', { month: 'long' }));
+const filtered = computed(() => !!(props.periode.tahun || props.periode.bulan));
+const periodeLabel = computed(() => {
+    const { tahun, bulan } = props.periode;
+    if (bulan) return `${months[bulan - 1]} ${tahun ?? '(semua tahun)'}`;
+    return tahun ? `Tahun ${tahun}` : 'Semua periode';
+});
+const query = () => Object.fromEntries(Object.entries(props.periode).filter(([, v]) => v).map(([k, v]) => [k, String(v)]));
+const terapkan = () => router.get(appUrl('/'), Object.fromEntries(Object.entries(periode).filter(([, v]) => v !== '')), { preserveState: true, preserveScroll: true, replace: true });
+function reset() { periode.tahun = ''; periode.bulan = ''; terapkan(); }
 async function open(k: 'final' | 'pend' | 'prof' | 'draft' | 'so') {
-    totals.value = {}; periode.tahun = ''; periode.bulan = ''; key.value = k;
+    totals.value = {}; key.value = k;
     if (k !== 'so') return;
     sales.value = null; picked.value = null; soError.value = '';
-    const response = await fetch(appUrl('/dashboard/kpi/so'), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    const response = await fetch(`${appUrl('/dashboard/kpi/so')}?${new URLSearchParams(query())}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
     if (response.ok) sales.value = (await response.json()).sales; else soError.value = 'Rincian tidak dapat dimuat.';
 }
 // Rencana vs aktual per Penjualan Program [DRA].
@@ -59,7 +68,13 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
 <template>
     <Head title="Dashboard" />
     <AppLayout title="Dashboard" full-width>
-        <PageHead title="Dashboard" description="Ringkasan Master Program dan Penjualan Program. Angka adalah total seluruh Penjualan Program Final (rencana)." reference="FR-40 – FR-42" />
+        <PageHead title="Dashboard" description="Ringkasan Master Program dan Penjualan Program. Angka adalah total Penjualan Program Final (rencana) pada periode yang dipilih, menurut tanggal mulai program." reference="FR-40 – FR-42" />
+        <div class="dash-periode" role="group" aria-label="Periode Dashboard">
+            <label><span class="sr-only">Tahun</span><select v-model="periode.tahun" @change="terapkan"><option value="">Semua tahun</option><option v-for="y in years" :key="y" :value="y">{{ y }}</option></select></label>
+            <label><span class="sr-only">Bulan</span><select v-model="periode.bulan" @change="terapkan"><option value="">Semua bulan</option><option v-for="(m, i) in months" :key="m" :value="i + 1">{{ m }}</option></select></label>
+            <button v-if="filtered" type="button" class="btn btn-outline sm" @click="reset">Tampilkan semua</button>
+            <span class="muted" role="status">{{ periodeLabel }}</span>
+        </div>
         <div class="kpis" role="list">
             <button type="button" class="kpi" role="listitem" @click="open('final')"><span class="kpi-l">Total Penjualan Program Final <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ kpi.final }}</strong><span class="kpi-s">Public {{ kpi.public }} · B2B {{ kpi.b2b }}</span></button>
             <button type="button" class="kpi" role="listitem" @click="open('pend')"><span class="kpi-l">Total pendapatan <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ rupiah(kpi.pendapatan) }}</strong><span class="kpi-s">Angka rencana: {{ kpi.peserta }} target peserta dari {{ kpi.final }} Penjualan Final</span></button>
@@ -69,9 +84,9 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
         </div>
 
         <div class="dash-grid">
-            <section class="panel dash-card" aria-labelledby="jadwal"><h2 id="jadwal">Jadwal pelaksanaan terdekat <small class="muted">Penjualan Program Final · klik baris untuk membuka</small></h2>
+            <section class="panel dash-card" aria-labelledby="jadwal"><h2 id="jadwal">{{ filtered ? `Jadwal pelaksanaan · ${periodeLabel}` : 'Jadwal pelaksanaan terdekat' }} <small class="muted">Penjualan Program Final · klik baris untuk membuka</small></h2>
                 <div v-if="jadwal.length" class="table-wrap"><table>
-                    <caption class="sr-only">Lima jadwal pelaksanaan terdekat</caption>
+                    <caption class="sr-only">Lima jadwal pelaksanaan</caption>
                     <thead><tr><th scope="col">Tanggal</th><th scope="col">Program</th><th scope="col">Jenis</th><th scope="col" class="money">Peserta</th></tr></thead>
                     <tbody><tr v-for="p in jadwal" :key="p.id" :class="{ 'dash-link': can.sales }" @click="can.sales && router.visit(appUrl(`/sales/${p.id}`))">
                         <td class="nowrap">{{ range(p.tgl_mulai, p.tgl_selesai) }}</td>
@@ -79,7 +94,8 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
                         <td><span class="tag" :class="`tag-${p.jenis}`">{{ p.jenis === 'b2b' ? 'B2B' : 'Public' }}</span></td><td class="money">{{ p.target }}</td>
                     </tr></tbody>
                 </table></div>
-                <p v-else class="empty">Belum ada Penjualan Program Final yang akan dilaksanakan.</p>
+                <p v-else class="empty">{{ filtered ? 'Tidak ada Penjualan Program Final pada periode ini.' : 'Belum ada Penjualan Program Final yang akan dilaksanakan.' }}</p>
+                <p v-if="filtered && jadwalTotal > jadwal.length" class="dash-empty">+{{ jadwalTotal - jadwal.length }} lainnya</p>
             </section>
             <section class="panel dash-card" aria-labelledby="tindakan"><h2 id="tindakan">Perlu tindakan</h2>
                 <ul v-if="todo.length" class="dash-list">
@@ -91,6 +107,7 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
         </div>
 
         <ConfirmDialog v-if="key" :title="key === 'so' ? (picked ? `Sales Order: ${picked.nama}` : 'Total Sales Order') : titles[key]" size="xwide" info @cancel="key = null">
+            <p class="dash-src"><b>Periode:</b> {{ periodeLabel }}</p>
             <template v-if="key === 'so'">
                 <p v-if="soError" class="error" role="alert">{{ soError }}</p>
                 <p v-else-if="!sales" role="status">Memuat rincian…</p>
@@ -115,7 +132,7 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
                 <p class="dash-src">Tidak ada perbandingan rencana dan aktual: data Draft belum dijual, jadi belum punya angka aktual.</p>
                 <section v-for="source in ['master', 'penjualan']" :key="source">
                     <h3>{{ source === 'master' ? 'Master Program Draft' : 'Penjualan Program Draft' }}</h3>
-                    <ServerTable search-start :url="appUrl('/dashboard/kpi/draft/data')" :label="source + ' Draft'" :filters="{ source }" :columns="[{ title: 'No', orderable: false }, { title: 'Program', orderable: true }]">
+                    <ServerTable search-start :url="appUrl('/dashboard/kpi/draft/data')" :label="source + ' Draft'" :filters="{ source, ...query() }" :columns="[{ title: 'No', orderable: false }, { title: 'Program', orderable: true }]">
                         <template #cell-0="{ number }">{{ number }}</template>
                         <template #cell-1="{ row }"><Link v-if="source === 'master' ? can.master : can.sales" :href="appUrl(source === 'master' ? `/program/${row.id}` : `/sales/${row.id}`)">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }}</small></template>
                     </ServerTable>
@@ -126,11 +143,7 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
                 <p v-if="key === 'pend'" class="dash-src"><b>Rumus rencana:</b> harga jual / peserta × target peserta, lalu dijumlah semua penjualan.</p>
                 <p v-if="key === 'prof'" class="dash-src"><b>Rumus:</b> profit = pendapatan − biaya. Biaya rencana = HPP (Fixed Cost + Variable Cost di form Penjualan Program).</p>
                 <p class="dash-src"><b>Aktual:</b> sama dengan Report Profit Loss. Peserta dan pendapatan dari invoice (sebelum PPN), dikurangi refund yang selesai; biaya dari Pengajuan Biaya yang sudah Paid dan terealisasi. Program berstatus <b>Berjalan</b> (belum Close) aktualnya belum lengkap.</p>
-                <div v-if="key === 'pend'" class="dash-periode">
-                    <label><span class="sr-only">Tahun acara</span><select v-model="periode.tahun"><option value="">Semua tahun</option><option v-for="y in years" :key="y" :value="y">{{ y }}</option></select></label>
-                    <label><span class="sr-only">Bulan acara</span><select v-model="periode.bulan"><option value="">Semua bulan</option><option v-for="(m, i) in months" :key="m" :value="i + 1">{{ m }}</option></select></label>
-                </div>
-                <ServerTable search-start :key="key" :url="appUrl(`/dashboard/kpi/${key}/data`)" :label="titles[key]" :columns="columns()" :filters="key === 'pend' ? { ...periode } : undefined" refresh-on-visit @loaded="loaded">
+                <ServerTable search-start :key="key" :url="appUrl(`/dashboard/kpi/${key}/data`)" :label="titles[key]" :columns="columns()" :filters="query()" refresh-on-visit @loaded="loaded">
                     <template #cell-0="{ number }">{{ number }}</template>
                     <template #cell-1="{ row }"><Link v-if="can.sales" :href="appUrl(`/sales/${row.id}`)">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }}</small><small><span class="tag" :class="`tag-${row.jenis}`">{{ row.jenis === 'b2b' ? 'B2B' : 'Public' }}</span> {{ where(row) }} · {{ range(row.tgl_mulai, row.tgl_selesai) }}</small></template>
                     <template #cell-2="{ row }"><span class="badge" :class="row.closed ? 'st-deal' : 'st-draft'">{{ row.closed ? 'Closed' : 'Berjalan' }}</span></template>
@@ -152,6 +165,6 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
 </template>
 
 <style scoped>
-.dash-periode { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.dash-periode { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .dash-periode label { flex: 0 1 200px; margin: 0; }
 </style>

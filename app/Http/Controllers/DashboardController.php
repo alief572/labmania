@@ -7,14 +7,16 @@ use App\Support\DashboardSo;
 use App\Support\ProfitLoss;
 use App\Support\Sales;
 use App\Support\ServerDataTable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 /**
- * Dashboard halaman depan (FR-40..42). Semua angka adalah total seluruh data tanpa filter periode dan berasal dari
- * Penjualan Program berstatus Final (rencana). Rumus memakai Costing::calculate yang identik dengan CI3
+ * Dashboard halaman depan (FR-40..42). Satu filter Tahun/Bulan berlaku untuk seluruh halaman (21-12-2026): patokannya tanggal
+ * mulai program (Sales Order dan quotation ikut program-nya), Master Program Draft memakai tanggal dibuat; tanpa filter = semua data.
+ * Angka berasal dari Penjualan Program berstatus Final (rencana). Rumus memakai Costing::calculate yang identik dengan CI3
  * (Dashboard_labmania_model); tidak ada rumus baru di sini. Hak lihat lewat menu 'dashboard'.
  */
 class DashboardController extends Controller
@@ -23,10 +25,29 @@ class DashboardController extends Controller
 
     private const KPI = ['final', 'pend', 'prof', 'draft'];
 
-    /** Penjualan Program pada status tertentu beserta hasil costing, urut tanggal mulai. */
-    private function penjualan(array $statuses, ?array $ids = null): array
+    /** @return array{tahun: ?int, bulan: ?int} periode yang dipilih; null = semua. */
+    private function periode(Request $request): array
     {
-        $rows = DB::table('penjualan_program as pj')->leftJoin('master_customer as c', 'c.id_customer', '=', 'pj.id_customer')
+        $in = $request->validate(['tahun' => 'nullable|integer|min:2000|max:2100', 'bulan' => 'nullable|integer|min:1|max:12']);
+
+        return ['tahun' => isset($in['tahun']) ? (int) $in['tahun'] : null, 'bulan' => isset($in['bulan']) ? (int) $in['bulan'] : null];
+    }
+
+    private function saring(Builder $query, array $periode, string $column): Builder
+    {
+        return $query->when($periode['tahun'] ?? null, fn ($q, $v) => $q->whereYear($column, $v))->when($periode['bulan'] ?? null, fn ($q, $v) => $q->whereMonth($column, $v));
+    }
+
+    /** Id Penjualan Program dalam periode; null bila tidak difilter. */
+    private function idsPeriode(array $periode): ?array
+    {
+        return array_filter($periode) ? $this->saring(DB::table('penjualan_program'), $periode, 'tgl_mulai')->pluck('id')->all() : null;
+    }
+
+    /** Penjualan Program pada status tertentu beserta hasil costing, urut tanggal mulai. */
+    private function penjualan(array $statuses, ?array $ids = null, array $periode = []): array
+    {
+        $rows = $this->saring(DB::table('penjualan_program as pj'), $periode, 'pj.tgl_mulai')->leftJoin('master_customer as c', 'c.id_customer', '=', 'pj.id_customer')
             ->whereIn('pj.status', $statuses)->when($ids !== null, fn ($q) => $q->whereIn('pj.id', $ids))->orderBy('pj.tgl_mulai')->orderBy('pj.id')->get(['pj.*', 'c.name_customer']);
         $costs = $this->costsFor($rows->pluck('id')->all());
         $durations = Sales::durationsFor($rows->pluck('id')->all());
@@ -59,9 +80,9 @@ class DashboardController extends Controller
         return $this->titles[$master] ??= Sales::title($master);
     }
 
-    private function draftMaster(): array
+    private function draftMaster(array $periode = []): array
     {
-        return DB::table('master_program')->where('status', 'draft')->orderBy('id')->get()
+        return $this->saring(DB::table('master_program'), $periode, 'created_date')->where('status', 'draft')->orderBy('id')->get()
             ->map(function ($m) {
                 $m->judul = $this->title((int) $m->id);
 
@@ -75,23 +96,25 @@ class DashboardController extends Controller
             'tgl_mulai' => $r->tgl_mulai, 'tgl_selesai' => $r->tgl_selesai, 'target' => (int) $r->target_peserta, 'status' => $r->status];
     }
 
-    public function index()
+    public function index(Request $request)
     {
         // Halaman depan tetap terbuka bagi semua akun terverifikasi (perilaku sebelumnya); angka hanya untuk pemegang hak.
         if (Gate::denies('menu', [self::MENU, 'View'])) {
             return Inertia::render('Home');
         }
-        $finals = $this->penjualan(['final']);
-        $drafts = $this->penjualan(['draft']);
-        $masters = $this->draftMaster();
+        $periode = $this->periode($request);
+        $filtered = (bool) array_filter($periode);
+        $finals = $this->penjualan(['final'], null, $periode);
+        $drafts = $this->penjualan(['draft'], null, $periode);
+        $masters = $this->draftMaster($periode);
 
         $pendapatan = array_sum(array_map(fn ($f) => $f->c['pendapatan'], $finals));
         $profit = array_sum(array_map(fn ($f) => $f->c['profit'], $finals));
         $public = count(array_filter($finals, fn ($f) => $f->jenis === 'public'));
 
-        // Jadwal terdekat: maksimal 5 Final yang tanggal selesainya belum lewat, urut tanggal mulai (FR-42).
+        // Jadwal (FR-42), maksimal 5 urut tanggal mulai: tanpa filter hanya yang belum selesai; dengan filter semua Final di periode itu.
         $today = now()->format('Y-m-d');
-        $jadwal = array_slice(array_values(array_filter($finals, fn ($f) => $f->tgl_selesai !== null && $f->tgl_selesai >= $today)), 0, 5);
+        $jadwal = $filtered ? $finals : array_values(array_filter($finals, fn ($f) => $f->tgl_selesai !== null && $f->tgl_selesai >= $today));
 
         $todo = [];
         foreach ($masters as $m) {
@@ -116,14 +139,24 @@ class DashboardController extends Controller
                 'pendapatan' => $pendapatan, 'peserta' => array_sum(array_map(fn ($f) => (int) $f->target_peserta, $finals)),
                 'profit' => $profit, 'margin' => $pendapatan > 0 ? round($profit / $pendapatan * 100, 1) : 0,
                 'draft' => count($masters) + count($drafts),
-                'so' => DashboardSo::counts(DashboardSo::orders()),
+                'so' => DashboardSo::counts(DashboardSo::orders($this->idsPeriode($periode))),
             ],
-            // Pilihan tahun untuk filter rincian pendapatan, dari tanggal mulai Penjualan Program Final.
-            'years' => array_values(array_unique(array_filter(array_map(fn ($f) => (int) substr((string) $f->tgl_mulai, 0, 4), $finals)))),
-            'jadwal' => array_map(fn ($f) => $this->pj($f), $jadwal),
+            'periode' => $periode,
+            'years' => $this->years(),
+            'jadwal' => array_map(fn ($f) => $this->pj($f), array_slice($jadwal, 0, 5)), 'jadwalTotal' => count($jadwal),
             'todo' => array_slice($todo, 0, 8), 'todoTotal' => count($todo),
             'can' => ['master' => Gate::allows('menu', ['master_program', 'View']), 'sales' => Gate::allows('menu', ['penjualan_program', 'View']), 'so' => Gate::allows('menu', ['sales_order', 'View'])],
         ]);
+    }
+
+    /** Pilihan tahun: dari semua data yang bisa tampil di Dashboard, tidak terpengaruh filter. */
+    private function years(): array
+    {
+        $years = DB::table('penjualan_program')->whereIn('status', ['final', 'draft'])->pluck('tgl_mulai')
+            ->concat(DB::table('master_program')->where('status', 'draft')->pluck('created_date'))
+            ->map(fn ($d) => (int) substr((string) $d, 0, 4))->filter()->unique()->sort();
+
+        return $years->values()->all();
     }
 
     public function data(Request $request, string $kpi)
@@ -131,14 +164,13 @@ class DashboardController extends Controller
         Gate::authorize('menu', [self::MENU, 'View']);
         abort_unless(in_array($kpi, self::KPI, true), 404);
         ServerDataTable::prepare($request);
-        $input = $request->validate(['q' => 'nullable|string|max:100', 'source' => 'nullable|in:master,penjualan', 'tahun' => 'nullable|integer|min:2000|max:2100', 'bulan' => 'nullable|integer|min:1|max:12']);
+        $input = $request->validate(['q' => 'nullable|string|max:100', 'source' => 'nullable|in:master,penjualan']);
+        $periode = $this->periode($request);
         $master = $kpi === 'draft' && ($input['source'] ?? 'master') === 'master';
         $query = DB::table($master ? 'master_program as p' : 'penjualan_program as p')->where('p.status', $kpi === 'draft' ? 'draft' : 'final');
+        // Periode diterapkan sebelum scope supaya jumlah baris tabel juga mengikuti periode.
+        $this->saring($query, $periode, $master ? 'p.created_date' : 'p.tgl_mulai');
         ServerDataTable::scope($request, $query);
-        // Filter periode hanya di rincian pendapatan (tanggal mulai program, sama dengan Report Profit Loss); kartu KPI tetap total.
-        if ($kpi === 'pend') {
-            $query->when($input['tahun'] ?? null, fn ($q, $v) => $q->whereYear('p.tgl_mulai', $v))->when($input['bulan'] ?? null, fn ($q, $v) => $q->whereMonth('p.tgl_mulai', $v));
-        }
         if (($input['q'] ?? '') !== '') {
             $term = '%'.$input['q'].'%';
             $query->where(fn ($q) => $q->where('p.nomor', 'like', $term)->orWhereExists(fn ($sub) => $sub->selectRaw('1')
@@ -151,6 +183,7 @@ class DashboardController extends Controller
         $page = ServerDataTable::page($request, $query->select('p.*')->orderBy('p.id'), $columns, 'p.id');
         if ($master) {
             $page->through(fn ($r) => ['id' => $r->id, 'nomor' => $r->nomor, 'judul' => $this->title((int) $r->id)]);
+
             return ServerDataTable::result($request, $page);
         }
         $rows = collect($this->penjualan([$kpi === 'draft' ? 'draft' : 'final'], $page->pluck('id')->all()))->keyBy('id');
@@ -168,6 +201,7 @@ class DashboardController extends Controller
         foreach (['akt_peserta', 'akt_bersih', 'akt_biaya', 'akt_profit'] as $key) {
             $totals[$key] = array_sum(array_column($semua, $key));
         }
+
         return ServerDataTable::result($request, $page, ['totals' => $totals]);
     }
 
@@ -181,23 +215,24 @@ class DashboardController extends Controller
     }
 
     /** Rincian satu kartu KPI (FR-41): sumber data, rumus, dan baris penyusun angka. */
-    public function detail(string $kpi)
+    public function detail(Request $request, string $kpi)
     {
         Gate::authorize('menu', [self::MENU, 'View']);
         abort_unless(in_array($kpi, [...self::KPI, 'so'], true), 404);
+        $periode = $this->periode($request);
         if ($kpi === 'so') {
-            return response()->json(['sales' => DashboardSo::bySales()]);
+            return response()->json(['sales' => DashboardSo::bySales($this->idsPeriode($periode))]);
         }
         if ($kpi === 'draft') {
             return response()->json([
-                'master' => array_map(fn ($m) => ['id' => $m->id, 'nomor' => $m->nomor, 'judul' => $m->judul], $this->draftMaster()),
-                'penjualan' => array_map(fn ($p) => $this->pj($p), $this->penjualan(['draft'])),
+                'master' => array_map(fn ($m) => ['id' => $m->id, 'nomor' => $m->nomor, 'judul' => $m->judul], $this->draftMaster($periode)),
+                'penjualan' => array_map(fn ($p) => $this->pj($p), $this->penjualan(['draft'], null, $periode)),
             ]);
         }
 
         return response()->json(['finals' => array_map(function ($f) {
             return $this->pj($f) + ['harga' => (float) $f->harga_jual_peserta, 'pendapatan' => $f->c['pendapatan'], 'fixed' => $f->c['total_fixed'],
                 'variable' => $f->c['total_var'], 'hpp' => $f->c['total_hpp'], 'profit' => $f->c['profit'], 'margin' => $f->c['margin']];
-        }, $this->penjualan(['final']))]);
+        }, $this->penjualan(['final'], null, $periode))]);
     }
 }

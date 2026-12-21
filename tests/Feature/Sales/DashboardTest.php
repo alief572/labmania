@@ -155,22 +155,38 @@ class DashboardTest extends MasterTestCase
         $this->getJson('/dashboard/kpi/lain')->assertNotFound();
     }
 
-    public function test_pendapatan_detail_filters_by_year_and_month_while_card_stays_total(): void
+    public function test_satu_filter_periode_berlaku_untuk_seluruh_dashboard(): void
     {
-        $this->sale('2026-12-01', '2026-12-02', false, 1000000, 500000);
-        $this->sale('2027-01-05', '2027-01-06', false, 2000000, 500000);
+        $des = $this->sale('2026-12-01', '2026-12-02', false, 1000000, 500000);
+        $jan = $this->sale('2027-01-05', '2027-01-06', false, 2000000, 500000);
+        $this->sale('2027-01-20', '2027-01-21', false, 1000000, 500000, false);
+        DB::table('master_program')->insert(['nomor' => 'MP-DRAFT', 'id_paket_produk' => DB::table('paket_produk')->value('id'), 'status' => 'draft', 'created_date' => '2026-11-10 08:00:00']);
+        foreach ([$des, $jan] as $i => $id) {
+            $q = DB::table('quotation')->insertGetId(['nomor' => 'QTN-'.$i, 'id_penjualan' => $id, 'id_sales' => $this->employee, 'tanggal' => '2026-11-13', 'berlaku_sampai' => '2026-12-31', 'status' => 'deal', 'kuota_peserta' => 2, 'harga_peserta' => 1000000]);
+            DB::table('sales_order')->insert(['nomor' => 'SO-'.$i, 'id_quotation' => $q, 'id_penjualan' => $id, 'tanggal' => '2026-11-13', 'status' => 'siap']);
+        }
         $this->login($this->admin());
-        $this->get('/')->assertInertia(fn ($p) => $p->where('years', [2026, 2027])->where('kpi.pendapatan', 30000000));
-        $total = fn (string $query) => $this->getJson('/dashboard/kpi/pend/data?'.$query)->assertOk()->json('meta.totals');
 
-        $this->assertEquals([2, 30000000], [$total('')['count'], $total('')['pendapatan']]);
-        $this->assertEquals([1, 10000000], [$total('tahun=2026')['count'], $total('tahun=2026')['pendapatan']]);
-        $this->assertEquals([1, 20000000], [$total('bulan=1')['count'], $total('bulan=1')['pendapatan']]);
-        $this->assertEquals([1, 10000000], [$total('tahun=2026&bulan=12')['count'], $total('tahun=2026&bulan=12')['pendapatan']]);
-        $this->assertEquals([0, 0], [$total('tahun=2026&bulan=1')['count'], $total('tahun=2026&bulan=1')['pendapatan']]);
-        $this->getJson('/dashboard/kpi/pend/data?tahun=2027')->assertJsonPath('recordsTotal', 2)->assertJsonPath('recordsFiltered', 1);
-        // Modal lain tidak terpengaruh filter periode.
-        $this->assertSame(2, $this->getJson('/dashboard/kpi/final/data?tahun=2027')->json('meta.totals.count'));
+        // Tanpa filter: semua data.
+        $this->get('/')->assertInertia(fn ($p) => $p->where('years', [2026, 2027])->where('kpi.final', 2)->where('kpi.pendapatan', 30000000)->where('kpi.draft', 2)->where('kpi.so.total', 2)->where('jadwalTotal', 2));
+        // Januari 2027: kartu, jadwal, dan perlu tindakan hanya periode itu; Master Draft (dibuat Nov 2026) tidak ikut.
+        $this->get('/?tahun=2027&bulan=1')->assertInertia(fn ($p) => $p->where('periode.tahun', 2027)->where('kpi.final', 1)->where('kpi.pendapatan', 20000000)->where('kpi.draft', 1)
+            ->where('kpi.so.total', 1)->where('jadwal.0.id', $jan)->where('jadwalTotal', 1)->where('todo', fn ($todo) => collect($todo)->where('type', 'mp')->isEmpty()));
+        // Master Draft memakai tanggal dibuat.
+        $this->get('/?tahun=2026&bulan=11')->assertInertia(fn ($p) => $p->where('kpi.final', 0)->where('kpi.draft', 1)->where('todoTotal', 1)->where('years', [2026, 2027]));
+        // Jadwal dengan filter menampilkan acara yang sudah lewat juga.
+        $this->travelTo(now()->setDate(2027, 3, 1));
+        $this->get('/')->assertInertia(fn ($p) => $p->where('jadwalTotal', 0));
+        $this->get('/?tahun=2026')->assertInertia(fn ($p) => $p->where('jadwal.0.id', $des));
+
+        // Keempat tabel rincian dan rincian Sales Order ikut periode yang sama.
+        foreach (['final', 'pend', 'prof'] as $kpi) {
+            $this->getJson('/dashboard/kpi/'.$kpi.'/data?tahun=2027&bulan=1')->assertOk()->assertJsonPath('recordsTotal', 1)->assertJsonPath('meta.totals.pendapatan', 20000000);
+        }
+        $this->getJson('/dashboard/kpi/draft/data?source=master&tahun=2027')->assertOk()->assertJsonPath('recordsTotal', 0);
+        $this->getJson('/dashboard/kpi/draft/data?source=penjualan&tahun=2027')->assertOk()->assertJsonPath('recordsTotal', 1);
+        $this->getJson('/dashboard/kpi/so?bulan=12')->assertOk()->assertJsonPath('sales.0.so', 1)->assertJsonPath('sales.0.quotation', 1)->assertJsonPath('sales.0.daftar.0.nomor', 'SO-0');
+        $this->getJson('/dashboard/kpi/so?tahun=2025')->assertOk()->assertJsonPath('sales', []);
         $this->getJson('/dashboard/kpi/pend/data?bulan=13')->assertStatus(422);
     }
 }

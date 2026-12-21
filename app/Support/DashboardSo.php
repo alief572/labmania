@@ -9,10 +9,10 @@ class DashboardSo
 {
     public const STATUS = ['open', 'siap', 'invoiced'];
 
-    /** @return list<object> SO berlaku dengan status tampil, urut terbaru. */
-    public static function orders(): array
+    /** @return list<object> SO berlaku dengan status tampil, urut terbaru. $programs = id Penjualan Program dalam periode; null = semua. */
+    public static function orders(?array $programs = null): array
     {
-        $orders = DB::table('sales_order')->where('status', '<>', 'batal')->orderByDesc('id')->get(['id', 'nomor', 'revisi', 'tanggal', 'status', 'id_quotation', 'id_penjualan']);
+        $orders = DB::table('sales_order')->where('status', '<>', 'batal')->when($programs !== null, fn ($q) => $q->whereIn('id_penjualan', $programs))->orderByDesc('id')->get(['id', 'nomor', 'revisi', 'tanggal', 'status', 'id_quotation', 'id_penjualan']);
         $quotes = DB::table('quotation')->whereIn('id', $orders->pluck('id_quotation'))->get(['id', 'cara_bayar'])->keyBy('id');
         $termin = DB::table('quotation_termin')->whereIn('id_quotation', $orders->pluck('id_quotation'))->selectRaw('id_quotation, COUNT(*) as n')->groupBy('id_quotation')->pluck('n', 'id_quotation');
         $billed = DB::table('invoice')->whereIn('id_sales_order', $orders->pluck('id'))->where('status', 'invoiced')->get(['id_sales_order', 'termin_ke'])->groupBy('id_sales_order');
@@ -39,10 +39,10 @@ class DashboardSo
     }
 
     /** Per Sales quotation sumber SO: quotation dibuat vs SO terbentuk, status, nilai sebelum PPN, dan daftar SO-nya. */
-    public static function bySales(): array
+    public static function bySales(?array $period = null): array
     {
-        $orders = self::orders();
-        $quotes = DB::table('quotation')->whereNotNull('id_sales')->get()->keyBy('id');
+        $orders = self::orders($period);
+        $quotes = DB::table('quotation')->whereNotNull('id_sales')->when($period !== null, fn ($q) => $q->whereIn('id_penjualan', $period))->get()->keyBy('id');
         $deal = DB::table('quotation_peserta')->whereIn('id_quotation', array_column($orders, 'id_quotation'))->where('status', 'deal')->selectRaw('id_quotation, COUNT(*) as n')->groupBy('id_quotation')->pluck('n', 'id_quotation');
         $programs = DB::table('penjualan_program')->whereIn('id', array_column($orders, 'id_penjualan'))->get(['id', 'nomor', 'revisi', 'id_master_program'])->keyBy('id');
         $titles = Sales::titles($programs->pluck('id_master_program')->unique()->all());
