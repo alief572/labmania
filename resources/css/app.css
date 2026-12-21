@@ -206,6 +206,16 @@ textarea { width: 100%; padding: 8px 10px; border: 1px solid #6F7F94; border-rad
 .dash-card .money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dash-card .empty, .dash-empty { margin: 4px 0 0; padding: 0; text-align: left; color: var(--ink-50); font-size: 13px; }
 .batch-card > .dash-empty { padding: 16px; }
+/* Daftar mockup to-be: toolbar ringkas dan tabel menempel ke tepi kartu. */
+.batch-card.list-card { padding: 0; }
+.batch-card.list-card .filters { padding: 14px 16px; }
+.batch-card.list-card .filters label.search { flex-basis: 380px; }
+.batch-card.list-card .server-table { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+.batch-card.list-card .dt-container, .batch-card.list-card .dt-layout-row { margin: 0; }
+.batch-card.list-card .dt-layout-row:not(.dt-layout-table) { padding: 10px 16px; }
+.batch-card.list-card .server-table table.dataTable { margin: 0 !important; }
+.batch-card.list-card .server-table table.dataTable th { padding: 10px 14px; }
+.batch-card.list-card .server-table table.dataTable td { padding: 11px 14px; vertical-align: middle; }
 .dash-link { cursor: pointer; }
 .dash-link:hover, .dash-link:hover > td { background: #F6F8FB; }
 .dash-list { list-style: none; margin: 0; padding: 0; }
@@ -558,7 +568,7 @@ progress { accent-color: var(--gold); height: 8px; }
 .rs-dampak li { margin: 2px 0; }
 
 .mon-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-bottom:14px; }
-.mon-kpi { display:flex; flex-direction:column; align-items:flex-start; gap:8px; text-align:left; background:var(--surface,#fff); border:1px solid var(--line,#d8deea); padding:10px 12px; border-radius:9px; }
+.mon-kpi { display:flex; align-items:center; gap:10px; min-height:56px; text-align:left; background:var(--surface,#fff); border:1px solid var(--line,#d8deea); padding:10px 12px; border-radius:9px; }
 .mon-kpi b { font-size:20px; }
 .mon-kpi span { font-size:13px; }
 .mon-kpi.ada { border-left:4px solid var(--orange-600,#d97a2b); }

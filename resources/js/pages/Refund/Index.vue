@@ -59,7 +59,7 @@ const empty = computed(() => props.rows.total === 0 && !props.filters.q && !prop
     <Head :title="approval ? 'Approval Refund' : 'Daftar Refund'" />
     <AppLayout :title="approval ? 'Approval Refund' : 'Daftar Refund'" full-width>
         <PageHead :title="approval ? 'Approval Refund' : 'Daftar Refund'" />
-        <div class="batch-card refund-list">
+        <div class="batch-card list-card refund-list">
             <nav v-if="approval" class="tabs" aria-label="Status approval">
                 <Link :href="appUrl('/refund/approval')" :aria-current="tab === 'menunggu' ? 'page' : undefined">Menunggu Approval<span class="nav-count">{{ counts.menunggu }}</span></Link>
                 <Link :href="appUrl('/refund/approval?tab=riwayat')" :aria-current="tab === 'riwayat' ? 'page' : undefined">Sudah diputuskan<span class="nav-count">{{ counts.riwayat }}</span></Link>
@@ -96,18 +96,9 @@ const empty = computed(() => props.rows.total === 0 && !props.filters.q && !prop
 </template>
 
 <style scoped>
-/* Daftar Refund mengikuti tabel mockup to-be: toolbar ringkas dan tabel menempel ke tepi kartu. */
-.refund-list { overflow: hidden; padding: 0; }
-.refund-list .filters { padding: 14px 16px; }
+/* Lebar filter mengikuti mockup; gaya tabel ada di .list-card (app.css). */
 .refund-list .filters label.search { flex-basis: 380px; }
 .refund-list .filters label select { width: 244px; }
-.refund-list :deep(.server-table) { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
-.refund-list :deep(.dt-container) { margin: 0; }
-.refund-list :deep(.dt-layout-row) { margin: 0; }
-.refund-list :deep(.dt-layout-row:not(.dt-layout-table)) { padding: 10px 16px; }
-.refund-list :deep(table.dataTable) { margin: 0 !important; }
-.refund-list :deep(table.dataTable th) { padding: 10px 14px; }
-.refund-list :deep(table.dataTable td) { padding: 11px 14px; vertical-align: middle; }
 .nomor { min-height: 30px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--navy); white-space: nowrap; cursor: pointer; }
 .nomor:hover { background: var(--navy-50); }
 </style>

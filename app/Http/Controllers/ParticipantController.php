@@ -98,8 +98,11 @@ class ParticipantController extends Controller
         $sertifikat = ['total' => $p->peserta, 'dibuat' => $dibuat, 'siap' => $siap, 'cek' => max(0, $p->peserta - $dibuat - $siap)];
         ServerDataTable::scope($r, $q);
         $this->searchPerson($q, $f['q'] ?? '');
+        $blockers = Participants::blockers($p);
+        // Aturan "siap Close" sama dengan daftar: acara sudah lewat dan semua syarat Close terpenuhi.
+        $p->siap_close = ! $p->closed_date && $p->tgl_selesai < today()->toDateString() && $blockers === [];
         $props = ['program' => $p, 'sertifikat' => $sertifikat, 'rows' => $this->peoplePage($q),
-            'filters' => $f, 'blockers' => Participants::blockers($p), 'warnings' => Participants::warnings($id), 'canManage' => Gate::allows('menu', ['manage_peserta', 'Manage']), 'survey' => Survey::summary($id)];
+            'filters' => $f, 'blockers' => $blockers, 'warnings' => Participants::warnings($id), 'canManage' => Gate::allows('menu', ['manage_peserta', 'Manage']), 'survey' => Survey::summary($id)];
         if ($r->route('datatable')) {
             return ServerDataTable::result($r, $props['rows'], collect($props)->except('rows')->all());
         }
@@ -172,6 +175,7 @@ class ParticipantController extends Controller
 
         $years = $this->monitoringQuery([])->reorder()->distinct()->pluck('p.tgl_mulai')->filter()->map(fn ($date) => (int) substr($date, 0, 4))->unique()->sortDesc()->values();
         $props = ['rows' => $this->peoplePage($q), 'filters' => $f, 'counts' => $counts, 'years' => $years,
+            'rescheduleCount' => $r->route('datatable') ? null : count(RescheduleMonitor::rows()),
             'canManage' => Gate::allows('menu', ['monitoring_peserta', 'Manage']), 'canCertificates' => Gate::allows('menu', ['manage_peserta', 'View']), 'canBnsp' => Gate::allows('menu', ['manage_peserta', 'Manage']), 'canQuotation' => Gate::allows('menu', ['quotation_program', 'View'])];
         if ($r->route('datatable')) {
             return ServerDataTable::result($r, $props['rows'], collect($props)->except('rows')->all());
