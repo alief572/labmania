@@ -99,7 +99,7 @@ class ExpensePdf
         }
     }
 
-    private static function attachments(Mpdf $m, array $files, string $printed): void
+    public static function attachments(Mpdf $m, array $files, string $printed): void
     {
         $total = count($files);
         foreach ($files as $n => $f) {

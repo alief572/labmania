@@ -305,7 +305,19 @@ class RpSumberTest extends PaymentTestCase
         $this->login($this->finance)->get('/request-payment/atur?ids='.$refs)->assertInertia(fn ($p) => $p->where('documents.0.print_url', '/kasbon-pr/'.$this->kasbon.'/print')->where('documents.1.print_url', '/pengajuan-periodik/item/'.$this->periodik.'/print'));
         $data = \App\Support\RpDocPdf::dataPeriodik($this->periodik);
         $this->assertSame('PI-2026-00001', $data['nomor']);
-        $this->assertSame('Sewa kantor', $data['sections']['Detail'][0][1]);
+        $this->assertSame('Sewa kantor', $data['item']['nama']);
+        $this->assertSame('pdf.pengajuan-periodik', $data['view']);
+        $this->assertStringStartsWith('Rp ', $data['item']['nilai']);
+        // Lampiran item ikut tercetak setelah halaman pengajuan.
+        config(['labmania.document_root' => storage_path('framework/testing-periodik-'.getmypid())]);
+        $path = 'uploads/pengajuan_periodik/uji.png';
+        $png = \Illuminate\Http\UploadedFile::fake()->image('uji.png', 300, 200); // disimpan di variabel: berkas sementara hilang bila objek dibuang
+        \Illuminate\Support\Facades\Storage::build(['driver' => 'local', 'root' => config('labmania.document_root')])->put($path, $png->getContent());
+        DB::table('tr_pengajuan_rutin_detail')->where('id', $this->periodik)->update(['doc_path' => $path, 'doc_nama' => 'uji.png']);
+        $pdf = \App\Support\RpDocPdf::make(\App\Support\RpDocPdf::dataPeriodik($this->periodik));
+        $this->assertSame(2, preg_match_all('#/Type\s*/Page(?![a-z])#', $pdf));
+        $this->assertMatchesRegularExpression('#/Subtype\s*/Image#', $pdf); // gambarnya tertanam, bukan halaman "berkas tidak ditemukan"
+        \Illuminate\Support\Facades\Storage::build(['driver' => 'local', 'root' => config('labmania.document_root')])->delete($path);
         $this->assertNull(\App\Support\RpDocPdf::dataPeriodik(999999));
         $this->login($this->approver)->get('/pengajuan-periodik/item/'.$this->periodik.'/print')->assertOk(); // hak RP/Approval RP boleh membuka cetak sumber
         $this->login($this->approver)->get('/pengajuan-periodik/item/999999/print')->assertNotFound();
