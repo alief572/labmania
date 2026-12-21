@@ -25,7 +25,8 @@ const props=defineProps<{rows:PageRows<Row>;filters:Record<string,string>;counts
 
 const tableCounts = shallowRef(props.counts);
 const { viewing, mode, open, canPay, canLog, historyUrl, cancel, cancelling } = useExpenseRowActions();
-const f=reactive({q:'',jenis:'',status:'',tab:props.tab,...props.filters});
+// Filter kosong datang sebagai null; dibuang supaya select tetap menampilkan pilihan "Semua".
+const f=reactive({q:'',jenis:'',status:'',tab:props.tab,...Object.fromEntries(Object.entries(props.filters).filter(([,v])=>v!=null))});
 
 const search = () => router.get(appUrl('/pengajuan-biaya'), {...f,tab:props.tab}, { preserveState: true, preserveScroll: true, replace: true });
 let timer: ReturnType<typeof setTimeout> | undefined;
