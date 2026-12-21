@@ -205,6 +205,7 @@ textarea { width: 100%; padding: 8px 10px; border: 1px solid #6F7F94; border-rad
 .dash-list .code { font-weight: 700; }
 .dash-card .money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dash-card .empty, .dash-empty { margin: 4px 0 0; padding: 0; text-align: left; color: var(--ink-50); font-size: 13px; }
+.batch-card > .dash-empty { padding: 16px; }
 .dash-link { cursor: pointer; }
 .dash-link:hover, .dash-link:hover > td { background: #F6F8FB; }
 .dash-list { list-style: none; margin: 0; padding: 0; }
@@ -268,7 +269,7 @@ details[open] > summary > .caret { transform: rotate(45deg); }
 .panel > .form-grid + .form-grid { margin-top: 16px; }
 .tabs { flex-wrap: wrap; background: white; padding: 0 16px; border-radius: 10px 10px 0 0; }
 .quotation-steps [aria-current=step] { border-bottom-color: var(--gold); background: var(--orange-50); color: var(--navy); }
-.content > dl, .panel > dl, .dialog-body > dl { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr); gap: 0; margin: 16px 0; }
+.content > dl:not(.summary), .panel > dl:not(.summary), .dialog-body > dl:not(.summary) { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr); gap: 0; margin: 16px 0; }
 dt, dd { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 dt { color: var(--muted); font-size: 13px; font-weight: 600; }
 dd { background: white; }
@@ -338,7 +339,7 @@ progress { accent-color: var(--gold); height: 8px; }
     .filters label { max-width: none; }
     .dash-grid { grid-template-columns: minmax(0, 1fr); }
     .form-grid { grid-template-columns: minmax(0, 1fr); }
-    .content > dl, .panel > dl, .dialog-body > dl { grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); }
+    .content > dl:not(.summary), .panel > dl:not(.summary), .dialog-body > dl:not(.summary) { grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); }
 }
 .section-number { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 50%; background: var(--navy); color: white; font-size: 13px; vertical-align: middle; }
 .cost-group + .cost-group { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; }

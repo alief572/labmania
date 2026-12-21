@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\QuotationFiles;
 use App\Support\Refund;
+use App\Support\Sales;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,13 @@ class RefundController extends Controller
         $status = $approval ? null : ($f['status'] ?? null);
         $query = $base()->when($status, fn ($q, $v) => $q->where('status', $v))
             ->when($approval, fn ($q) => $tab === 'menunggu' ? $q->where('status', 'menunggu') : $q->whereExists(fn ($x) => $x->selectRaw('1')->from('sales_order_refund_riwayat as h')->whereColumn('h.id_refund', 'sales_order_refund.id')->whereIn('h.jenis', ['setujui', 'tolak'])))
-            ->when(($f['q'] ?? '') !== '', fn ($q) => $q->where(fn ($w) => $w->where('nomor', 'like', '%'.$f['q'].'%')->orWhere('snapshot', 'like', '%'.$f['q'].'%')->orWhere('alasan', 'like', '%'.$f['q'].'%')));
+            ->when(($f['q'] ?? '') !== '', fn ($q) => $q->where(function ($w) use ($f) {
+                $w->where('nomor', 'like', '%'.$f['q'].'%')->orWhere('alasan', 'like', '%'.$f['q'].'%');
+                // Cari nilai di snapshot, bukan teks JSON mentah ("/" tersimpan "\/"). LOWER karena MariaDB membandingkan hasil JSON secara peka huruf.
+                foreach (['peserta', 'company', 'nomor_so', 'invoice', 'nomor_quotation'] as $key) {
+                    $w->orWhereRaw('LOWER('.$w->getGrammar()->wrap('snapshot->'.$key).') LIKE ?', ['%'.mb_strtolower($f['q']).'%']);
+                }
+            }));
         $rows = $query->orderByRaw($approval ? 'id DESC' : self::ORDER.', id DESC')
             ->pipe(fn ($builder) => ServerDataTable::page($r, $builder, [null, 'nomor', null, null, 'nominal_tagihan', 'status', null], 'id'));
         $ids = $rows->pluck('id')->all();
@@ -81,12 +88,14 @@ class RefundController extends Controller
         $s = json_decode($row->snapshot, true);
         $maks = Refund::ceiling($row);
         unset($row->snapshot, $row->bukti_transfer);
-        $p = DB::table('sales_order as s')->join('penjualan_program as p', 'p.id', '=', 's.id_penjualan')->where('s.id', $row->id_sales_order)->first(['p.closed_date']);
+        $p = DB::table('sales_order as s')->join('penjualan_program as p', 'p.id', '=', 's.id_penjualan')->where('s.id', $row->id_sales_order)->first(['p.closed_date', 'p.nomor', 'p.revisi', 'p.status', 'p.tgl_mulai', 'p.tgl_selesai']);
+        $row->selesai_oleh = $row->selesai_by ? DB::table('users')->where('id_user', $row->selesai_by)->value('nm_lengkap') : null;
         $history = DB::table('sales_order_refund_riwayat as h')->leftJoin('users as u', 'u.id_user', '=', 'h.oleh')->where('h.id_refund', $id)->orderBy('h.id')
             ->get(['h.jenis', 'h.catatan', 'h.nominal_lama', 'h.nominal_baru', 'h.alasan_lama', 'h.alasan_baru', 'h.waktu', 'u.nm_lengkap as oleh']);
         $open = $p->closed_date === null;
 
-        $props = ['refund' => $row, 'snapshot' => $s, 'riwayat' => $history, 'maks' => $maks,
+        $props = ['refund' => $row, 'snapshot' => $s, 'riwayat' => $history,
+            'program' => ['nomor' => Sales::display($p), 'status' => $p->status, 'tgl_mulai' => $p->tgl_mulai, 'tgl_selesai' => $p->tgl_selesai], 'maks' => $maks,
             'canManage' => Gate::allows('menu', [self::LIST, 'Manage']) && $open, 'canAjukan' => Gate::allows('menu', [self::LIST, 'Add']) && $open,
             'canApprove' => Gate::allows('menu', [self::APPROVAL, 'Approve']) && $open, 'closed' => ! $open];
 
