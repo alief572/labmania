@@ -66,7 +66,7 @@ class UserController extends Controller
             'agama' => ['nullable', Rule::in($o['agama'])], 'tipe' => ['nullable', Rule::in($o['tipe'])], 'telp' => ['nullable', 'regex:/^\+?\d{9,15}$/'],
             'email' => 'nullable|email|max:100', 'alamat' => 'nullable|string|max:255', 'npwp' => 'nullable|string|max:25', 'jobdesc' => 'nullable|string|max:500',
             'akun' => 'sometimes|boolean', 'username' => ['nullable', 'regex:/^[a-z0-9._]{3,45}$/'], 'password' => 'nullable|string|min:8|max:200|confirmed',
-            'override' => 'sometimes|array|max:5000', 'override.*' => 'required|string|distinct|max:80',
+            'override' => 'nullable|array|max:5000', 'override.*' => 'required|string|distinct|max:80',
             'id_departemen' => 'nullable|integer',
             'ttd' => 'nullable|file|mimes:png,jpg,jpeg|max:1024', 'hapus_ttd' => 'sometimes|boolean',
         ], [
@@ -269,13 +269,14 @@ class UserController extends Controller
     }
 
     /**
-     * Override Permission dari form (FR-65). Hanya diproses bila form mengirim `override` dan user bukan Superadmin.
+     * Override Permission dari form (FR-65). Hanya diproses bila form mengirim `override` (bukan null) dan user bukan Superadmin.
      * Saat Role diganti, hak override yang sudah tercakup role baru dibuang dulu. Override hanya menambah hak.
      * Aktor tidak boleh mengubah override dirinya sendiri (sama seperti /permissions/users/{id}). Panggil di dalam transaksi.
      */
     private function saveOverride(Request $request, array $in, int $idUser, int $group, object $old): array
     {
-        if ($group === self::SUPERADMIN || ! array_key_exists('override', $in)) {
+        // null = klien multipart mengirim override kosong (Inertia menulis undefined sebagai ""): sama dengan tidak mengirim blok override.
+        if ($group === self::SUPERADMIN || ($in['override'] ?? null) === null) {
             return [];
         }
         $actor = $request->user();
