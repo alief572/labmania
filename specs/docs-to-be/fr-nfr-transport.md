@@ -34,10 +34,10 @@ Status catatan diturunkan dari pengajuan: tanpa pengajuan **Baru**; terikat dan 
 | ID | Kebutuhan | Sumber |
 |---|---|---|
 | TRP-FR-01 | Input Transportasi: daftar catatan sendiri (Superadmin semua), kolom No, Tanggal, Nama, Keperluan, No. Polisi, Total Transport, Status, Action; cari | `[RE-T]` |
-| TRP-FR-02 | Form Input: No Dokumen otomatis, Tanggal, COA, blok Berangkat (No. Polisi maks 15, KM Awal), blok Pulang (Keperluan, Rute (opsional sejak 21-12-2026), Bensin, Tol, Parkir, Transport/Lain-Lain, KM Akhir, Dokumen bukti, Keterangan); Total KM dan Total Transport tampil | `[RE-T]` |
-| TRP-FR-03 | Tanggal tidak boleh lebih dari hari ini; KM Akhir tidak boleh lebih kecil dari KM Awal; nominal tidak negatif dan total harus lebih dari 0 (divalidasi server, bukan hanya klien) | `[RE-T]` (klien) + `[USULAN]` |
+| TRP-FR-02 | Form Input: No Dokumen otomatis, Tanggal, COA, blok Berangkat (No. Polisi maks 15, KM Awal), blok Pulang (Keperluan, Rute (opsional sejak 21-12-2026), Bensin, Tol, Parkir, Transport/Lain-Lain, KM Akhir, Dokumen bukti, Keterangan); Total KM dan Total Transport tampil. Seluruh isian blok Pulang opsional sejak 21-12-2026 (bisa dilengkapi lewat Edit selama belum diajukan) | `[RE-T]` |
+| TRP-FR-03 | Tanggal tidak boleh lebih dari hari ini; KM Akhir (bila diisi) tidak boleh lebih kecil dari KM Awal; nominal tidak negatif (divalidasi server, bukan hanya klien) | `[RE-T]` (klien) + `[USULAN]` |
 | TRP-FR-04 | COA wajib dari Master COA jenis Transport yang ada di GL level 5; tanpa saringan departemen | `[RE-T]` + `[USULAN]` (Sendigs menulis kode departemen dan user id 7 di kode) |
-| TRP-FR-05 | Bukti wajib saat baru (pdf, jpg, png; 5 MB; isi sesuai ekstensi), privat; saat edit boleh diganti, berkas lama dibuang | `[RE-T]` + `[USULAN]` |
+| TRP-FR-05 | Bukti opsional sejak 21-12-2026 (pdf, jpg, png; 5 MB; isi sesuai ekstensi), privat; saat edit boleh diganti, berkas lama dibuang | `[RE-T]` + `[USULAN]` |
 | TRP-FR-06 | Edit dan Hapus catatan hanya oleh pembuat atau Superadmin dan hanya bila belum terikat pengajuan; Hapus membuang berkas | `[RE-T]` + `[USULAN]` |
 | TRP-FR-07 | Nomor catatan `TD-YYYY-NNNNN` reset tahunan, dikunci dan unik, berhenti di 99999 | `[RE-T]` + `[USULAN]` (Sendigs 4 digit tanpa kunci) |
 | TRP-FR-08 | Pengajuan Transportasi: daftar sendiri (Superadmin semua), kolom No, Tanggal, Nama, Total, Status, Action; aksi Print, View, Edit, Batalkan | `[RE-T]` |

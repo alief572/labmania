@@ -11,7 +11,7 @@ import { computed, ref } from 'vue';
 import { tanggal } from '../../types/prDepartemen';
 
 type Row = { id: number; no_doc: string; tgl_doc: string; nopol: string; keperluan: string; rute: string; coa: string; nm_coa: string; bensin: string; tol: string; parkir: string; lainnya: string;
-    km_awal: number; km_akhir: number; total_km: number; total: string; bukti: { name: string; href: string } };
+    km_awal: number; km_akhir: number | null; total_km: number; total: string; bukti: { name: string; href: string } | null };
 type P = { id: number; no_doc: string; tgl_doc: string; date1: string; date2: string; bank: string; no_rekening: string; nama_rekening: string; phase: string; tolak_alasan: string | null; inputs: Row[] };
 const props = defineProps<{ pengajuan: P | null; today: string; max: number }>();
 const edit = !!props.pengajuan;
@@ -93,8 +93,8 @@ function save() {
                 <tbody>
                     <tr v-if="!rows.length"><td colspan="16" class="c">Belum ada catatan. Isi periode lalu klik Generate.</td></tr>
                     <tr v-for="(r, i) in rows" :key="r.id"><td class="c">{{ i + 1 }}</td><td class="nw">{{ tanggal(r.tgl_doc) }}<small class="sub">{{ r.no_doc }}</small></td><td class="nw">{{ r.nopol }}</td><td class="wide">{{ r.coa }}<small class="sub">{{ r.nm_coa }}</small></td><td class="wide">{{ r.keperluan }}</td><td class="wide">{{ r.rute }}</td>
-                        <td class="r">{{ fmt(num(r.bensin)) }}</td><td class="r">{{ fmt(num(r.tol)) }}</td><td class="r">{{ fmt(num(r.parkir)) }}</td><td class="r">{{ fmt(num(r.lainnya)) }}</td><td class="r">{{ r.km_awal.toLocaleString('id-ID') }}</td><td class="r">{{ r.km_akhir.toLocaleString('id-ID') }}</td>
-                        <td class="r">{{ r.total_km.toLocaleString('id-ID') }}</td><td class="r"><b>{{ fmt(num(r.total)) }}</b></td><td class="pf-bk"><a class="pf-view" :href="appUrl(r.bukti.href) + '?preview=1'" target="_blank" rel="noopener" :title="r.bukti.name" :aria-label="`Lihat bukti ${r.no_doc}`"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg> Lihat</a></td>
+                        <td class="r">{{ fmt(num(r.bensin)) }}</td><td class="r">{{ fmt(num(r.tol)) }}</td><td class="r">{{ fmt(num(r.parkir)) }}</td><td class="r">{{ fmt(num(r.lainnya)) }}</td><td class="r">{{ r.km_awal.toLocaleString('id-ID') }}</td><td class="r">{{ r.km_akhir?.toLocaleString('id-ID') ?? '-' }}</td>
+                        <td class="r">{{ r.total_km.toLocaleString('id-ID') }}</td><td class="r"><b>{{ fmt(num(r.total)) }}</b></td><td class="pf-bk"><a v-if="r.bukti" class="pf-view" :href="appUrl(r.bukti.href) + '?preview=1'" target="_blank" rel="noopener" :title="r.bukti.name" :aria-label="`Lihat bukti ${r.no_doc}`"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg> Lihat</a><span v-else>-</span></td>
                         <td class="c"><button type="button" class="pf-x" :title="`Buang ${r.no_doc}`" :aria-label="`Buang ${r.no_doc}`" @click="removeRow(i)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg></button></td></tr>
                 </tbody>
                 <tfoot><tr><td colspan="6" class="r"><b>Total</b></td><td class="r"><b>{{ fmt(sum('bensin')) }}</b></td><td class="r"><b>{{ fmt(sum('tol')) }}</b></td><td class="r"><b>{{ fmt(sum('parkir')) }}</b></td><td class="r"><b>{{ fmt(sum('lainnya')) }}</b></td>

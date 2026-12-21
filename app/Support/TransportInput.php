@@ -181,8 +181,10 @@ class TransportInput
         }
         $nopol = self::text($in, 'nopol', 'No. Polisi', 15, true);
         $awal = self::km($in, 'km_awal', 'KM Awal');
-        $akhir = self::km($in, 'km_akhir', 'KM Akhir');
-        if ($akhir < $awal) {
+        // Isian blok Pulang opsional (21-12-2026). Kolomnya NOT NULL: teks kosong disimpan '', KM Akhir kosong disimpan 0.
+        $pulang = trim((string) ($in['km_akhir'] ?? '')) !== '';
+        $akhir = $pulang ? self::km($in, 'km_akhir', 'KM Akhir') : 0;
+        if ($pulang && $akhir < $awal) {
             self::fail('km_akhir', 'KM Akhir tidak boleh lebih kecil dari KM Awal.');
         }
         $bensin = self::money($in, 'bensin', 'Bensin');
@@ -190,21 +192,17 @@ class TransportInput
         $parkir = self::money($in, 'parkir', 'Parkir');
         $lainnya = self::money($in, 'lainnya', 'Transport / Lain-Lain');
         $total = $bensin->plus($tol)->plus($parkir)->plus($lainnya);
-        if (! $total->isPositive()) {
-            self::fail('total', 'Total transport harus lebih besar dari 0.');
-        }
-
-        return ['tgl_doc' => $tgl, 'nopol' => $nopol, 'km_awal' => $awal, 'km_akhir' => $akhir, // Rute opsional (21-12-2026); kolomnya NOT NULL, jadi kosong disimpan sebagai string kosong.
+        return ['tgl_doc' => $tgl, 'nopol' => $nopol, 'km_awal' => $awal, 'km_akhir' => $akhir,
             'rute' => (string) self::text($in, 'rute', 'Rute', 150, false),
-            'keperluan' => self::text($in, 'keperluan', 'Keperluan', 255, true), 'bensin' => (string) $bensin, 'tol' => (string) $tol, 'parkir' => (string) $parkir, 'lainnya' => (string) $lainnya,
+            'keperluan' => (string) self::text($in, 'keperluan', 'Keperluan', 255, false), 'bensin' => (string) $bensin, 'tol' => (string) $tol, 'parkir' => (string) $parkir, 'lainnya' => (string) $lainnya,
             'total' => (string) $total, 'coa' => $coa, 'nm_coa' => self::coaName($coa), 'keterangan' => self::text($in, 'keterangan', 'Keterangan', 250, false)];
     }
 
     /** @return array{path:string,name:string,ext:string,size:int}|null */
-    private static function storeFile(mixed $file, bool $required): ?array
+    private static function storeFile(mixed $file): ?array
     {
         if (! $file instanceof UploadedFile) {
-            return $required ? self::fail('bukti', 'Dokumen bukti wajib diunggah.') : null;
+            return null;
         }
         if (! $file->isValid()) {
             self::fail('bukti', 'Dokumen gagal diunggah. Coba lagi.');
@@ -275,13 +273,14 @@ class TransportInput
     public static function view(object $r): array
     {
         $st = self::statusOf($r->p_phase ?? null);
-        $km = (int) $r->km_akhir - (int) $r->km_awal;
+        $akhir = (int) $r->km_akhir ?: null; // 0 = belum diisi
+        $km = $akhir === null ? 0 : $akhir - (int) $r->km_awal;
 
-        return ['id' => (int) $r->id, 'no_doc' => $r->no_doc, 'tgl_doc' => $r->tgl_doc, 'nopol' => $r->nopol, 'km_awal' => (int) $r->km_awal, 'km_akhir' => (int) $r->km_akhir, 'total_km' => $km,
+        return ['id' => (int) $r->id, 'no_doc' => $r->no_doc, 'tgl_doc' => $r->tgl_doc, 'nopol' => $r->nopol, 'km_awal' => (int) $r->km_awal, 'km_akhir' => $akhir, 'total_km' => $km,
             'rute' => $r->rute, 'keperluan' => $r->keperluan, 'bensin' => self::plain($r->bensin), 'tol' => self::plain($r->tol), 'parkir' => self::plain($r->parkir), 'lainnya' => self::plain($r->lainnya),
             'total' => self::plain($r->total), 'coa' => $r->coa, 'nm_coa' => $r->nm_coa, 'keterangan' => $r->keterangan, 'nama' => $r->nama ?? null, 'created_by' => (int) $r->created_by,
             'id_pengajuan' => $r->id_pengajuan ? (int) $r->id_pengajuan : null, 'pengajuan_no' => $r->p_no ?? null, 'status' => $st, 'status_label' => self::STATUS_LABEL[$st],
-            'bukti' => ['name' => $r->bukti_nama, 'href' => '/documents/transport/'.$r->id]];
+            'bukti' => $r->bukti_path === '' ? null : ['name' => $r->bukti_nama, 'href' => '/documents/transport/'.$r->id]];
     }
 
     private static function lockedRow(int $id): object
@@ -291,21 +290,21 @@ class TransportInput
 
     // ---- tulis ------------------------------------------------------------------------------------------------------------------
 
-    /** Buat catatan perjalanan. Bukti wajib; disimpan lebih dulu dan dibuang bila transaksi gagal. */
+    /** Buat catatan perjalanan. Bukti opsional; disimpan lebih dulu dan dibuang bila transaksi gagal. */
     public static function create(array $in, mixed $file): object
     {
         $data = self::head($in);
-        $stored = self::storeFile($file, true);
+        $stored = self::storeFile($file);
         try {
             return DB::transaction(function () use ($data, $stored) {
                 $no = self::nextNumber();
-                $id = DB::table('transport_input')->insertGetId($data + ['no_doc' => $no, 'bukti_path' => $stored['path'], 'bukti_nama' => $stored['name'], 'created_by' => Auth::id(), 'created_date' => now()]);
+                $id = DB::table('transport_input')->insertGetId($data + ['no_doc' => $no, 'bukti_path' => $stored['path'] ?? '', 'bukti_nama' => $stored['name'] ?? '', 'created_by' => Auth::id(), 'created_date' => now()]);
                 write_log('Transportasi', 'Tambah', 'Tambah input transportasi '.$no, ['new' => (array) DB::table('transport_input')->where('id', $id)->first()], 'transport_input', $id, $no);
 
                 return (object) ['id' => $id, 'no_doc' => $no];
             }, self::ATTEMPTS);
         } catch (\Throwable $e) {
-            QuotationFiles::discard([$stored]);
+            QuotationFiles::discard($stored ? [$stored] : []);
             throw $e;
         }
     }
@@ -314,7 +313,7 @@ class TransportInput
     public static function update(int $id, array $in, mixed $file): object
     {
         $data = self::head($in);
-        $stored = self::storeFile($file, false);
+        $stored = self::storeFile($file);
         try {
             $result = DB::transaction(function () use ($id, $data, $stored) {
                 $old = self::lockedRow($id);
@@ -331,7 +330,7 @@ class TransportInput
                 DB::table('transport_input')->where('id', $id)->update($set);
                 write_log('Transportasi', 'Edit', 'Ubah input transportasi '.$old->no_doc, ['old' => (array) $old, 'new' => (array) DB::table('transport_input')->where('id', $id)->first()], 'transport_input', $id, $old->no_doc);
 
-                return (object) ['id' => $id, 'no_doc' => $old->no_doc, 'stale' => $stored ? [['path' => $old->bukti_path]] : []];
+                return (object) ['id' => $id, 'no_doc' => $old->no_doc, 'stale' => $stored && $old->bukti_path !== '' ? [['path' => $old->bukti_path]] : []];
             }, self::ATTEMPTS);
         } catch (\Throwable $e) {
             QuotationFiles::discard($stored ? [$stored] : []);
@@ -356,7 +355,7 @@ class TransportInput
             DB::table('transport_input')->where('id', $id)->delete();
             write_log('Transportasi', 'Hapus', 'Hapus input transportasi '.$old->no_doc, ['old' => (array) $old], 'transport_input', $id, $old->no_doc);
 
-            return (object) ['id' => $id, 'no_doc' => $old->no_doc, 'stale' => [['path' => $old->bukti_path]]];
+            return (object) ['id' => $id, 'no_doc' => $old->no_doc, 'stale' => $old->bukti_path !== '' ? [['path' => $old->bukti_path]] : []];
         }, self::ATTEMPTS);
         QuotationFiles::discard($result->stale);
 

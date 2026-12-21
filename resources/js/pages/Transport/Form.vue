@@ -10,14 +10,14 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
-type T = { id: number; no_doc: string; tgl_doc: string; nopol: string; km_awal: number; km_akhir: number; rute: string; keperluan: string; bensin: string; tol: string; parkir: string; lainnya: string;
-    coa: string; nm_coa: string; keterangan: string | null; bukti: { name: string; href: string } };
+type T = { id: number; no_doc: string; tgl_doc: string; nopol: string; km_awal: number; km_akhir: number | null; rute: string; keperluan: string; bensin: string; tol: string; parkir: string; lainnya: string;
+    coa: string; nm_coa: string; keterangan: string | null; bukti: { name: string; href: string } | null };
 const props = defineProps<{ transport: T | null; today: string }>();
 const edit = !!props.transport;
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 const t = props.transport;
-const form = useForm<Record<string, any>>({ tgl_doc: t?.tgl_doc?.slice(0, 10) ?? props.today, coa: t?.coa ?? '', nopol: t?.nopol ?? '', km_awal: t ? String(t.km_awal) : '', km_akhir: t ? String(t.km_akhir) : '',
+const form = useForm<Record<string, any>>({ tgl_doc: t?.tgl_doc?.slice(0, 10) ?? props.today, coa: t?.coa ?? '', nopol: t?.nopol ?? '', km_awal: t ? String(t.km_awal) : '', km_akhir: String(t?.km_akhir ?? ''),
     keperluan: t?.keperluan ?? '', rute: t?.rute ?? '', bensin: t?.bensin ?? '', tol: t?.tol ?? '', parkir: t?.parkir ?? '', lainnya: t?.lainnya ?? '', keterangan: t?.keterangan ?? '', bukti: null as File | null });
 const coaLabel = ref(t ? `${t.coa} - ${t.nm_coa}` : '');
 const error = ref('');
@@ -34,11 +34,7 @@ function check(): string {
     if (!form.coa) return 'COA wajib dipilih.';
     if (!form.nopol.trim()) return 'No. Polisi tidak boleh kosong.';
     if (form.km_awal === '' || num(form.km_awal) < 0) return 'KM Awal harus angka bulat tidak negatif (maksimal 7 digit).';
-    if (form.km_akhir === '' || num(form.km_akhir) < 0) return 'KM Akhir harus angka bulat tidak negatif (maksimal 7 digit).';
-    if (num(form.km_akhir) < num(form.km_awal)) return 'KM Akhir tidak boleh lebih kecil dari KM Awal.';
-    if (!form.keperluan.trim()) return 'Keperluan tidak boleh kosong.';
-    if (total.value <= 0) return 'Total transport harus lebih besar dari 0.';
-    if (!edit && !form.bukti) return 'Dokumen bukti wajib diunggah.';
+    if (form.km_akhir !== '' && num(form.km_akhir) < num(form.km_awal)) return 'KM Akhir tidak boleh lebih kecil dari KM Awal.';
     return '';
 }
 function save() {
@@ -70,16 +66,16 @@ function save() {
             <fieldset class="tr-box tr-back">
                 <legend>PULANG :</legend>
                 <div class="tr-grid">
-                    <label class="fld"><span>Keperluan</span><input v-model="form.keperluan" maxlength="255" required placeholder="keperluan" :aria-invalid="!!err('keperluan')" /><small v-if="err('keperluan')" class="error">{{ err('keperluan') }}</small></label>
+                    <label class="fld"><span>Keperluan</span><input v-model="form.keperluan" maxlength="255" placeholder="keperluan" :aria-invalid="!!err('keperluan')" /><small v-if="err('keperluan')" class="error">{{ err('keperluan') }}</small></label>
                     <label class="fld"><span>Rute</span><input v-model="form.rute" maxlength="150" placeholder="Rute (opsional)" :aria-invalid="!!err('rute')" /><small v-if="err('rute')" class="error">{{ err('rute') }}</small></label>
                     <div class="fld"><span>Bensin</span><DecimalMoneyInput v-model="form.bensin" :max-digits="13" :decimals="2" placeholder="Bensin" aria-label="Bensin" /><small v-if="err('bensin')" class="error">{{ err('bensin') }}</small></div>
                     <div class="fld"><span>Tol</span><DecimalMoneyInput v-model="form.tol" :max-digits="13" :decimals="2" placeholder="Tol" aria-label="Tol" /><small v-if="err('tol')" class="error">{{ err('tol') }}</small></div>
                     <div class="fld"><span>Parkir</span><DecimalMoneyInput v-model="form.parkir" :max-digits="13" :decimals="2" placeholder="Parkir" aria-label="Parkir" /><small v-if="err('parkir')" class="error">{{ err('parkir') }}</small></div>
                     <div class="fld"><span>Transport / Lain-Lain</span><DecimalMoneyInput v-model="form.lainnya" :max-digits="13" :decimals="2" placeholder="Lain-Lain" aria-label="Transport atau lain-lain" /><small v-if="err('lainnya')" class="error">{{ err('lainnya') }}</small></div>
-                    <label class="fld"><span>KM. Akhir</span><input v-model="form.km_akhir" inputmode="numeric" maxlength="7" required placeholder="KM Akhir" :aria-invalid="!!err('km_akhir')" /><small v-if="err('km_akhir')" class="error">{{ err('km_akhir') }}</small></label>
+                    <label class="fld"><span>KM. Akhir</span><input v-model="form.km_akhir" inputmode="numeric" maxlength="7" placeholder="KM Akhir" :aria-invalid="!!err('km_akhir')" /><small v-if="err('km_akhir')" class="error">{{ err('km_akhir') }}</small></label>
                     <div class="fld"><span>Dokumen</span>
                         <div class="tr-file" :class="{ has: form.bukti }"><input type="file" accept=".pdf,.jpg,.jpeg,.png" aria-label="Dokumen bukti" @change="pick" /><span class="pick" aria-hidden="true">Pilih file</span><span class="name">{{ form.bukti ? form.bukti.name : 'Belum ada file dipilih' }}</span></div>
-                        <a v-if="edit" :href="appUrl(t!.bukti.href)" class="file-dl code">{{ t!.bukti.name }}</a></div>
+                        <a v-if="t?.bukti" :href="appUrl(t.bukti.href)" class="file-dl code">{{ t.bukti.name }}</a></div>
                     <label class="fld tr-full"><span>Keterangan</span><input v-model="form.keterangan" maxlength="250" placeholder="Keterangan" /></label>
                 </div>
             </fieldset>
