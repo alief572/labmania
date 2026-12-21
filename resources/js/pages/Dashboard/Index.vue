@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { appUrl } from '../../composables/appUrl';
-import { ref } from 'vue';
+import { reactive, ref } from 'vue';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -13,15 +13,18 @@ type Pj = { id: number; nomor: string; judul: string; jenis: string; lokasi: str
 type Todo = { type: 'mp' | 'pj'; id: number; nomor: string; judul: string; msg: string; warn: boolean };
 const props = defineProps<{
     kpi: { final: number; public: number; b2b: number; pendapatan: number; peserta: number; profit: number; margin: number; draft: number; so: { total: number; open: number; siap: number; invoiced: number } };
-    jadwal: Pj[]; todo: Todo[]; todoTotal: number; can: { master: boolean; sales: boolean; so: boolean };
+    years: number[]; jadwal: Pj[]; todo: Todo[]; todoTotal: number; can: { master: boolean; sales: boolean; so: boolean };
 }>();
 
 const key = ref<'final' | 'pend' | 'prof' | 'draft' | 'so' | null>(null);
 const totals = ref<Record<string, number>>({});
 const titles = { final: 'Total Penjualan Program Final', pend: 'Total pendapatan', prof: 'Total profit', draft: 'Total masih Draft' } as const;
 const FINAL_SRC = 'menu Daftar Penjualan Program, hanya yang berstatus Final (Draft dan Batal tidak dihitung). Angka rencana = isian Penjualan Program saat difinalkan.';
+// Filter periode rincian pendapatan; kembali ke "Semua" tiap modal dibuka.
+const periode = reactive<{ tahun: number | ''; bulan: number | '' }>({ tahun: '', bulan: '' });
+const months = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString('id-ID', { month: 'long' }));
 async function open(k: 'final' | 'pend' | 'prof' | 'draft' | 'so') {
-    totals.value = {}; key.value = k;
+    totals.value = {}; periode.tahun = ''; periode.bulan = ''; key.value = k;
     if (k !== 'so') return;
     sales.value = null; picked.value = null; soError.value = '';
     const response = await fetch(appUrl('/dashboard/kpi/so'), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
@@ -123,7 +126,11 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
                 <p v-if="key === 'pend'" class="dash-src"><b>Rumus rencana:</b> harga jual / peserta × target peserta, lalu dijumlah semua penjualan.</p>
                 <p v-if="key === 'prof'" class="dash-src"><b>Rumus:</b> profit = pendapatan − biaya. Biaya rencana = HPP (Fixed Cost + Variable Cost di form Penjualan Program).</p>
                 <p class="dash-src"><b>Aktual:</b> sama dengan Report Profit Loss. Peserta dan pendapatan dari invoice (sebelum PPN), dikurangi refund yang selesai; biaya dari Pengajuan Biaya yang sudah Paid dan terealisasi. Program berstatus <b>Berjalan</b> (belum Close) aktualnya belum lengkap.</p>
-                <ServerTable search-start :key="key" :url="appUrl(`/dashboard/kpi/${key}/data`)" :label="titles[key]" :columns="columns()" @loaded="loaded">
+                <div v-if="key === 'pend'" class="dash-periode">
+                    <label><span class="sr-only">Tahun acara</span><select v-model="periode.tahun"><option value="">Semua tahun</option><option v-for="y in years" :key="y" :value="y">{{ y }}</option></select></label>
+                    <label><span class="sr-only">Bulan acara</span><select v-model="periode.bulan"><option value="">Semua bulan</option><option v-for="(m, i) in months" :key="m" :value="i + 1">{{ m }}</option></select></label>
+                </div>
+                <ServerTable search-start :key="key" :url="appUrl(`/dashboard/kpi/${key}/data`)" :label="titles[key]" :columns="columns()" :filters="key === 'pend' ? { ...periode } : undefined" refresh-on-visit @loaded="loaded">
                     <template #cell-0="{ number }">{{ number }}</template>
                     <template #cell-1="{ row }"><Link v-if="can.sales" :href="appUrl(`/sales/${row.id}`)">{{ row.nomor }}</Link><span v-else>{{ row.nomor }}</span><small>{{ row.judul }}</small><small><span class="tag" :class="`tag-${row.jenis}`">{{ row.jenis === 'b2b' ? 'B2B' : 'Public' }}</span> {{ where(row) }} · {{ range(row.tgl_mulai, row.tgl_selesai) }}</small></template>
                     <template #cell-2="{ row }"><span class="badge" :class="row.closed ? 'st-deal' : 'st-draft'">{{ row.closed ? 'Closed' : 'Berjalan' }}</span></template>
@@ -143,3 +150,8 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
         </ConfirmDialog>
     </AppLayout>
 </template>
+
+<style scoped>
+.dash-periode { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.dash-periode label { flex: 0 1 200px; margin: 0; }
+</style>

@@ -118,6 +118,8 @@ class DashboardController extends Controller
                 'draft' => count($masters) + count($drafts),
                 'so' => DashboardSo::counts(DashboardSo::orders()),
             ],
+            // Pilihan tahun untuk filter rincian pendapatan, dari tanggal mulai Penjualan Program Final.
+            'years' => array_values(array_unique(array_filter(array_map(fn ($f) => (int) substr((string) $f->tgl_mulai, 0, 4), $finals)))),
             'jadwal' => array_map(fn ($f) => $this->pj($f), $jadwal),
             'todo' => array_slice($todo, 0, 8), 'todoTotal' => count($todo),
             'can' => ['master' => Gate::allows('menu', ['master_program', 'View']), 'sales' => Gate::allows('menu', ['penjualan_program', 'View']), 'so' => Gate::allows('menu', ['sales_order', 'View'])],
@@ -129,10 +131,14 @@ class DashboardController extends Controller
         Gate::authorize('menu', [self::MENU, 'View']);
         abort_unless(in_array($kpi, self::KPI, true), 404);
         ServerDataTable::prepare($request);
-        $input = $request->validate(['q' => 'nullable|string|max:100', 'source' => 'nullable|in:master,penjualan']);
+        $input = $request->validate(['q' => 'nullable|string|max:100', 'source' => 'nullable|in:master,penjualan', 'tahun' => 'nullable|integer|min:2000|max:2100', 'bulan' => 'nullable|integer|min:1|max:12']);
         $master = $kpi === 'draft' && ($input['source'] ?? 'master') === 'master';
         $query = DB::table($master ? 'master_program as p' : 'penjualan_program as p')->where('p.status', $kpi === 'draft' ? 'draft' : 'final');
         ServerDataTable::scope($request, $query);
+        // Filter periode hanya di rincian pendapatan (tanggal mulai program, sama dengan Report Profit Loss); kartu KPI tetap total.
+        if ($kpi === 'pend') {
+            $query->when($input['tahun'] ?? null, fn ($q, $v) => $q->whereYear('p.tgl_mulai', $v))->when($input['bulan'] ?? null, fn ($q, $v) => $q->whereMonth('p.tgl_mulai', $v));
+        }
         if (($input['q'] ?? '') !== '') {
             $term = '%'.$input['q'].'%';
             $query->where(fn ($q) => $q->where('p.nomor', 'like', $term)->orWhereExists(fn ($sub) => $sub->selectRaw('1')
