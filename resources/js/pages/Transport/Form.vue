@@ -36,7 +36,6 @@ function check(): string {
     if (form.km_awal === '' || num(form.km_awal) < 0) return 'KM Awal harus angka bulat tidak negatif (maksimal 7 digit).';
     if (form.km_akhir === '' || num(form.km_akhir) < 0) return 'KM Akhir harus angka bulat tidak negatif (maksimal 7 digit).';
     if (num(form.km_akhir) < num(form.km_awal)) return 'KM Akhir tidak boleh lebih kecil dari KM Awal.';
-    if (!form.rute.trim()) return 'Rute tidak boleh kosong.';
     if (!form.keperluan.trim()) return 'Keperluan tidak boleh kosong.';
     if (total.value <= 0) return 'Total transport harus lebih besar dari 0.';
     if (!edit && !form.bukti) return 'Dokumen bukti wajib diunggah.';
@@ -72,7 +71,7 @@ function save() {
                 <legend>PULANG :</legend>
                 <div class="tr-grid">
                     <label class="fld"><span>Keperluan</span><input v-model="form.keperluan" maxlength="255" required placeholder="keperluan" :aria-invalid="!!err('keperluan')" /><small v-if="err('keperluan')" class="error">{{ err('keperluan') }}</small></label>
-                    <label class="fld"><span>Rute</span><input v-model="form.rute" maxlength="150" required placeholder="Rute" :aria-invalid="!!err('rute')" /><small v-if="err('rute')" class="error">{{ err('rute') }}</small></label>
+                    <label class="fld"><span>Rute</span><input v-model="form.rute" maxlength="150" placeholder="Rute (opsional)" :aria-invalid="!!err('rute')" /><small v-if="err('rute')" class="error">{{ err('rute') }}</small></label>
                     <div class="fld"><span>Bensin</span><DecimalMoneyInput v-model="form.bensin" :max-digits="13" :decimals="2" placeholder="Bensin" aria-label="Bensin" /><small v-if="err('bensin')" class="error">{{ err('bensin') }}</small></div>
                     <div class="fld"><span>Tol</span><DecimalMoneyInput v-model="form.tol" :max-digits="13" :decimals="2" placeholder="Tol" aria-label="Tol" /><small v-if="err('tol')" class="error">{{ err('tol') }}</small></div>
                     <div class="fld"><span>Parkir</span><DecimalMoneyInput v-model="form.parkir" :max-digits="13" :decimals="2" placeholder="Parkir" aria-label="Parkir" /><small v-if="err('parkir')" class="error">{{ err('parkir') }}</small></div>

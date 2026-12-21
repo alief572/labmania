@@ -194,7 +194,8 @@ class TransportInput
             self::fail('total', 'Total transport harus lebih besar dari 0.');
         }
 
-        return ['tgl_doc' => $tgl, 'nopol' => $nopol, 'km_awal' => $awal, 'km_akhir' => $akhir, 'rute' => self::text($in, 'rute', 'Rute', 150, true),
+        return ['tgl_doc' => $tgl, 'nopol' => $nopol, 'km_awal' => $awal, 'km_akhir' => $akhir, // Rute opsional (21-12-2026); kolomnya NOT NULL, jadi kosong disimpan sebagai string kosong.
+            'rute' => (string) self::text($in, 'rute', 'Rute', 150, false),
             'keperluan' => self::text($in, 'keperluan', 'Keperluan', 255, true), 'bensin' => (string) $bensin, 'tol' => (string) $tol, 'parkir' => (string) $parkir, 'lainnya' => (string) $lainnya,
             'total' => (string) $total, 'coa' => $coa, 'nm_coa' => self::coaName($coa), 'keterangan' => self::text($in, 'keterangan', 'Keterangan', 250, false)];
     }

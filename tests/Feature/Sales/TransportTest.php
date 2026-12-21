@@ -169,6 +169,8 @@ class TransportTest extends MasterTestCase
         $this->assertSame('TD-2026-00002', DB::table('transport_input')->where('id', $this->makeIn())->value('no_doc'));
         $this->travelTo(now()->setDate(2027, 1, 5));
         $this->assertSame('TD-2027-00001', DB::table('transport_input')->where('id', $this->makeIn(null, ['tgl_doc' => '2027-01-04']))->value('no_doc'));
+        // Rute opsional.
+        $this->assertSame('', DB::table('transport_input')->where('id', $this->makeIn(null, ['tgl_doc' => '2027-01-04', 'rute' => '']))->value('rute'));
     }
 
     public function test_validasi_isian_input(): void
@@ -185,7 +187,7 @@ class TransportTest extends MasterTestCase
         $bad(['km_awal' => '-5']);
         $bad(['km_awal' => 'abc']);
         $bad(['km_awal' => '200', 'km_akhir' => '150']);
-        $bad(['rute' => '']);
+        $bad(['rute' => str_repeat('A', 151)]);
         $bad(['keperluan' => '']);
         $bad(['bensin' => '-1']);
         $bad(['tol' => '1e5']);
