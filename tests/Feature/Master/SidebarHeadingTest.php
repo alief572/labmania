@@ -5,7 +5,7 @@ namespace Tests\Feature\Master;
 use App\Support\Navigation;
 use Illuminate\Support\Facades\DB;
 
-/** Grup judul sidebar Operation / Non Operation (migrasi 2027_01_06_090000). */
+/** Grup judul sidebar Operation / Non Operation (migrasi 2027_01_06_090000 dan 2027_01_07_090000). */
 class SidebarHeadingTest extends MasterTestCase
 {
     private function menu(string $code, int $parent, int $group, int $order, string $link = '#'): int
@@ -64,6 +64,37 @@ class SidebarHeadingTest extends MasterTestCase
         $expected = array_map(fn ($r) => (int) $r['parent_id'] === $old ? ['parent_id' => $header] + $r : $r, $before);
         $this->assertEquals($expected, $restored);
         $this->assertSame(0, DB::table('ms_menu')->where('kode', 'like', 'm_non_op_%')->where('kode', '!=', 'm_non_operation')->count());
+    }
+
+    public function test_non_operation_modules_follow_the_reference_order_and_can_be_rolled_back(): void
+    {
+        $old = $this->menu('m_non_operation', 0, 1, 86);
+        foreach ([['payment', 1, 40], ['approval_pr_dept_finance', 3, 10], ['approval_transport', 3, 120], ['master_data.unit', 4, 10], ['master_data.bank', 4, 70],
+            ['kasbon_pr', 7, 10], ['kasbon_pr_list', 7, 20], ['expense_lap', 8, 10], ['expense_lap_list', 8, 20], ['jurnal_all', 14, 10]] as [$code, $group, $order]) {
+            $this->menu($code, $old, $group, $order, '/'.$code);
+        }
+        DB::table('ms_user_akses')->insert(['id_user' => 1, 'id_menu' => DB::table('ms_menu')->where('kode', 'expense_lap')->value('id'), 'aksi' => 'lihat']);
+        $this->migration()->up();
+        $tree = fn () => DB::table('ms_menu as m')->join('ms_menu as p', 'p.id', '=', 'm.parent_id')->where('p.kode', 'like', 'm_non_op_%')
+            ->orderBy('p.urutan')->orderBy('m.urutan')->get(['m.id', 'm.kode', 'm.urutan', 'p.kode as induk', 'p.judul', 'p.urutan as posisi'])->map(fn ($r) => (array) $r)->all();
+        $before = $tree();
+        $rights = DB::table('ms_user_akses')->count();
+        $new = require base_path('database/migrations/2027_01_07_090000_susunan_non_operation.php');
+
+        $new->up();
+        $new->up();
+
+        $this->assertSame([
+            ['Master Data Non Op', 'master_data.bank'], ['Master Inventory', 'master_data.unit'],
+            ['Expense & Kasbon', 'kasbon_pr'], ['Expense & Kasbon', 'kasbon_pr_list'], ['Expense & Kasbon', 'expense_lap'], ['Expense & Kasbon', 'expense_lap_list'],
+            ['Payment', 'payment'], ['Approval PR', 'approval_pr_dept_finance'], ['Approval Non Op', 'approval_transport'], ['Accounting', 'jurnal_all'],
+        ], array_map(fn ($r) => [$r['judul'], $r['kode']], $tree()));
+        $this->assertFalse(DB::table('ms_menu')->where('kode', 'm_non_op_expense')->exists());
+        $this->assertSame($rights, DB::table('ms_user_akses')->count());
+
+        $new->down();
+        // Modul Expense dibuat ulang (id baru), sisanya persis seperti sebelum migrasi.
+        $this->assertEquals($before, $tree());
     }
 
     public function test_module_group_is_limited_to_headings_and_moves_stay_inside_the_group(): void
