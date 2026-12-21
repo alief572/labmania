@@ -1,579 +1,810 @@
-# Graph Report - consultant_new  (2026-10-20)
+# Graph Report - labmania  (2026-11-19)
 
 ## Corpus Check
-- 8031 files · ~14,472,158 words
+- 4624 files · ~14,370,761 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 2092 file(s) not represented in the graph (top: .dat 692, .css 368, .ttf 275)
+- Unclassified: 1695 file(s) not represented in the graph (top: .css 468, .dat 388, (none) 161)
 
 ## Summary
-- 54311 nodes · 99984 edges · 5633 communities (899 shown, 4734 thin omitted)
-- Extraction: 86% EXTRACTED · 14% INFERRED · 0% AMBIGUOUS · INFERRED: 13800 edges (avg confidence: 0.85)
+- 65598 nodes · 135534 edges · 3979 communities (2209 shown, 1770 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 10519 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a4882481`
+- Built from commit: `b7f641c2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Spreadsheet
-- PHPUnit\Framework\TestCase
-- redirect
-- .date
-- Worksheet
-- get_inventory_lv4
-- Admin_Controller
 - XMLWriter
-- Conditional
-- ExcelError
-- .strToUpper
-- Mpdf
-- Functions
-- .strToLower
-- get_list_user
-- Coordinate
-- PHPExcel_Calculation_Functions
-- PHPExcel_Calculation_Functions
-- PHPExcel
-- Exception
-- .has_permission
-- BaseDrawing
-- ArrayEnabled
-- NamedRange
-- ColorConverter
-- Xlsx
-- AllSetupTeardown
-- DateTime
-- MpdfException
-- Kasbon_project
-- Table
-- Settings
-- PHPExcel_Worksheet
-- app_helper.php
-- PHPExcel_Worksheet
-- StringHelper
-- Html
-- prototype-1.7.0.0.js
-- libraries/Mpdf.php
-- AllSetupTeardown
-- Xls
-- Xml
-- get_name_product_by_bom
-- Exception
-- Fill
-- Pr_selection
-- PHPExcel_Reader_Exception
-- Calculation
-- Tag
-- Csv
-- PHPExcel_Cell
-- Statistical
-- json_helper.php
-- RichText
-- DataSeries
-- AllSetupTeardown
-- AllSetupTeardown
-- PHPExcel_Exception
-- PHPExcel_Settings
-- BF_Model
-- assets/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.js
-- Column
-- .load
-- OtlDump
-- PHPExcel_Shared_String
-- adminlte/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/codemirror.js
-- Helpers
-- PHPExcel_Shared_Escher_DgContainer_SpgrContainer_SpContainer
-- AllSetupTeardown
-- PHPExcel_Writer_Excel2007_WriterPart
-- HTML2PDF
-- assets/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/codemirror.js
-- .log
-- Incoming_check
-- adminlte/plugins/ckeditor/ckeditor.js
-- assets/plugins/ckeditor/ckeditor.js
-- PageSetup
-- Otl
-- adminlte/plugins/daterangepicker/moment.min.js
-- assets/plugins/daterangepicker/moment.min.js
-- MPDF57/mpdf.php
-- assets/plugins/daterangepicker/moment.js
-- moment-with-locales.js
-- RowCellIterator
-- ChartNew.js
-- QRcode
-- js/jquery.dataTables.js
-- assets/plugins/datatables/jquery.dataTables.js
-- assets/plugins/fullcalendar/fullcalendar.min.js
-- PHPExcel_Calculation_DateTime
-- SimpleXMLElement
-- MathTrig
-- PHPExcel_CachedObjectStorage_CacheBase
-- jquery-3.4.1.js
-- adminlte/plugins/fullcalendar/fullcalendar.min.js
-- AbstractBarcode
-- PHPExcel_Calculation_DateTime
-- PHPExcel_Reader_CSV
-- PHPExcel_Shared_JAMA_Matrix
-- adminlte/plugins/fullcalendar/fullcalendar.js
-- CI_DB_forge
-- Purchase_order
-- adminlte/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.js
-- assets/plugins/fullcalendar/fullcalendar.js
-- Engineering
-- PHPExcel/Reader/Excel5.php
-- Mpdf_old.php
-- PHPExcel_Shared_JAMA_Matrix
-- LookupRef
-- Ods
-- Chosen
-- Chosen
-- Chosen
-- Chosen
-- Preg
-- BlockTag
-- MPDF574/mpdf.php
+- PHPUnit\Framework\TestCase
 - mpdf/mpdf.php
-- jquery/jquery.js
-- Date
-- ColumnIterator
-- qunit-1.23.1.js
 - .trim
+- Calculation
+- User
+- Layout
+- Cell
+- Auth
+- assets/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/codemirror.js
+- Stringable
+- adminlte/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/codemirror.js
+- ArrayEnabled
+- ColorConverter
+- Sales
+- Worksheet
+- Illuminate\Support\Facades\DB
+- str_starts_with
+- prototype-1.7.0.0.js
+- Exception
+- Illuminate\Database\Schema\Blueprint
+- ServerDataTable
+- Invoice
+- .module
+- src/Mpdf.php
+- SimpleXMLElement
+- Functions
+- Color
+- Mpdf
+- Style
+- Illuminate\Http\Request
+- .log
+- BaseDrawing
+- Chart
+- ExcelError
+- StringHelper
+- Spreadsheet
+- specs_internal/ui-mockup/produk-to-be/mod-quotation.js
+- ref_node_assert
+- Font
+- SpContainer
+- Properties
+- specs_internal/input/backup/final_sebelum-pisah-paket_05-11-2026/Mock Up Master - Quotation/app.js
+- Exception
+- specs/ui-mockup/produk-to-be/mod-master-data.js
+- Tag
+- specs_internal/ui-mockup/produk-to-be/mod-master-data.js
+- specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-master-data.js
+- specs/final/Master - Quotation/Mock Up Master - Quotation/mod-master-data.js
+- specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-master-data.js
+- specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-master-data.js
+- specs_internal/ui-mockup/produk/Labmania/mod-master-data.js
+- specs_internal/ui-mockup/produk/mod-master-data.js
+- specs_internal/ui-mockup/produk-to-be/Labmania/mod-master-data.js
+- specs/ui-mockup/produk/Labmania/mod-master-data.js
+- specs/ui-mockup/produk/mod-master-data.js
+- specs/ui-mockup/produk-to-be/Labmania/mod-master-data.js
+- Xls
+- CI_DB_postgre_driver
+- specs_internal/input/backup/mod-master-data-to-be_sebelum-peserta-deal-ke-master_11-11-2026.js
+- .pack
+- assets/plugins/daterangepicker/moment.min.js
+- Style
+- Table
+- moment-with-locales.js
+- ChartNew.js
+- DateTime
+- specs/input/backup/app_sebelum-template-konfirmasi_29-10-2026.js
+- specs_internal/input/backup/app_sebelum-template-konfirmasi_29-10-2026.js
+- QRcode
+- adminlte/plugins/datatables/jquery.dataTables.js
+- assets/plugins/datatables/jquery.dataTables.js
+- assets/plugins/daterangepicker/moment.js
+- adminlte/plugins/ckeditor/CHANGES.md
+- log_message
+- jquery-3.4.1.js
+- .strlen
+- assets/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.js
+- AbstractBarcode
+- specs/ui-mockup/produk-to-be/core.js
+- adminlte/plugins/fullcalendar/fullcalendar.js
+- assets/plugins/fullcalendar/fullcalendar.js
+- Sales/Form.vue
+- specs/input/backup/app_sebelum-keterangan-ux-preview_29-10-2026.js
+- specs_internal/input/backup/app_sebelum-keterangan-ux-preview_29-10-2026.js
+- adminlte/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.js
+- json_helper.php
+- specs/input/backup/app_sebelum-template-keterangan_29-10-2026.js
+- specs_internal/input/backup/app_sebelum-template-keterangan_29-10-2026.js
+- adminlte/plugins/ckeditor/ckeditor.js
+- Chosen
+- assets/plugins/ckeditor/ckeditor.js
+- PivotTable
+- specs/ui-mockup/produk-to-be/mod-program.js
+- Chosen
+- specs/ui-mockup/produk-to-be/mod-manage-peserta.js
+- HTML2PDF
+- RequestInterface
+- specs/input/backup/app_sebelum-cetak-quotation-pdf_29-10-2026.js
+- specs_internal/input/backup/app_sebelum-cetak-quotation-pdf_29-10-2026.js
+- Chosen
+- Chosen
+- .header
+- tcpdf.php
+- mod-manage-peserta-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js
+- mod-manage-peserta-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- app_helper.php
+- mod-manage-peserta-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js
+- mod-manage-peserta-to-be_sebelum-panduan-menu_12-11-2026.js
+- mod-manage-peserta-to-be_sebelum-tabel-minimalis_12-11-2026.js
+- mod-manage-peserta-to-be_sebelum-tutorial-semua-modul_12-11-2026.js
+- specs_internal/ui-mockup/produk-to-be/core.js
+- specs/input/backup/app_sebelum-hapus-varian-npwp_29-10-2026.js
+- specs/input/backup/app_sebelum-master-trainer_29-10-2026.js
+- specs_internal/input/backup/app_sebelum-hapus-varian-npwp_29-10-2026.js
+- specs_internal/input/backup/app_sebelum-master-trainer_29-10-2026.js
+- mod-program-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js
+- BF_Model
+- jquery/jquery.js
+- DateTimeInterface
+- PageSetup
+- MasterTestCase
+- Master_program_model
 - config_item
 - TCPDF
-- PHPExcel_Exception
-- Writer/Xls.php
-- PHPExcel_Polynomial_Best_Fit
-- Employees_model
-- log_message
-- CI_DB_pdo_forge
-- Regex
+- Otl
+- specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/core.js
+- specs/final/Master - Quotation/Mock Up Master - Quotation/core.js
+- specs/input/backup/app_sebelum-edit-master-sertifikat_29-10-2026.js
+- specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/core.js
+- specs_internal/final/Master - Quotation/Mock Up Master - Quotation/core.js
+- specs_internal/input/backup/app_sebelum-edit-master-sertifikat_29-10-2026.js
+- specs_internal/ui-mockup/produk/core.js
+- specs_internal/ui-mockup/produk/Labmania/core.js
+- specs_internal/ui-mockup/produk-to-be/Labmania/core.js
+- specs/ui-mockup/produk/core.js
+- specs/ui-mockup/produk/Labmania/core.js
+- specs/ui-mockup/produk-to-be/Labmania/core.js
+- Svg
+- qunit-1.23.1.js
+- @inertiajs/vue3
+- specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-quotation.js
+- specs/final/Master - Quotation/Mock Up Master - Quotation/mod-quotation.js
+- mod-manage-peserta-to-be_sebelum-reschedule-refund_12-11-2026.js
+- specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-quotation.js
+- specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-quotation.js
+- specs_internal/ui-mockup/produk/Labmania/mod-quotation.js
+- specs_internal/ui-mockup/produk/mod-quotation.js
+- specs_internal/ui-mockup/produk-to-be/Labmania/mod-quotation.js
+- specs/ui-mockup/produk/Labmania/mod-quotation.js
+- specs/ui-mockup/produk/mod-quotation.js
+- specs/ui-mockup/produk-to-be/Labmania/mod-quotation.js
+- DatabaseAbstract
+- Change Log
 - jquery-2.2.4.js
-- CI_DB_query_builder
-- OpenTag
-- Incoming
 - jquery-ui-1.12.1/jquery-ui.js
-- PHPExcel_Writer_Excel5_Worksheet
-- Worksheet
-- Metode_pembelian
+- CI_DB_query_builder
+- appUrl
+- Bagian 6 — Modul Manage Peserta Labmania
 - Plot
 - Plot
-- Value
+- Changelog
+- SparklineGroup
+- confirmedMutation.ts
+- Participants/Show.vue
+- specs/input/backup/app_sebelum-quotation-draf2_29-10-2026.js
+- NumberFormat
+- specs_internal/input/backup/app_sebelum-quotation-draf2_29-10-2026.js
 - adminlte/plugins/flot/excanvas.min.js
-- tcpdf.php
 - assets/plugins/flot/excanvas.min.js
-- CI_Cache_memcached
+- .url
 - adminlte/plugins/datatables/jquery.dataTables.min.js
+- Quotation
+- Gotchas — The Learning Buffer
 - Plot
 - assets/plugins/datatables/jquery.dataTables.min.js
 - Plot
-- AllSetupTeardown
-- d
-- OpenTag
-- Svg
-- Indic
-- Gnumeric
-- adminlte/plugins/daterangepicker/moment.js
-- IReadFilter
-- MD5
-- d
-- XML_RPC_Values
-- InlineTag
-- ErrorValue
-- OpenTag
-- CloseTag
-- NumberFormat
-- PHPExcel_Calculation
-- PHPExcelx/Cell.php
-- Expense
-- jQueryUI/jquery-ui.js
-- CI_Session
-- CI_DB_utility
-- Complex
-- Produksi
-- OTLdump
-- Changelog
-- getHtmlDomArray
-- PHPExcel_Shared_Font
-- PclZip
-- jquery-ui/jquery-ui.js
-- CI_Email
-- otl.php
-- PHPExcel_Shared_Font
-- QRinput
-- adminlte/plugins/ckeditor/CHANGES.md
-- HTML2PDF_myPdf
-- Chart
-- bootstrap/js/jquery.min.js
-- BaseTestAbstract
+- CI_Encrypt
+- mod-sales-order-to-be_sebelum-multi-master-top-refund_13-11-2026.js
 - MX_Loader
-- js/jquery.js
-- ZipStream
-- CI_DB_cubrid_driver
-- CI_DB_driver
-- CI_Image_lib
-- Metode_pembelian_model
-- Calendar
-- Calendar
-- DataValidation
-- ConvertColor
-- PHPExcel_Writer_Exception
-- Purchase_request
-- Quotation
-- Changelog for PHPExcel
-- Properties
-- Axis
-- DataSeriesValues
-- TTFontFile
-- WriteFlowingBlock
-- mb_strlen
-- PdfType
-- Layout
-- OLE
-- CI_Form_validation
-- Archive
-- MessageInterface
-- PHPExcel_ReferenceHelper
-- datatables/js/jquery.min.js
-- assets/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/javascript.js
+- .paket_produk
+- Mbstring
+- mod-sales-order-to-be_sebelum-opsi-konfirmasi-ulang_12-11-2026.js
+- BlockTag
+- mod-program-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js
+- mod-program-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js
+- mod-program-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- adminlte/plugins/daterangepicker/moment.js
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- mod-sales-order-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js
+- mod-sales-order-to-be_sebelum-panduan-menu_12-11-2026.js
+- ZipStreamTest.php
+- mod-sales-order-to-be_sebelum-pindah-jadwal-batal-invoice_12-11-2026.js
+- mod-sales-order-to-be_sebelum-tabel-minimalis_12-11-2026.js
+- mod-sales-order-to-be_sebelum-tutorial-semua-modul_12-11-2026.js
+- InlineTag
+- Csv
+- CI_DB_utility
+- XML_RPC_Values
+- OtlDump
+- mod-program-to-be_sebelum-opsi-konfirmasi-ulang_12-11-2026.js
+- mod-program-to-be_sebelum-panduan-menu_12-11-2026.js
+- mod-program-to-be_sebelum-tutorial-driverjs_12-11-2026.js
+- CI_Session
+- ConfirmDialog.vue
+- AppLayout.vue
+- CI_Email
+- specs/input/backup/app_sebelum-quotation_28-10-2026.js
+- mod-sales-order-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js
+- mod-sales-order-to-be_sebelum-jawaban-usulan-multi-master_13-11-2026.js
+- fpdi/src/FpdiTrait.php
+- specs_internal/input/backup/app_sebelum-quotation_28-10-2026.js
+- specs/ui-mockup/produk-to-be/mod-sales-order.js
+- .groups
+- jQueryUI/jquery-ui.js
+- adminlte/plugins/select2/select2.full.js
+- jquery-ui/jquery-ui.js
+- QRinput
 - PregReplaceCallbackClosureTypeExtension.php
-- CI_Output
-- Matrix
-- mPDF
-- mPDF
-- PHPExcel/Calculation.php
-- PHPExcel_Writer_Exception
+- HTML2PDF_myPdf
+- TTFontFile
+- js/jquery.js
+- simplesearch/CHANGELOG.md
+- mod-program-to-be_sebelum-reschedule-refund_12-11-2026.js
+- specs/input/backup/ui-mockup-produk_draf5_23-10-2026/app.js
+- specs/input/backup/ui-mockup-produk_draf6_23-10-2026/app.js
+- adminlte/plugins/daterangepicker/moment.min.js
+- specs_internal/input/backup/ui-mockup-produk_draf5_23-10-2026/app.js
+- specs_internal/input/backup/ui-mockup-produk_draf6_23-10-2026/app.js
+- specs_internal/ui-mockup/produk-to-be/mod-program.js
+- Calendar
+- Calendar
+- UtfString
+- CI_DB_driver
+- CI_Cache
+- specs/input/backup/mod-program-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js
+- specs/input/backup/ui-mockup-produk_draf4_23-10-2026/app.js
+- specs/input/backup/ui-mockup-produk_draf7_23-10-2026/app.js
+- specs_internal/input/backup/mod-program-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js
+- specs_internal/input/backup/ui-mockup-produk_draf4_23-10-2026/app.js
+- Enum
+- specs_internal/input/backup/ui-mockup-produk_draf7_23-10-2026/app.js
+- getHtmlDomArray
+- mod-quotation-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js
 - adminlte/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/javascript.js
+- MD5
+- OLE
+- Decorative Elements
+- mod-quotation-to-be_sebelum-bersih-test-case_13-11-2026.js
+- mod-quotation-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js
+- mod-quotation-to-be_sebelum-id-peserta-seed_13-11-2026.js
+- specs/input/backup/ui-mockup-produk_draf9_23-10-2026/app.js
+- Decorative Elements
+- ZipStream
+- specs_internal/input/backup/ui-mockup-produk_draf9_23-10-2026/app.js
+- specs/ui-mockup/produk-to-be/mod-quotation.js
+- Filter
+- Complex
+- BestFit
+- specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-pengajuan-biaya.js
+- specs/final/Master - Quotation/Mock Up Master - Quotation/mod-pengajuan-biaya.js
+- mod-pengajuan-biaya-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js
+- mod-pengajuan-biaya-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- mod-pengajuan-biaya-to-be_sebelum-panduan-menu_12-11-2026.js
+- mod-pengajuan-biaya-to-be_sebelum-tabel-minimalis_12-11-2026.js
+- mod-pengajuan-biaya-to-be_sebelum-tutorial-semua-modul_12-11-2026.js
+- specs/input/backup/ui-mockup-produk_draf10_23-10-2026/app.js
+- specs/input/backup/ui-mockup-produk_draf10a_23-10-2026/app.js
+- specs/input/backup/ui-mockup-produk_draf10b_23-10-2026/app.js
+- specs/input/backup/ui-mockup-produk_draf10c_23-10-2026/app.js
+- specs/input/backup/ui-mockup-produk_draf10d_23-10-2026/app.js
+- specs/input/backup/ui-mockup-produk_draf10e_25-10-2026/app.js
+- specs/input/backup/ui-mockup-produk_draf11_25-10-2026/app.js
+- specs/input/backup/ui-mockup-produk_draf8_23-10-2026/app.js
+- specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-pengajuan-biaya.js
+- specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-pengajuan-biaya.js
+- specs_internal/input/backup/ui-mockup-produk_draf10_23-10-2026/app.js
+- specs_internal/input/backup/ui-mockup-produk_draf10a_23-10-2026/app.js
+- sweetalert/package.json
+- specs_internal/input/backup/ui-mockup-produk_draf10b_23-10-2026/app.js
+- specs_internal/input/backup/ui-mockup-produk_draf10c_23-10-2026/app.js
+- specs_internal/input/backup/ui-mockup-produk_draf10d_23-10-2026/app.js
+- specs_internal/input/backup/ui-mockup-produk_draf10e_25-10-2026/app.js
+- specs_internal/input/backup/ui-mockup-produk_draf11_25-10-2026/app.js
+- specs_internal/input/backup/ui-mockup-produk_draf8_23-10-2026/app.js
+- specs_internal/ui-mockup/produk/Labmania/mod-pengajuan-biaya.js
+- specs_internal/ui-mockup/produk/mod-pengajuan-biaya.js
+- specs_internal/ui-mockup/produk-to-be/Labmania/mod-pengajuan-biaya.js
+- ref_select2
+- specs_internal/ui-mockup/produk-to-be/mod-pengajuan-biaya.js
+- specs/ui-mockup/produk/Labmania/mod-pengajuan-biaya.js
+- specs/ui-mockup/produk/mod-pengajuan-biaya.js
+- specs/ui-mockup/produk-to-be/Labmania/mod-pengajuan-biaya.js
+- specs/ui-mockup/produk-to-be/mod-pengajuan-biaya.js
+- Html
+- KatalogController.php
+- Column
 - jquery-1.7.2.js
+- datatables/js/jquery.min.js
+- CI_Output
+- mod-invoice-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js
+- specs/ui-mockup/produk-to-be/mod-invoice.js
+- Master_data
+- specs_internal/ui-mockup/produk-to-be/mod-manage-peserta.js
 - maskScope
-- SetFont
+- .floor
+- assets/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/javascript.js
 - maskScope
 - ExpenseJournalPlan
-- UriInterface
-- Mbstring
-- PHPExcel_Chart_DataSeriesValues
-- PclZip
-- PHPExcel_Chart
+- CI_Form_validation
+- main-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js
+- mod-invoice-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- specs/input/backup/mod-manage-peserta-to-be_sebelum-hadir-tanpa-keterangan_11-11-2026.js
+- mod-manage-peserta-to-be_sebelum-link-survey_11-11-2026.js
+- mod-program-to-be_sebelum-jawaban-usulan-multi-master_13-11-2026.js
+- specs_internal/input/backup/mod-manage-peserta-to-be_sebelum-hadir-tanpa-keterangan_11-11-2026.js
+- .examples
+- specs/CLAUDE.md
+- mod-sales-order-to-be_sebelum-reschedule-refund_12-11-2026.js
+- specs_internal/CLAUDE.md
+- specs_internal/ui-mockup/produk-to-be/mod-sales-order.js
+- StreamReader
+- ServerTable.vue
+- Quotation/Form.vue
+- mod-invoice-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js
+- specs/input/backup/mod-manage-peserta-to-be_sebelum-format-cetak_10-11-2026.js
+- mod-master-data-to-be_sebelum-bersih-test-case_13-11-2026.js
+- mod-master-data-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js
+- mod-master-data-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js
+- mod-master-data-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- mod-master-data-to-be_sebelum-tabel-minimalis_12-11-2026.js
+- specs_internal/input/backup/mod-manage-peserta-to-be_sebelum-format-cetak_10-11-2026.js
+- re
 - CI_Jquery
-- New_product_request
-- _out
-- Enum
-- ConditionalDataBarExtension
-- PHPExcel_RichText
-- .save
-- mPDF
-- mpdf/mpdf/composer.json
-- Pr_product
-- Master_konsultasi
-- OpenTag
-- PHPExcel_Worksheet_AutoFilter_Column
-- PHPExcel_IComparable
-- PHPExcel_Worksheet_AutoFilter_Column
-- PHPExcel_Writer_Excel5_Workbook
-- DeepCopy
+- specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-program.js
+- specs/final/Master - Quotation/Mock Up Master - Quotation/mod-program.js
+- specs/input/backup/app_sebelum-akses-log-60hari_30-10-2026.js
+- specs/input/backup/app_sebelum-b2b-pecah-otomatis_03-11-2026.js
+- specs/input/backup/app_sebelum-format-penomoran_02-11-2026.js
+- specs/input/backup/app_sebelum-invoice_30-10-2026.js
+- core-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js
+- core-to-be_sebelum-tabel-minimalis_12-11-2026.js
+- core-to-be_sebelum-tutorial-driverjs_12-11-2026.js
+- core-to-be_sebelum-tutorial-semua-modul_12-11-2026.js
+- specs/input/backup/final-master-quotation_sebelum-update_05-11-2026/Mock Up Master - Quotation/app.js
+- mod-invoice-to-be_sebelum-kolom-invoicing_13-11-2026.js
+- mod-master-data-to-be_sebelum-panduan-menu_12-11-2026.js
+- specs/input/backup/mod-master-data-to-be_sebelum-peserta-deal-ke-master_11-11-2026.js
+- mod-master-data-to-be_sebelum-tutorial-semua-modul_12-11-2026.js
+- specs/input/backup/mod-quotation-to-be_sebelum-fix-unduh-surat_11-11-2026.js
+- mod-quotation-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- specs/input/backup/mod-quotation-to-be_sebelum-peserta-deal-ke-master_11-11-2026.js
+- specs/input/backup/mod-quotation-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js
+- specs/input/backup/mod-sales-order-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js
+- specs/input/backup/mod-sales-order-to-be_sebelum-surat-konfirmasi-ttd_10-11-2026.js
+- specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-program.js
+- specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-program.js
+- specs_internal/input/backup/app_sebelum-akses-log-60hari_30-10-2026.js
+- specs_internal/input/backup/app_sebelum-b2b-pecah-otomatis_03-11-2026.js
+- specs_internal/input/backup/app_sebelum-format-penomoran_02-11-2026.js
+- specs_internal/input/backup/app_sebelum-invoice_30-10-2026.js
+- specs_internal/input/backup/final-master-quotation_sebelum-update_05-11-2026/Mock Up Master - Quotation/app.js
+- specs_internal/input/backup/mod-quotation-to-be_sebelum-fix-unduh-surat_11-11-2026.js
+- Preg
+- specs_internal/input/backup/mod-quotation-to-be_sebelum-peserta-deal-ke-master_11-11-2026.js
+- specs_internal/input/backup/mod-quotation-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js
+- specs_internal/input/backup/mod-sales-order-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js
+- specs_internal/input/backup/mod-sales-order-to-be_sebelum-surat-konfirmasi-ttd_10-11-2026.js
+- specs_internal/ui-mockup/produk/Labmania/mod-program.js
+- specs_internal/ui-mockup/produk/mod-program.js
+- specs_internal/ui-mockup/produk-to-be/Labmania/mod-program.js
+- specs/ui-mockup/produk/Labmania/mod-program.js
+- specs/ui-mockup/produk/mod-program.js
+- specs/ui-mockup/produk-to-be/Labmania/mod-program.js
 - adminlte/plugins/select2/select2.js
-- assets/plugins/select2/select2.js
-- Filter
-- Operations
-- Properties
-- Font
-- MatrixFunctions
-- _out
-- Cell
-- PHPExcel_Chart
-- PHPExcel_Worksheet_HeaderFooterDrawing
-- PHPExcel_Writer_Excel5_Workbook
-- Purchase_request
-- All_model
-- Purchase_request
-- QRcode
-- form_helper.php
-- Deliveryorder_2
-- Request_new_product
-- adminlte/plugins/datatables/jquery.dataTables.js
-- adminlte/plugins/jQuery/jquery-2.2.3.min.js
+- js/jquery.dataTables.js
 - ._out
+- assets/plugins/select2/select2.js
+- scripts
+- specs/input/backup/app_sebelum-print-invoice_30-10-2026.js
+- core-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js
+- core-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js
+- core-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- mod-invoice-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js
+- mod-invoice-to-be_sebelum-panduan-menu_12-11-2026.js
+- mod-invoice-to-be_sebelum-tabel-minimalis_12-11-2026.js
+- mod-invoice-to-be_sebelum-tutorial-semua-modul_12-11-2026.js
+- specs_internal/input/backup/app_sebelum-master-role_05-11-2026.js
+- specs_internal/input/backup/app_sebelum-print-invoice_30-10-2026.js
+- .users
+- QRcode
+- FpdiTrait
+- empty_string
+- UriInterface
+- PdfType
+- ActionMenu.vue
+- Bagian 2 — Modul Master Program Labmania
+- specs/input/backup/app_sebelum-hide-sidebar_05-11-2026.js
+- specs/input/backup/app_sebelum-pecah-modul_05-11-2026.js
+- Bagian 2 — Modul Master Program Labmania
+- specs/input/backup/final_sebelum-pisah-paket_05-11-2026/Mock Up Master - Quotation/app.js
+- mod-invoice-to-be_sebelum-pindah-jadwal-batal-invoice_12-11-2026.js
+- Bagian 2 — Modul Master Program Labmania
+- specs_internal/input/backup/app_sebelum-hide-sidebar_05-11-2026.js
+- specs_internal/input/backup/app_sebelum-pecah-modul_05-11-2026.js
+- Bagian 2 — Modul Master Program Labmania
+- Navigation
+- .height
+- quotation_program/views/form.php
+- adminlte/plugins/jQuery/jquery-2.2.3.min.js
+- PDFBarcode
 - assets/plugins/jQuery/jquery-2.2.3.min.js
-- sweetalert/package.json
-- Change Log
 - CI_Session_driver_interface
-- Warehouse_material_model
-- All_model
+- specs/input/backup/app_sebelum-master-role_05-11-2026.js
+- core-to-be_sebelum-panduan-menu_12-11-2026.js
+- mod-invoice-to-be_sebelum-opsi-konfirmasi-ulang_12-11-2026.js
+- specs/input/backup/mod-sales-order-to-be_sebelum-format-cetak_10-11-2026.js
+- specs_internal/input/backup/mod-sales-order-to-be_sebelum-format-cetak_10-11-2026.js
+- specs_internal/ui-mockup/produk-to-be/mod-invoice.js
 - createPrototypeRange
 - adminlte/plugins/flot/excanvas.js
+- specs/.claude/agents/diagram-drawio-author.md
 - assets/plugins/chartjs/Chart.js
 - assets/plugins/flot/excanvas.js
 - highlight.pack.js
-- ref_select2
-- PageMargins
-- printobjectbuffer
-- PHPExcel_Writer_Excel2007
-- SPK_penawaran
-- Recipes
-- RequestInterface
-- _out
+- Sort
+- DataValidation
+- Protection
+- specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-invoice.js
+- jquery-ui-1.12.1/package.json
+- specs/final/Master - Quotation/Mock Up Master - Quotation/mod-invoice.js
+- specs/input/backup/app_sebelum-add-invoice-halaman_30-10-2026.js
+- toast
+- IOFactory
+- toast
+- toast
+- toast
+- mod-quotation-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js
+- mod-quotation-to-be_sebelum-panduan-menu_12-11-2026.js
+- mod-quotation-to-be_sebelum-tabel-minimalis_12-11-2026.js
+- mod-quotation-to-be_sebelum-tutorial-semua-modul_12-11-2026.js
+- specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-invoice.js
+- specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-invoice.js
+- specs_internal/input/backup/app_sebelum-add-invoice-halaman_30-10-2026.js
+- toast
+- toast
+- toast
+- specs_internal/ui-mockup/produk/Labmania/mod-invoice.js
+- specs_internal/ui-mockup/produk/mod-invoice.js
+- specs_internal/ui-mockup/produk-to-be/Labmania/mod-invoice.js
+- specs/ui-mockup/produk/Labmania/mod-invoice.js
+- specs/ui-mockup/produk/mod-invoice.js
+- specs/ui-mockup/produk-to-be/Labmania/mod-invoice.js
+- QRcode
+- StreamInterface
+- specs/input/backup/app_sebelum-detail-quotation_30-10-2026.js
+- specs/input/backup/app_sebelum-hapus-nomor-po_03-11-2026.js
+- specs/input/backup/app_sebelum-pengajuan-biaya_04-11-2026.js
+- specs_internal/input/backup/app_sebelum-detail-quotation_30-10-2026.js
+- specs_internal/input/backup/app_sebelum-hapus-nomor-po_03-11-2026.js
+- specs_internal/input/backup/app_sebelum-pengajuan-biaya_04-11-2026.js
 - QRmask
-- Penerimaan
-- assets/plugins/ckeditor/CHANGES.md
 - .trigger
 - jquery-1.12.4.min.js
 - .trigger
-- CI_Javascript
-- StreamInterface
-- Font
-- Protection
-- lang
-- INDIC
-- _out
-- .gzCompress
-- Wt_penawaran
-- HTML2PDF_parsingCss
-- PDFBarcode
+- Fill
+- mod-quotation-to-be_sebelum-opsi-konfirmasi-ulang_12-11-2026.js
 - assets/js/jquery.min.js
+- 02.ajax/docs.md
 - modernizr.custom.71422.js
-- BaseTestCase
-- Dimension
+- Form
+- FoundationTest
+- specs/input/backup/app_sebelum-invoice-tab_30-10-2026.js
+- specs/input/backup/app_sebelum-tab-invoiced_30-10-2026.js
+- mod-quotation-to-be_sebelum-pindah-jadwal-batal-invoice_12-11-2026.js
+- antislop
+- specs_internal/input/backup/app_sebelum-invoice-tab_30-10-2026.js
+- specs_internal/input/backup/app_sebelum-tab-invoiced_30-10-2026.js
+- MasterProgramController.php
+- .get
+- .trigger
 - form
-- MPDF574/includes/functions.php
 - TTFontFile
-- form
-- mpdfform
-- PHPExcel_Writer_IWriter
-- History_quotation
-- form
-- TTFontFile
+- composer.json
 - createPrototypeRange
-- ZipStream-PHP
-- MPDF57/includes/functions.php
-- WriteFlowingBlock
-- PHPExcel_Worksheet_PageSetup
-- PHPExcel_Worksheet_Protection
-- PHPExcel_Worksheet_PageSetup
-- PHPExcel_Worksheet_Protection
-- adminlte/plugins/select2/select2.full.js
-- jquery-1.11.0.js
-- printbuffer
 - assets/plugins/select2/select2.full.js
-- Styles
+- CI_Javascript
+- Cache
+- Indic
 - Parser
-- mPDF
-- PHPExcel_Worksheet_RowCellIterator
+- Tone & Voice
+- toast
+- specs/input/backup/app_sebelum-katalog-produk_05-11-2026.js
+- toast
+- mod-quotation-to-be_sebelum-reschedule-refund_12-11-2026.js
+- Tone & Voice
+- toast
+- specs_internal/input/backup/app_sebelum-katalog-produk_05-11-2026.js
+- toast
+- toast
+- MasterProgramTest.php
+- jquery-1.11.0.js
+- HTML2PDF_parsingCss
+- RowCellIterator
+- Group 2: Purpose-Gate (technique allowed, purpose required)
+- toast
+- toast
 - QRinput
-- All_model
-- Approval_request_payment
 - element
 - EventManager
+- Core Web Vitals (LCP, INP, CLS)
 - matrix/composer.json
-- CashFlowValidations
+- Alignment
+- User.vue
+- specs/input/backup/app_sebelum-manage-peserta_04-11-2026.js
+- toast
+- specs/input/backup/app_sebelum-superadmin-bawaan_04-11-2026.js
+- specs/input/backup/app_sebelum-tab-pengajuan_05-11-2026.js
+- select2/package.json
+- specs_internal/input/backup/app_sebelum-manage-peserta_04-11-2026.js
+- specs_internal/input/backup/app_sebelum-superadmin-bawaan_04-11-2026.js
+- specs_internal/input/backup/app_sebelum-tab-pengajuan_05-11-2026.js
 - QRspec
-- _tableWrite
-- Template
-- 02.ajax/docs.md
 - d
 - EventManager
 - Html5QrcodeScanner
-- mpdf/includes/functions.php
 - d
-- .change
-- Grav\Common\Plugin
-- Exception
-- BranchPruner
-- PHPExcelx/Calculation.php
-- Laporan_kunjungan
-- startSVGElementHandler
-- PcreException
-- PdfStream
-- ConditionalDataBar
-- Functions
+- .trigger
+- CallbackStreamWrapper
+- toast
+- toast
+- specs/input/backup/mod-quotation-to-be_sebelum-b2b-paket-25_10-11-2026.js
+- viewQtnDetail
+- specs/input/backup/mod-quotation-to-be_sebelum-ukuran-surat-konfirmasi_10-11-2026.js
+- eotlitetool.py
+- toast
+- toast
+- specs_internal/input/backup/mod-quotation-to-be_sebelum-b2b-paket-25_10-11-2026.js
+- specs_internal/input/backup/mod-quotation-to-be_sebelum-ukuran-surat-konfirmasi_10-11-2026.js
+- Template
+- CalculationLocale
 - EnumTest
-- Sort
-- JpGraphRendererBase
-- .trigger
-- .trigger
+- Atribut.vue
+- .apply
+- .apply
+- Exception
+- XlsBase
+- HeaderFooter
+- PdfParser
+- Menu/Index.vue
+- Trainer.vue
+- includes/functions.php
 - problems/CHANGELOG.md
-- zipstream-php/composer.json
-- Alignment
-- ColumnDimension
-- url_helper.php
-- PHPExcel_Worksheet_RowIterator
-- Penawaran
-- Database Functions
-- AbstractLogger
-- CacheInterface
-- WriteFlowingBlock
-- TextData
-- Po_aset_model
-- .get
-- SelectAdapter
+- Bagian 2 — Modul Manage Peserta Labmania
+- specs/input/backup/app_draf14a_04-11-2026.js
+- specs/input/backup/app_sebelum-b2b-quotation_30-10-2026.js
+- specs/input/backup/app_sebelum-role-permission_04-11-2026.js
+- specs/input/backup/app_sebelum-tanpa-pembayaran_29-10-2026.js
+- viewQtnDetail
+- specs/input/backup/mod-quotation-to-be_sebelum-surat-konfirmasi-ttd_10-11-2026.js
+- Matcher
+- specs_internal/input/backup/app_draf14a_04-11-2026.js
+- specs_internal/input/backup/app_sebelum-b2b-quotation_30-10-2026.js
+- specs_internal/input/backup/app_sebelum-role-permission_04-11-2026.js
+- specs_internal/input/backup/app_sebelum-tanpa-pembayaran_29-10-2026.js
+- FpdfTplTrait
+- specs_internal/input/backup/mod-quotation-to-be_sebelum-surat-konfirmasi-ttd_10-11-2026.js
+- Konfirmasi_kehadiran
+- adminlte/plugins/fullcalendar/fullcalendar.min.js
 - jquery-3.2.1.min.js
-- empty_string
-- .get
-- SelectAdapter
-- FpdiTrait
+- startSVGElementHandler
+- assets/plugins/fullcalendar/fullcalendar.min.js
 - Detail Struktur Tabel
 - Lzw
-- PdfParser
-- Dashboard_model
-- .load
-- .load
-- PHPExcel_Chart_Layout
-- PHPExcel_Worksheet_BaseDrawing
-- PHPExcel_Chart_Layout
-- PHPExcel_Worksheet_BaseDrawing
-- Approval_kasbon_project
+- Security
+- fpdi/composer.json
+- specs/input/backup/app_sebelum-hapus-report-invoice_30-10-2026.js
+- specs_internal/input/backup/app_sebelum-hapus-report-invoice_30-10-2026.js
+- quotation_program/views/index.php
 - adminlte/plugins/pace/pace.js
 - .load
 - assets/plugins/pace/pace.js
-- CI_Loader
-- ChartColor
-- SVG
-- SVG
-- PHPExcel_Cell_DataValidation
-- PHPExcel_DocumentProperties
-- PHPExcel_Cell_DataValidation
-- PHPExcel_Chart_Axis
-- PHPExcel_DocumentProperties
-- PHPExcel_Helper_HTML
+- antislop-layoutmobile
+- antislop-layoutmobile
+- snapshot.py
+- Aturan Artifact & Dokumentasi
+- Qtn_pdf
 - adminlte/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.min.js
 - assets/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.min.js
-- InvalidRegexPatternRule.php
+- Permissions.vue
+- CI_Image_lib
+- form_helper.php
 - CI_Upload
-- Reading and writing to file
-- Workbook
-- PHPExcel_Chart_Renderer_jpgraph
-- PHPExcel_Worksheet_HeaderFooter
-- PHPExcel/Writer/Excel5/Parser.php
-- PHPExcel_Worksheet_HeaderFooter
-- Master_model
-- Master_model
+- pjOfQtn
+- DashboardController.php
 - init
-- Results
-- .apply
-- jquery-ui-1.12.1/package.json
-- Results
-- .apply
-- .apply
-- Stream
-- pcre/composer.json
-- ComplexOperationTest
-- PDFBarcode
-- PDFBarcode
-- PHPExcel_Shared_Escher_DgContainer_SpgrContainer_SpContainer
-- QRspec
-- Master_model
-- customer/views/customer_form.php
-- Master_model
-- Master_model
-- Master_model
-- Master_model
-- SVG
-- BaseFunctionTestAbstract
-- uniqId
-- PHPExcel_Shared_OLE_PPS_Root
-- PHPExcel_Writer_Excel2007_Worksheet
-- PHPExcel_Shared_OLE
-- PHPExcel_Writer_Excel2007_Worksheet
-- QRcode
-- barang_form.php
-- data-product.php
-- jquery.maskMoney.js
-- local__createLocal
+- SelectAdapter
 - learn2/CHANGELOG.md
+- pcre/composer.json
+- antislop-human
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- isB2bQtn
+- isB2bQtn
+- antislop-human
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- isB2bQtn
+- isB2bQtn
+- QRspec
+- .append
+- getDocument
+- db_scripts_integration.py
+- .end
+- Csv
+- Rekap Request TO BE Labmania 09-11-2026_236c4d81.md
+- Rekap Request TO BE Labmania 09-11-2026_2ffc32c6.md
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- linkPublish
+- promote.py
+- linkPublish
+- linkPublish
+- isB2bQtn
+- 4. Kebutuhan Fungsional (FR)
+- DeepCopy.php
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- _fnInitialise
+- jquery.maskMoney.js
 - Contributing to Select2
 - CI_User_agent
-- Builder
 - complex/composer.json
-- LU
-- Function list by name
+- Operator
 - ArrayArgumentHelper
-- SpContainer
-- Chart
-- FixedReader
-- StreamReader
-- PdfNumeric
-- .iconv
-- PHPExcel_Style_Font
-- PHPExcel_Writer_PDF_Core
-- PHPExcel_Style_Font
-- PHPExcel_Writer_Excel2007
+- openModal
+- openModal
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- openModal
+- openModal
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
 - str_split
-- a
 - createFromConfig
 - Line
+- Results
 - popper.min.js
+- fpdi_pdf_parser
+- local__createLocal
 - Line
-- composer.json
-- CI_DB_postgre_driver
-- QR
-- Manual changes
-- BestFit
-- fpdi/composer.json
+- .append
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- specs/input/backup/ui-mockup-produk_draf3_23-10-2026/app.js
+- Bagian 1 — Modul Invoice Labmania
+- 4. Kebutuhan Fungsional (FR)
+- specs_internal/input/backup/ui-mockup-produk_draf3_23-10-2026/app.js
+- isB2bQtn
 - CI_Router
-- PHPExcel_Best_Fit
-- PHPExcel_Writer_Excel2007_Style
-- .readBSE
-- PHPExcel_Best_Fit
-- PHPExcel_Writer_Excel2007_Style
-- Produksi
-- Pr_model
-- init
+- lm_can
 - a
 - CI_DB_result
 - deep-copy/composer.json
-- TrendLine
-- Xf
-- bmp
-- PHPExcel_Chart_GridLines
-- view_quotation1.php
-- Estimasi
-- kendaraan/views/customer_form.php
-- Request_new_product_model
-- Pr_asset_model
-- quotation/views/create_quotation.php
-- create_quotation_wcurr.php
-- quotation/views/view_quotation.php
+- sys
+- State Diagram Conventions
+- specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-activity-log.js
+- InstalledVersions
+- specs/final/Master - Quotation/Mock Up Master - Quotation/mod-activity-log.js
+- openModal
+- openModal
+- openModal
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- mod-activity-log-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- mod-activity-log-to-be_sebelum-panduan-menu_12-11-2026.js
+- mod-activity-log-to-be_sebelum-reschedule-refund_12-11-2026.js
+- mod-activity-log-to-be_sebelum-tabel-minimalis_12-11-2026.js
+- mod-activity-log-to-be_sebelum-tutorial-semua-modul_12-11-2026.js
+- pesertaById
+- pesertaById
+- pesertaById
+- pesertaById
+- State Diagram Conventions
+- specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-activity-log.js
+- specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-activity-log.js
+- openModal
+- openModal
+- openModal
+- Bagian 6 — Modul Manage Peserta Labmania
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- specs_internal/ui-mockup/produk/Labmania/mod-activity-log.js
+- specs_internal/ui-mockup/produk/mod-activity-log.js
+- specs_internal/ui-mockup/produk-to-be/Labmania/mod-activity-log.js
+- specs_internal/ui-mockup/produk-to-be/mod-activity-log.js
+- specs/ui-mockup/produk/Labmania/mod-activity-log.js
+- specs/ui-mockup/produk/mod-activity-log.js
+- specs/ui-mockup/produk-to-be/Labmania/mod-activity-log.js
+- specs/ui-mockup/produk-to-be/mod-activity-log.js
 - getDocument
+- a
 - local__createLocal
 - init
 - adminlte/plugins/morris/morris.js
+- configFromArray
 - init
 - assets/plugins/morris/morris.js
-- select2/package.json
-- Exception
-- CI_DB_oci8_driver
-- index.md
-- FormulaParser
-- CodePage
-- .atan2
-- PHPExcel_Comment
-- PHPExcel_Comment
-- PHPExcel_Writer_Excel2007_Chart
-- Pr_model
+- ci3/composer.json
+- url_helper.php
+- PageMargins
+- RefundDetail.vue
+- openModal
+- openModal
+- isB2bQtn
+- isB2bQtn
+- viewQtnDetail
+- isB2bQtn
+- qtnForm
+- linkPublish
+- ReflectionHelper
+- linkPublish
+- viewQtnDetail
+- viewQtnDetail
+- linkPublish
+- linkPublish
+- openModal
+- openModal
+- viewQtnDetail
+- viewQtnDetail
+- viewQtnDetail
+- lang
+- user_list.php
 - adminlte/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.min.js
-- _fnInitialise
 - Html5Qrcode
-- HTML2PDF_exception
 - assets/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.min.js
-- eotlitetool.py
-- CI_Cart
-- CI_DB_mssql_driver
-- Bigint
-- DateTest
-- PdfDictionary
-- PHPExcel/Calculation/Functions.php
-- PHPExcel_Reader_Excel5_MD5
-- PHPExcel_Chart_DataSeries
-- PHPExcel_Writer_Excel2007_Chart
-- PHPExcel_Writer_Excel5_Xf
-- PHPExcel_CachedObjectStorage_CacheBase
-- PHPExcelx/Calculation/Functions.php
-- PHPExcel_Chart_DataSeries
-- PHPExcel_Writer_Excel5_Xf
-- Acc_model
-- Pr_model
-- Quotation_model
-- Warehouse_material
-- preg-replace-callback.php
+- json
+- TrendLine
+- Katalog.vue
+- specs/input/backup/app_sebelum-activity-log_30-10-2026.js
+- openModal
+- specs/input/backup/app_sebelum-allin-diskon_30-10-2026.js
+- specs/input/backup/app_sebelum-fixed-cost-otomatis_30-10-2026.js
+- specs/input/backup/app_sebelum-format-rupiah_30-10-2026.js
+- listBlock
+- 4. Kebutuhan Fungsional (FR)
+- sweetalert/bower.json
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- viewQtnDetail
+- specs_internal/input/backup/app_sebelum-activity-log_30-10-2026.js
+- openModal
+- specs_internal/input/backup/app_sebelum-allin-diskon_30-10-2026.js
+- specs_internal/input/backup/app_sebelum-fixed-cost-otomatis_30-10-2026.js
+- specs_internal/input/backup/app_sebelum-format-rupiah_30-10-2026.js
+- listBlock
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- 4. Kebutuhan Fungsional (FR)
+- qtnForm
+- akses_helper.php
 - init
 - MultipleSelection
 - Results
@@ -581,383 +812,793 @@
 - init
 - MultipleSelection
 - Results
-- Matcher
-- CI_Input
+- UserOverrideTest
 - CI_URI
 - CI_DB_mysql_driver
-- CI_DB_sqlsrv_driver
-- FpdfTplTrait
 - ClassLoader
-- DivisionTest
-- FpdiTrait
 - Stream
 - php-enum/composer.json
-- require
-- _getImage
-- PHPExcel_Style_Color
-- PHPExcel_Style
-- PHPExcel_Style_Color
-- PHPExcel_Style
-- PHPExcel_Style_Alignment
-- PHPExcel_Style_NumberFormat
-- Approval_quotation/views/approval_quotation.php
-- History_quotation_model
-- history_quotation/views/approval_quotation.php
-- history_quotation/views/create_quotation.php
-- history_quotation/views/view_quotation.php
-- Salesorder
-- Laporan_kunjungan_model
-- Supplier_model
-- new_product_request/views/approval_quotation.php
-- new_product_request/views/create_quotation.php
-- new_product_request/views/view_quotation.php
-- Acc_model
-- create_penerimaan_new.php
-- Supplier_model
-- quotation/views/approval_quotation.php
-- request_new_product/views/approval_quotation.php
-- request_new_product/views/create_quotation.php
-- request_new_product/views/view_quotation.php
-- Slitting_cost_model
+- Difference
+- General Rules
+- openModal
+- openModal
+- calc
+- openModal
+- 4. Kebutuhan Fungsional (FR)
+- viewQtnDetail
+- viewQtnDetail
+- viewQtnDetail
+- linkPublish
+- linkPublish
+- General Rules
+- openModal
+- openModal
+- calc
+- openModal
+- 4. Kebutuhan Fungsional (FR)
+- me
 - .get
+- HTML2PDF_exception
+- me
 - .get
+- Results
 - AttachBody
-- BaseSelection
 - ERD Database - Modul Expense Report Project
 - ERD Database - Modul Project Budgeting
-- CI_Encrypt
+- FpdiTrait
+- TypeFilter
+- require
 - Matrix
-- PHPExcel_CachedObjectStorage_CacheBase
-- PHPExcel_CalcEngine_Logger
-- PHPExcel_Worksheet_Drawing_Shadow
-- PHPExcel_CalcEngine_Logger
-- PHPExcel_Reader_Excel2007_Chart
-- PHPExcel_Worksheet_Drawing_Shadow
-- PHPExcel_Writer_Excel5_Parser
+- Product.vue
+- Reschedule.vue
+- specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-role-permission.js
+- specs/final/Master - Quotation/Mock Up Master - Quotation/mod-role-permission.js
+- openModal
+- openModal
+- openModal
+- openModal
+- openModal
+- openModal
+- calc
+- openModal
+- openModal
+- Kebutuhan Fungsional & Non-Fungsional — Modul Produk Labmania
+- viewQtnDetail
+- qtnForm
+- qtnForm
+- qtnForm
+- listQtn
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- viewQtnDetail
+- mod-role-permission-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js
+- mod-role-permission-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js
+- mod-role-permission-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- mod-role-permission-to-be_sebelum-panduan-menu_12-11-2026.js
+- mod-role-permission-to-be_sebelum-tabel-minimalis_12-11-2026.js
+- mod-role-permission-to-be_sebelum-tutorial-semua-modul_12-11-2026.js
+- specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-role-permission.js
+- specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-role-permission.js
+- openModal
+- openModal
+- openModal
+- openModal
+- openModal
+- openModal
+- calc
+- openModal
+- openModal
+- Kebutuhan Fungsional & Non-Fungsional — Modul Produk Labmania
+- viewQtnDetail
+- qtnForm
+- qtnForm
+- qtnForm
+- viewQtnDetail
+- specs_internal/ui-mockup/produk/Labmania/mod-role-permission.js
+- specs_internal/ui-mockup/produk/mod-role-permission.js
+- specs_internal/ui-mockup/produk-to-be/Labmania/mod-role-permission.js
+- specs_internal/ui-mockup/produk-to-be/mod-role-permission.js
+- specs/ui-mockup/produk/Labmania/mod-role-permission.js
+- specs/ui-mockup/produk/mod-role-permission.js
+- specs/ui-mockup/produk-to-be/Labmania/mod-role-permission.js
+- specs/ui-mockup/produk-to-be/mod-role-permission.js
 - QRtools
-- approval_po/views/approval_po.php
-- closed_po/views/view_po.php
-- Expense_model
-- Brand_model
-- Country_model
-- Supplier_model
-- Master_supplier
-- Supplier_model
-- Master_supplier
-- New_product_request_model
-- add_purchaseorder.php
-- purchase_order/views/view.php
-- Request_new_product_model
-- Sales_order
-- Shift
-- la
 - adminlte/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.js
 - .eat8
 - autoNumeric.js
-- getDocument
 - assets/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.js
-- configFromArray
-- generate.py
 - Changed method and option names
 - SelectAdapter
 - Struktur Tabel
 - CI_DB_ibase_driver
-- DocumentGenerator
-- ComplexTest
-- Multiplication
+- Matrix
 - WatermarkImage
-- Month
-- Logical
-- Reader/Xls.php
 - polyfill-mbstring/composer.json
-- Produksi_model
-- Subgudang_request_list_model
-- PHPExcel_Style_Alignment
-- PHPExcel_Style_Conditional
-- PHPExcel_Writer_Excel2007_Workbook
-- PHPExcel_Style_Borders
-- PHPExcel_Style_Conditional
-- PHPExcel_Writer_CSV
-- PHPExcel_Writer_Excel2007_Workbook
+- TemplateKonfirmasi.vue
+- calc
+- calc
+- calc
+- calc
+- calc
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- viewQtnDetail
+- pesertaById
+- Bagian 3 — Modul Pengajuan Biaya Labmania
+- calc
+- calc
+- calc
+- calc
+- calc
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- viewQtnDetail
+- viewQtnDetail
 - QRmask
-- Inquiry_model
-- Man_power_rate_model
-- master_supplier_old/views/modal_Process_Supplier.php
-- Purchase_order_payment
+- Master_trainer_model
+- Penjualan_program
+- ProblemsPlugin
+- System Design Document: Modul Master Divisions
 - localeData
 - FastClick
 - db
-- .__construct
+- create__createDuration
 - FastClick
 - Results
-- PregTests/ReplaceCallbackTest.php
-- BinaryComparison
-- PropertiesTest
+- .extract
+- ColorModeConverter
+- PhpSpreadsheet
+- TextGrid
 - ServerRequestInterface
-- PHPExcel_Style_NumberFormat
-- PHPExcel_Worksheet_RowDimension
-- PHPExcel_Reader_Abstract
-- CI_Model
-- Dashboard
-- history_penawaran/views/view_penawaran.php
-- laporan_kunjungan/views/edit.php
-- create_penerimaan_draf.php
+- Accessibility Code Patterns
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- katalogPages
+- listQtn
+- viewQtnDetail
+- viewQtnDetail
+- viewQtnDetail
+- linkPublish
+- linkPublish
+- viewQtnDetail
+- viewQtnDetail
+- Accessibility Code Patterns
+- .strToUpper
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- calc
+- linkPublish
+- listQtn
+- mod-refund.js
+- Master_program
+- Master_trainer
 - adminlte/plugins/datepicker/bootstrap-datepicker.js
 - Grid
 - devDependencies
-- la
-- localeData
 - Grid
-- Chart
-- InstalledVersions
 - Struktur Tabel
 - CI_DB_odbc_driver
-- Addition
-- Subtraction
+- CI_DB_sqlite3_driver
+- CI_DB_sqlite_driver
+- ResourceStream
 - random_compat/composer.json
-- Accessing cells
-- TimeTest
-- NumberFormatter
-- Currency
+- Trends
 - http-client/composer.json
-- PSR7-Usage.md
-- PHPExcel_Writer_CSV
-- Asset_planning
-- Salesorder_model
-- add_penawaran.php
-- edit_penawaran.php
-- Penerimaan_model
-- purchase_order/views/Add.php
-- Ros
-- _fnGetCellData
+- Company.vue
+- Peserta.vue
+- specs/AGENTS.md
+- Comments That Add Nothing
+- Group 1: Hard Gate (absolute, no exceptions)
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Program Penjualan Labmania
+- listQtn
+- linkPublish
+- listQtn
+- listQtn
+- listQtn
+- viewQtnDetail
+- listQtn
+- qtnForm
+- listQtn
+- listQtn
+- listQtn
+- linkPublish
+- specs_internal/AGENTS.md
+- Comments That Add Nothing
+- Group 1: Hard Gate (absolute, no exceptions)
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Program Penjualan Labmania
+- listQtn
+- linkPublish
+- qtnForm
+- listQtn
+- linkPublish
+- ProductTest
+- ServerDataTableScenarios
+- adminlte/plugins/flot/jquery.flot.image.js
+- r
+- ye
 - getLazarSoftScanner
+- r
+- ye
 - breadcrumbs/CHANGELOG.md
 - error/CHANGELOG.md
 - CI_Trackback
-- ByColumnAndRowUndeprecatedTest
+- EndlessCycleStream
+- WildcardMatch
+- FormulaToken
 - http-factory/composer.json
-- LoggerInterfaceTest
-- _puthtmlheaders
-- PaintDivBB
-- PHPExcel_Style_Fill
-- PHPExcel_Worksheet_PageMargins
-- PHPExcel_Style_Fill
-- PHPExcel_Worksheet_ColumnCellIterator
-- PHPExcel_Worksheet_PageMargins
+- Lzw
+- Rate.vue
+- specs/context/index/decisions.md
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-manage-peserta.js
+- specs/final/Master - Quotation/Mock Up Master - Quotation/mod-manage-peserta.js
+- AGENTS.md
+- render
+- listBlock
+- calc
+- listBlock
+- calc
+- listBlock
+- listBlock
+- calc
+- calc
+- calc
+- render
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program (Quotation) Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program (Quotation) Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- katalogPages
+- katalogPages
+- katalogPages
+- katalogPages
+- katalogPages
+- katalogPages
+- katalogPages
+- paketOf
+- qtnForm
+- pagePenawaran
+- isB2bQtn
+- psAktif
+- linkPublish
+- isB2bQtn
+- qtnForm
+- pagePenawaran
+- specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-manage-peserta.js
+- specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-manage-peserta.js
+- AGENTS.md
+- render
+- listBlock
+- calc
+- listBlock
+- calc
+- listBlock
+- listBlock
+- calc
+- calc
+- calc
+- render
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program (Quotation) Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program (Quotation) Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- qtnForm
+- pagePenawaran
+- isB2bQtn
+- qtnForm
+- LogCommand
+- pagePenawaran
+- specs_internal/ui-mockup/produk/Labmania/mod-manage-peserta.js
+- specs_internal/ui-mockup/produk/mod-manage-peserta.js
+- specs_internal/ui-mockup/produk-to-be/Labmania/mod-manage-peserta.js
+- specs/ui-mockup/produk/Labmania/mod-manage-peserta.js
+- specs/ui-mockup/produk/mod-manage-peserta.js
+- specs/ui-mockup/produk-to-be/Labmania/mod-manage-peserta.js
+- C. Fungsional (akun uji, di browser)
 - SSP
-- Approval_spk_direktur
-- Approval_spk_manager_sales
-- Approval_spk_project_leader
-- Approval_spk_sales_konsultan
-- history_quotation/views/create_penerimaan_np.php
-- edit_inquiry.php
-- Inventory_5
-- Master_customer
-- Master_supplier
-- new_product_request/views/create_penerimaan_np.php
-- Package_cost
-- Proses_cost
-- purchase_order/views/Edit.php
-- quotation/views/create_penerimaan_np.php
-- request_new_product/views/create_penerimaan_np.php
-- Set_bottom_price
-- Slitting_cost
+- penjualan_program/views/form.php
 - Bar
+- .extend
+- .__construct
 - stats.js
 - Bar
-- ReflectionClass
+- .extend
 - CI_DB_pdo_driver
 - CI_Table
-- FontCache
-- \PhpOffice\PhpSpreadsheet\Writer\Csv
-- SheetViews
-- Accounting
-- PHPExcel_Style_Supervisor
+- LU
+- PSR7-Usage.md
+- Role.vue
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- AGENTS.md
+- qtnForm
+- render
+- render
+- render
+- render
+- render
+- render
+- qtnForm
+- esc
+- esc
+- render
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- main-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js
+- specs/input/backup/main-to-be_sebelum-format-cetak_10-11-2026.js
+- main-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js
+- main-to-be_sebelum-link-survey_11-11-2026.js
+- main-to-be_sebelum-menu-gear_13-11-2026.js
+- main-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- main-to-be_sebelum-opsi-konfirmasi-ulang_12-11-2026.js
+- main-to-be_sebelum-panduan-menu_12-11-2026.js
+- main-to-be_sebelum-reschedule-refund_12-11-2026.js
+- main-to-be_sebelum-tabel-minimalis_12-11-2026.js
+- main-to-be_sebelum-tutorial-driverjs_12-11-2026.js
+- main-to-be_sebelum-tutorial-semua-modul_12-11-2026.js
+- listQtn
+- listQtn
+- kepadaOf
+- listQtn
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- AGENTS.md
+- qtnForm
+- render
+- render
+- render
+- render
+- qtnForm
+- render
+- render
+- qtnForm
+- calc
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE
+- specs_internal/input/backup/main-to-be_sebelum-format-cetak_10-11-2026.js
+- listQtn
+- listQtn
+- kepadaOf
+- listQtn
+- MenuTest
+- Labmania_Controller
 - SSP
-- Approval_request_payment_model
-- history_quotation/views/create_penerimaan_new_bck.php
-- Inventory_5_model
-- new_product_request/views/create_penerimaan_new_bck.php
-- penerimaan/views/create_penerimaan_new_bck.php
-- quotation/views/create_penerimaan_new_bck.php
-- request_new_product/views/create_penerimaan_new_bck.php
-- Wt_penawaran_model
+- halaman.php
 - adminlte/plugins/ckeditor/samples/js/sf.js
+- adminlte/plugins/ckeditor/samples/old/htmlwriter/assets/outputforflash/swfobject.js
 - e
-- _fnCalculateColumnWidths
 - init
 - adminlte/plugins/select2/select2.full.min.js
+- .AddFont
 - assets/plugins/ckeditor/samples/js/sf.js
+- assets/plugins/ckeditor/samples/old/htmlwriter/assets/outputforflash/swfobject.js
 - e
+- locale_locales__getLocale
 - init
 - assets/plugins/select2/select2.full.min.js
-- sweetalert/bower.json
-- Breadcrumbs
-- error/README.md
 - DiffMatchPatch
 - CI_DB_pdo_pgsql_driver
 - CI_Unit_test
-- Autofilter Expressions
-- Styles
-- AutoFilter
+- require-dev
 - http-message/composer.json
 - log/composer.json
-- fpdi_pdf_parser
-- MYANMAR
-- .file
-- PHPExcel_CachedObjectStorage_APC
-- PHPExcel_CachedObjectStorage_Wincache
-- PHPExcel_Shared_Escher_DggContainer
-- incoming/views/Add.php
-- add_inquiry.php
+- viewCostForm
+- listQtn
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- viewCostForm
+- listQtn
+- Bagian 2 — Modul Master Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- qtResched
+- listQtn
+- listQtn
+- listQtn
+- isB2bQtn
+- isB2bQtn
+- psAktif
+- isB2bQtn
+- isB2bQtn
+- listQtn
+- listQtn
+- pesertaById
+- isB2bQtn
+- isB2bQtn
+- viewCostForm
+- listQtn
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- viewCostForm
+- listQtn
+- Bagian 2 — Modul Master Program Labmania
+- Bagian 3 — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania
+- listQtn
+- pesertaById
+- PesertaCompanyTest
+- .invoice
+- Base_Controller
 - Plugin
 - init
 - .extend
 - adminlte/plugins/select2/select2.min.js
-- .AddFont
-- _uncacheCell
+- lm-costing.js
+- init
 - rgb2hwb
-- assets/plugins/slimScroll/jquery.slimscroll.js
 - init
 - .extend
 - assets/plugins/select2/select2.min.js
+- error/README.md
 - Usage
 - devDependencies
-- Function list by category
-- Database
-- Security
-- ConditionalStyles
-- ExponentialBestFit
-- FontTest
+- date_helper.php
+- ZipStream-PHP
+- PasswordHasher
 - simple-cache/composer.json
-- MPDF574/composer.json
-- MPDF57/composer.json
-- fpdi_pdf_parser
-- QRcode
-- PHPExcel_DocumentSecurity
-- PHPExcel_DocumentSecurity
-- PHPExcel_Style_Border
-- .writeContentTypes
-- Asset_model
-- history_quotation/views/create_penerimaan.php
-- Invoice_instalasi
-- Invoice_produk
-- kasbon_project/views/add.php
-- kasbon_project/views/view.php
-- create.php
-- Master_konsultan
-- new_product_request/views/create_penerimaan.php
-- penerimaan/views/create_penerimaan.php
-- quotation/views/create_penerimaan.php
-- request_new_product/views/create_penerimaan.php
-- Shift_model
-- addpenawaran.php
-- editpenawaranapprove.php
-- formprosesapproval.php
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- render
+- qtnNilai
+- esc
+- qtnNilai
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- psAktif
+- linkPublish
+- isB2bQtn
+- pesertaById
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- qtnNilai
+- render
+- qtnNilai
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- linkPublish
+- company_list.php
 - _convert
 - e
+- _fnColumnOptions
+- _fnCalculateColumnWidths
 - basic.js
-- fpdi_pdf_parser
+- _convert
 - chosen/bower.json
 - anchors/CHANGELOG.md
 - highlight/CHANGELOG.md
+- BaseSelection
 - CI_DB_pdo_mysql_driver
-- Frequently asked questions
-- Configuration Settings
-- ColorMapTest.php
-- Percentage
-- PreCalcTest
-- PHPExcel_Chart_Legend
-- PHPExcel_Chart_PlotArea
-- PHPExcel_Reader_Excel2007_Chart
-- EigenvalueDecomposition
-- PHPExcel_Style_Protection
-- PHPExcel_Chart_Legend
-- PHPExcel_Chart_PlotArea
-- EigenvalueDecomposition
-- PHPExcel_Style_Protection
-- approval_penawaran.php
-- approval_penawaran/views/view_penawaran.php
-- Bom_ftackel
-- form_pc.php
-- list_receive.php
-- Master_customer_baru
-- master_customer/views/modal_Process_Customer.php
-- Master_kategori
-- master_supplier/views/modal_Process_Customer.php
-- master_supplier/views/modal_Process_Supplier_International.php
-- master_suppplier/views/modal_Process_Customer.php
-- master_suppplier/views/modal_Process_Supplier.php
-- master_suppplier/views/modal_Process_Supplier_International.php
-- penawaran/views/view_penawaran.php
-- add_temp.php
-- shift_backup/views/modal_Process_Customer.php
-- shift_backup/views/modal_Process_Supplier_International.php
-- editpenawaran.php
-- lihatpenawaran.php
-- revisipenawaran.php
+- CI_Cache_memcached
+- CI_Cache_redis
+- CI_Session_database_driver
+- FaultInjectionResource
+- QR
+- specs/.claude/skills/antislop-human/contrast-check.py
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- qtnNilai
+- qtnNilai
+- esc
+- esc
+- esc
+- esc
+- Bagian 5 — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- pesertaForm
+- pesertaForm
+- pesertaForm
+- pesertaForm
+- pesertaForm
+- pesertaForm
+- pesertaForm
+- specs_internal/.claude/skills/antislop-human/contrast-check.py
+- Group 2: Purpose-Gate (technique allowed, purpose required)
+- Gotchas — The Learning Buffer
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- qtnNilai
+- qtnNilai
+- Bagian 5 — Modul Invoice Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- RateTemplateTest
+- compilerOptions
+- rate_list.php
+- master_program/views/form.php
 - locale_locales__getLocale
 - .data
-- .Annotation
 - assets/mpdf/composer.json
 - rgb2cmyk
 - .data
 - Tags
 - AllowClear
-- CI_DB_pdo_dblib_driver
-- CI_Cache
 - SimpleContainer
 - DeepCopy
-- require-dev
-- \PhpOffice\PhpSpreadsheet\Writer\Html
-- PasswordHasher
-- Scientific
-- SubTotalTest
-- TitleTest
-- tocontents
-- tocontents
-- _getImage
-- PHPExcel_Shared_ZipStreamWrapper
-- PHPExcel_Shared_ZipStreamWrapper
-- App_pr_material_model
-- App_pr_stock
-- Engine_model
-- history_quotation/views/create_unlocated.php
-- Timbang.php
-- Customer_model
-- Master_karyawan
-- Karyawan_model
-- master_supplier/views/modal_Process_Supplier.php
-- new_product_request/views/create_unlocated.php
-- Penawaran_model
-- add_penawaran_non.php
-- edit_penawaran_non.php
-- penerimaan/views/create_unlocated.php
-- Plan_mixing_model
-- project_budgeting/views/add.php
-- Purchase_model
-- quotation/views/create_unlocated.php
-- request_new_product/views/create_unlocated.php
-- shift_backup/views/modal_Process_Supplier.php
-- Shift
-- Shift
-- Spk_material_ftackle_model
-- Spk_material_model
-- spk_penawaran/views/view_spk.php
+- DeepCopy
+- config
+- PromotionGateTest
+- specs/.claude/skills/antislop-human/contrast-mcp.py
+- Cross-model review with `opencode`
+- Bagian 1 — Modul Master Data Labmania
+- render
+- qtnNilai
+- database_ORI
+- render
+- render
+- ivcBind
+- render
+- ivcBind
+- nextCode
+- nextCode
+- nextCode
+- nextCode
+- nextCode
+- nextCode
+- nextCode
+- nextCode
+- kfText
+- kfText
+- kfText
+- kfText
+- kfText
+- kfText
+- kfText
+- kfText
+- bpPdf
+- bpPdf
+- bpPdf
+- specs_internal/.claude/skills/antislop-human/contrast-mcp.py
+- Cross-model review with `opencode`
+- render
+- qtnNilai
+- render
+- render
+- ivcBind
+- render
+- ivcBind
+- template_konfirmasi_list.php
 - saveRanges
-- handler
 - AttachBody
 - fa
+- HTML2PDF_parsingHtml
 - menu/jquery-ui.min.js
+- DOMException
 - saveRanges
-- handler
 - component.json
 - jquery.form.js
 - AttachBody
+- AttachBody
 - select2/composer.json
-- ProblemsPlugin
 - Updating
-- CellMatcher_9b987be7.md
 - Product Requirements Document (PRD)
 - Product Requirements Document (PRD)
 - Product Requirements Document (PRD)
@@ -973,60 +1614,64 @@
 - Product Requirements Document (PRD)
 - Product Requirements Document (PRD)
 - Product Requirements Document (PRD)
-- CI_Config
+- Product Requirements Document (PRD)
+- Product Requirements Document (PRD)
 - CI_DB_mysql_result
 - CI_DB_mysqli_result
 - CI_DB_odbc_result
 - CI_DB_pdo_firebird_driver
-- CI_DB_pdo_sqlsrv_driver
 - CI_Calendar
+- .decomposition
+- require
 - psr-http-message-shim/composer.json
 - psr-log-aware-trait/composer.json
 - phpspreadsheet/composer.json
-- Calculation Engine
-- \PhpOffice\PhpSpreadsheet\Reader\Xlsx
-- Setting Printer Options for Excel files
-- PhpSpreadsheet
-- TextGrid
-- LinearBestFit
-- PolynomialBestFit
-- ConvertUoMTest
-- AllSetupTeardown
-- LoggerTrait
+- Subtotal.php
+- Pane
 - CrossReference
-- TTFontFile_Analysis
-- PHPExcel_Writer_Excel5_BIFFwriter
-- .map
-- PHPExcel_Writer_Excel5_BIFFwriter
-- PHPExcelx/Writer/Excel5/Parser.php
+- Data asli pada localhost:8080
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- Kebutuhan Fungsional & Non-Fungsional — Refund Labmania · TO BE
+- qtnForm
+- ivcForm
+- qtnForm
+- qtnForm
+- render
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
+- esc
+- Kebutuhan Fungsional & Non-Fungsional — Refund Labmania · TO BE
+- qtnTutup
+- qtnTutup
+- qtnTutup
+- dataPesertaTab
+- Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania
+- qtnForm
+- ivcForm
+- qtnForm
+- qtnForm
+- render
+- qtnForm
+- qtnForm
+- qtnForm
+- qtnForm
 - QRbitstream
-- Approval_kasbon_overbudget
-- Estimasi_model
-- history_quotation/views/create_lebihbayar.php
-- Inventory_1
-- Inventory_2
-- Inventory_4_model
-- master_customer/views/modal_View_Customer.php
-- master_supplier/views/modal_View_Customer.php
-- master_supplier/views/modal_View_Supplier_International.php
-- master_suppplier/views/modal_View_Customer.php
-- master_suppplier/views/modal_View_Supplier_International.php
-- new_product_request/views/create_lebihbayar.php
-- penerimaan/views/create_lebihbayar.php
-- quotation/views/create_lebihbayar.php
-- request_new_product/views/create_lebihbayar.php
-- shift_backup/views/modal_View_Customer.php
-- shift_backup/views/modal_View_Supplier_International.php
+- katalog_view.php
+- peserta_list.php
 - bootstrap.js
+- adminlte/plugins/ckeditor/plugins/wsc/dialogs/wsc.js
 - create__createDuration
-- .data
 - AttachBody
 - chosen_v1.8.7/composer.json
 - keyword2rgb
+- assets/plugins/ckeditor/plugins/wsc/dialogs/wsc.js
 - add_subtract__addSubtract
 - ionicons/bower.json
-- .data
-- AttachBody
+- Configuration
+- Grav\Common\Plugin
+- breadcrumbs/README.md
 - Search
 - DecoratorClass
 - Guidelines
@@ -1035,49 +1680,19 @@
 - CI_DB_pdo_oci_driver
 - CI_DB_postgre_result
 - CI_DB_sqlsrv_result
-- BaseTestAbstract
-- Conditional Formatting
-- File Formats
-- Logical/Operations.php
-- Number
-- BIFFwriter
-- CountTest
-- FontFileNameTest
-- directw
-- wmf
-- directw
-- PHPExcel_Calculation_FormulaToken
-- PHPExcel_Shared_OLE_ChainedBlockStream
-- PHPExcel_Exponential_Best_Fit
-- PHPExcel_Style_Supervisor
-- PHPExcel_WorksheetIterator
-- PHPExcel_Calculation_FormulaToken
-- PHPExcel_Chart_Properties
-- PHPExcel_Shared_OLE_ChainedBlockStream
-- PHPExcel_Style_Supervisor
-- PHPExcel_Writer_Abstract
-- Accessories_model
-- Approval_penawaran_model
-- Budget_coa_model
-- consultation_report/views/add.php
-- Cycletime_model
-- expense_report_project/views/add.php
-- Mutasi_model
-- Inventory_3_model
-- Master_biaya
-- Material_model
-- mtr_customer/views/modal_Process_Customer.php
-- Pr_selection_model
-- Price_model
-- Price_ref_model
-- Product_model
-- Purchase_order_model
-- Quality_control
-- Quality_control_model
-- Quality_control
-- Quality_control_model
-- Sales_order_model
-- Wh_material_model
+- mpdf/mpdf/composer.json
+- Rectangle
+- Fpdi
+- aturan-alur-quotation-so-invoice-reschedule_13-11-2026_47aa8965.md
+- check-http.py
+- Group 3: Quality Locks (consistency)
+- render
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- pesertaForm
+- render
+- Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania
+- template_keterangan_list.php
+- Permission_group
 - handleSelectionMousedown
 - bootstrap-datepicker.min.js
 - add_subtract__addSubtract
@@ -1085,16 +1700,13 @@
 - adminlte/plugins/flot/jquery.flot.categories.js
 - ve
 - ja
-- .endPage
 - wmf
 - handleSelectionMousedown
 - drawShapes
 - assets/plugins/flot/jquery.flot.categories.js
 - ve
-- 11.searching/docs.md
 - highlight/README.md
 - problems/README.md
-- simplesearch/CHANGELOG.md
 - SimplesearchPlugin
 - InfiniteScroll
 - MultipleSelection
@@ -1103,40 +1715,41 @@
 - CI_DB_pdo_4d_driver
 - CI_DB_sqlite3_result
 - CI_DB_sqlite_result
-- Properties
-- Escher
-- CeilingTest
-- FloorTest
+- psr-4
+- Handler
 - Changelog
-- FilterLZW
-- FilterLZW
-- image_details.php
-- PHPExcel_Chart_Title
-- PHPExcel_Shared_ZipArchive
-- Bom_additive_model
-- Bom_model
-- Bom_hi_grid_standard_model
-- Budget_periodik_model
-- Customer_model
-- Daycode_model
-- expense_report_project/views/add_expense_subcont.php
-- expense_report_project/views/edit_expense_subcont.php
-- expense_report_project/views/view.php
-- Ipp_model
-- Deliveryorder_model
-- konsultasi_new.php
-- Ms_top
-- Pembayaran_rutin_model
-- view_penawaran_non.php
-- Pengajuan_rutin_model
-- Permissions_model
-- pr_form.php
-- Pr_rutin_model
-- Price_list_model
-- Price_list_sales_model
-- Product_price_model
-- spk_penawaran/views/add_spk.php
-- spk_penawaran/views/edit_spk.php
+- specs/.claude/agents/coder.md
+- Multi-Agent Setup
+- OpenCode Operating Procedure
+- Shape Notes
+- render
+- package.json
+- render
+- CLAUDE.md
+- attrSelect
+- attrSelect
+- attrSelect
+- attrSelect
+- attrSelect
+- attrSelect
+- attrSelect
+- attrSelect
+- psAktif
+- psAktif
+- psAktif
+- dataPesertaTab
+- psAktif
+- specs_internal/.claude/agents/coder.md
+- Multi-Agent Setup
+- DECISION-NN: {The claim, as a sentence someone could disagree with}
+- OpenCode Operating Procedure
+- Shape Notes
+- render
+- render
+- CLAUDE.md
+- linkStatus0
+- combine_form.php
+- menu_labmania/views/index.php
 - d
 - as
 - weekOfYear
@@ -1147,9 +1760,7 @@
 - adminlte/plugins/iCheck/icheck.min.js
 - Utils
 - g
-- The `Spreadsheet` class
-- bmp
-- FilterLZW
+- d
 - assets/plugins/flot/jquery.flot.categories.min.js
 - assets/plugins/flot/jquery.flot.errorbars.js
 - assets/plugins/flot/jquery.flot.errorbars.min.js
@@ -1160,73 +1771,74 @@
 - select2/bower.json
 - 10.placeholders/docs.md
 - Decorators
-- LogCommand
-- cofactorsTest
-- determinantTest
-- diagonalTest
-- identityTest
-- System Design Document: Modul Master Divisions
-- System Design Document: Modul Master Employee
+- SingleSelection
+- System Design Document: Modul Approval Kasbon Project
 - System Design Document: Modul Expense Report Project
 - System Design Document: Modul Kasbon Project
-- System Design Document: Modul Master Aktifitas
+- System Design Document: Modul Laporan Kunjungan
 - System Design Document: Modul Master Biaya
 - System Design Document: Modul Master Customer
 - System Design Document: Modul Master Kategori
 - System Design Document: Modul Master Konsultasi (Paket)
 - System Design Document: Modul Master Lab
 - System Design Document: Modul Master Subcont Perusahaan
+- System Design Document: Modul Master Tenaga Ahli
 - System Design Document: Modul Project Budgeting
 - System Design Document: Modul SPK Penawaran
-- minorsTest
 - CI_DB_ibase_result
 - CI_DB_pdo_cubrid_driver
 - CI_DB_pdo_sqlite_driver
-- \PhpOffice\PhpSpreadsheet\Reader\Xls
-- FormulaTextTest
+- CI_Parser
+- Operations
+- SplDoublyLinkedListFilter
+- PHP Enum implementation inspired from SplEnum
+- DateTimeWizard
 - NumberBase
-- FactTest
-- ProperTest
-- UpperTest
-- Font2Test
+- Percentage
 - 1.0.1 - 2016-08-06
-- Menu_generator
-- .writeContentTypes
+- Rehearsal data asli di localhost:8081
+- preflight-production.sh
+- Dokumen TO BE — Labmania
+- logAct
+- logAct
+- render
+- logAct
+- render
+- CLAUDE.md
+- linkPublish
+- linkPublish
+- linkPublish
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- logAct
+- logAct
+- render
+- logAct
+- render
+- CLAUDE.md
+- linkPublish
+- linkPublish
+- linkPublish
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- Dokumen TO BE — Labmania
+- mPDF
 - QRrsItem
-- Adjustment_model
-- Adjustment_stock_model
-- approval_spk_penawaran/views/add_spk.php
-- approval_spk_penawaran/views/edit_spk.php
-- Budget_asset_model
-- Costcenter_model
-- Pic_model
-- expense/views/form.php
-- Gudang_fg_cutting_model
-- inquiry/views/list_so.php
-- Inventory_2_model
-- karyawan_form.php
-- add_kasbon_akomodasi.php
-- add_kasbon_lab.php
-- add_kasbon_others.php
-- add_kasbon_subcont_perusahaan.php
-- add_kasbon_subcont_tenaga_ahli.php
-- edit_kasbon_akomodasi.php
-- edit_kasbon_lab.php
-- edit_kasbon_others.php
-- edit_kasbon_subcont_perusahaan.php
-- edit_kasbon_subcont_tenaga_ahli.php
-- add_customer.php
-- Master_process_model
-- Menus_model
-- form_top.php
-- modal_edit_purchase_order.php
-- monitoring_expense/views/add.php
-- monitoring_expense/views/view.php
-- Payment_model
-- pr_form_approval.php
-- Purchase_request_model
-- Spk_delivery_model
-- Spk_delivery_sj_model
+- master_trainer/views/form.php
 - e
 - adminlte/plugins/flot/jquery.flot.time.js
 - adminlte/plugins/flot/jquery.flot.time.min.js
@@ -1246,335 +1858,456 @@
 - Adapter interfaces
 - Decorators
 - anchors/README.md
-- Local installation
+- ErrorPlugin
 - o
 - InputData
 - openOnKeyDown-tests.js
 - Pemulihan jurnal expense approved
 - CI_DB_pdo_odbc_driver
-- CI_Pagination
 - CI_Typography
-- 1.15.0 - 2020-10-11
-- 1.16.0 - 2020-12-31
-- Styles
-- phpspreadsheet/.github/ISSUE_TEMPLATE.md
-- Subtotal.php
-- PowerBestFit
-- MatchTest
-- FormulaErrTest
-- PHPExcel_Shared_PasswordHasher
-- PHPExcel_RichText_ITextElement
-- PHPExcel_Writer_Excel2007_WriterPart
-- PHPExcel_Shared_PasswordHasher
-- PHPExcel_RichText_ITextElement
-- PHPExcel_Worksheet_CellIterator
-- Inventory_1_model
-- approval_request_payment/views/index.php
-- Aset_model
-- aset_form_approve.php
-- Pembayaran_model
-- Penagihan_model
-- Faktur_model
-- Inventory_1_model
-- Divisi_model
-- Inventory_1_model
-- Customer_model
-- konsultasi_edit.php
-- Costcenter_model
-- Material_category_model
-- Material_jenis_model
-- Material_master_model
-- Material_type_model
-- penawaran/views/index.php
-- po_periksa_form.php
-- pp_form.php
-- Price_ref_raw_material_model
-- Price_ref_raw_material_model
-- Price_sup_raw_material_model
-- Product_category_model
-- Product_jenis_model
-- Product_master_model
-- Barang_cp_model
-- Product_type_model
-- project_budgeting/views/edit_spk.php
-- request_payment/views/index.php
-- spk_penawaran/views/index.php
-- Standard_check_sheet_model
+- TBD - 5.11.0
+- config
+- suggest
+- Font
+- laravel-local.ps1
+- specs/.claude/agents/bpmn-drawio-author.md
+- The Distill Pass
+- Building the layers
+- Session Entry Point
+- render
+- listQtn
+- listQtn
+- render
+- listQtn
+- render
+- listQtn
+- render
+- listQtn
+- listQtn
+- ivcForm
+- logAct
+- ivcForm
+- listQtn
+- Modul Manage Peserta — permintaan + jawaban usulan; perbaikan pemilih user mockup
+- Requirements Product rev (1) dan Requirements Program
+- Diskusi lanjutan: kombinasi Product Combine per acara bersifat acak (BELUM DIPUTUSKAN)
+- specs_internal/.claude/agents/bpmn-drawio-author.md
+- The Distill Pass
+- Building the layers
+- Session Entry Point
+- render
+- listQtn
+- listQtn
+- render
+- listQtn
+- render
+- listQtn
+- render
+- listQtn
+- listQtn
+- ivcForm
+- logAct
+- ivcForm
+- listQtn
+- Modul Manage Peserta — permintaan + jawaban usulan; perbaikan pemilih user mockup
+- Requirements Product rev (1) dan Requirements Program
+- Diskusi lanjutan: kombinasi Product Combine per acara bersifat acak (BELUM DIPUTUSKAN)
+- Phase8MysqlTest
+- penjualan_program/views/index.php
+- permission_group/views/index.php
 - ScrollSpy
 - _parseNode
-- adminlte/plugins/datatables/extensions/ColReorder/Readme.md
-- adminlte/plugins/datatables/extensions/ColVis/Readme.md
-- adminlte/plugins/datatables/extensions/FixedColumns/Readme.md
-- adminlte/plugins/datatables/extensions/TableTools/Readme.md
+- g
 - BaseAdapter
 - adminlte/plugins/slimScroll/jquery.slimscroll.min.js
 - scripts.js
 - directw
+- _parseNode
 - lab2rgb
-- assets/plugins/datatables/extensions/ColReorder/Readme.md
-- assets/plugins/datatables/extensions/ColVis/Readme.md
-- assets/plugins/datatables/extensions/FixedColumns/Readme.md
-- assets/plugins/datatables/extensions/TableTools/Readme.md
+- g
 - builder/manifest.json
 - Ionicons
 - BaseAdapter
 - assets/plugins/slimScroll/jquery.slimscroll.min.js
-- Configuration
-- 07.dropdown/docs.md
 - 13.i18n/docs.md
 - learn.js
 - Search
-- TypeInferenceTest
 - security_helper.php
-- complex/README.md
-- atanTest
+- require-dev
+- scripts
+- 2025-10-25 - 5.2.0
 - 1.0.0-beta - 2017-08-17
+- 1.16.0 - 2020-12-31
 - 1.18.0 - 2021-05-31
-- 1.19.0 - 2021-10-31
-- 1.20.0 - 2021-11-23
-- 1.21.0 - 2022-01-06
-- 1.22.0 - 2022-02-18
-- 1.24.1 - 2022-07-18
-- 1.25.0 - 2022-09-25
-- 1.25.2 - 2022-09-25
-- 1.26.0 - 2022-12-21
-- 1.27.0 - 2023-01-24
-- 1.27.1 - 2023-02-08
-- suggest
-- DMAX
-- DMIN
-- DPRODUCT
-- DSTDEVP
-- DSUM
-- ConditionalHelper
-- BesselKTest
-- ComplexTest
-- ImArgumentTest
-- ImConjugateTest
-- ImLnTest
-- ImLog10Test
-- ImLog2Test
-- ImPowerTest
-- ImRealTest
-- ImSechTest
-- ImSecTest
-- ImSqrtTest
-- ImTanTest
-- DollarDeTest
-- PriceTest
-- AcothTest
-- AsinTest
-- AtanhTest
-- AtanTest
-- CeilingPreciseTest
-- CoshTest
-- CosTest
-- CothTest
-- CotTest
-- CscTest
-- DegreesTest
-- EvenTest
-- ExpTest
-- FloorPreciseTest
-- IntTest
-- Log10Test
-- ModTest
-- MRoundTest
-- OddTest
-- PowerTest
-- QuotientTest
-- RadiansTest
-- RandBetweenTest
-- RoundTest
-- SecTest
-- SeriesSumTest
-- SignTest
-- SinhTest
-- SinTest
-- SqrtPiTest
-- SqrtTest
-- TanhTest
-- TanTest
-- BetaInvTest
-- BinomDistRangeTest
-- BinomInvTest
-- ChiDistLeftTailTest
-- ConfidenceTest
-- ExponDistTest
-- FDistTest
-- FisherInvTest
-- GammaLnTest
-- GammaTest
-- GaussTest
-- HypGeomDistTest
-- LogInvTest
-- LogNormDistTest
-- NegBinomDistTest
-- NormDistTest
-- NormSDist2Test
-- NormSDistTest
-- NormSInvTest
-- PermutationATest
-- PermutTest
-- PoissonTest
-- StandardizeTest
-- StDevATest
-- StDevPATest
-- StDevPTest
-- TDistTest
-- TinvTest
-- VarATest
-- VarTest
-- WeibullTest
-- PageSetupTest
-- FilterASCII85
-- FilterASCII85
-- QRimage
-- Accessories_category_model
-- Material_type_model
-- approval_penawaran/views/index.php
-- Budget_model
-- Budget_model
-- Budget_rutin_model
-- Crud_model
-- Delivery_rate_model
-- Department_model
-- Efaktur_model
-- expense_report_project/views/view_expense_subcont.php
-- transport_req_form.php
-- Detailsalesorder_model
-- Karyawan_model
-- add_request_budget_akomodasi.php
-- add_request_budget_lab.php
-- add_request_budget_others.php
-- add_request_budget_subcont_perusahaan.php
-- add_request_budget_subcont_tenaga_ahli.php
-- Kurs_model
-- Machine_rate_model
-- supplier_form.php
-- Employee_model
-- Master_tenaga_ahli_model
-- Mold_rate_model
-- payment/views/input_form.php
-- pembayaran_rutin/views/input_form.php
-- Pettycash_model
-- po_payment_form_finance.php
-- pp_payment_form_finance.php
-- Price_ref_barang_stok_model
-- Price_sup_barang_stok_model
-- .data_side_spk_material
-- ros/views/add.php
-- ros/views/view.php
-- add_spk_non_kons.php
-- view_spk_non_kons.php
-- Warehouse_model
-- adminlte/bootstrap/js/bootstrap.min.js
+- 2024-09-29 - 3.3.0 (no 3.0.\*, 3.1.\*, 3.2.\*)
+- 2024-11-10 - 3.4.0
+- 2026-01-10 - 5.4.0
+- TimeZone
+- Number
+- phpstan/composer.json
+- Data Peserta In House Training, Public Training, Training dan Sertifikasi 2026_7235dfe3.md
+- Data Peserta In House Training, Public Training, Training dan Sertifikasi 2026_8243df00.md
+- Invoice Consulting_39e81f2b.md
+- Invoice Consulting_839df9cd.md
+- Master Trainer Ivan Sarifudin_5f5ac5c4.md
+- Master Trainer Ivan Sarifudin_e67ac3ca.md
+- ringkasan-modul-dan-flow-user_11-11-2026_3ec42b2d.md
+- ringkasan-modul-dan-flow-user_11-11-2026_b06fd888.md
+- backup-production.sh
+- provision-db.sh
+- Harvest
+- Coder Context
+- Jawaban Q-35 (sebagian) dan Q-PB-14 sementara — Role & Permission
+- Modul Pengajuan Biaya — acuan menu Pengajuan sistem lain (As Is)
+- Role & Permission — role dari Division + Jabatan; Department dihapus dari Master User
+- Monitoring Peserta di modul Manage Peserta (to be)
+- Arah modul Penjualan Program: Final → Quotation (Public) / Sales Order (B2B)
+- Klarifikasi konflik Product rev (1) & Program
+- Konfirmasi 6 pertanyaan setelah requirements 3 modul
+- Acuan tampilan Simulasi Hasil dari simulasi_hasil.html
+- Surat penawaran dari Penjualan Program Final; laporan Rencana vs Aktual
+- Jawaban 15 pertanyaan terbuka Master Program & Penjualan Program
+- Tiga template Formulir Konfirmasi — dibuat seperti Keterangan (master + default + dapat diubah + preview)
+- All-in hanya B2B; tabel lama tr_penawaran tidak dipakai
+- B2B: all-in boleh diskon, invoice dipecah = all-in ÷ peserta, tanpa Confirmation Letter, minimal 10 saat Deal
+- B2B di Quotation: harga per peserta / all-in, minimal 10 peserta, tanpa Sales Order, tanpa Formulir Konfirmasi, satu quotation
+- Jawaban reschedule Penjualan Program (to be)
+- Format resmi: Surat Kerja Trainer (Surat Tugas), Name Table, Daftar Hadir; tanggal = tanggal print (to be)
+- Reschedule: penanda, Deal ulang, SO Batal, penanda invoice (13-11-2026)
+- Harvest
+- Coder Context
+- Jawaban Q-35 (sebagian) dan Q-PB-14 sementara — Role & Permission
+- Modul Pengajuan Biaya — acuan menu Pengajuan sistem lain (As Is)
+- Role & Permission — role dari Division + Jabatan; Department dihapus dari Master User
+- Monitoring Peserta di modul Manage Peserta (to be)
+- Arah modul Penjualan Program: Final → Quotation (Public) / Sales Order (B2B)
+- Klarifikasi konflik Product rev (1) & Program
+- Konfirmasi 6 pertanyaan setelah requirements 3 modul
+- Acuan tampilan Simulasi Hasil dari simulasi_hasil.html
+- Surat penawaran dari Penjualan Program Final; laporan Rencana vs Aktual
+- Jawaban 15 pertanyaan terbuka Master Program & Penjualan Program
+- Tiga template Formulir Konfirmasi — dibuat seperti Keterangan (master + default + dapat diubah + preview)
+- All-in hanya B2B; tabel lama tr_penawaran tidak dipakai
+- learn2.php
+- B2B: all-in boleh diskon, invoice dipecah = all-in ÷ peserta, tanpa Confirmation Letter, minimal 10 saat Deal
+- Gruntfile.js
+- B2B di Quotation: harga per peserta / all-in, minimal 10 peserta, tanpa Sales Order, tanpa Formulir Konfirmasi, satu quotation
+- Jawaban reschedule Penjualan Program (to be)
+- Format resmi: Surat Kerja Trainer (Surat Tugas), Name Table, Daftar Hadir; tanggal = tanggal print (to be)
+- attr_list.php
+- paket_list.php
+- bootstrap/js/bootstrap.min.js
 - q
 - adminlte/plugins/fastclick/fastclick.min.js
 - init
 - adminlte/plugins/morris/morris.min.js
 - .setBarcode
-- FilterASCII85
+- pdf_context
 - bootstrap_ChartNew.js
 - fmtChartJSPerso
 - q
 - assets/plugins/fastclick/fastclick.min.js
 - init
 - assets/plugins/morris/morris.min.js
+- AllowClear
 - SweetAlert for Bootstrap
 - Decorators
+- AnchorsPlugin
+- Breadcrumbs
 - highlightjs-line-numbers.min.js
-- MaximumSelectionLength
 - Options
 - Translation
-- database_ORI
-- autofilter2_63d8a5a9.md
-- formscomments_6378160c.md
-- PageSetup_142196a4.md
 - CI_Benchmark
 - smiley_helper.php
 - ComposerAutoloaderInitd4780eed6f1017cca0fd757ef859d825
-- BUG.md
-- absTest
-- acoshTest
-- acosTest
-- acothTest
-- acscTest
-- argumentTest
-- asechTest
-- asecTest
-- asinhTest
-- asinTest
-- atanhTest
-- conjugateTest
-- coshTest
-- cosTest
-- cothTest
-- cotTest
-- cschTest
-- cscTest
-- expTest
-- inverseTest
-- powTest
-- rhoTest
-- sechTest
-- sinhTest
-- sinTest
-- sqrtTest
-- tanhTest
-- tanTest
+- Tempfile
+- suggest
 - 1.0.0-beta2 - 2017-11-26
-- [1.8.0] - 2014-03-02
-- [1.8.1] - 2015-04-30
-- meter
-- PHPExcel_Calculation_ExceptionHandler
-- PHPExcel_Reader_IReader
-- PHPExcel_Calculation_ExceptionHandler
-- PHPExcel_Reader_IReader
-- Approval_kasbon_overbudget_model
-- Billing_plan_instalasi_model
-- Billing_plan_produk_model
-- cashflow_project/views/view.php
-- Coa_category_model
-- Syarat_tagih_model
-- dashboard/views/list.php
-- divisions_model
-- Detailinternalpo_model
-- invoice_instalasi/views/index.php
-- invoice_produk/views/index.php
-- view_kasbon_akomodasi.php
-- view_kasbon_lab.php
-- view_kasbon_others.php
-- view_kasbon_subcont_perusahaan.php
-- view_kasbon_subcont_tenaga_ahli.php
-- view_request_budget_akomodasi.php
-- view_request_budget_lab.php
-- view_request_budget_others.php
-- view_request_budget_subcont_perusahaan.php
-- view_request_budget_subcont_tenaga_ahli.php
-- Kendaraan_model
-- aktifitas_new.php
-- Master_subcont_perusahaan_model
-- Matuang_model
-- Customer_model
-- Matuang_model
-- Negara_model
-- Customer_model
-- Supplier_model
-- expense_non_po.php
-- Monitoring_expense_model
-- monitoring_expense/views/add_expense_subcont.php
-- monitoring_expense/views/edit_expense_subcont.php
-- monitoring_expense/views/view_expense_subcont.php
-- Ms_diskon_model
-- Customer_model
-- Matuang_model
-- Negara_model
-- pembayaran_material/views/form_jurnal.php
-- Perbaikan_data_model
-- Matuang_model
-- Pr_model
-- Customer_model
+- 1.15.0 - 2020-10-11
+- 1.22.0 - 2022-02-18
+- 1.25.0 - 2022-09-25
+- 2024-05-11 - 2.1.0
+- 2024-07-24 - 2.2.0
+- 2025-02-08 - 4.0.0
+- 2026-06-06 - 5.8.0
+- 2.0.0 - 2024-01-04
+- psr-4
+- scripts
+- Date
+- Duration
+- Scientific
+- Time
+- Master Data - Labmania_7df90b25.md
+- Master Data - Labmania_cd1200c9.md
+- movie-booking-workbook_a9b58ee4.md
+- movie-booking-workbook_e71aabf4.md
+- restaurant-workbook_11750886.md
+- restaurant-workbook_a3416c5a.md
+- test_case_master_program_sampai_invoice_30-10-2026_a5c5036a.md
+- test_case_master_program_sampai_invoice_30-10-2026_cbd6f7f0.md
+- test_case_master_program_sampai_invoice_v2_30-10-2026_6c76859c.md
+- test_case_master_program_sampai_invoice_v2_30-10-2026_f9d96b6e.md
+- test-case-mockup-labmania_13-11-2026_4944d1e1.md
+- Use Case Invoice - Pengajuan_c5140692.md
+- Use Case Invoice - Pengajuan_ef689957.md
+- Use Case Master - Quotation_057fff7f.md
+- Use Case Master - Quotation_3f09b9f2.md
+- Use Case Master - Quotation_959e169c.md
+- Use Case Master - Quotation_97305cbe.md
+- Use Case Master - Quotation_a1e9c038.md
+- Use Case Master - Quotation_fe27d53d.md
+- workbook_22104aa6.md
+- workbook_6818ad54.md
+- workbook_draf10_25-10-2026_174b4ea3.md
+- workbook_draf10_25-10-2026_336d8598.md
+- workbook_draf1_22-10-2026_0e3bef39.md
+- workbook_draf1_22-10-2026_8921aefc.md
+- workbook_draf2_23-10-2026_7b58c02a.md
+- workbook_draf2_23-10-2026_b7a7fd22.md
+- workbook_draf3_23-10-2026_a6f0760a.md
+- workbook_draf3_23-10-2026_aa922b74.md
+- workbook_draf4_23-10-2026_3b2b29f1.md
+- workbook_draf4_23-10-2026_574e611e.md
+- workbook_draf5_23-10-2026_54f1ac9c.md
+- workbook_draf5_23-10-2026_5bae94a9.md
+- workbook_draf6_23-10-2026_aa658090.md
+- workbook_draf6_23-10-2026_d9a1d6ea.md
+- workbook_draf7_23-10-2026_231e567e.md
+- workbook_draf7_23-10-2026_ee55e82f.md
+- workbook_draf8_23-10-2026_151f70ba.md
+- workbook_draf8_23-10-2026_22a442f5.md
+- workbook_draf9_25-10-2026_43b256bb.md
+- workbook_draf9_25-10-2026_b221fe4f.md
+- workbook_sebelum-activity-log_30-10-2026_bbf71759.md
+- workbook_sebelum-activity-log_30-10-2026_f989fa9b.md
+- workbook_sebelum-akses-log_30-10-2026_57d46fec.md
+- workbook_sebelum-akses-log_30-10-2026_c08f5499.md
+- workbook_sebelum-draf1_22-10-2026_0a6e1471.md
+- workbook_sebelum-draf1_22-10-2026_7f6977b3.md
+- workbook_sebelum-fixed-cost-otomatis_30-10-2026_389dd556.md
+- workbook_sebelum-fixed-cost-otomatis_30-10-2026_ef11a1b6.md
+- workbook_sebelum-katalog-produk_05-11-2026_707c7204.md
+- workbook_sebelum-katalog-produk_05-11-2026_bf826e9e.md
+- workbook_sebelum-manage-peserta_04-11-2026_2ecd5ae7.md
+- workbook_sebelum-manage-peserta_04-11-2026_caf25c80.md
+- workbook_sebelum-master-role_05-11-2026_32d950ae.md
+- workbook_sebelum-master-role_05-11-2026_a056a1ba.md
+- workbook_sebelum-pengajuan-biaya_04-11-2026_2bc8ee1f.md
+- workbook_sebelum-pengajuan-biaya_04-11-2026_dc36c728.md
+- workbook_sebelum-role-permission_04-11-2026_1895f982.md
+- workbook_sebelum-role-permission_04-11-2026_bb6da5b0.md
+- workbook_sebelum-tab-pengajuan_05-11-2026_77d3d9ef.md
+- workbook_sebelum-tab-pengajuan_05-11-2026_f8a03681.md
+- workbook_sebelum-uc-quotation_30-10-2026_889781f0.md
+- workbook_sebelum-uc-quotation_30-10-2026_a971d7d2.md
+- specs/.claude/agents/distill.md
+- Vocabulary — business language to our names
+- ketDefault
+- roleUsers
+- listUser
+- ketDefault
+- roleUsers
+- listUser
+- ketDefault
+- roleUsers
+- listUser
+- ketDefault
+- roleUsers
+- listUser
+- ketDefault
+- roleUsers
+- listUser
+- ketDefault
+- roleUsers
+- listUser
+- ketDefault
+- roleUsers
+- listUser
+- ketDefault
+- roleUsers
+- listUser
+- canBatalPj
+- Third-party material
+- Add Invoice sebagai halaman penuh, bukan pop up
+- Invoice B2B mengikuti skema quotation (all-in ke company / per peserta)
+- Acuan konsep Invoicing (dari sistem SENDIGS SS, modul konsultasi)
+- Invoice per quotation Deal, tab Public / B2B, kolom nomor program
+- Fitur Print Invoice, template dibuatkan analis
+- Status hanya Uninvoiced / Invoiced; tab Invoiced; Public / B2B lewat filter
+- Menu Report Jurnal Invoice dan Report Uninvoiced & Piutang ditunda
+- Invoice B2B per peserta dipecah otomatis, nomor invoice berbeda per peserta
+- Invoice tanpa Nomor PO; Nomor Faktur per invoice; COA Penjualan tetap
+- Jawaban Q-PB-13 – Q-PB-16, Q-33, Q-34 (Pengajuan Biaya draf 2 / Matrix Akses Menu)
+- Pengajuan Biaya — 2 tab (Ajukan / Sudah Diajukan), nomor per jenis, progres sampai Paid
+- Sertifikat pelatihan dibuat langsung di sistem, format menyusul (to be)
+- Monitoring Peserta satu daftar tanpa tab, filter Tipe (to be)
+- Monitoring Peserta disesuaikan dengan data sistem; tab Sertifikat di Manage Peserta (to be)
+- Link survey peserta per program di Manage Peserta (to be)
+- Acuan layout form Program Public dari labmania.html
+- Opsi menu Master Program berstatus Draft
+- Opsi menu Master Program per status (revisi)
+- Requirements 3 modul: Master Data, Master Program, Penjualan Program
+- Review mockup Modul Produk → Master Data
+- Revisi: Master Rate tanpa mode harga, skema harga B2B, hapus As Is vs Aktual, simulasi lebih mudah dibaca
+- Simulasi: tambah data BEP
+- Penjualan Program tanpa diskon (sementara)
+- Jalur Public vs B2B: program sama, beda setelah Final
+- Quotation & Sales Order = persiapan invoice, peserta sudah fix
+- Fixed & Variable Cost: hanya item yang dipakai yang ditampilkan
+- Dashboard halaman depan
+- Dashboard: jadwal hanya Final; KPI total
+- Dashboard: kartu KPI dapat diklik untuk melihat rincian
+- Dashboard dirampingkan
+- Menu Master Program & Penjualan Program digabung jadi satu modul
+- Input simulasi tampil ganda (bagian 1 & 4); pilih Company di Penjualan Program B2B
+- Konfirmasi: input simulasi ganda satu nilai; Company wajib untuk B2B
+- Master User: data Division, Department, Jabatan menyusul
+- Quotation untuk Public & B2B, tujuan Company atau Personal
+- Sidebar tanpa label sub modul
+- Cetak Quotation = PDF Penawaran + Syarat & Ketentuan + Formulir Konfirmasi
+- Detail batch Quotation tanpa kartu, ada tombol Create Quotation
+- Edit di semua master, "Jenis Sertifikat", dropdown dapat dicari di Product Combine
+- Keterangan quotation: teks default yang dapat diedit (master + salin ke quotation)
+- Keterangan quotation dibuat lebih rapi + preview sebelum cetak
+- Master Trainer (format CV trainer), dipilih di Penjualan Program
+- NPWP Instansi di Master Peserta & Master Company; master Varian dihapus
+- Quotation: tujuan Company/Personal, peserta baru, diskon Rupiah, banyak quotation Public, 4 aksi
+- Quotation tanpa pilihan cara pembayaran
+- Activity Log: tanpa login/logout, simpan 60 hari, akses Manajemen & Admin Developer, tampil di daftar + modul khusus
+- Master Program: Fixed Cost langsung muncul semua, hapus dengan ikon ×
+- Semua isian harga/biaya memakai pemisah ribuan titik
+- Jejak "dibuat oleh / tanggal & jam" di semua data + modul Activity Log
+- Format penomoran Penawaran (Quotation) dan Invoice
+- Sidebar: tombol hide
+- To be: Varian kembali, kuota peserta, link Konfirmasi Kehadiran, Data Peserta quotation
+- Dokumen to be (ERD, flow process, FR & NFR) di folder terpisah dari as is
+- Filter tahun dan bulan di Penjualan Program, Quotation, dan Sales Order
+- Jawaban Sales Order: nomor SO sendiri (format menyusul), permission menyusul, SO tidak bisa batal
+- Jawaban Surat Kerja Trainer: nomor menyusul, 1 Penjualan Program = 1 surat, tanpa honor/rundown, ttd atas nama LabMania
+- Katalog Produk (to be): input Lingkup per produk, banyak item, tampil di PDF
+- Sales Order (to be): 1 quotation Deal = 1 SO, daftar per program, View, Print, Siap dibuatkan invoice
+- Sub menu Master Data: Product, User, Peserta & Trainer
+- SO = surat konfirmasi ke customer; Surat Kerja Trainer di modul SO (tab); trainer wajib di Penjualan Program
+- Jawaban lanjutan reschedule: Q-PJ-22 s.d. Q-PJ-24 (to be)
+- Lingkup di PDF katalog, acuan filter Tahun/Bulan, pertanyaan reschedule Penjualan Program (to be)
+- Aksi quotation tanpa "Lihat Sales Order" dan "Confirmation Letter" (to be)
+- B2B tetap punya Confirmation Letter (jawaban Q-TB-03, to be)
+- Action peserta di detail batch Data Peserta memakai ikon gear (to be)
+- Detail batch Data Peserta: Confirmation Letter per peserta, Export PDF menggantikan Export Excel (to be)
+- Unggah dokumen dari customer saat Deal, tampil di Sales Order (to be)
+- Jam Pembelajaran (JP) di Penjualan Program, default Berlaku sampai quotation 31 Desember (to be)
+- Link Konfirmasi Kehadiran berlaku sampai tanggal Berlaku sampai quotation (to be)
+- Peserta quotation hanya lewat link, tanpa tambah manual (to be)
+- Tab Data Peserta: daftar batch seperti On going, peserta dan Export Excel di detail (to be)
+- Tab Data Peserta per batch Penjualan Program di Daftar Quotation, dengan Export Excel (to be)
+- Tanggal print out dokumen = hari dicetak; Confirmation Letter = tanggal peserta mengisi link (to be)
+- B2B: all-in paket s.d. 25 peserta, tambahan Rp300.000/orang, konfirmasi atas nama company (to be)
+- Daftar Hadir: Hari/Tanggal = tanggal program (satu set per hari pelaksanaan)
+- Jawaban konfirmasi format cetak: tanggal Surat Tugas, NIK/penanda tangan, Jenis Kegiatan
+- Link Konfirmasi Kehadiran: template surat konfirmasi untuk dicetak dan ditandatangani basah, unggahan wajib (to be)
+- Daftar Hadir: kalimat "Keterangan" di bawah tabel dihapus (to be)
+- Peserta Deal dari link konfirmasi disimpan ke Master Peserta (to be)
+- Reschedule setelah Deal: Sales Order tetap, nomor SO direvisi (to be)
+- Aksi Lihat/Unduh jadi menu gear; aksi cetak Manage Peserta pindah ke kolom Aksi; case uji reschedule (to be)
+- Jawaban Labmania: reschedule, refund, asisten trainer, nomor SO & revisi, konfirmasi nama sertifikat (to be)
+- Nomor Penjualan Program ikut rev; opsi konfirmasi ulang = ikut jadwal baru / batal ikut / refund (to be)
+- Opsi konfirmasi ulang menurut status bayar; invoice belum dibayar dibatalkan (to be)
+- Jawaban pertanyaan kritis: multi Master Program, batal & refund, TOP, reschedule (13-11-2026)
+- Jawaban atas 3 usulan analis: multi Master Program (13-11-2026)
+- specs_internal/.claude/agents/distill.md
+- Map — what owns what
+- Vocabulary — business language to our names
+- Third-party material
+- Add Invoice sebagai halaman penuh, bukan pop up
+- Invoice B2B mengikuti skema quotation (all-in ke company / per peserta)
+- Acuan konsep Invoicing (dari sistem SENDIGS SS, modul konsultasi)
+- Invoice per quotation Deal, tab Public / B2B, kolom nomor program
+- Fitur Print Invoice, template dibuatkan analis
+- Status hanya Uninvoiced / Invoiced; tab Invoiced; Public / B2B lewat filter
+- Menu Report Jurnal Invoice dan Report Uninvoiced & Piutang ditunda
+- Invoice B2B per peserta dipecah otomatis, nomor invoice berbeda per peserta
+- Invoice tanpa Nomor PO; Nomor Faktur per invoice; COA Penjualan tetap
+- Jawaban Q-PB-13 – Q-PB-16, Q-33, Q-34 (Pengajuan Biaya draf 2 / Matrix Akses Menu)
+- Pengajuan Biaya — 2 tab (Ajukan / Sudah Diajukan), nomor per jenis, progres sampai Paid
+- Sertifikat pelatihan dibuat langsung di sistem, format menyusul (to be)
+- Monitoring Peserta satu daftar tanpa tab, filter Tipe (to be)
+- Monitoring Peserta disesuaikan dengan data sistem; tab Sertifikat di Manage Peserta (to be)
+- Acuan layout form Program Public dari labmania.html
+- Opsi menu Master Program berstatus Draft
+- Opsi menu Master Program per status (revisi)
+- Requirements 3 modul: Master Data, Master Program, Penjualan Program
+- Review mockup Modul Produk → Master Data
+- Revisi: Master Rate tanpa mode harga, skema harga B2B, hapus As Is vs Aktual, simulasi lebih mudah dibaca
+- Simulasi: tambah data BEP
+- Penjualan Program tanpa diskon (sementara)
+- Jalur Public vs B2B: program sama, beda setelah Final
+- Quotation & Sales Order = persiapan invoice, peserta sudah fix
+- Fixed & Variable Cost: hanya item yang dipakai yang ditampilkan
+- Dashboard halaman depan
+- Dashboard: jadwal hanya Final; KPI total
+- Dashboard: kartu KPI dapat diklik untuk melihat rincian
+- Dashboard dirampingkan
+- Menu Master Program & Penjualan Program digabung jadi satu modul
+- Input simulasi tampil ganda (bagian 1 & 4); pilih Company di Penjualan Program B2B
+- Konfirmasi: input simulasi ganda satu nilai; Company wajib untuk B2B
+- Master User: data Division, Department, Jabatan menyusul
+- Quotation untuk Public & B2B, tujuan Company atau Personal
+- Sidebar tanpa label sub modul
+- Cetak Quotation = PDF Penawaran + Syarat & Ketentuan + Formulir Konfirmasi
+- Detail batch Quotation tanpa kartu, ada tombol Create Quotation
+- Edit di semua master, "Jenis Sertifikat", dropdown dapat dicari di Product Combine
+- Keterangan quotation: teks default yang dapat diedit (master + salin ke quotation)
+- Keterangan quotation dibuat lebih rapi + preview sebelum cetak
+- Master Trainer (format CV trainer), dipilih di Penjualan Program
+- NPWP Instansi di Master Peserta & Master Company; master Varian dihapus
+- Quotation: tujuan Company/Personal, peserta baru, diskon Rupiah, banyak quotation Public, 4 aksi
+- Quotation tanpa pilihan cara pembayaran
+- Activity Log: tanpa login/logout, simpan 60 hari, akses Manajemen & Admin Developer, tampil di daftar + modul khusus
+- Master Program: Fixed Cost langsung muncul semua, hapus dengan ikon ×
+- Semua isian harga/biaya memakai pemisah ribuan titik
+- Jejak "dibuat oleh / tanggal & jam" di semua data + modul Activity Log
+- Format penomoran Penawaran (Quotation) dan Invoice
+- Sidebar: tombol hide
+- To be: Varian kembali, kuota peserta, link Konfirmasi Kehadiran, Data Peserta quotation
+- Dokumen to be (ERD, flow process, FR & NFR) di folder terpisah dari as is
+- Filter tahun dan bulan di Penjualan Program, Quotation, dan Sales Order
+- Jawaban Sales Order: nomor SO sendiri (format menyusul), permission menyusul, SO tidak bisa batal
+- Jawaban Surat Kerja Trainer: nomor menyusul, 1 Penjualan Program = 1 surat, tanpa honor/rundown, ttd atas nama LabMania
+- Katalog Produk (to be): input Lingkup per produk, banyak item, tampil di PDF
+- Sales Order (to be): 1 quotation Deal = 1 SO, daftar per program, View, Print, Siap dibuatkan invoice
+- Sub menu Master Data: Product, User, Peserta & Trainer
+- SO = surat konfirmasi ke customer; Surat Kerja Trainer di modul SO (tab); trainer wajib di Penjualan Program
+- Jawaban lanjutan reschedule: Q-PJ-22 s.d. Q-PJ-24 (to be)
+- Lingkup di PDF katalog, acuan filter Tahun/Bulan, pertanyaan reschedule Penjualan Program (to be)
+- Aksi quotation tanpa "Lihat Sales Order" dan "Confirmation Letter" (to be)
+- B2B tetap punya Confirmation Letter (jawaban Q-TB-03, to be)
+- Action peserta di detail batch Data Peserta memakai ikon gear (to be)
+- Detail batch Data Peserta: Confirmation Letter per peserta, Export PDF menggantikan Export Excel (to be)
+- Unggah dokumen dari customer saat Deal, tampil di Sales Order (to be)
+- Jam Pembelajaran (JP) di Penjualan Program, default Berlaku sampai quotation 31 Desember (to be)
+- Link Konfirmasi Kehadiran berlaku sampai tanggal Berlaku sampai quotation (to be)
+- Peserta quotation hanya lewat link, tanpa tambah manual (to be)
+- Tab Data Peserta: daftar batch seperti On going, peserta dan Export Excel di detail (to be)
+- Tab Data Peserta per batch Penjualan Program di Daftar Quotation, dengan Export Excel (to be)
+- Tanggal print out dokumen = hari dicetak; Confirmation Letter = tanggal peserta mengisi link (to be)
+- B2B: all-in paket s.d. 25 peserta, tambahan Rp300.000/orang, konfirmasi atas nama company (to be)
+- Daftar Hadir: Hari/Tanggal = tanggal program (satu set per hari pelaksanaan)
+- Jawaban konfirmasi format cetak: tanggal Surat Tugas, NIK/penanda tangan, Jenis Kegiatan
+- Link Konfirmasi Kehadiran: template surat konfirmasi untuk dicetak dan ditandatangani basah, unggahan wajib (to be)
+- Daftar Hadir: kalimat "Keterangan" di bawah tabel dihapus (to be)
+- Peserta Deal dari link konfirmasi disimpan ke Master Peserta (to be)
+- Reschedule setelah Deal: Sales Order tetap, nomor SO direvisi (to be)
+- specs_internal/opencode.json
+- specs_internal/pm/issues/plan-template.md
+- Todo — Inbox
+- Third-party material
+- specs/opencode.json
+- specs/pm/issues/plan-template.md
+- Todo — Inbox
+- Third-party material
+- activity_log_labmania/views/index.php
+- master_program/views/index.php
+- akses.php
 - adminlte/plugins/ckeditor/README.md
 - init
 - init
@@ -1588,7 +2321,7 @@
 - chosen_v1.8.7/chosen.jquery.min.js
 - jquery.mjs.nestedSortable.js
 - number-divider.min.js
-- meter
+- lm-reschedule.js
 - getIntersectItems
 - chosen/chosen.proto.min.js
 - assets/plugins/ckeditor/README.md
@@ -1608,132 +2341,96 @@
 - containerCss.js
 - dropdownCss.js
 - countResults
-- 6a8b4ff821309f1c11dad856fa961d7f_a5d8a1be.md
-- double_attr_drawing_fa48e11a.md
-- issue.1767_07d258d7.md
-- namespaces.openpyxl35_03d159a8.md
-- package.json
+- ci3/package.json
 - typography_helper.php
 - ComposerStaticInitd4780eed6f1017cca0fd757ef859d825
-- MatchAllResult
-- MatchAllWithOffsetsResult
-- MatchWithOffsetsResult
-- ComparisonTest
-- ReplaceFilter
+- Assertions
+- support
 - Security Policy
 - 1.0.0 - 2017-12-25
-- 1.14.1 - 2020-07-19
-- 1.5.1 - 2018-11-20
+- 1.10.0 - 2019-11-18
+- 1.13.0 - 2020-05-31
+- 1.19.0 - 2021-10-31
+- 1.21.0 - 2022-01-06
+- 1.26.0 - 2022-12-21
+- 1.27.0 - 2023-01-24
+- 1.28.0 - 2023-02-25
 - 1.8.0 - 2019-07-01
-- [1.0.0] - 2007-02-22
-- [1.1.0] - 2007-03-22
-- [1.2.0] - 2007-04-26
-- [1.3.0] - 2007-06-05
-- [1.4.0] - 2007-07-23
-- [1.4.5] - 2007-08-23
-- [1.5.5] - 2007-12-24
-- [1.6.3] - 2008-08-25
-- [1.6.5] - 2009-01-05
-- [1.7.0] - 2009-08-10
-- [1.7.1] - 2009-11-02
-- [1.7.3] - 2010-05-17
-- [1.7.4] - 2010-08-26
-- [1.7.6] - 2011-02-27
-- [1.7.7] - 2012-05-19
-- [1.7.8] - 2012-10-12
-- config
-- psr-4
-- scripts
-- Setting security on a spreadsheet
+- 1.9.0 - 2019-08-17
+- 2024-11-22 - 3.5.0
+- 2025-03-02 - 4.1.0
+- 2025-04-16 - 4.2.0
+- 2025-05-25 - 4.3.0
+- 2025-06-22 - 4.4.0
+- 2025-08-10 - 5.0.0
+- 2025-11-24 - 5.3.0
+- 2026-04-09 - 5.6.0
 - ExceptionHandler
-- AccrintMTest
-- AccrintTest
-- AmorDegRcTest
-- AmorLincTest
-- CoupDayBsTest
-- CoupDaysNcTest
-- CoupDaysTest
-- CoupNcdTest
-- CoupNumTest
-- CoupPcdTest
-- CumIpmtTest
-- CumPrincTest
-- DbTest
-- DdbTest
-- DiscTest
-- DollarFrTest
-- EffectTest
-- FvScheduleTest
-- FvTest
-- IntRateTest
-- IPmtTest
-- IrrTest
-- IsPmtTest
-- NominalTest
-- NPerTest
-- NpvTest
-- PDurationTest
-- PmtTest
-- PpmtTest
-- PriceDiscTest
-- PriceMatTest
-- PvTest
-- RateTest
-- ReceivedTest
-- RriTest
-- SlnTest
-- SydTest
-- TBillEqTest
-- TBillPriceTest
-- TBillYieldTest
-- UsDollarTest
-- XirrTest
-- XNpvTest
-- YieldDiscTest
-- YieldMatTest
-- .buildChartSpreadsheet
-- CacheException
+- EmptyWorksheetInfo
 - autoload
-- example_test.php
-- PHPExcel_IComparable
-- PHPExcel_Reader_IReadFilter
-- PHPExcel_Writer_IWriter
-- PHPExcel_IComparable
-- PHPExcel_Reader_IReadFilter
-- PHPExcel_Writer_IWriter
+- 6a8b4ff821309f1c11dad856fa961d7f_93e75530.md
+- Daftar Konfirmasi TO BE Labmania 09-11-2026_42856377.md
+- Daftar Konfirmasi TO BE Labmania 09-11-2026_7c1c0818.md
+- Master Program - Labmania_b9451743.md
+- Master Program - Labmania_f4a8213d.md
+- Product - Labmania_b96cccfa.md
+- Product - Labmania_dcc5816b.md
+- Product - Labmania rev (1)_73213e01.md
+- Product - Labmania rev (1)_d8389e15.md
+- Program - Labmania_77e770f8.md
+- Program - Labmania_b5a429ed.md
+- template_import_master_user_ac7a55b3.md
+- Paket final
+- qtnConfirm
+- biayaFromRate
+- biayaFromRate
+- biayaFromRate
+- biayaFromRate
+- biayaFromRate
+- biayaFromRate
+- biayaFromRate
+- biayaFromRate
+- mod-dashboard-to-be_sebelum-multi-master-top-refund_13-11-2026.js
+- ssClose
+- ssClose
+- ssClose
+- ssClose
+- ssClose
+- ssClose
+- ssClose
+- ssClose
+- qtnConfirm
+- qtnConfirm
+- Klarifikasi requirement Produk (jawaban pertanyaan terbuka Q-01 – Q-13)
+- Jawaban Labmania: harga mengikuti peserta aktual, quotation direvisi (to be)
+- Jawaban pertanyaan terbuka ERP Labmania (12-11-2026)
+- Tutorial highlight driver.js di modul Penjualan Program (mockup to be)
+- Multi Master Program, batal program, invoice B2B, TOP, harga katalog, modul Refund (13-11-2026)
+- Paket final
+- qtnConfirm
+- qtnConfirm
+- Klarifikasi requirement Produk (jawaban pertanyaan terbuka Q-01 – Q-13)
+- Jawaban Labmania: harga mengikuti peserta aktual, quotation direvisi (to be)
 - qrstr
-- DataTables
-- cashflow_project/views/index.php
-- history_spk_penawaran/views/index.php
-- app_non_po.php
-- non_rutin/views/add.php
-- add_backup.php
-- form_payment_new.php
-- view_payment_new.php
-- depreciation.php
-- pr_asset/views/index.php
-- price_list/views/pengajuan_costing.php
-- others_form.php
-- produksi_200901/views/add_production_planning.php
-- produksi/views/add_production_planning.php
-- edit_production_planning.php
+- Identitas_model
+- Permissions_model
+- User_permissions_model
+- Users_model
 - adminlte/plugins/flot/jquery.flot.symbol.js
 - adminlte/plugins/flot/jquery.flot.symbol.min.js
+- q
 - author
 - repository
 - getConstraintDimension
 - assets/plugins/flot/jquery.flot.symbol.js
 - assets/plugins/flot/jquery.flot.symbol.min.js
+- q
 - setSelectionRange
-- 02.common-problems/docs.md
 - 02.defaults/docs.md
 - 03.arrays/docs.md
 - 02.retrieving-selections/docs.md
 - Decorators
-- 01.new-in-40/docs.md
-- learn2.php
 - images/manifest.json
-- Gruntfile.js
 - author
 - repository
 - InitSelection
@@ -1742,37 +2439,49 @@
 - AttachContainer
 - StopPropagation
 - StopPropagation
-- 28iterators_5770a175.md
-- 32readwriteComboChart1_3d93ce16.md
-- 43mergeBook1_cc19b3fc.md
-- 43mergeBook2_cd19958e.md
-- bug1686b_9be2c15b.md
-- chart-with-and-without-overlays_01ab44cd.md
-- colortabs_6cc3b1d4.md
-- dataValidation2Test_e0ee76dd.md
-- issue.1432b_b386cbb8.md
-- issue.2266f_2ad4f5a4.md
-- issue.2677.namespace_116d88e9.md
-- issue.2677.removeformula1_8fbdfa37.md
-- issue.2965_307da9cf.md
-- issue.3145_65c7ce22.md
-- issue.3277_9482e829.md
-- namedRangeTest_7c66cf37.md
-- namespacenonstd_51e42361.md
-- namespacestd_bb5dde3b.md
-- sheetsChartsTest_9cc32639.md
-- Translations_b66d2a1c.md
 - psr-http-message-shim
 - psr-log-aware-trait
-- 1.1.0 - 2018-01-28
+- 1.11.0 - 2020-03-02
+- 1.14.1 - 2020-07-19
+- 1.2.0 - 2018-03-04
 - 1.3.0 - 2018-06-10
+- 1.4.0 - 2018-08-06
 - 1.5.0 - 2018-10-21
-- Want to contribute?
+- 2024-07-29 - 2.2.1
+- 2024-12-26 - 3.7.0
 - MakeMatrix
-- ProtectionTest.php
-- MPDF57/README.md
+- BIFF5
+- BuiltIn
+- glosarium-labmania_23e2c80e.md
+- glosarium-labmania_9851d7d5.md
+- Penjualan Program - Labmania_667543a1.md
+- Penjualan Program - Labmania_ffa87a7d.md
+- pertanyaan-terbuka-labmania_13-11-2026_45fd92cf.md
+- Translations_9f6220c1.md
+- Update_Labmania_ERP_rapi_3a23a004.md
+- context/files/
+- katalogPrint
+- calc
+- calc
+- clone
+- confirmDelete
+- calc
+- confirmDelete
+- calc
+- calc
+- selectFilter
+- calc
+- confirmDelete
+- calc
+- confirmDelete
+- calc
+- renderNav
+- selectFilter
+- context/files/
+- katalogPrint
 - merge.sh script
 - adminlte/plugins/ckeditor/plugins/scayt/CHANGELOG.md
+- Bb
 - chosen_v1.8.7/LICENSE.md
 - scripts
 - assets/plugins/ckeditor/plugins/scayt/CHANGELOG.md
@@ -1782,3838 +2491,8949 @@
 - 12.programmatic-control/chapter.md
 - 14.advanced/chapter.md
 - 15.upgrading/chapter.md
-- v1.2.3
-- v1.6.2
-- v1.2.4
-- v1.10.1
-- v1.10.2
-- v1.2.5
-- v1.7.0
-- v1.7.1
-- v1.11.0
-- v1.12.0
-- v1.2.6
-- v1.8.0
-- v1.2.7
-- v1.3.0
-- v1.13.0
-- v1.4.0
-- v1.4.1
-- v1.9.0
-- v1.9.1
-- v1.9.2
-- v1.5.0
-- v1.5.1
-- v1.9.3
-- v1.6.0
 - b
 - scss.sh
 - bugs
-- 21d_FitToHeightPdf_8e15cbdf.md
-- 26template_3365a584.md
-- 27template_83d91738.md
-- 31docproperties_f4e4830c.md
-- 32chartreadwrite_9041cf7f.md
-- 32complexChartreadwrite_a11419a3.md
-- 32readwriteAreaChart1_78c38b38.md
-- 32readwriteAreaChart2_53edb691.md
-- 32readwriteAreaChart3_295320a9.md
-- 32readwriteAreaChart3D1_1d6b2138.md
-- 32readwriteAreaChart4_d5077a98.md
-- 32readwriteAreaPercentageChart1_220e35de.md
-- 32readwriteAreaPercentageChart2_e869c9c0.md
-- 32readwriteAreaPercentageChart3D1_433262dd.md
-- 32readwriteAreaStackedChart1_19069ff1.md
-- 32readwriteAreaStackedChart2_25d0012d.md
-- 32readwriteAreaStackedChart3D1_ab34f772.md
-- 32readwriteBarChart1_1903b83a.md
-- 32readwriteBarChart2_8cbec0f2.md
-- 32readwriteBarChart3_e0bd1312.md
-- 32readwriteBarChart3D1_ab673c41.md
-- 32readwriteBarChart4_d2d26101.md
-- 32readwriteBarPercentageChart1_f59fff64.md
-- 32readwriteBarPercentageChart2_9f26c14e.md
-- 32readwriteBarPercentageChart3D1_e07111b2.md
-- 32readwriteBarStackedChart1_2c375b58.md
-- 32readwriteBarStackedChart2_d1672522.md
-- 32readwriteBarStackedChart3D1_f361d70e.md
-- 32readwriteBubbleChart1_be94e97c.md
-- 32readwriteBubbleChart2_e272842a.md
-- 32readwriteBubbleChart3D1_08ea4bbf.md
-- 32readwriteChartWithImages1_7833f46e.md
-- 32readwriteColumnChart1_70119b0a.md
-- 32readwriteColumnChart2_31146fa7.md
-- 32readwriteColumnChart3_64596fdd.md
-- 32readwriteColumnChart3D1_0a1e786a.md
-- 32readwriteColumnChart4_90579d06.md
-- 32readwriteColumnPercentageChart1_97116ae1.md
-- 32readwriteColumnPercentageChart2_8433216c.md
-- 32readwriteColumnPercentageChart3D1_396ce8be.md
-- 32readwriteColumnStackedChart1_6fb1a303.md
-- 32readwriteColumnStackedChart2_e57e78df.md
-- 32readwriteColumnStackedChart3D1_b9ee5e60.md
-- 32readwriteDonutChart1_1620228e.md
-- 32readwriteDonutChart2_779a6191.md
-- 32readwriteDonutChart3_722e656d.md
-- 32readwriteDonutChart4_68126320.md
-- 32readwriteDonutChartExploded1_728bfddf.md
-- 32readwriteDonutChartMultiseries1_a991250a.md
-- 32readwriteLineChart1_30aca543.md
-- 32readwriteLineChart2_dd9c96d8.md
-- 32readwriteLineChart3_63b039be.md
-- 32readwriteLineChart3D1_6c3e9421.md
-- 32readwriteLineChart4_c72cbd3b.md
-- 32readwriteLineChart5_867dd169.md
-- 32readwriteLineChartNoPointMarkers1_5c360e59.md
-- 32readwriteLineDateAxisChart1_0bde88c4.md
-- 32readwriteLinePercentageChart1_7a05a156.md
-- 32readwriteLinePercentageChart2_3ccf0d11.md
-- 32readwriteLineStackedChart1_0b952dce.md
-- 32readwriteLineStackedChart2_46b52b91.md
-- 32readwritePieChart1_87c5c6c0.md
-- 32readwritePieChart2_126a2072.md
-- 32readwritePieChart3_86dedba4.md
-- 32readwritePieChart3D1_06c84ba5.md
-- 32readwritePieChart4_0953bc18.md
-- 32readwritePieChartExploded1_639e85a4.md
-- 32readwritePieChartExploded3D1_6a3dd06c.md
-- 32readwriteRadarChart1_f4a8f7a4.md
-- 32readwriteRadarChart2_e667f67c.md
-- 32readwriteRadarChart3_d2e006ff.md
-- 32readwriteScatterChart10_7dddfe98.md
-- 32readwriteScatterChart1_34bb90e5.md
-- 32readwriteScatterChart2_5297fc3a.md
-- 32readwriteScatterChart3_5c6c68ef.md
-- 32readwriteScatterChart4_acbb8487.md
-- 32readwriteScatterChart5_4a08e907.md
-- 32readwriteScatterChart6_4cede650.md
-- 32readwriteScatterChart7_0da5ee11.md
-- 32readwriteScatterChart8_04394f5a.md
-- 32readwriteScatterChart9_e66513d7.md
-- 32readwriteScatterChartTrendlines1_3e819081.md
-- 32readwriteStockChart1_79935361.md
-- 32readwriteStockChart2_52cfbfc3.md
-- 32readwriteStockChart3_8cc1c1c8.md
-- 32readwriteStockChart4_cb0bf859.md
-- 32readwriteStockChart5_4eb83af0.md
-- 32readwriteSurfaceChart1_ee731d50.md
-- 32readwriteSurfaceChart2_1a225858.md
-- 32readwriteSurfaceChart3_6ba777da.md
-- 32readwriteSurfaceChart4_53cc632c.md
-- 36writeLineChart1_cf35b123.md
-- 47_xlsxfill_e34c9c87.md
-- AutoFilter_Basic_697e597a.md
-- AutoFilter_Basic_Office365_bdcd3be9.md
-- autofilterTest_0e5209ee.md
-- condfmtnum_c374b645.md
-- ConditionalFormat_Ranges_baca5f77.md
-- conditionalFormatting2Test_52c5e85d.md
-- conditionalFormatting3Test_77007648.md
-- conditionalFormattingDataBarTest_37116c1f.md
-- conditionalFormattingTest_ede78ff4.md
-- dataValidationTest_d4c14444.md
-- empty_drawing_c97edf11.md
-- example1_e16deb8b.md
-- excelChartsTest_ce64903f.md
-- explicitdate_09152c38.md
-- HiddenMergeCellsTest_b36e979d.md
-- IndirectDefinedName_740a41ed.md
-- IndirectFormulaSelection_925a21aa.md
-- issue2109b_d7e6fdff.md
-- issue.2246a_250744b9.md
-- issue.2246b_32769cb5.md
-- issue.2301_91a4655e.md
-- issue.2316_c4ecdb00.md
-- issue.2362_e4ed455e.md
-- issue.2368new_3050f51f.md
-- issue.2387_9c09c1cc.md
-- issue.2450_f1f23427.md
-- issue.2488_e544a42f.md
-- issue.2490_501f4d70.md
-- issue.2506_b3e6966d.md
-- issue.2516b_8f7e574a.md
-- issue.2542_6846a849.md
-- issue.2778_8034c430.md
-- issue.2885_bc82adbe.md
-- issue.3093_6c7fcb37.md
-- issue.3126_d7460985.md
-- issue.3143a_89903fd2.md
-- issue.3202_f55ca83c.md
-- issue.3370_a815b763.md
-- NamedFormulae_4c6bfb05.md
-- NamedRanges_dc02713a.md
-- namespaces_3b4f5324.md
-- octo#thorpe_bb4e4c0c.md
-- pageSetupTest_48d7ce2c.md
-- pr1769e_4871043d.md
-- pr1769g.py_d2ce54f7.md
-- rootZipFiles_120dec88.md
-- rowColumnAttributeTest_a0148483.md
-- saving_drawing_with_same_path_f3649743.md
-- sheetprotect_e832fe99.md
-- stylesTest_fe9c94cb.md
-- TableFormulae_17a0edc0.md
-- TableFormulae_7a8314c3.md
-- tableTest_062bdaf5.md
-- TableWithoutFilter_f4babf92.md
-- verticalAlignTest_cdc6458b.md
-- without_cell_reference_8284399c.md
-- README.md
+- Labmania Laravel
+- ci3/README.md
 - directory_map
+- GeneralPurposeBitFlag.php
 - NamedColors.php
 - build-phar.sh
-- features-cross-reference.md
-- phpspreadsheet/.github/PULL_REQUEST_TEMPLATE.md
+- Category.php
 - DateTimeExcel/Constants.php
 - Engineering/Constants.php
+- Mappings.php
 - InvalidArgumentException
+- LogLevel.php
 - simple-cache/LICENSE.md
 - fpdi/SECURITY.md
+- init/README.md
+- pertanyaan-utama-labmania_11-11-2026_8d516625.md
+- pertanyaan-utama-labmania_11-11-2026_f1ea5a30.md
+- 20-snapshot.sh
+- specs/docs/requests.md
+- clone
+- fmtRibu
+- gearGroups
+- tGear
+- tourStart
+- tourBtn
+- fmtRibu
+- gearGroups
+- tGear
+- tourStart
+- tourBtn
+- clone
+- fmtRibu
+- tGear
+- tourStart
+- tourBtn
+- clone
+- fmtRibu
+- gearGroups
+- tGear
+- tourStart
+- tourBtn
+- clone
+- fmtRibu
+- clone
+- fmtRibu
+- tGear
+- tourStart
+- tourBtn
+- clone
+- fmtRibu
+- clone
+- fmtRibu
+- tourStart
+- specs_internal/docs/requests.md
+- plan.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `Spreadsheet` - 1204 edges
-2. `Calculation` - 654 edges
-3. `Worksheet` - 591 edges
-4. `ExcelError` - 553 edges
-5. `Functions` - 500 edges
-6. `Mpdf` - 377 edges
-7. `BF_Model` - 335 edges
-8. `Coordinate` - 334 edges
-9. `PHPExcel_Cell` - 307 edges
-10. `PHPExcel_Calculation_Functions` - 284 edges
+1. `Worksheet` - 577 edges
+2. `ExcelError` - 494 edges
+3. `Mpdf` - 400 edges
+4. `Coordinate` - 349 edges
+5. `Spreadsheet` - 337 edges
+6. `Functions` - 327 edges
+7. `StringHelper` - 304 edges
+8. `XMLWriter` - 232 edges
+9. `Exception` - 217 edges
+10. `Exception` - 198 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `5. Non-Functional Requirements & Trade-offs` --references--> `Customer`  [INFERRED]
-  md/penawaran/Design_Penawaran.md → application/modules/customer/controllers/Customer.php
-- `Documentation` --references--> `Option`  [INFERRED]
-  bower_components/select2/CHANGELOG.md → vendor/mpdf/mpdf/src/Tag/Option.php
-- `12/07/2015` --references--> `Mbstring`  [INFERRED]
-  bower_components/select2/docs/plugins/problems/CHANGELOG.md → vendor/symfony/polyfill-mbstring/Mbstring.php
-- `Dedicated class to manipulate coordinates` --references--> `PHPExcel_Cell`  [INFERRED]
-  vendor/phpoffice/phpspreadsheet/docs/topics/migration-from-PHPExcel.md → application/libraries/PHPExcel/Cell.php
-- `9. Future Iterations / Phase 2` --references--> `Estimasi`  [INFERRED]
-  md/project_budgeting/PRD_Project_Budgeting.md → application/modules/estimasi/controllers/Estimasi.php
+- `Worked example (generic, not client-specific)` --references--> `Sales`  [INFERRED]
+  specs/context/guide/component-conventions.md → app/Support/Sales.php
+- `Worked example (generic, not client-specific)` --references--> `Sales`  [INFERRED]
+  specs_internal/context/guide/component-conventions.md → app/Support/Sales.php
+- `Before writing anything` --references--> `Modules`  [INFERRED]
+  specs/.claude/agents/workbook-xlsx-author.md → ci3/application/third_party/MX/Modules.php
+- `Before writing anything` --references--> `Modules`  [INFERRED]
+  specs_internal/.claude/agents/workbook-xlsx-author.md → ci3/application/third_party/MX/Modules.php
+- `A3. Database dan data` --references--> `root()`  [INFERRED]
+  VERIFICATION.md → ci3/bower_components/select2/tests/vendor/jquery-1.7.2.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (5633 total, 4734 thin omitted)
+## Communities (3979 total, 1770 thin omitted)
 
-### Community 0 - "Spreadsheet"
-Cohesion: 0.00
-Nodes (79): A Brief Word about the Advanced Value Binder, Combining Multiple Files into a Single Spreadsheet Object, Combining Read Filters with the `setSheetIndex()` method to split a large CSV file across multiple Worksheets, Creating a Reader and Loading a Spreadsheet File, Error Handling, Helper Methods, listWorksheetInfo, listWorksheetNames (+71 more)
+### Community 0 - "XMLWriter"
+Cohesion: 0.01
+Nodes (36): HashTable, Namespaces, XMLWriter, PivotFieldGroup, AutoFilters, Comment, Content, Drawing (+28 more)
 
 ### Community 1 - "PHPUnit\Framework\TestCase"
-Cohesion: 0.01
-Nodes (106): DataType, {closure#1}(), IOFactory, IReader, ErrorCode, RC4, File, IWriter (+98 more)
+Cohesion: 0.05
+Nodes (19): DataDescriptor, EndOfCentralDirectory, {closure#1}(), {closure#2}(), PackField, DataDescriptor, EndOfCentralDirectory, EndOfCentralDirectoryLocator (+11 more)
 
-### Community 2 - "redirect"
-Cohesion: 0.00
-Nodes (44): PHPGangsta_GoogleAuthenticator, Aktifitas_model, Aset, Budget, Budget, Budget_periodik, Budget_rutin, Cabang (+36 more)
-
-### Community 3 - ".date"
-Cohesion: 0.01
-Nodes (52): get_incoming_sum_material(), generateNoPenawaran(), generateNoPenawaranNon(), int_to_roman(), Actual_plan_tagih_model, Approval_expense_report_project_model, Approval_invoice_so, Approval_kasbon_project_model (+44 more)
-
-### Community 4 - "Worksheet"
-Cohesion: 0.01
-Nodes (32): Added, setYearlyData(), AddressRange, CellAddress, CellRange, nextColumn(), nextRow(), previousColumn() (+24 more)
-
-### Community 5 - "get_inventory_lv4"
-Cohesion: 0.01
-Nodes (41): get_name(), booking_warehouse(), generate_no_costbook(), generateNoTransaksiLainnya(), generateNoTransaksiStok(), get_accessories(), get_detail_warehouse(), get_inventory_lv4() (+33 more)
-
-### Community 6 - "Admin_Controller"
-Cohesion: 0.01
-Nodes (53): Admin_Controller, Abc, Accessories_category, Accessories, Actual_plan_tagih, Approval_quotation, Approval_spk_penawaran, Barcode (+45 more)
-
-### Community 7 - "XMLWriter"
-Cohesion: 0.01
-Nodes (45): Namespaces, XMLWriter, BaseWriter, Exception, AutoFilters, Comment, Content, Meta (+37 more)
-
-### Community 8 - "Conditional"
-Cohesion: 0.01
-Nodes (38): Blanks Wizard, Cell References, CellValue Wizard, DateValue Wizard, Duplicates/Unique Wizard, Errors Wizard, Expression Wizard, Formulae (+30 more)
-
-### Community 9 - "ExcelError"
-Cohesion: 0.01
-Nodes (47): DatabaseAbstract, DAverage, DCount, DCountA, DGet, DMax, DMin, DProduct (+39 more)
-
-### Community 10 - ".strToUpper"
-Cohesion: 0.01
-Nodes (27): get_stock_material(), get_stock_material_packing(), move_warehouse_adjustment(), move_warehouse_stok_adjustment(), GetLangOpts(), Adjustment, Adjustment_stock, Assembly (+19 more)
-
-### Community 11 - "Mpdf"
+### Community 2 - "mpdf/mpdf.php"
 Cohesion: 0.02
-Nodes (4): SetColor(), HTMLParserMode, Mpdf, PageFormat
+Nodes (281): _RC4(), meter, GetLangOpts(), print_graph(), strcode2utf(), AcceptPageBreak(), AddBig5Font(), AddCIDFont() (+273 more)
 
-### Community 12 - "Functions"
+### Community 3 - ".trim"
 Cohesion: 0.01
-Nodes (30): Periodic, Functions, SumSquares, AggregateBase, Counts, Size, VarianceBase, Bin2DecTest (+22 more)
+Nodes (45): {closure#8}(), write_log(), Pdf_lampiran, {closure#10}(), {closure#11}(), {closure#13}(), {closure#14}(), {closure#16}() (+37 more)
 
-### Community 13 - ".strToLower"
+### Community 4 - "Calculation"
+Cohesion: 0.03
+Nodes (5): Calculation, BranchPruner, CyclicReferenceStack, Logger, Stack
+
+### Community 5 - "User"
 Cohesion: 0.01
-Nodes (41): generateNoPR(), generateNoTransaksi(), get_detail_user(), get_list_inventory_lv1(), get_list_inventory_lv2(), get_list_inventory_lv3(), get_name_product_by_bom_all(), get_persen_additive() (+33 more)
+Nodes (74): PetakanHakMenu, ProfilData, SidebarToBe, {closure#1}(), UatBootstrap, {closure#5}(), PermissionController, User (+66 more)
 
-### Community 14 - "get_list_user"
+### Community 6 - "Layout"
 Cohesion: 0.01
-Nodes (46): get_list_user(), getPembedaAccessories(), getStokBarang(), getStokBarangHistory(), getTotalBeratSPKSOInternal(), App_pr_stock_model, Assembly_model, Barcode_cutting_model (+38 more)
+Nodes (10): ChartColor, DataSeries, DataSeriesValues, DataTable, Exception, Layout, PlotArea, Properties (+2 more)
 
-### Community 15 - "Coordinate"
-Cohesion: 0.01
-Nodes (17): array_column(), Dedicated class to manipulate coordinates, {closure#1}(), ColumnRange, Coordinate, CellReferenceHelper, Cells, Slk (+9 more)
-
-### Community 16 - "PHPExcel_Calculation_Functions"
+### Community 7 - "Cell"
 Cohesion: 0.02
-Nodes (53): PHPExcel_Calculation_Database, BESSELI(), BESSELJ(), BESSELK(), _Besselk0(), _Besselk1(), BESSELY(), BINTODEC() (+45 more)
+Nodes (18): 1.23.0 - 2022-04-24, Changed, Fixed, CalculationParserOnly, Operand, StructuredReference, Helpers, RowColumnInformation (+10 more)
 
-### Community 17 - "PHPExcel_Calculation_Functions"
+### Community 8 - "Auth"
 Cohesion: 0.02
-Nodes (11): scandir(), scandir(), IMLOG10(), PHPExcel_Calculation_Database, PHPExcel_Calculation_Engineering, PHPExcel_Calculation_Functions, PHPExcel_Calculation_LookupRef, PHPExcel_Calculation_MathTrig (+3 more)
+Nodes (61): {closure#1}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}(), {closure#3}(), {closure#4}(), {closure#5}() (+53 more)
 
-### Community 18 - "PHPExcel"
+### Community 9 - "assets/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/codemirror.js"
+Cohesion: 0.04
+Nodes (180): A(), Aa(), Ac(), Ad(), ae(), af(), $b(), Ba() (+172 more)
+
+### Community 10 - "Stringable"
 Cohesion: 0.02
-Nodes (27): get_inventory_lv2(), get_inventory_lv3(), mainTitle(), tableBodyCenter(), tableBodyLeft(), tableBodyRight(), tableHeader(), whiteCenter() (+19 more)
+Nodes (37): LocalContentLoader, LocalContentLoaderInterface, FontFileFinder, ClientInterface, {closure#1}(), CurlHttpClient, SocketHttpClient, Context (+29 more)
+
+### Community 11 - "adminlte/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/codemirror.js"
+Cohesion: 0.04
+Nodes (174): A(), Aa(), Ac(), Ad(), ae(), af(), $b(), Ba() (+166 more)
+
+### Community 12 - "ArrayEnabled"
+Cohesion: 0.02
+Nodes (42): Multi-select boxes (pillbox), Single select boxes, ArrayEnabled, Days, NetworkDays, ArrayArgumentProcessor, ConvertUOM, Address (+34 more)
+
+### Community 13 - "ColorConverter"
+Cohesion: 0.02
+Nodes (26): AssetFetcher, AssetFetcherInterface, ColorConverter, BorderMerger, CommentParser, CssLoader, CssMerger, CssParser (+18 more)
+
+### Community 14 - "Sales"
+Cohesion: 0.02
+Nodes (25): {closure#7}(), {closure#2}(), QuotationController, {closure#1}(), RescheduleController, {closure#16}(), {closure#19}(), {closure#2}() (+17 more)
+
+### Community 15 - "Worksheet"
+Cohesion: 0.01
+Nodes (43): PHPExcel_Worksheet_Wrapper, 1.24.0 - 2022-07-09, 1.29.0 - 2023-06-15, Added, Added, Changed, Changed, Changed (+35 more)
+
+### Community 16 - "Illuminate\Support\Facades\DB"
+Cohesion: 0.02
+Nodes (25): {closure#2}(), {closure#3}(), Audit, {closure#11}(), {closure#8}(), {closure#12}(), {closure#8}(), {closure#9}() (+17 more)
+
+### Community 17 - "str_starts_with"
+Cohesion: 0.02
+Nodes (25): {closure#1}(), MigrationOperation, MigrationArchive, MigrationFailure, MigrationManifest, MigrationOperations, {closure#2}(), MigrationRehearsal (+17 more)
+
+### Community 18 - "prototype-1.7.0.0.js"
+Cohesion: 0.02
+Nodes (129): $A(), absolutize(), addMethods(), all(), any(), argumentNames(), bind(), bindAsEventListener() (+121 more)
 
 ### Community 19 - "Exception"
 Cohesion: 0.02
-Nodes (20): Helpers, Offset, RowColumnInformation, AddressHelper, AdvancedValueBinder, Cell, DataValidator, DefaultValueBinder (+12 more)
+Nodes (16): AddressHelper, Exception, Conditional, CellMatcher, Blanks, CellValue, DateValue, Duplicates (+8 more)
 
-### Community 20 - ".has_permission"
+### Community 20 - "Illuminate\Database\Schema\Blueprint"
+Cohesion: 0.02
+Nodes (99): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}(), {closure#7}(), {closure#8}() (+91 more)
+
+### Community 21 - "ServerDataTable"
+Cohesion: 0.02
+Nodes (22): Laravel Labmania, {closure#10}(), {closure#16}(), {closure#17}(), {closure#9}(), ExpenseController, {closure#1}(), {closure#14}() (+14 more)
+
+### Community 22 - "Invoice"
+Cohesion: 0.02
+Nodes (33): {closure#8}(), {closure#9}(), InvoiceController, {closure#18}(), {closure#1}(), ReconfirmationController, {closure#10}(), {closure#11}() (+25 more)
+
+### Community 23 - ".module"
 Cohesion: 0.01
-Nodes (30): Approval_po_model, Project_budgeting_model, Approval_spk_penawaran_model, Bom_ftackel_model, Bom_hi_grid_custom_model, Bom_hi_grid_standard_model, Bom_model, Confirm_ipp_custom_model (+22 more)
+Nodes (145): CI_Input, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR), 6. Data, 7. Pertanyaan Terbuka (+137 more)
 
-### Community 21 - "BaseDrawing"
+### Community 24 - "src/Mpdf.php"
+Cohesion: 0.05
+Nodes (10): ConfigVariables, FontVariables, DefaultCss, LanguageToFont, ScriptToLanguage, {closure#3}(), {closure#4}(), Hr (+2 more)
+
+### Community 25 - "SimpleXMLElement"
 Cohesion: 0.01
-Nodes (22): Add a drawing to a worksheet, Creating a Drawing from string or stream data, Hyperlink, IComparable, Supervisor, BaseDrawing, Drawing, Shadow (+14 more)
+Nodes (30): Gnumeric, PageSetup, Properties, Styles, AutoFilter, BaseParserClass, Chart, ColumnAndRowAttributes (+22 more)
 
-### Community 22 - "ArrayEnabled"
-Cohesion: 0.01
-Nodes (45): Multi-select boxes (pillbox), Single select boxes, Built-in escaping, Clearable selections, Limiting the number of selections, Templating, ArrayEnabled, ArrayArgumentProcessor (+37 more)
-
-### Community 23 - "NamedRange"
-Cohesion: 0.01
-Nodes (29): Helper, DefinedName, NamedFormula, NamedRange, {closure#1}(), {closure#2}(), Formula, NamedExpressions (+21 more)
-
-### Community 24 - "ColorConverter"
+### Community 26 - "Functions"
 Cohesion: 0.02
-Nodes (37): AssetFetcher, Cache, ColorConverter, FontVariables, TextVars, CssManager, DirectWrite, AssetFetchingException (+29 more)
+Nodes (30): DAverage, DCountA, CashFlowValidations, Cumulative, Interest, InterestAndPrincipal, Payments, Periodic (+22 more)
 
-### Community 25 - "Xlsx"
+### Community 27 - "Color"
 Cohesion: 0.02
-Nodes (32): Xlsx, BasicLoadTest, AbsolutePathTest, ChartSheetTest, ColorTabTest, CommentTest, CondNumFmtTest, DataValidationBooleanValue (+24 more)
+Nodes (26): Color, ConditionalColorScale, ConditionalDataBar, ConditionalDataBarExtension, ConditionalFormattingRuleExtension, ConditionalFormatValueObject, ConditionalIconSet, IconSetValues (+18 more)
 
-### Community 26 - "AllSetupTeardown"
-Cohesion: 0.01
-Nodes (42): AllSetupTeardown, AveDevTest, AverageATest, AverageIfsTest, AverageIfTest, AverageTest, BinomDistTest, ChiDistRightTailTest (+34 more)
-
-### Community 27 - "DateTime"
-Cohesion: 0.01
-Nodes (119): Calculating Value of Date/Time Read From Spreadsheet, DATE, Date and Time Functions, DATEDIF, DATEVALUE, DAY, DAYS360, EDATE (+111 more)
-
-### Community 28 - "MpdfException"
+### Community 28 - "Mpdf"
 Cohesion: 0.02
-Nodes (29): LocalContentLoader, FontFileFinder, Form, ClientException, ForbiddenRequestException, NetworkException, RequestException, Hyphenator (+21 more)
+Nodes (14): 15/12/2014, 20/12/2014, 24/8/2014, 26/04/2016, 28/12/2013, DirectWrite, HTMLParserMode, ClientException (+6 more)
 
-### Community 29 - "Kasbon_project"
+### Community 29 - "Style"
 Cohesion: 0.02
-Nodes (13): Approval_expense_report_project, get_num(), hitung_total(), number_format(), set_jurnal(), Approval_penawaran, Approval_spk_level_1, Approval_spk_level_2 (+5 more)
+Nodes (12): Border, Border, Borders, MergedCellStyle, StyleMerger, Protection, Style, Supervisor (+4 more)
 
-### Community 30 - "Table"
+### Community 30 - "Illuminate\Http\Request"
 Cohesion: 0.02
-Nodes (13): Operand, StructuredReference, Column, Table, TableStyle, StructuredReferenceTest, ParseFormulaTest, AutoSizeTest (+5 more)
+Nodes (30): ActivityLogController, AuthController, CompanyController, {closure#4}(), {closure#6}(), ConfirmationController, Controller, KatalogController (+22 more)
 
-### Community 31 - "Settings"
+### Community 31 - ".log"
 Cohesion: 0.02
-Nodes (18): Service, Settings, Html, AddressInternationalTest, IndirectInternationalTest, UrlEncodeTest, WebServiceTest, TranslationTest (+10 more)
+Nodes (23): BesselI, BesselJ, BesselY, Sqrt, Beta, ChiSquared, {closure#1}(), DistributionValidations (+15 more)
 
-### Community 32 - "PHPExcel_Worksheet"
+### Community 32 - "BaseDrawing"
 Cohesion: 0.02
-Nodes (3): PHPExcel_NamedRange, PHPExcel_Worksheet_ColumnDimension, PHPExcel_Worksheet
+Nodes (8): DataType, Comment, Size, IComparable, RichText, BaseDrawing, Drawing, Shadow
 
-### Community 33 - "app_helper.php"
-Cohesion: 0.01
-Nodes (37): akses_server(), date_ymd(), gen_primary(), get_before_costcenter_warehouse(), get_costcenter_input_produksi(), get_costcenter_report(), get_last_costcenter_warehouse(), get_name_field() (+29 more)
-
-### Community 34 - "PHPExcel_Worksheet"
+### Community 33 - "Chart"
 Cohesion: 0.02
-Nodes (4): PHPExcel_Worksheet_ColumnDimension, PHPExcel_Worksheet_Dimension, PHPExcel_Worksheet, PHPExcel_Worksheet_RowDimension
+Nodes (7): Axis, AxisText, Chart, GridLines, Legend, IRenderer, Title
+
+### Community 34 - "ExcelError"
+Cohesion: 0.02
+Nodes (23): DGet, Complex, ComplexFunctions, ComplexOperations, ConvertBase, ConvertBinary, ConvertDecimal, ConvertHex (+15 more)
 
 ### Community 35 - "StringHelper"
 Cohesion: 0.02
-Nodes (21): 10/07/2015, v1.4.0, FormattedNumber, HLookup, {closure#2}(), {closure#3}(), Unique, CaseConvert (+13 more)
+Nodes (23): serializeTCPDFtagParameters(), Fixed, BinaryComparison, FormattedNumber, ErrorValue, Formula, {closure#2}(), {closure#2}() (+15 more)
 
-### Community 36 - "Html"
-Cohesion: 0.02
-Nodes (17): Html, Html, AutoFilter, BaseLoader, DefinedNames, FormulaTranslator, PageSettings, HtmlTest (+9 more)
+### Community 36 - "Spreadsheet"
+Cohesion: 0.01
+Nodes (13): Html, Html, AutoFilter, BaseLoader, DefinedNames, FormulaTranslator, Ods, PageSettings (+5 more)
 
-### Community 37 - "prototype-1.7.0.0.js"
-Cohesion: 0.02
-Nodes (128): $A(), absolutize(), addMethods(), all(), any(), argumentNames(), bind(), bindAsEventListener() (+120 more)
-
-### Community 38 - "libraries/Mpdf.php"
+### Community 37 - "specs_internal/ui-mockup/produk-to-be/mod-quotation.js"
 Cohesion: 0.04
-Nodes (144): AcceptPageBreak(), AddBig5Font(), AddCIDFont(), AddCJKFont(), AddColumn(), AddFont(), AddGBFont(), AddLink() (+136 more)
+Nodes (143): addDays(), akhirTahun(), B2B_ISIAN, B2B_KOLOM, b2bAllinDefault(), b2bHargaRows(), b2bList(), bepTxt() (+135 more)
 
-### Community 39 - "AllSetupTeardown"
-Cohesion: 0.01
-Nodes (31): AbsTest, AcoshTest, AcosTest, AcotTest, AllSetupTeardown, ArabicTest, AsinhTest, Atan2Test (+23 more)
-
-### Community 40 - "Xls"
-Cohesion: 0.03
-Nodes (16): decodeCodepage(), readRGB(), PHPExcel_Reader_Excel5_Style_Border, PHPExcel_Reader_Excel5_Style_FillPattern, Color, Xls, ConditionalFormattingBasicTest, ConditionalFormattingExpressionTest (+8 more)
-
-### Community 41 - "Xml"
+### Community 38 - "ref_node_assert"
 Cohesion: 0.02
-Nodes (17): LocaleGenerator, BaseReader, Exception, XmlScanner, Xml, {closure#1}(), PrintAreaTest, LocaleGeneratorTest (+9 more)
+Nodes (107): t(), typescript, all(), changes, choose(), { descriptor }, listeners, mount() (+99 more)
 
-### Community 42 - "get_name_product_by_bom"
-Cohesion: 0.01
-Nodes (21): checkInputMixing(), get_name_product_by_bom(), get_quality_control(), get_quality_control_cutting(), history_product(), Barcode_cutting, Barcode_ftackle, Barcode_single_product (+13 more)
+### Community 39 - "Font"
+Cohesion: 0.03
+Nodes (9): Dimension, CellFont, ITextElement, Run, TextElement, Drawing, Font, Font (+1 more)
+
+### Community 40 - "SpContainer"
+Cohesion: 0.03
+Nodes (12): Escher, LoadSpreadsheet, DgContainer, SpContainer, SpgrContainer, Blip, BSE, BstoreContainer (+4 more)
+
+### Community 41 - "Properties"
+Cohesion: 0.02
+Nodes (8): Properties, BaseReader, DefaultReadFilter, IReader, IReadFilter, Properties, XmlScanner, Properties
+
+### Community 42 - "specs_internal/input/backup/final_sebelum-pisah-paket_05-11-2026/Mock Up Master - Quotation/app.js"
+Cohesion: 0.04
+Nodes (134): akEdit(), attrCell(), auditRun(), closeGear(), companyForm(), confirmDelete(), dashKpi(), fieldChanges() (+126 more)
 
 ### Community 43 - "Exception"
-Cohesion: 0.02
-Nodes (19): Date, Exception, Amortization, Constants, Coupons, Depreciation, Dollar, Financial (+11 more)
-
-### Community 44 - "Fill"
-Cohesion: 0.02
-Nodes (13): Border, Border, Borders, Color, StyleMerger, Fill, Protection, ColorMap (+5 more)
-
-### Community 45 - "Pr_selection"
-Cohesion: 0.01
-Nodes (14): akses_server_side(), {closure#1}(), {closure#3}(), Internal, {closure#1}(), {closure#3}(), Internal, {closure#1}() (+6 more)
-
-### Community 46 - "PHPExcel_Reader_Exception"
-Cohesion: 0.02
-Nodes (22): PHPExcel_Autoloader, PHPExcel_CachedObjectStorageFactory, PHPExcel_IOFactory, PHPExcel_Reader_Abstract, PHPExcel_Reader_DefaultReadFilter, canRead(), __construct(), _convertStringEncoding() (+14 more)
-
-### Community 47 - "Calculation"
-Cohesion: 0.02
-Nodes (12): Calculation, Stack, CalculationErrorTest, CalculationFunctionListTest, CalculationLoggingTest, CalculationSettingsTest, BetaDistTest, ChiInvLeftTailTest (+4 more)
-
-### Community 48 - "Tag"
-Cohesion: 0.01
-Nodes (42): Border, A, Annotation, BarCode, Bookmark, Br, ColumnBreak, Columns (+34 more)
-
-### Community 49 - "Csv"
-Cohesion: 0.02
-Nodes (18): 1.23.0 - 2022-04-24, Added, Changed, Deprecated, Fixed, Removed, Reading formatted Numbers from a CSV File, Csv (+10 more)
-
-### Community 50 - "PHPExcel_Cell"
-Cohesion: 0.02
-Nodes (18): PHPExcel_CachedObjectStorage_ICache, calculate(), calculateCellValue(), compareCells(), PHPExcel_Cell_DataType, PHPExcel_Cell_DefaultValueBinder, getValueBinder(), getXfIndex() (+10 more)
-
-### Community 51 - "Statistical"
-Cohesion: 0.02
-Nodes (17): 1.17.1 - 2021-03-01, Added, Deprecated, Fixed, Removed, BesselI, BesselK, Conditional (+9 more)
-
-### Community 52 - "json_helper.php"
-Cohesion: 0.02
-Nodes (48): get_machine_product_assembly(), get_mold_product_assembly(), get_total_time_cycletime(), get_total_time_cycletime_assembly(), get_total_time_cycletime_bom_std(), checkInputMixingQty(), checkInputProduksiQty(), Dekripsi() (+40 more)
-
-### Community 53 - "RichText"
-Cohesion: 0.02
-Nodes (16): Comment, HashTable, Size, ITextElement, RichText, Run, TextElement, ValueToTextTest (+8 more)
-
-### Community 54 - "DataSeries"
 Cohesion: 0.03
-Nodes (16): DataSeries, Legend, PlotArea, Title, AxisGlowTest, AxisPropertiesTest, AxisShadowTest, BarChartCustomColorsTest (+8 more)
+Nodes (25): 1.17.1 - 2021-03-01, Added, Changed, Deprecated, Fixed, Date, BesselK, Compare (+17 more)
 
-### Community 55 - "AllSetupTeardown"
-Cohesion: 0.01
-Nodes (24): AllSetupTeardown, ArrayToTextTest, CharTest, CleanTest, CodeTest, DollarTest, ExactTest, FindTest (+16 more)
-
-### Community 56 - "AllSetupTeardown"
-Cohesion: 0.02
-Nodes (23): AllSetupTeardown, BesselITest, BesselJTest, BesselYTest, DeltaTest, ErfCTest, ErfPreciseTest, ErfTest (+15 more)
-
-### Community 57 - "PHPExcel_Exception"
+### Community 44 - "specs/ui-mockup/produk-to-be/mod-master-data.js"
 Cohesion: 0.03
-Nodes (10): PHPExcel_CachedObjectStorage_APC, PHPExcel_CachedObjectStorage_Memcache, PHPExcel_CachedObjectStorage_SQLite3, PHPExcel_CachedObjectStorage_SQLite, PHPExcel_CachedObjectStorage_Wincache, PHPExcel_Exception, PHPExcel_Shared_TimeZone, PHPExcel_Style_Borders (+2 more)
+Nodes (117): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+109 more)
 
-### Community 58 - "PHPExcel_Settings"
+### Community 45 - "Tag"
+Cohesion: 0.02
+Nodes (38): htmlspecialchars_decode(), Border, A, Annotation, Bookmark, Br, ColumnBreak, Columns (+30 more)
+
+### Community 46 - "specs_internal/ui-mockup/produk-to-be/mod-master-data.js"
 Cohesion: 0.03
-Nodes (10): PHPExcel_Autoloader, PHPExcel_CachedObjectStorageFactory, PHPExcel_Chart_Renderer_jpgraph, PHPExcel_Reader_Excel2003XML, PHPExcel_Reader_Excel2007, PHPExcel_Reader_Excel2007_Theme, PHPExcel_Reader_Gnumeric, PHPExcel_Reader_OOCalc (+2 more)
+Nodes (115): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+107 more)
 
-### Community 59 - "BF_Model"
+### Community 47 - "specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-master-data.js"
+Cohesion: 0.03
+Nodes (108): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+100 more)
+
+### Community 48 - "specs/final/Master - Quotation/Mock Up Master - Quotation/mod-master-data.js"
+Cohesion: 0.03
+Nodes (108): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+100 more)
+
+### Community 49 - "specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-master-data.js"
+Cohesion: 0.03
+Nodes (108): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+100 more)
+
+### Community 50 - "specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-master-data.js"
+Cohesion: 0.03
+Nodes (108): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+100 more)
+
+### Community 51 - "specs_internal/ui-mockup/produk/Labmania/mod-master-data.js"
+Cohesion: 0.03
+Nodes (108): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+100 more)
+
+### Community 52 - "specs_internal/ui-mockup/produk/mod-master-data.js"
+Cohesion: 0.03
+Nodes (108): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+100 more)
+
+### Community 53 - "specs_internal/ui-mockup/produk-to-be/Labmania/mod-master-data.js"
+Cohesion: 0.03
+Nodes (108): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+100 more)
+
+### Community 54 - "specs/ui-mockup/produk/Labmania/mod-master-data.js"
+Cohesion: 0.03
+Nodes (108): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+100 more)
+
+### Community 55 - "specs/ui-mockup/produk/mod-master-data.js"
+Cohesion: 0.03
+Nodes (108): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+100 more)
+
+### Community 56 - "specs/ui-mockup/produk-to-be/Labmania/mod-master-data.js"
+Cohesion: 0.03
+Nodes (108): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, todayIso (+100 more)
+
+### Community 57 - "Xls"
+Cohesion: 0.03
+Nodes (7): Biff5, Color, ConditionalFormatting, DataValidationHelper, ListFunctions, FillPattern, Xls
+
+### Community 58 - "CI_DB_postgre_driver"
 Cohesion: 0.02
-Nodes (27): BF_Model, Identitas_model, Permissions_model, Approval_invoice_so_model, Cabang_model, Closed_po_model, Closed_pr_model, Costbook_material_model (+19 more)
+Nodes (7): CI_DB, DB(), CI_DB_cubrid_driver, CI_DB_mssql_driver, CI_DB_oci8_driver, CI_DB_postgre_driver, CI_DB_sqlsrv_driver
 
-### Community 60 - "assets/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.js"
-Cohesion: 0.02
-Nodes (64): a(), actOnCachedSelection(), addStyle(), _appendLineBreak(), _applySelectorRules(), areMatchingAllready(), autoLink(), b() (+56 more)
+### Community 59 - "specs_internal/input/backup/mod-master-data-to-be_sebelum-peserta-deal-ke-master_11-11-2026.js"
+Cohesion: 0.03
+Nodes (105): katalogPages(), ktPaginate(), attrCell(), attrOptions(), attrSelect(), BERLAKU, bindKota(), comboKey() (+97 more)
 
-### Community 61 - "Column"
-Cohesion: 0.02
-Nodes (10): Column, Rule, AutoFilterTest, AutoFilterTodayTest, AutoFilterWeekTest, AutoFilterYearTest, ColumnTest, DateGroupTest (+2 more)
-
-### Community 62 - ".load"
-Cohesion: 0.04
-Nodes (62): PHPExcel_IOFactory, PHPExcel_Reader_Excel5_Color, createFormulaFromTokens(), PHPExcel_Reader_Excel5_ErrorCode, PHPExcel_Reader_Excel5_Escher, getFormulaFromData(), getFormulaFromStructure(), getNextToken() (+54 more)
-
-### Community 63 - "OtlDump"
+### Community 60 - ".pack"
 Cohesion: 0.05
-Nodes (8): FontException, GlyphOperator, MetricsGenerator, OtlDump, unicode_hex(), TTFontFile, unicode_hex(), TTFontFileAnalysis
+Nodes (4): BIFFwriter, ErrorCode, Workbook, Worksheet
 
-### Community 64 - "PHPExcel_Shared_String"
-Cohesion: 0.03
-Nodes (8): _encodeUTF16(), PHPExcel_Writer_Excel2007_StringTable, PHPExcel_Cell_DataType, PHPExcel_Cell_DefaultValueBinder, encodeUTF16(), PHPExcel_Shared_String, PHPExcel_Writer_Excel2007_StringTable, PHPExcel_Writer_Excel5_Worksheet
-
-### Community 65 - "adminlte/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/codemirror.js"
+### Community 61 - "assets/plugins/daterangepicker/moment.min.js"
 Cohesion: 0.05
-Nodes (104): A(), Aa(), Ac(), Ad(), af(), $b(), Ba(), Bb() (+96 more)
+Nodes (87): Jc(), Of(), Yc(), a(), aa(), ab(), b(), ba() (+79 more)
 
-### Community 66 - "Helpers"
-Cohesion: 0.02
-Nodes (14): DateParts, DateValue, Days360, Difference, Helpers, NetworkDays, TimeParts, TimeValue (+6 more)
-
-### Community 67 - "PHPExcel_Shared_Escher_DgContainer_SpgrContainer_SpContainer"
-Cohesion: 0.02
-Nodes (12): PHPExcel_Reader_Excel5_Escher, PHPExcel_Shared_Escher_DgContainer, PHPExcel_Shared_Escher_DgContainer_SpgrContainer, PHPExcel_Shared_Escher_DgContainer_SpgrContainer_SpContainer, PHPExcel_Shared_Escher_DggContainer_BstoreContainer_BSE_Blip, PHPExcel_Shared_Escher_DggContainer_BstoreContainer_BSE, PHPExcel_Shared_Escher_DggContainer_BstoreContainer, PHPExcel_Shared_Escher_DggContainer (+4 more)
-
-### Community 68 - "AllSetupTeardown"
-Cohesion: 0.02
-Nodes (18): AllSetupTeardown, DateDifTest, DateTest, Days360Test, DayTest, HourTest, IsoWeekNumTest, MinuteTest (+10 more)
-
-### Community 69 - "PHPExcel_Writer_Excel2007_WriterPart"
+### Community 62 - "Style"
 Cohesion: 0.03
-Nodes (23): PHPExcel_Shared_XMLWriter, PHPExcel_Writer_Excel2007_Comments, PHPExcel_Writer_Excel2007_DocProps, PHPExcel_Writer_Excel2007_Rels, PHPExcel_Writer_Excel2007_RelsRibbon, PHPExcel_Writer_Excel2007_RelsVBA, PHPExcel_Writer_Excel2007_Theme, PHPExcel_Shared_XMLWriter (+15 more)
+Nodes (4): ColumnDimension, Dimension, RowDimension, Style
 
-### Community 71 - "assets/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/codemirror.js"
-Cohesion: 0.05
-Nodes (102): A(), Aa(), Ac(), Ad(), af(), $b(), Ba(), Bb() (+94 more)
-
-### Community 72 - ".log"
+### Community 63 - "Table"
 Cohesion: 0.03
-Nodes (20): Combinations, Beta, Binomial, ChiSquared, {closure#1}(), DistributionValidations, Fisher, Gamma (+12 more)
+Nodes (6): TableReader, Column, ColumnCellIterator, Column, Table, TableStyle
 
-### Community 74 - "adminlte/plugins/ckeditor/ckeditor.js"
-Cohesion: 0.07
-Nodes (84): a(), f(), p(), b(), d(), g(), h(), ba() (+76 more)
-
-### Community 75 - "assets/plugins/ckeditor/ckeditor.js"
-Cohesion: 0.07
-Nodes (84): a(), f(), p(), b(), d(), g(), h(), ba() (+76 more)
-
-### Community 76 - "PageSetup"
-Cohesion: 0.02
-Nodes (11): PageSetup, Dompdf, Mpdf, Pdf, DefaultPaperSizeTest, PaperSizeArrayTest, TextRotationTest, InvalidFileNameTest (+3 more)
-
-### Community 77 - "Otl"
-Cohesion: 0.03
-Nodes (11): Default (pre-selected) values, DecToCjk, DecToHebrew, DecToOther, Otl, Myanmar, Sea, Input (+3 more)
-
-### Community 78 - "adminlte/plugins/daterangepicker/moment.min.js"
-Cohesion: 0.05
-Nodes (85): Yc(), a(), aa(), ab(), b(), ba(), bb(), bc() (+77 more)
-
-### Community 79 - "assets/plugins/daterangepicker/moment.min.js"
-Cohesion: 0.05
-Nodes (85): Yc(), a(), aa(), ab(), b(), ba(), bb(), bc() (+77 more)
-
-### Community 80 - "MPDF57/mpdf.php"
-Cohesion: 0.03
-Nodes (81): AddBig5Font(), AddCIDFont(), AddCJKFont(), AddColumn(), AddFont(), AddGBFont(), AddPageByArray(), AddSJISFont() (+73 more)
-
-### Community 81 - "assets/plugins/daterangepicker/moment.js"
-Cohesion: 0.03
-Nodes (55): absFloor(), addParseToken(), addTimeToArrayFromToken(), addWeekParseToken(), as(), bubble(), chooseLocale(), compareArrays() (+47 more)
-
-### Community 82 - "moment-with-locales.js"
+### Community 64 - "moment-with-locales.js"
 Cohesion: 0.04
 Nodes (79): addOrSubtractDurationFromMoment(), addTimeToArrayFromToken(), checkOverflow(), chooseLocale(), compareArrays(), copyConfig(), createAdder(), currentDateArray() (+71 more)
 
-### Community 83 - "RowCellIterator"
-Cohesion: 0.03
-Nodes (11): CellIterator, Iterator, Row, RowCellIterator, RowIterator, IteratorTest, RowCellIterator2Test, RowCellIteratorTest (+3 more)
-
-### Community 84 - "ChartNew.js"
+### Community 65 - "ChartNew.js"
 Cohesion: 0.05
 Nodes (90): addParameters2Function(), addResponsiveChart(), animationCorrection(), animationLoop(), animateFrame(), animLoop(), calculateDrawingSizes(), calculateOffset() (+82 more)
 
-### Community 86 - "js/jquery.dataTables.js"
-Cohesion: 0.05
-Nodes (89): _addNumericSort(), _fnAddColumn(), _fnAddData(), _fnAddOptionsHtml(), _fnAddTr(), _fnAdjustColumnSizing(), _fnAjaxDataSrc(), _fnAjaxParameters() (+81 more)
-
-### Community 87 - "assets/plugins/datatables/jquery.dataTables.js"
-Cohesion: 0.05
-Nodes (89): _addNumericSort(), _fnAddColumn(), _fnAddData(), _fnAddOptionsHtml(), _fnAddTr(), _fnAdjustColumnSizing(), _fnAjaxDataSrc(), _fnAjaxParameters() (+81 more)
-
-### Community 88 - "assets/plugins/fullcalendar/fullcalendar.min.js"
-Cohesion: 0.05
-Nodes (78): Se(), ae(), b(), ce(), d(), de(), ee(), f() (+70 more)
-
-### Community 89 - "PHPExcel_Calculation_DateTime"
-Cohesion: 0.03
-Nodes (4): PHPExcel_Calculation_DateTime, PHPExcel_Calculation_Financial, PHPExcel_Shared_Date, PHPExcel_Shared_TimeZone
-
-### Community 90 - "SimpleXMLElement"
-Cohesion: 0.04
-Nodes (13): Properties, Hyperlinks, PageSetup, SheetViewOptions, TableReader, WorkbookView, Alignment, Border (+5 more)
-
-### Community 91 - "MathTrig"
+### Community 66 - "DateTime"
 Cohesion: 0.02
-Nodes (6): MathTrig, BaseFormatter, FractionFormatter, MInverseTest, MMultTest, MovedFunctionsTest
+Nodes (21): date_ymd(), selisih_hari(), Current, DateParts, DateValue, Days360, Helpers, Month (+13 more)
 
-### Community 92 - "PHPExcel_CachedObjectStorage_CacheBase"
+### Community 67 - "specs/input/backup/app_sebelum-template-konfirmasi_29-10-2026.js"
+Cohesion: 0.05
+Nodes (97): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+89 more)
+
+### Community 68 - "specs_internal/input/backup/app_sebelum-template-konfirmasi_29-10-2026.js"
+Cohesion: 0.05
+Nodes (97): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+89 more)
+
+### Community 70 - "adminlte/plugins/datatables/jquery.dataTables.js"
+Cohesion: 0.05
+Nodes (89): _addNumericSort(), _fnAddColumn(), _fnAddData(), _fnAddOptionsHtml(), _fnAddTr(), _fnAdjustColumnSizing(), _fnAjaxDataSrc(), _fnAjaxParameters() (+81 more)
+
+### Community 71 - "assets/plugins/datatables/jquery.dataTables.js"
+Cohesion: 0.05
+Nodes (89): _addNumericSort(), _fnAddColumn(), _fnAddData(), _fnAddOptionsHtml(), _fnAddTr(), _fnAdjustColumnSizing(), _fnAjaxDataSrc(), _fnAjaxParameters() (+81 more)
+
+### Community 72 - "assets/plugins/daterangepicker/moment.js"
 Cohesion: 0.03
-Nodes (11): PHPExcel_CachedObjectStorage_Igbinary, PHPExcel_CachedObjectStorage_Memory, PHPExcel_CachedObjectStorage_MemoryGZip, PHPExcel_CachedObjectStorage_MemorySerialized, PHPExcel_CachedObjectStorage_PHPTemp, PHPExcel_CachedObjectStorage_DiscISAM, PHPExcel_CachedObjectStorage_Igbinary, PHPExcel_CachedObjectStorage_Memory (+3 more)
+Nodes (49): absFloor(), addFormatToken(), addWeekYearFormatToken(), as(), bubble(), daysToYears(), duration_add_subtract__add(), duration_add_subtract__addSubtract() (+41 more)
 
-### Community 93 - "jquery-3.4.1.js"
+### Community 73 - "adminlte/plugins/ckeditor/CHANGES.md"
+Cohesion: 0.02
+Nodes (89): CKEditor 4.0, CKEditor 4.0.1.1, CKEditor 4.0.2, CKEditor 4.0.3, CKEditor 4.1, CKEditor 4.1.1, CKEditor 4.1.2, CKEditor 4.1.3 (+81 more)
+
+### Community 74 - "log_message"
+Cohesion: 0.03
+Nodes (8): log_message(), CI_Lang, CI_Loader, CI_Cart, CI_Pagination, CI_Session_files_driver, CI_Session_memcached_driver, CI_Session_redis_driver
+
+### Community 75 - "jquery-3.4.1.js"
 Cohesion: 0.03
 Nodes (62): `camelCase` options, Nested (subkey) options, addCombinator(), adoptValue(), ajaxConvert(), ajaxHandleResponses(), Animation(), boxModelAdjustment() (+54 more)
 
-### Community 94 - "adminlte/plugins/fullcalendar/fullcalendar.min.js"
-Cohesion: 0.06
-Nodes (76): ae(), b(), ce(), d(), de(), ee(), f(), fe() (+68 more)
+### Community 76 - ".strlen"
+Cohesion: 0.03
+Nodes (10): hex2bin(), Bmp, Exception, RC4, AgileEncryption, BaseFormatter, FractionFormatter, NumberFormatter (+2 more)
 
-### Community 95 - "AbstractBarcode"
+### Community 77 - "assets/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.js"
+Cohesion: 0.03
+Nodes (29): actOnCachedSelection(), _appendLineBreak(), _checkAttribute(), _checkAttributes(), copyComparisonConstants(), copyComparisonConstantsToObject(), createIterator(), deleteProperties() (+21 more)
+
+### Community 78 - "AbstractBarcode"
 Cohesion: 0.04
 Nodes (17): AbstractBarcode, Barcode, BarcodeException, BarcodeInterface, Codabar, Code11, Code128, Code39 (+9 more)
 
-### Community 96 - "PHPExcel_Calculation_DateTime"
+### Community 79 - "specs/ui-mockup/produk-to-be/core.js"
 Cohesion: 0.03
-Nodes (3): PHPExcel_Calculation_DateTime, PHPExcel_Calculation_Financial, PHPExcel_Shared_Date
+Nodes (76): allFixed(), ATTRS, biayaFromRate(), BULAN_F, calc(), clone(), closeModal(), COA (+68 more)
 
-### Community 97 - "PHPExcel_Reader_CSV"
-Cohesion: 0.03
-Nodes (10): PHPExcel_Reader_CSV, PHPExcel_Reader_HTML, load(), loadIntoExisting(), PHPExcel_Reader_SYLK, PHPExcel_Reader_CSV, PHPExcel_Reader_HTML, load() (+2 more)
-
-### Community 98 - "PHPExcel_Shared_JAMA_Matrix"
-Cohesion: 0.04
-Nodes (13): PHPExcel_Calculation_Exception, __construct(), getToken(), getTokenCount(), PHPExcel_Calculation_Function, listFunctions(), CholeskyDecomposition, PHPExcel_Shared_JAMA_LUDecomposition (+5 more)
-
-### Community 99 - "adminlte/plugins/fullcalendar/fullcalendar.js"
+### Community 80 - "adminlte/plugins/fullcalendar/fullcalendar.js"
 Cohesion: 0.03
 Nodes (44): applyAll(), buildSlotSegLevels(), chunkFormatString(), compareForwardSlotSegs(), compareSegs(), computeForwardSlotSegs(), computeIntervalAs(), computeIntervalUnit() (+36 more)
 
-### Community 100 - "CI_DB_forge"
+### Community 81 - "assets/plugins/fullcalendar/fullcalendar.js"
 Cohesion: 0.03
-Nodes (12): CI_DB_forge, CI_DB_cubrid_forge, CI_DB_ibase_forge, CI_DB_mssql_forge, CI_DB_mysql_forge, CI_DB_mysqli_forge, CI_DB_oci8_forge, CI_DB_odbc_forge (+4 more)
+Nodes (44): applyAll(), buildSlotSegLevels(), chunkFormatString(), compareForwardSlotSegs(), compareSegs(), computeForwardSlotSegs(), computeIntervalAs(), computeIntervalUnit() (+36 more)
 
-### Community 102 - "adminlte/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.js"
+### Community 82 - "Sales/Form.vue"
+Cohesion: 0.03
+Nodes (80): goal, loss, marks, maximum, percent(), profit, props, scenarios (+72 more)
+
+### Community 83 - "specs/input/backup/app_sebelum-keterangan-ux-preview_29-10-2026.js"
+Cohesion: 0.05
+Nodes (90): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+82 more)
+
+### Community 84 - "specs_internal/input/backup/app_sebelum-keterangan-ux-preview_29-10-2026.js"
+Cohesion: 0.05
+Nodes (90): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+82 more)
+
+### Community 85 - "adminlte/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.js"
 Cohesion: 0.03
 Nodes (26): actOnCachedSelection(), _appendLineBreak(), _checkAttribute(), _checkAttributes(), deleteProperties(), expandRangeToSurround(), _getApplier(), _getAttributesBeginningWith() (+18 more)
 
-### Community 103 - "assets/plugins/fullcalendar/fullcalendar.js"
-Cohesion: 0.03
-Nodes (43): applyAll(), buildSlotSegLevels(), chunkFormatString(), compareForwardSlotSegs(), compareSegs(), computeForwardSlotSegs(), computeIntervalAs(), computeIntervalUnit() (+35 more)
+### Community 86 - "json_helper.php"
+Cohesion: 0.02
+Nodes (14): get_name(), booking_warehouse(), Dekripsi(), Dekripsi_base64(), generateNoPenawaran(), get_detail_user(), get_initials(), int_to_roman() (+6 more)
 
-### Community 104 - "Engineering"
-Cohesion: 0.03
-Nodes (4): ComplexFunctions, ComplexOperations, Engineering, MovedFunctionsTest
+### Community 87 - "specs/input/backup/app_sebelum-template-keterangan_29-10-2026.js"
+Cohesion: 0.06
+Nodes (87): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+79 more)
 
-### Community 105 - "PHPExcel/Reader/Excel5.php"
-Cohesion: 0.05
-Nodes (55): _createFormulaFromTokens(), _decodeCodepage(), _getFormulaFromData(), _getFormulaFromStructure(), _getNextToken(), _getSplicedRecordData(), _includeCellRangeFiltered(), _parseRichText() (+47 more)
+### Community 88 - "specs_internal/input/backup/app_sebelum-template-keterangan_29-10-2026.js"
+Cohesion: 0.06
+Nodes (87): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+79 more)
 
-### Community 106 - "Mpdf_old.php"
-Cohesion: 0.04
-Nodes (73): AddBig5Font(), AddCIDFont(), AddCJKFont(), AddFont(), AddGBFont(), AddSJISFont(), AddUHCFont(), all_entities_to_utf8() (+65 more)
+### Community 89 - "adminlte/plugins/ckeditor/ckeditor.js"
+Cohesion: 0.11
+Nodes (69): a(), f(), p(), b(), d(), g(), h(), ba() (+61 more)
 
-### Community 107 - "PHPExcel_Shared_JAMA_Matrix"
-Cohesion: 0.04
-Nodes (13): PHPExcel_Calculation_Exception, __construct(), getToken(), getTokenCount(), PHPExcel_Calculation_Function, listFunctions(), CholeskyDecomposition, PHPExcel_Shared_JAMA_LUDecomposition (+5 more)
-
-### Community 108 - "LookupRef"
-Cohesion: 0.03
-Nodes (13): Address, Filter, Indirect, Lookup, LookupRef, Matrix, VLookup, FilterTest (+5 more)
-
-### Community 109 - "Ods"
-Cohesion: 0.04
-Nodes (15): Ods, AutoFilterTest, DefinedNamesTest, EmptyFileTest, HiddenMergeCellsTest, HiddenWorksheetTest, InvalidFileTest, Issue2810Test (+7 more)
-
-### Community 110 - "Chosen"
+### Community 90 - "Chosen"
 Cohesion: 0.06
 Nodes (3): AbstractChosen(), Chosen(), SelectParser()
 
-### Community 111 - "Chosen"
-Cohesion: 0.07
-Nodes (3): AbstractChosen(), Chosen(), SelectParser()
+### Community 91 - "assets/plugins/ckeditor/ckeditor.js"
+Cohesion: 0.11
+Nodes (69): a(), f(), p(), b(), d(), g(), h(), ba() (+61 more)
 
-### Community 112 - "Chosen"
-Cohesion: 0.07
-Nodes (3): AbstractChosen(), Chosen(), SelectParser()
-
-### Community 113 - "Chosen"
-Cohesion: 0.07
-Nodes (3): AbstractChosen(), Chosen(), SelectParser()
-
-### Community 114 - "Preg"
+### Community 92 - "PivotTable"
 Cohesion: 0.04
-Nodes (13): Preg, doMatch(), doMatchAllStrictGroups(), doMatchStrictGroups(), doMatchStrictGroupsUnsafe(), narrowsSubject(), IsMatchAllTest, IsMatchTest (+5 more)
+Nodes (11): 2026-09-15 - 5.10.0, Added, Changed, Fixed, PivotTableReader, PivotCacheDefinition, PivotField, {closure#1}() (+3 more)
 
-### Community 115 - "BlockTag"
+### Community 93 - "specs/ui-mockup/produk-to-be/mod-program.js"
+Cohesion: 0.06
+Nodes (82): addHari(), asistenField(), asistenNama(), asistenOf(), canBatalPj(), canResched(), companyOf(), COST_GROUPS (+74 more)
+
+### Community 94 - "Chosen"
+Cohesion: 0.07
+Nodes (3): AbstractChosen(), Chosen(), SelectParser()
+
+### Community 95 - "specs/ui-mockup/produk-to-be/mod-manage-peserta.js"
+Cohesion: 0.06
+Nodes (87): badgeOn(), berlakuTxt(), bnspTxt(), koma1(), latihTxt(), listMon(), listMpst(), listSertProg() (+79 more)
+
+### Community 97 - "RequestInterface"
 Cohesion: 0.03
-Nodes (35): DecToAlpha, DecToRoman, Address, Article, Aside, BlockQuote, BlockTag, Caption (+27 more)
+Nodes (15): {closure#1}(), Request, {closure#1}(), Response, ClientExceptionInterface, ClientInterface, NetworkExceptionInterface, RequestExceptionInterface (+7 more)
 
-### Community 116 - "MPDF574/mpdf.php"
-Cohesion: 0.04
-Nodes (68): strcode2utf(), AddBig5Font(), AddCIDFont(), AddCJKFont(), AddFont(), AddGBFont(), AddSJISFont(), AddUHCFont() (+60 more)
+### Community 98 - "specs/input/backup/app_sebelum-cetak-quotation-pdf_29-10-2026.js"
+Cohesion: 0.06
+Nodes (84): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+76 more)
 
-### Community 117 - "mpdf/mpdf.php"
+### Community 99 - "specs_internal/input/backup/app_sebelum-cetak-quotation-pdf_29-10-2026.js"
+Cohesion: 0.06
+Nodes (84): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+76 more)
+
+### Community 100 - "Chosen"
+Cohesion: 0.07
+Nodes (3): AbstractChosen(), Chosen(), SelectParser()
+
+### Community 101 - "Chosen"
+Cohesion: 0.07
+Nodes (3): AbstractChosen(), Chosen(), SelectParser()
+
+### Community 102 - ".header"
+Cohesion: 0.03
+Nodes (19): {closure#10}(), {closure#11}(), {closure#12}(), {closure#6}(), {closure#8}(), {closure#9}(), TrainerController, QRimage (+11 more)
+
+### Community 103 - "tcpdf.php"
 Cohesion: 0.04
-Nodes (68): strcode2utf(), AddBig5Font(), AddCIDFont(), AddCJKFont(), AddFont(), AddGBFont(), AddSJISFont(), AddUHCFont() (+60 more)
+Nodes (54): addExtGState(), _addfield(), addJavascriptObject(), Bookmark(), Button(), CheckBox(), Clip(), ComboBox() (+46 more)
+
+### Community 104 - "mod-manage-peserta-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js"
+Cohesion: 0.06
+Nodes (84): badgeOn(), berlakuTxt(), bnspTxt(), koma1(), latihTxt(), listMon(), listMpst(), listSertProg() (+76 more)
+
+### Community 105 - "mod-manage-peserta-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.06
+Nodes (84): badgeOn(), berlakuTxt(), bnspTxt(), koma1(), latihTxt(), listMon(), listMpst(), listSertProg() (+76 more)
+
+### Community 106 - "app_helper.php"
+Cohesion: 0.03
+Nodes (13): apply_project_budgeting_leader_scope(), get_antrian_wip(), get_before_costcenter_warehouse(), get_konversi(), get_last_costcenter_warehouse(), get_next_costcenter(), get_stock_material(), get_stock_material_packing() (+5 more)
+
+### Community 107 - "mod-manage-peserta-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js"
+Cohesion: 0.06
+Nodes (83): badgeOn(), berlakuTxt(), bnspTxt(), koma1(), latihTxt(), listMon(), listMpst(), listSertProg() (+75 more)
+
+### Community 108 - "mod-manage-peserta-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.06
+Nodes (83): badgeOn(), berlakuTxt(), bnspTxt(), koma1(), latihTxt(), listMon(), listMpst(), listSertProg() (+75 more)
+
+### Community 109 - "mod-manage-peserta-to-be_sebelum-tabel-minimalis_12-11-2026.js"
+Cohesion: 0.06
+Nodes (83): badgeOn(), berlakuTxt(), bnspTxt(), koma1(), latihTxt(), listMon(), listMpst(), listSertProg() (+75 more)
+
+### Community 110 - "mod-manage-peserta-to-be_sebelum-tutorial-semua-modul_12-11-2026.js"
+Cohesion: 0.06
+Nodes (83): badgeOn(), berlakuTxt(), bnspTxt(), koma1(), latihTxt(), listMon(), listMpst(), listSertProg() (+75 more)
+
+### Community 111 - "specs_internal/ui-mockup/produk-to-be/core.js"
+Cohesion: 0.03
+Nodes (66): allFixed(), ATTRS, biayaFromRate(), BULAN_F, calc(), clone(), closeModal(), COA (+58 more)
+
+### Community 112 - "specs/input/backup/app_sebelum-hapus-varian-npwp_29-10-2026.js"
+Cohesion: 0.06
+Nodes (79): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+71 more)
+
+### Community 113 - "specs/input/backup/app_sebelum-master-trainer_29-10-2026.js"
+Cohesion: 0.06
+Nodes (79): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+71 more)
+
+### Community 114 - "specs_internal/input/backup/app_sebelum-hapus-varian-npwp_29-10-2026.js"
+Cohesion: 0.06
+Nodes (79): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+71 more)
+
+### Community 115 - "specs_internal/input/backup/app_sebelum-master-trainer_29-10-2026.js"
+Cohesion: 0.06
+Nodes (79): attrCell(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable(), costWarnings() (+71 more)
+
+### Community 116 - "mod-program-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js"
+Cohesion: 0.06
+Nodes (74): addHari(), asistenField(), asistenNama(), asistenOf(), canBatalPj(), canResched(), companyOf(), COST_GROUPS (+66 more)
+
+### Community 117 - "BF_Model"
+Cohesion: 0.04
+Nodes (4): BF_Model, Groups_model, User_groups_model, `users`
 
 ### Community 118 - "jquery/jquery.js"
 Cohesion: 0.04
 Nodes (48): actualDisplay(), addCombinator(), ajaxConvert(), ajaxHandleResponses(), Animation(), augmentWidthOrHeight(), buildFragment(), buildParams() (+40 more)
 
-### Community 119 - "Date"
-Cohesion: 0.03
-Nodes (7): Days, WildcardMatch, ExcelMatch, Date, TimeZone, DateFormatter, DaysTest
+### Community 119 - "DateTimeInterface"
+Cohesion: 0.13
+Nodes (7): CentralDirectoryFileHeader, DosTimeOverflowException, LocalFileHeader, Time, CentralDirectoryFileHeaderTest, LocalFileHeaderTest, TimeTest
 
-### Community 120 - "ColumnIterator"
+### Community 120 - "PageSetup"
 Cohesion: 0.04
-Nodes (8): Column, ColumnCellIterator, ColumnIterator, ColumnCellIterator2Test, ColumnCellIteratorTest, ColumnIteratorEmptyTest, ColumnIteratorTest, ColumnTest
+Nodes (6): PageSetup, Dompdf, Mpdf, Pdf, Tcpdf, TcpdfNoDie
 
-### Community 121 - "qunit-1.23.1.js"
-Cohesion: 0.05
-Nodes (62): addClass(), addEvent(), addEvents(), appendBanner(), appendFilteredTest(), appendHeader(), appendInterface(), appendTest() (+54 more)
+### Community 121 - "MasterTestCase"
+Cohesion: 0.04
+Nodes (12): HargaMulaiTest, MasterTestCase, {closure#4}(), DashboardTest, Phase3Test, Phase4Test, Phase5Test, Phase6Test (+4 more)
 
-### Community 122 - ".trim"
-Cohesion: 0.06
-Nodes (10): cssmgr, cssmgr, htmlspecialchars_decode(), _getListStyle(), cssmgr, random_string(), reduce_multiples(), strip_slashes() (+2 more)
+### Community 122 - "Master_program_model"
+Cohesion: 0.04
+Nodes (10): lm_paket_derived(), Activity_log_labmania_model, Dashboard_labmania_model, {closure#1}(), Master_program_model, {closure#1}(), Penjualan_program_model, CI_Model (+2 more)
 
 ### Community 123 - "config_item"
 Cohesion: 0.04
-Nodes (22): config_item(), _error_handler(), _exception_handler(), get_config(), get_mimes(), is_cli(), is_https(), is_loaded() (+14 more)
+Nodes (24): str_ireplace(), config_item(), _error_handler(), _exception_handler(), get_config(), get_mimes(), is_cli(), is_https() (+16 more)
 
 ### Community 124 - "TCPDF"
 Cohesion: 0.04
-Nodes (6): getPDFData(), rollbackTransaction(), selectColumn(), swapMargins(), TCPDF, UTF8ArrToLatin1()
+Nodes (10): copyPage(), deletePage(), getBuffer(), getPDFData(), movePage(), rollbackTransaction(), selectColumn(), setVisibility() (+2 more)
 
-### Community 125 - "PHPExcel_Exception"
+### Community 125 - "Otl"
+Cohesion: 0.05
+Nodes (4): TextVars, Otl, Myanmar, Sea
+
+### Community 126 - "specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/core.js"
 Cohesion: 0.04
-Nodes (6): PHPExcel_CachedObjectStorage_Memcache, PHPExcel_CachedObjectStorage_SQLite3, PHPExcel_CachedObjectStorage_SQLite, PHPExcel_Exception, PHPExcel_Worksheet_AutoFilter_Column_Rule, PHPExcel_Worksheet_SheetView
+Nodes (61): allFixed(), ATTRS, biayaFromRate(), calc(), clone(), closeModal(), COA, codeSeq (+53 more)
 
-### Community 126 - "Writer/Xls.php"
+### Community 127 - "specs/final/Master - Quotation/Mock Up Master - Quotation/core.js"
 Cohesion: 0.04
-Nodes (9): DgContainer, SpgrContainer, Blip, BSE, BstoreContainer, DggContainer, Escher, Xls (+1 more)
+Nodes (61): allFixed(), ATTRS, biayaFromRate(), calc(), clone(), closeModal(), COA, codeSeq (+53 more)
 
-### Community 127 - "PHPExcel_Polynomial_Best_Fit"
+### Community 128 - "specs/input/backup/app_sebelum-edit-master-sertifikat_29-10-2026.js"
+Cohesion: 0.07
+Nodes (77): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+69 more)
+
+### Community 129 - "specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/core.js"
 Cohesion: 0.04
-Nodes (9): PHPExcel_Linear_Best_Fit, PHPExcel_Logarithmic_Best_Fit, PHPExcel_Polynomial_Best_Fit, PHPExcel_Power_Best_Fit, PHPExcel_Exponential_Best_Fit, PHPExcel_Linear_Best_Fit, PHPExcel_Logarithmic_Best_Fit, PHPExcel_Polynomial_Best_Fit (+1 more)
+Nodes (61): allFixed(), ATTRS, biayaFromRate(), calc(), clone(), closeModal(), COA, codeSeq (+53 more)
 
-### Community 129 - "log_message"
+### Community 130 - "specs_internal/final/Master - Quotation/Mock Up Master - Quotation/core.js"
 Cohesion: 0.04
-Nodes (8): MX_Controller, log_message(), CI_Lang, CI_Encryption, CI_Parser, CI_Session_files_driver, CI_Session_memcached_driver, CI_Session_redis_driver
+Nodes (61): allFixed(), ATTRS, biayaFromRate(), calc(), clone(), closeModal(), COA, codeSeq (+53 more)
 
-### Community 130 - "CI_DB_pdo_forge"
+### Community 131 - "specs_internal/input/backup/app_sebelum-edit-master-sertifikat_29-10-2026.js"
+Cohesion: 0.07
+Nodes (77): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+69 more)
+
+### Community 132 - "specs_internal/ui-mockup/produk/core.js"
+Cohesion: 0.04
+Nodes (61): allFixed(), ATTRS, biayaFromRate(), calc(), clone(), closeModal(), COA, codeSeq (+53 more)
+
+### Community 133 - "specs_internal/ui-mockup/produk/Labmania/core.js"
+Cohesion: 0.04
+Nodes (61): allFixed(), ATTRS, biayaFromRate(), calc(), clone(), closeModal(), COA, codeSeq (+53 more)
+
+### Community 134 - "specs_internal/ui-mockup/produk-to-be/Labmania/core.js"
+Cohesion: 0.04
+Nodes (61): allFixed(), ATTRS, biayaFromRate(), calc(), clone(), closeModal(), COA, codeSeq (+53 more)
+
+### Community 135 - "specs/ui-mockup/produk/core.js"
+Cohesion: 0.04
+Nodes (61): allFixed(), ATTRS, biayaFromRate(), calc(), clone(), closeModal(), COA, codeSeq (+53 more)
+
+### Community 136 - "specs/ui-mockup/produk/Labmania/core.js"
+Cohesion: 0.04
+Nodes (61): allFixed(), ATTRS, biayaFromRate(), calc(), clone(), closeModal(), COA, codeSeq (+53 more)
+
+### Community 137 - "specs/ui-mockup/produk-to-be/Labmania/core.js"
+Cohesion: 0.04
+Nodes (61): allFixed(), ATTRS, biayaFromRate(), calc(), clone(), closeModal(), COA, codeSeq (+53 more)
+
+### Community 138 - "Svg"
+Cohesion: 0.05
+Nodes (14): grad, parseBackgroundGradient(), SVG, xml_svg2pdf_end(), xml_svg2pdf_start(), _borderPadding(), tbsqrt(), Important BC Note (+6 more)
+
+### Community 139 - "qunit-1.23.1.js"
+Cohesion: 0.05
+Nodes (60): addClass(), addEvent(), addEvents(), appendBanner(), appendFilteredTest(), appendHeader(), appendInterface(), appendTest() (+52 more)
+
+### Community 140 - "@inertiajs/vue3"
+Cohesion: 0.04
+Nodes (52): @inertiajs/vue3, action, confirmation, emit, form, InvoiceRow, page, props (+44 more)
+
+### Community 141 - "specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-quotation.js"
+Cohesion: 0.07
+Nodes (75): addDays(), bepTxt(), BULAN, canAddQtn(), dealOf(), dealRows(), emptyNp(), isAllin() (+67 more)
+
+### Community 142 - "specs/final/Master - Quotation/Mock Up Master - Quotation/mod-quotation.js"
+Cohesion: 0.07
+Nodes (75): addDays(), bepTxt(), BULAN, canAddQtn(), dealOf(), dealRows(), emptyNp(), isAllin() (+67 more)
+
+### Community 143 - "mod-manage-peserta-to-be_sebelum-reschedule-refund_12-11-2026.js"
+Cohesion: 0.07
+Nodes (76): badgeOn(), berlakuTxt(), bnspTxt(), koma1(), latihTxt(), listMon(), listMpst(), listSertProg() (+68 more)
+
+### Community 144 - "specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-quotation.js"
+Cohesion: 0.07
+Nodes (75): addDays(), bepTxt(), BULAN, canAddQtn(), dealOf(), dealRows(), emptyNp(), isAllin() (+67 more)
+
+### Community 145 - "specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-quotation.js"
+Cohesion: 0.07
+Nodes (75): addDays(), bepTxt(), BULAN, canAddQtn(), dealOf(), dealRows(), emptyNp(), isAllin() (+67 more)
+
+### Community 146 - "specs_internal/ui-mockup/produk/Labmania/mod-quotation.js"
+Cohesion: 0.07
+Nodes (75): addDays(), bepTxt(), BULAN, canAddQtn(), dealOf(), dealRows(), emptyNp(), isAllin() (+67 more)
+
+### Community 147 - "specs_internal/ui-mockup/produk/mod-quotation.js"
+Cohesion: 0.07
+Nodes (75): addDays(), bepTxt(), BULAN, canAddQtn(), dealOf(), dealRows(), emptyNp(), isAllin() (+67 more)
+
+### Community 148 - "specs_internal/ui-mockup/produk-to-be/Labmania/mod-quotation.js"
+Cohesion: 0.07
+Nodes (75): addDays(), bepTxt(), BULAN, canAddQtn(), dealOf(), dealRows(), emptyNp(), isAllin() (+67 more)
+
+### Community 149 - "specs/ui-mockup/produk/Labmania/mod-quotation.js"
+Cohesion: 0.07
+Nodes (75): addDays(), bepTxt(), BULAN, canAddQtn(), dealOf(), dealRows(), emptyNp(), isAllin() (+67 more)
+
+### Community 150 - "specs/ui-mockup/produk/mod-quotation.js"
+Cohesion: 0.07
+Nodes (75): addDays(), bepTxt(), BULAN, canAddQtn(), dealOf(), dealRows(), emptyNp(), isAllin() (+67 more)
+
+### Community 151 - "specs/ui-mockup/produk-to-be/Labmania/mod-quotation.js"
+Cohesion: 0.07
+Nodes (75): addDays(), bepTxt(), BULAN, canAddQtn(), dealOf(), dealRows(), emptyNp(), isAllin() (+67 more)
+
+### Community 152 - "DatabaseAbstract"
 Cohesion: 0.03
-Nodes (13): CI_DB_pdo_forge, CI_DB_pdo_4d_forge, CI_DB_pdo_cubrid_forge, CI_DB_pdo_dblib_forge, CI_DB_pdo_firebird_forge, CI_DB_pdo_ibm_forge, CI_DB_pdo_informix_forge, CI_DB_pdo_mysql_forge (+5 more)
+Nodes (15): DatabaseAbstract, DCount, DMax, DMin, DProduct, DStDev, DStDevP, DSum (+7 more)
 
-### Community 131 - "Regex"
-Cohesion: 0.04
-Nodes (12): MatchAllStrictGroupsResult, MatchResult, MatchStrictGroupsResult, Regex, ReplaceResult, IsMatchTest, MatchAllTest, MatchAllWithOffsetsTest (+4 more)
+### Community 153 - "Change Log"
+Cohesion: 0.03
+Nodes (71): 4.0.1, 4.0.10, 4.0.11, 4.0.12, 4.0.13, 4.0.2, 4.0.3, 4.0.4 (+63 more)
 
-### Community 132 - "jquery-2.2.4.js"
+### Community 154 - "jquery-2.2.4.js"
 Cohesion: 0.04
 Nodes (39): actualDisplay(), addCombinator(), ajaxConvert(), ajaxHandleResponses(), Animation(), augmentWidthOrHeight(), buildFragment(), buildParams() (+31 more)
 
-### Community 134 - "OpenTag"
-Cohesion: 0.08
-Nodes (73): AcceptPageBreak(), AddLink(), AddPage(), BeginLayer(), border_details(), ClearFloats(), Close(), CloseTag() (+65 more)
-
-### Community 136 - "jquery-ui-1.12.1/jquery-ui.js"
+### Community 155 - "jquery-ui-1.12.1/jquery-ui.js"
 Cohesion: 0.04
 Nodes (21): animComplete(), childComplete(), complete(), Datepicker(), datepicker_bindHover(), datepicker_handleMouseover(), _renderAxis(), e() (+13 more)
 
-### Community 140 - "Plot"
+### Community 157 - "appUrl"
+Cohesion: 0.04
+Nodes (57): vue, parts, props, props, shown, appUrl(), Summary, useProgramTransition() (+49 more)
+
+### Community 158 - "Bagian 6 — Modul Manage Peserta Labmania"
+Cohesion: 0.03
+Nodes (71): 1.1 Cakupan, 1.1 Cakupan, 1.1 Cakupan, 1.2 Istilah, 1.2 Istilah, 1.2 Istilah, 1. Ringkasan, 1. Ringkasan Kebutuhan (+63 more)
+
+### Community 159 - "Plot"
 Cohesion: 0.06
 Nodes (53): floorInBase(), Canvas(), Plot(), adjustLayoutForThingsStickingOut(), allAxes(), allocateAxisBoxFirstPhase(), allocateAxisBoxSecondPhase(), axisNumber() (+45 more)
 
-### Community 141 - "Plot"
+### Community 160 - "Plot"
 Cohesion: 0.06
 Nodes (53): floorInBase(), Canvas(), Plot(), adjustLayoutForThingsStickingOut(), allAxes(), allocateAxisBoxFirstPhase(), allocateAxisBoxSecondPhase(), axisNumber() (+45 more)
 
-### Community 142 - "Value"
-Cohesion: 0.04
-Nodes (10): Value, IsBlankTest, IsEvenTest, IsLogicalTest, IsNonTextTest, IsNumberTest, IsOddTest, IsTextTest (+2 more)
-
-### Community 143 - "adminlte/plugins/flot/excanvas.min.js"
-Cohesion: 0.05
-Nodes (57): a(), aa(), B(), c(), D(), F(), g(), h() (+49 more)
-
-### Community 144 - "tcpdf.php"
-Cohesion: 0.04
-Nodes (40): addExtGState(), Bookmark(), commitTransaction(), convertSVGtMatrix(), endSVGElementHandler(), formatPageNumber(), getGroupPageNo(), getGroupPageNoFormatted() (+32 more)
-
-### Community 145 - "assets/plugins/flot/excanvas.min.js"
-Cohesion: 0.05
-Nodes (57): a(), aa(), B(), c(), D(), F(), g(), h() (+49 more)
-
-### Community 146 - "CI_Cache_memcached"
+### Community 161 - "Changelog"
 Cohesion: 0.03
-Nodes (7): CI_Cache_apc, CI_Cache_dummy, CI_Cache_memcached, CI_Cache_redis, CI_Cache_wincache, CI_Driver, CI_Driver_Library
+Nodes (70): 1.10.1 - 2019-12-02, 1.12.0 - 2020-04-27, 1.14.0 - 2020-06-29, 1.1.0 - 2018-01-28, 1.20.0 - 2021-11-23, 1.24.1 - 2022-07-18, 1.25.2 - 2022-09-25, 1.2.1 - 2018-04-10 (+62 more)
 
-### Community 147 - "adminlte/plugins/datatables/jquery.dataTables.min.js"
+### Community 162 - "SparklineGroup"
+Cohesion: 0.04
+Nodes (6): Sparkline, SparklineGroup, SparklineType, Column, Line, WinLoss
+
+### Community 163 - "confirmedMutation.ts"
+Cohesion: 0.04
+Nodes (58): Confirmation, snapshot(), useConfirmedMutation(), callbacks(), feedback(), form(), request(), run() (+50 more)
+
+### Community 164 - "Participants/Show.vue"
+Cohesion: 0.04
+Nodes (57): confirmation, emit, form, Impact, lines, loadError, props, submit() (+49 more)
+
+### Community 165 - "specs/input/backup/app_sebelum-quotation-draf2_29-10-2026.js"
 Cohesion: 0.07
-Nodes (64): aa(), Ab(), B(), Bb(), C(), ca(), Cb(), da() (+56 more)
-
-### Community 148 - "Plot"
-Cohesion: 0.06
-Nodes (53): Canvas(), floorInBase(), Plot(), adjustLayoutForThingsStickingOut(), allAxes(), allocateAxisBoxFirstPhase(), allocateAxisBoxSecondPhase(), axisNumber() (+45 more)
-
-### Community 149 - "assets/plugins/datatables/jquery.dataTables.min.js"
-Cohesion: 0.07
-Nodes (64): aa(), Ab(), B(), Bb(), C(), ca(), Cb(), da() (+56 more)
-
-### Community 150 - "Plot"
-Cohesion: 0.06
-Nodes (53): Canvas(), floorInBase(), Plot(), adjustLayoutForThingsStickingOut(), allAxes(), allocateAxisBoxFirstPhase(), allocateAxisBoxSecondPhase(), axisNumber() (+45 more)
-
-### Community 151 - "AllSetupTeardown"
-Cohesion: 0.03
-Nodes (12): AllSetupTeardown, AndTest, FalseTest, IfErrorTest, IfNaTest, IfsTest, IfTest, NotTest (+4 more)
-
-### Community 152 - "d"
-Cohesion: 0.08
-Nodes (61): ae(), be(), $c(), $d(), ee(), f(), Fc(), Fe() (+53 more)
-
-### Community 153 - "OpenTag"
-Cohesion: 0.07
-Nodes (58): AddColumn(), AddLink(), _backupCacheFiles(), border_details(), _borderPadding(), ClearFloats(), CloseTag(), CreateIndex() (+50 more)
-
-### Community 154 - "Svg"
-Cohesion: 0.05
-Nodes (13): 01/09/2013, 02/03/2012, 14/07/2013, 15/12/2014, 19/10/2017, 20/01/2013, 20/12/2014, 24/8/2014 (+5 more)
-
-### Community 155 - "Indic"
-Cohesion: 0.03
-Nodes (6): ConfigVariables, DefaultCss, LanguageToFont, ScriptToLanguage, Indic, Ucdn
-
-### Community 156 - "Gnumeric"
-Cohesion: 0.05
-Nodes (7): Gnumeric, AutoFilterTest, GnumericInfoTest, GnumericLoadTest, GnumericStylesTest, HiddenWorksheetTest, PageSetupTest
-
-### Community 157 - "adminlte/plugins/daterangepicker/moment.js"
-Cohesion: 0.04
-Nodes (15): addParseToken(), addWeekParseToken(), duration_add_subtract__add(), duration_add_subtract__addSubtract(), duration_add_subtract__subtract(), duration_as__valueOf(), getDateOffset(), getSetOffset() (+7 more)
-
-### Community 158 - "IReadFilter"
-Cohesion: 0.04
-Nodes (14): MyReadFilter, MyReadFilter, MyReadFilter, ChunkReadFilter, ChunkReadFilter, ChunkReadFilter, DefaultReadFilter, IReadFilter (+6 more)
-
-### Community 159 - "MD5"
-Cohesion: 0.06
-Nodes (7): PHPExcel_Cell_Hyperlink, PHPExcel_Cell_Hyperlink, CI_Session_database_driver, ImageProcessor, MpdfImageException, MD5, Md5Test
-
-### Community 160 - "d"
-Cohesion: 0.09
-Nodes (59): ae(), be(), $c(), $d(), ee(), f(), Fc(), Fe() (+51 more)
-
-### Community 161 - "XML_RPC_Values"
-Cohesion: 0.06
-Nodes (6): CI_Xmlrpc, XML_RPC_Client, XML_RPC_Message, XML_RPC_Response, XML_RPC_Values, CI_Xmlrpcs
-
-### Community 162 - "InlineTag"
-Cohesion: 0.03
-Nodes (29): Acronym, B, Bdi, Bdo, Big, Cite, Code, Del (+21 more)
-
-### Community 163 - "ErrorValue"
-Cohesion: 0.04
-Nodes (11): ErrorValue, Conditional, Sum, Mean, Maximum, MaxMinBase, Minimum, Concatenate (+3 more)
-
-### Community 164 - "OpenTag"
-Cohesion: 0.09
-Nodes (55): meter, GetLangOpts(), htmlspecialchars_decode(), AddLink(), border_details(), _cacheCell(), _cacheUpdateMtx(), _charDefined() (+47 more)
-
-### Community 165 - "CloseTag"
-Cohesion: 0.08
-Nodes (61): _backupCacheFiles(), border_details(), _cacheCell(), _cacheUpdateMtx(), _cacheUpdateTxB(), CloseTag(), cmyk2gray(), cmyk2rgb() (+53 more)
+Nodes (70): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+62 more)
 
 ### Community 166 - "NumberFormat"
 Cohesion: 0.04
-Nodes (5): Formatter, NumberFormat, PercentageFormatter, NumberFormatBuiltinTest, NumberFormatTest
+Nodes (6): JpGraph, JpGraphRendererBase, MtJpGraphRenderer, BIFF8, Formatter, NumberFormat
 
-### Community 167 - "PHPExcel_Calculation"
-Cohesion: 0.04
-Nodes (5): PHPExcel_Calculation_Logical, PHPExcel_Cell_AdvancedValueBinder, PHPExcel_Calculation_Logical, PHPExcel_Calculation, PHPExcel_Cell_AdvancedValueBinder
+### Community 167 - "specs_internal/input/backup/app_sebelum-quotation-draf2_29-10-2026.js"
+Cohesion: 0.07
+Nodes (70): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+62 more)
 
-### Community 168 - "PHPExcelx/Cell.php"
+### Community 168 - "adminlte/plugins/flot/excanvas.min.js"
 Cohesion: 0.05
-Nodes (34): absoluteCoordinate(), absoluteReference(), attach(), buildRange(), __construct(), coordinateFromString(), getCalculatedValue(), getColumn() (+26 more)
+Nodes (57): a(), aa(), B(), c(), D(), F(), g(), h() (+49 more)
 
-### Community 170 - "jQueryUI/jquery-ui.js"
+### Community 169 - "assets/plugins/flot/excanvas.min.js"
 Cohesion: 0.05
-Nodes (26): animComplete(), childComplete(), complete(), Datepicker(), datepicker_bindHover(), datepicker_handleMouseover(), focusable(), _renderAxis() (+18 more)
+Nodes (57): a(), aa(), B(), c(), D(), F(), g(), h() (+49 more)
 
-### Community 171 - "CI_Session"
+### Community 170 - ".url"
+Cohesion: 0.03
+Nodes (64): CKEditor 4.0.1, CKEditor 4.0.1, After opening, Authoring: Mermaid or XML?, Basic structure, Browser URL output, Choosing the output format, Convert / layout / export commands (+56 more)
+
+### Community 171 - "adminlte/plugins/datatables/jquery.dataTables.min.js"
+Cohesion: 0.07
+Nodes (65): aa(), Ab(), B(), Bb(), C(), ca(), Cb(), da() (+57 more)
+
+### Community 172 - "Quotation"
+Cohesion: 0.06
+Nodes (5): {closure#9}(), Quotation, Phase3Scenarios, Phase5Scenarios, Phase3MysqlTest
+
+### Community 173 - "Gotchas — The Learning Buffer"
 Cohesion: 0.04
-Nodes (4): is_php(), CI_DB_mysqli_driver, CI_Session, CI_Session_driver
+Nodes (29): history(), PHPGangsta_GoogleAuthenticator, Users, password_get_info(), password_needs_rehash(), password_verify(), Backup rehearsal: mysqldump memuat nilai kolom generated dan restore ditolak MySQL 3105, BPMN: pool = aktor yang menjalankan proses; tidak ada lane "Sistem" (+21 more)
 
-### Community 172 - "CI_DB_utility"
+### Community 174 - "Plot"
+Cohesion: 0.06
+Nodes (53): Canvas(), floorInBase(), Plot(), adjustLayoutForThingsStickingOut(), allAxes(), allocateAxisBoxFirstPhase(), allocateAxisBoxSecondPhase(), axisNumber() (+45 more)
+
+### Community 175 - "assets/plugins/datatables/jquery.dataTables.min.js"
+Cohesion: 0.07
+Nodes (64): aa(), Ab(), B(), Bb(), C(), ca(), Cb(), da() (+56 more)
+
+### Community 176 - "Plot"
+Cohesion: 0.06
+Nodes (53): Canvas(), floorInBase(), Plot(), adjustLayoutForThingsStickingOut(), allAxes(), allocateAxisBoxFirstPhase(), allocateAxisBoxSecondPhase(), axisNumber() (+45 more)
+
+### Community 177 - "CI_Encrypt"
+Cohesion: 0.05
+Nodes (14): hash_pbkdf2(), mb_strlen(), mb_strpos(), mb_substr(), CI_Log, ascii_to_entities(), character_limiter(), ellipsize() (+6 more)
+
+### Community 178 - "mod-sales-order-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.07
+Nodes (63): keluarTxt(), listRefund(), listSkt(), listSo(), listSoBatal(), listSoProg(), listSoTab(), pageSkt() (+55 more)
+
+### Community 179 - "MX_Loader"
+Cohesion: 0.04
+Nodes (11): MY_Loader, Wilayah, CI, CI, MX_Config, MX_Lang, MX_Loader, Modules (+3 more)
+
+### Community 180 - ".paket_produk"
+Cohesion: 0.03
+Nodes (59): 4.4 Katalog Produk, 4.4 Katalog Produk, 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User (+51 more)
+
+### Community 182 - "mod-sales-order-to-be_sebelum-opsi-konfirmasi-ulang_12-11-2026.js"
+Cohesion: 0.06
+Nodes (62): keluarTxt(), listRefund(), listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo() (+54 more)
+
+### Community 183 - "BlockTag"
+Cohesion: 0.03
+Nodes (33): Address, Article, Aside, BlockQuote, BlockTag, Caption, Center, Dd (+25 more)
+
+### Community 184 - "mod-program-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js"
+Cohesion: 0.07
+Nodes (60): addHari(), asistenField(), asistenNama(), asistenOf(), canResched(), companyOf(), COST_GROUPS, costLocked() (+52 more)
+
+### Community 185 - "mod-program-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js"
+Cohesion: 0.07
+Nodes (60): addHari(), asistenField(), asistenNama(), asistenOf(), canResched(), companyOf(), COST_GROUPS, costLocked() (+52 more)
+
+### Community 186 - "mod-program-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.07
+Nodes (60): addHari(), asistenField(), asistenNama(), asistenOf(), canResched(), companyOf(), COST_GROUPS, costLocked() (+52 more)
+
+### Community 187 - "adminlte/plugins/daterangepicker/moment.js"
+Cohesion: 0.04
+Nodes (15): addParseToken(), addWeekParseToken(), duration_add_subtract__add(), duration_add_subtract__addSubtract(), duration_add_subtract__subtract(), duration_as__valueOf(), getDateOffset(), getSetOffset() (+7 more)
+
+### Community 188 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.03
+Nodes (63): batal(), 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan (+55 more)
+
+### Community 190 - "mod-sales-order-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js"
+Cohesion: 0.07
+Nodes (60): keluarTxt(), listRefund(), listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo() (+52 more)
+
+### Community 191 - "mod-sales-order-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.07
+Nodes (60): keluarTxt(), listRefund(), listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo() (+52 more)
+
+### Community 192 - "ZipStreamTest.php"
+Cohesion: 0.04
+Nodes (18): Exception, FileNotFoundException, FileNotReadableException, FileSizeIncorrectException, OverflowException, ResourceActionException, SimulationFileUnknownException, StreamNotReadableException (+10 more)
+
+### Community 193 - "mod-sales-order-to-be_sebelum-pindah-jadwal-batal-invoice_12-11-2026.js"
+Cohesion: 0.07
+Nodes (60): keluarTxt(), listRefund(), listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo() (+52 more)
+
+### Community 194 - "mod-sales-order-to-be_sebelum-tabel-minimalis_12-11-2026.js"
+Cohesion: 0.07
+Nodes (60): keluarTxt(), listRefund(), listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo() (+52 more)
+
+### Community 195 - "mod-sales-order-to-be_sebelum-tutorial-semua-modul_12-11-2026.js"
+Cohesion: 0.07
+Nodes (60): keluarTxt(), listRefund(), listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo() (+52 more)
+
+### Community 196 - "InlineTag"
+Cohesion: 0.03
+Nodes (29): Acronym, B, Bdi, Bdo, Big, Cite, Code, Del (+21 more)
+
+### Community 197 - "Csv"
+Cohesion: 0.05
+Nodes (3): Added, Csv, Delimiter
+
+### Community 198 - "CI_DB_utility"
 Cohesion: 0.04
 Nodes (15): CI_DB_utility, CI_DB_cubrid_utility, CI_DB_ibase_utility, CI_DB_mssql_utility, CI_DB_mysql_utility, CI_DB_mysqli_utility, CI_DB_oci8_utility, CI_DB_odbc_utility (+7 more)
 
-### Community 173 - "Complex"
-Cohesion: 0.05
-Nodes (5): Complex, Functions, lnTest, log10Test, log2Test
+### Community 199 - "XML_RPC_Values"
+Cohesion: 0.06
+Nodes (6): CI_Xmlrpc, XML_RPC_Client, XML_RPC_Message, XML_RPC_Response, XML_RPC_Values, CI_Xmlrpcs
 
-### Community 174 - "Produksi"
-Cohesion: 0.04
-Nodes (5): get_24(), get_antrian_wip(), get_costcenter(), get_qty_order_so(), Produksi
-
-### Community 176 - "Changelog"
-Cohesion: 0.03
-Nodes (61): 1.10.0 - 2019-11-18, 1.10.1 - 2019-12-02, 1.11.0 - 2020-03-02, 1.12.0 - 2020-04-27, 1.13.0 - 2020-05-31, 1.14.0 - 2020-06-29, 1.24.0 - 2022-07-09, 1.28.0 - 2023-02-25 (+53 more)
-
-### Community 177 - "getHtmlDomArray"
+### Community 200 - "OtlDump"
 Cohesion: 0.09
-Nodes (26): addHtmlLink(), addHTMLVertSpace(), addTOC(), closeHTMLTagHandler(), convertHTMLColorToDec(), getAliasNbPages(), getAliasNumPage(), getBarcode() (+18 more)
+Nodes (3): GlyphOperator, OtlDump, unicode_hex()
 
-### Community 178 - "PHPExcel_Shared_Font"
+### Community 201 - "mod-program-to-be_sebelum-opsi-konfirmasi-ulang_12-11-2026.js"
+Cohesion: 0.08
+Nodes (60): addHari(), asistenField(), asistenNama(), asistenOf(), canResched(), companyOf(), COST_GROUPS, costLocked() (+52 more)
+
+### Community 202 - "mod-program-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.08
+Nodes (60): addHari(), asistenField(), asistenNama(), asistenOf(), canResched(), companyOf(), COST_GROUPS, costLocked() (+52 more)
+
+### Community 203 - "mod-program-to-be_sebelum-tutorial-driverjs_12-11-2026.js"
+Cohesion: 0.08
+Nodes (60): addHari(), asistenField(), asistenNama(), asistenOf(), canResched(), companyOf(), COST_GROUPS, costLocked() (+52 more)
+
+### Community 204 - "CI_Session"
 Cohesion: 0.04
-Nodes (5): PHPExcel_Shared_Drawing, PHPExcel_Shared_Excel5, PHPExcel_Shared_Font, PHPExcel_Writer_Excel2007_Drawing, PHPExcel_Writer_Excel5_Font
+Nodes (4): is_php(), CI_DB_mysqli_driver, CI_Session, CI_Session_driver
 
-### Community 179 - "PclZip"
-Cohesion: 0.11
-Nodes (7): PclZip, PclZipUtilCopyBlock(), PclZipUtilOptionText(), PclZipUtilPathInclusion(), PclZipUtilPathReduction(), PclZipUtilRename(), PclZipUtilTranslateWinPath()
+### Community 205 - "ConfirmDialog.vue"
+Cohesion: 0.04
+Nodes (45): driver.js, box, close(), emit, keys(), previous, props, error (+37 more)
 
-### Community 180 - "jquery-ui/jquery-ui.js"
+### Community 206 - "AppLayout.vue"
+Cohesion: 0.04
+Nodes (47): stripBase(), Entry, Item, navigationBreadcrumb(), navigationSections(), Section, applySearch(), breadcrumb (+39 more)
+
+### Community 208 - "specs/input/backup/app_sebelum-quotation_28-10-2026.js"
+Cohesion: 0.08
+Nodes (59): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+51 more)
+
+### Community 209 - "mod-sales-order-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js"
+Cohesion: 0.08
+Nodes (56): keluarTxt(), listSkt(), listSo(), listSoBatal(), listSoProg(), listSoTab(), pageSkt(), pageSo() (+48 more)
+
+### Community 210 - "mod-sales-order-to-be_sebelum-jawaban-usulan-multi-master_13-11-2026.js"
+Cohesion: 0.08
+Nodes (56): keluarTxt(), listSkt(), listSo(), listSoBatal(), listSoProg(), listSoTab(), pageSkt(), pageSo() (+48 more)
+
+### Community 211 - "fpdi/src/FpdiTrait.php"
+Cohesion: 0.08
+Nodes (12): FpdiException, CrossReferenceException, Ascii85, Ascii85Exception, AsciiHex, FilterException, PdfParserException, PdfNull (+4 more)
+
+### Community 212 - "specs_internal/input/backup/app_sebelum-quotation_28-10-2026.js"
+Cohesion: 0.08
+Nodes (59): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+51 more)
+
+### Community 213 - "specs/ui-mockup/produk-to-be/mod-sales-order.js"
+Cohesion: 0.08
+Nodes (56): keluarTxt(), listSkt(), listSo(), listSoBatal(), listSoProg(), listSoTab(), pageSkt(), pageSo() (+48 more)
+
+### Community 214 - ".groups"
+Cohesion: 0.04
+Nodes (49): check_class(), Menu_generator, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer, 4.13 Template Keterangan Quotation, 4.14 Template Formulir Konfirmasi, 4.15 Role & Permission (+41 more)
+
+### Community 216 - "jQueryUI/jquery-ui.js"
 Cohesion: 0.06
 Nodes (23): animComplete(), childComplete(), complete(), Datepicker(), datepicker_bindHover(), datepicker_handleMouseover(), focusable(), _renderAxis() (+15 more)
 
-### Community 182 - "otl.php"
-Cohesion: 0.07
-Nodes (25): _bidiPrepare(), checkContextMatch(), checkContextMatchMultiple(), checkContextMatchMultipleUni(), _checkGCOMignore(), _dumpproc(), _getAnchorTable(), _getClassDefinitionTable() (+17 more)
-
-### Community 183 - "PHPExcel_Shared_Font"
+### Community 217 - "adminlte/plugins/select2/select2.full.js"
 Cohesion: 0.05
-Nodes (5): PHPExcel_Shared_Drawing, PHPExcel_Shared_Excel5, PHPExcel_Shared_Font, PHPExcel_Writer_Excel2007_Drawing, PHPExcel_Writer_Excel5_Font
+Nodes (23): BaseConstructor(), callDep(), ContainerCSS(), countResults(), ctr(), DecoratedClass(), Dropdown(), DropdownCSS() (+15 more)
 
-### Community 184 - "QRinput"
+### Community 218 - "jquery-ui/jquery-ui.js"
+Cohesion: 0.06
+Nodes (23): animComplete(), childComplete(), complete(), Datepicker(), datepicker_bindHover(), datepicker_handleMouseover(), focusable(), _renderAxis() (+15 more)
+
+### Community 219 - "QRinput"
 Cohesion: 0.08
 Nodes (4): QRbitstream, QRinput, QRinputItem, QRsplit
 
-### Community 185 - "adminlte/plugins/ckeditor/CHANGES.md"
-Cohesion: 0.04
-Nodes (50): CKEditor 4.0, CKEditor 4.0.1.1, CKEditor 4.0.2, CKEditor 4.0.3, CKEditor 4.1, CKEditor 4.1.2, CKEditor 4.1.3, CKEditor 4.1 RC (+42 more)
-
-### Community 187 - "Chart"
-Cohesion: 0.05
-Nodes (3): Rendering charts, Chart, IRenderer
-
-### Community 188 - "bootstrap/js/jquery.min.js"
-Cohesion: 0.07
-Nodes (38): e(), i(), l(), n(), r(), s(), u(), A() (+30 more)
-
-### Community 189 - "BaseTestAbstract"
+### Community 220 - "PregReplaceCallbackClosureTypeExtension.php"
 Cohesion: 0.06
-Nodes (9): Operations, BaseTestAbstract, addTest, directsumTest, dividebyTest, divideintoTest, multiplyTest, OperationsCallTest (+1 more)
+Nodes (10): InvalidRegexPatternRule, {closure#1}(), {closure#2}(), PregMatchFlags, PregMatchParameterOutTypeExtension, PregMatchTypeSpecifyingExtension, {closure#1}(), {closure#2}() (+2 more)
 
-### Community 190 - "MX_Loader"
-Cohesion: 0.05
-Nodes (10): MY_Loader, Jurnal_nomor, CI, CI, MX_Config, MX_Lang, MX_Loader, Modules (+2 more)
+### Community 222 - "TTFontFile"
+Cohesion: 0.13
+Nodes (4): FontException, TTFontFile, unicode_hex(), TTFontFileAnalysis
 
-### Community 191 - "js/jquery.js"
+### Community 223 - "js/jquery.js"
 Cohesion: 0.06
 Nodes (39): E(), R(), bb(), Eb(), fb(), fc(), G(), gb() (+31 more)
 
-### Community 192 - "ZipStream"
-Cohesion: 0.10
-Nodes (4): File, Method, ZipStream, ZipStreamTest
-
-### Community 193 - "CI_DB_cubrid_driver"
+### Community 224 - "simplesearch/CHANGELOG.md"
 Cohesion: 0.04
-Nodes (4): CI_DB, CI_DB_cubrid_driver, CI_DB_sqlite3_driver, CI_DB_sqlite_driver
+Nodes (56): 01/06/2015, 01/06/2016, 01/23/2017, 02/19/2015, 04/11/2017, 04/19/2017, 04/24/2015, 04/30/2016 (+48 more)
 
-### Community 195 - "CI_Image_lib"
+### Community 225 - "mod-program-to-be_sebelum-reschedule-refund_12-11-2026.js"
 Cohesion: 0.09
-Nodes (4): function_usable(), CI_FTP, CI_Image_lib, Dl
+Nodes (55): addHari(), canResched(), companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta() (+47 more)
 
-### Community 197 - "Calendar"
+### Community 226 - "specs/input/backup/ui-mockup-produk_draf5_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (56): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+48 more)
+
+### Community 227 - "specs/input/backup/ui-mockup-produk_draf6_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (56): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+48 more)
+
+### Community 228 - "adminlte/plugins/daterangepicker/moment.min.js"
+Cohesion: 0.04
+Nodes (88): Jc(), ne(), Of(), Yc(), a(), aa(), ab(), b() (+80 more)
+
+### Community 229 - "specs_internal/input/backup/ui-mockup-produk_draf5_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (56): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+48 more)
+
+### Community 230 - "specs_internal/input/backup/ui-mockup-produk_draf6_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (56): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+48 more)
+
+### Community 231 - "specs_internal/ui-mockup/produk-to-be/mod-program.js"
+Cohesion: 0.09
+Nodes (55): addHari(), canResched(), companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta() (+47 more)
+
+### Community 232 - "Calendar"
 Cohesion: 0.07
 Nodes (53): Calendar(), calcSize(), changeView(), destroy(), destroyEvents(), elementVisible(), fetchAndRenderEvents(), freezeContentHeight() (+45 more)
 
-### Community 198 - "Calendar"
+### Community 233 - "Calendar"
 Cohesion: 0.07
 Nodes (53): Calendar(), calcSize(), changeView(), destroy(), destroyEvents(), elementVisible(), fetchAndRenderEvents(), freezeContentHeight() (+45 more)
 
-### Community 199 - "DataValidation"
+### Community 234 - "UtfString"
+Cohesion: 0.06
+Nodes (9): Default (pre-selected) values, DecToAlpha, DecToCjk, DecToHebrew, DecToOther, DecToRoman, Option, TextCircle (+1 more)
+
+### Community 236 - "CI_Cache"
 Cohesion: 0.04
-Nodes (5): DataValidation, DataValidationHelper, CellDataValidation, DataValidationTest, DataValidationTest
+Nodes (6): CI_Cache, CI_Cache_apc, CI_Cache_dummy, CI_Cache_wincache, CI_Driver, CI_Driver_Library
 
-### Community 200 - "ConvertColor"
-Cohesion: 0.10
-Nodes (51): all_entities_to_utf8(), AutosizeText(), Bookmark(), cmyk2gray(), cmyk2rgb(), ConvertColor(), ConvertIndic(), DivLn() (+43 more)
-
-### Community 201 - "PHPExcel_Writer_Exception"
-Cohesion: 0.07
-Nodes (3): PHPExcel_Writer_Exception, PHPExcel_Writer_HTML, PHPExcel_Writer_PDF
-
-### Community 204 - "Changelog for PHPExcel"
-Cohesion: 0.04
-Nodes (55): [1.0.0 RC] - 2007-01-31, [1.1.1] - 2007-03-26, [1.3.5] - 2007-06-27, [1.5.0] - 2007-10-23, [1.6.0] - 2008-02-14, [1.6.1] - 2008-04-28, [1.6.2] - 2008-06-23, [1.6.4] - 2008-10-27 (+47 more)
-
-### Community 205 - "Properties"
-Cohesion: 0.05
-Nodes (3): Properties, Properties, Properties
-
-### Community 206 - "Axis"
-Cohesion: 0.05
-Nodes (5): Axis, GridLines, GridlinesLineStyleTest, GridlinesShadowGlowTest, ShadowPresetsTest
-
-### Community 207 - "DataSeriesValues"
-Cohesion: 0.05
-Nodes (4): DataSeriesValues, Exception, DataSeriesValues2Test, DataSeriesValuesTest
-
-### Community 209 - "WriteFlowingBlock"
-Cohesion: 0.07
-Nodes (44): UCDN, strcode2utf(), _advanceFloatMargins(), all_entities_to_utf8(), applyGPOSpdf(), AutosizeText(), Bookmark(), Cell() (+36 more)
-
-### Community 210 - "mb_strlen"
-Cohesion: 0.05
-Nodes (18): hash_equals(), hash_pbkdf2(), mb_strlen(), mb_strpos(), mb_substr(), password_get_info(), password_hash(), password_needs_rehash() (+10 more)
-
-### Community 211 - "PdfType"
+### Community 237 - "specs/input/backup/mod-program-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js"
 Cohesion: 0.09
-Nodes (16): FpdiException, CrossReferenceException, FilterException, PdfParserException, PdfArray, PdfBoolean, PdfHexString, PdfIndirectObject (+8 more)
+Nodes (54): addHari(), canResched(), companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta() (+46 more)
 
-### Community 213 - "OLE"
-Cohesion: 0.06
-Nodes (6): ChainedBlockStream, OLE, File, PPS, Root, OLETest
-
-### Community 215 - "Archive"
-Cohesion: 0.04
-Nodes (4): DeflateStream, Archive, File, BugHonorFileTimeTest
-
-### Community 216 - "MessageInterface"
-Cohesion: 0.06
-Nodes (5): {closure#1}(), Request, {closure#1}(), Response, MessageInterface
-
-### Community 217 - "PHPExcel_ReferenceHelper"
-Cohesion: 0.06
-Nodes (3): PHPExcel_NamedRange, PHPExcel_Reader_DefaultReadFilter, PHPExcel_ReferenceHelper
-
-### Community 218 - "datatables/js/jquery.min.js"
-Cohesion: 0.06
-Nodes (33): ba(), Ea(), Fa(), fb(), ga(), ha(), b(), hb() (+25 more)
-
-### Community 219 - "assets/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/javascript.js"
-Cohesion: 0.17
-Nodes (50): aa(), M(), N(), Ye(), e(), A(), Aa(), b() (+42 more)
-
-### Community 220 - "PregReplaceCallbackClosureTypeExtension.php"
+### Community 238 - "specs/input/backup/ui-mockup-produk_draf4_23-10-2026/app.js"
 Cohesion: 0.09
-Nodes (8): {closure#1}(), {closure#2}(), PregMatchFlags, PregMatchParameterOutTypeExtension, PregMatchTypeSpecifyingExtension, {closure#1}(), {closure#2}(), PregReplaceCallbackClosureTypeExtension
+Nodes (54): attrCell(), attrSelect(), calc(), cancelProgram(), closeGear(), companyForm(), confirmDelete(), confirmProgram() (+46 more)
 
-### Community 221 - "CI_Output"
-Cohesion: 0.05
-Nodes (10): is_really_writable(), CI_Output, CI_DB_Cache, create_captcha(), delete_files(), get_dir_file_info(), get_file_info(), get_filenames() (+2 more)
+### Community 239 - "specs/input/backup/ui-mockup-produk_draf7_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (55): asIsGrid(), attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked() (+47 more)
 
-### Community 222 - "Matrix"
-Cohesion: 0.07
-Nodes (3): Matrix, inverseTest, MatrixTest
+### Community 240 - "specs_internal/input/backup/mod-program-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js"
+Cohesion: 0.09
+Nodes (54): addHari(), canResched(), companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta() (+46 more)
 
-### Community 223 - "mPDF"
-Cohesion: 0.07
-Nodes (16): _begindoc(), _beginpage(), DisableTags(), _dochecks(), _endpage(), _getHFHeight(), mPDF, Output() (+8 more)
-
-### Community 224 - "mPDF"
-Cohesion: 0.07
-Nodes (16): _begindoc(), _beginpage(), DisableTags(), _dochecks(), _endpage(), _getHFHeight(), mPDF, printfloatbuffer() (+8 more)
-
-### Community 225 - "PHPExcel/Calculation.php"
-Cohesion: 0.06
-Nodes (26): clearCalculationCache(), __clone(), _convertMatrixReferences(), disableCalculationCache(), enableCalculationCache(), _executeBinaryComparisonOperation(), _executeNumericBinaryOperation(), extractCellRange() (+18 more)
-
-### Community 227 - "adminlte/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/javascript.js"
-Cohesion: 0.18
-Nodes (48): aa(), M(), N(), A(), Aa(), b(), Ba(), ca() (+40 more)
-
-### Community 228 - "jquery-1.7.2.js"
-Cohesion: 0.05
-Nodes (15): first(), ajaxConvert(), ajaxHandleResponses(), buildParams(), clearFxNow(), createFxNow(), defaultDisplay(), doAnimation() (+7 more)
-
-### Community 229 - "maskScope"
-Cohesion: 0.17
-Nodes (48): generateMaskSets(), generateMask(), getMaskTemplate(), getTestingChain(), markOptional(), splitFirstOptionalEndPart(), splitFirstOptionalStartPart(), maskScope() (+40 more)
-
-### Community 230 - "SetFont"
-Cohesion: 0.13
-Nodes (47): all_entities_to_utf8(), AutosizeText(), Bookmark(), cmyk2gray(), cmyk2rgb(), ConvertColor(), ConvertIndic(), DivLn() (+39 more)
-
-### Community 231 - "maskScope"
-Cohesion: 0.17
-Nodes (48): generateMaskSets(), generateMask(), getMaskTemplate(), getTestingChain(), markOptional(), splitFirstOptionalEndPart(), splitFirstOptionalStartPart(), maskScope() (+40 more)
-
-### Community 232 - "ExpenseJournalPlan"
-Cohesion: 0.10
-Nodes (17): ExpenseJournalPlan, ExpenseJournalStore, expenseRepairConnect(), expenseRepairDirectory(), expenseRepairMain(), expenseRepairWrite(), check(), {closure#1}() (+9 more)
-
-### Community 233 - "UriInterface"
-Cohesion: 0.06
-Nodes (4): InvalidArgumentException, Uri, UriFactoryInterface, UriInterface
-
-### Community 235 - "PHPExcel_Chart_DataSeriesValues"
-Cohesion: 0.04
-Nodes (4): PHPExcel_Chart_DataSeriesValues, PHPExcel_Chart_Exception, PHPExcel_Chart_DataSeriesValues, PHPExcel_Chart_Exception
-
-### Community 241 - "_out"
-Cohesion: 0.11
-Nodes (42): _RC4(), _Arc(), Arrow(), _enddoc(), _escape(), _md5_16(), _newobj(), _objectkey() (+34 more)
+### Community 241 - "specs_internal/input/backup/ui-mockup-produk_draf4_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (54): attrCell(), attrSelect(), calc(), cancelProgram(), closeGear(), companyForm(), confirmDelete(), confirmProgram() (+46 more)
 
 ### Community 242 - "Enum"
-Cohesion: 0.05
-Nodes (16): Declaration, Documentation, Installation, Native enums and migration, PHP Enum implementation inspired from SplEnum, Related projects, Static methods, Usage (+8 more)
+Cohesion: 0.08
+Nodes (8): Documentation, Static methods, Enum, Comparator, enumFetchViaExplicitMagicCallIsPure(), enumFetchViaMagicMethodIsPure(), PureEnum, EnumConflict
 
-### Community 244 - "PHPExcel_RichText"
-Cohesion: 0.05
-Nodes (5): PHPExcel_RichText_Run, PHPExcel_RichText_TextElement, PHPExcel_RichText, PHPExcel_RichText_Run, PHPExcel_RichText_TextElement
+### Community 243 - "specs_internal/input/backup/ui-mockup-produk_draf7_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (55): asIsGrid(), attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked() (+47 more)
 
-### Community 245 - ".save"
-Cohesion: 0.05
-Nodes (7): PHPExcel_Shared_Escher_DgContainer, PHPExcel_Shared_Escher_DgContainer_SpgrContainer, PHPExcel_Shared_Escher_DggContainer_BstoreContainer_BSE_Blip, PHPExcel_Shared_Escher_DggContainer_BstoreContainer_BSE, PHPExcel_Shared_Escher_DggContainer_BstoreContainer, PHPExcel_Shared_Escher, PHPExcel_Writer_Excel5
+### Community 244 - "getHtmlDomArray"
+Cohesion: 0.09
+Nodes (22): addHTMLVertSpace(), closeHTMLTagHandler(), getAliasNbPages(), getAliasNumPage(), getBarcode(), getCellHeightRatio(), getGraphicVars(), getHeaderFont() (+14 more)
 
-### Community 246 - "mPDF"
+### Community 245 - "mod-quotation-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js"
+Cohesion: 0.05
+Nodes (53): B2B_ISIAN, B2B_KOLOM, bisaKuota(), BULAN, dealFiles, DOK_EXT, fileBesar(), fileSalah() (+45 more)
+
+### Community 246 - "adminlte/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/javascript.js"
+Cohesion: 0.16
+Nodes (52): aa(), ff(), Ja(), M(), N(), V(), e(), A() (+44 more)
+
+### Community 247 - "MD5"
+Cohesion: 0.07
+Nodes (8): random_string(), reduce_multiples(), strip_slashes(), trim_slashes(), Buffer, ImageProcessor, MpdfImageException, MD5
+
+### Community 248 - "OLE"
 Cohesion: 0.06
-Nodes (16): GetLangOpts(), _begindoc(), _beginpage(), DisableTags(), _dochecks(), _getHFHeight(), mPDF, ReadMetaTags() (+8 more)
+Nodes (5): ChainedBlockStream, OLE, File, PPS, Root
 
-### Community 247 - "mpdf/mpdf/composer.json"
+### Community 249 - "Decorative Elements"
 Cohesion: 0.04
-Nodes (46): authors, autoload, autoload-dev, files, psr-4, files, psr-4, config (+38 more)
+Nodes (54): 4-Column Template Footer, AI Capsule Badges, antislop-ui, App & Dashboard, Background Grid, Bento Grid, Charts Without a Question, Colored Left Stripe (+46 more)
 
-### Community 248 - "Pr_product"
+### Community 250 - "mod-quotation-to-be_sebelum-bersih-test-case_13-11-2026.js"
+Cohesion: 0.06
+Nodes (52): akhirTahun(), B2B_ISIAN, B2B_KOLOM, b2bAllinDefault(), b2bHargaRows(), BULAN, dealFiles, DOK_EXT (+44 more)
+
+### Community 251 - "mod-quotation-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js"
+Cohesion: 0.06
+Nodes (52): akhirTahun(), B2B_ISIAN, B2B_KOLOM, b2bAllinDefault(), b2bHargaRows(), BULAN, dealFiles, DOK_EXT (+44 more)
+
+### Community 252 - "mod-quotation-to-be_sebelum-id-peserta-seed_13-11-2026.js"
+Cohesion: 0.06
+Nodes (52): akhirTahun(), B2B_ISIAN, B2B_KOLOM, b2bAllinDefault(), b2bHargaRows(), BULAN, dealFiles, DOK_EXT (+44 more)
+
+### Community 253 - "specs/input/backup/ui-mockup-produk_draf9_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (53): attrCell(), attrSelect(), bepData(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked() (+45 more)
+
+### Community 254 - "Decorative Elements"
+Cohesion: 0.04
+Nodes (54): 4-Column Template Footer, AI Capsule Badges, antislop-ui, App & Dashboard, Background Grid, Bento Grid, Charts Without a Question, Colored Left Stripe (+46 more)
+
+### Community 255 - "ZipStream"
 Cohesion: 0.05
-Nodes (4): get_pr_on_progress(), Pr_product, Pr_product_model, Request_pr_material_model
+Nodes (20): CompressionMethod, DEFLATE, STORE, OperationMode, NORMAL, SIMULATE_LAX, SIMULATE_STRICT, ZipStream (+12 more)
 
-### Community 249 - "Master_konsultasi"
+### Community 256 - "specs_internal/input/backup/ui-mockup-produk_draf9_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (53): attrCell(), attrSelect(), bepData(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked() (+45 more)
+
+### Community 257 - "specs/ui-mockup/produk-to-be/mod-quotation.js"
 Cohesion: 0.05
-Nodes (4): H_activity_record(), Master_aktifitas, Master_konsultasi, Master_paket
-
-### Community 250 - "OpenTag"
-Cohesion: 0.08
-Nodes (44): AddColumn(), AddLink(), AutoFont(), _borderPadding(), CircularText(), ClearFloats(), CreateIndex(), CreateReference() (+36 more)
-
-### Community 251 - "PHPExcel_Worksheet_AutoFilter_Column"
-Cohesion: 0.06
-Nodes (3): __clone(), PHPExcel_Worksheet_AutoFilter_Column, PHPExcel_Worksheet_AutoFilter
-
-### Community 252 - "PHPExcel_IComparable"
-Cohesion: 0.05
-Nodes (4): PHPExcel_Worksheet_Drawing, PHPExcel_Worksheet_MemoryDrawing, PHPExcel_Worksheet_Drawing, PHPExcel_Worksheet_MemoryDrawing
-
-### Community 253 - "PHPExcel_Worksheet_AutoFilter_Column"
-Cohesion: 0.06
-Nodes (3): __clone(), PHPExcel_Worksheet_AutoFilter_Column, PHPExcel_Worksheet_AutoFilter
-
-### Community 255 - "DeepCopy"
-Cohesion: 0.08
-Nodes (11): deep_copy(), {closure#1}(), DeepCopy, DateIntervalFilter, DatePeriodFilter, ArrayObjectFilter, SplDoublyLinkedList, {closure#1}() (+3 more)
-
-### Community 256 - "adminlte/plugins/select2/select2.js"
-Cohesion: 0.06
-Nodes (16): BaseAdapter(), callDep(), CloseOnSelect(), countResults(), ctr(), DecoratedClass(), Dropdown(), EventRelay() (+8 more)
-
-### Community 257 - "assets/plugins/select2/select2.js"
-Cohesion: 0.06
-Nodes (16): BaseAdapter(), callDep(), CloseOnSelect(), countResults(), ctr(), DecoratedClass(), Dropdown(), EventRelay() (+8 more)
+Nodes (52): addDays(), B2B_ISIAN, B2B_KOLOM, bisaKuota(), BULAN, dealFiles, DOK_EXT, fileBesar() (+44 more)
 
 ### Community 258 - "Filter"
-Cohesion: 0.07
-Nodes (21): `ChainableFilter` (filter), `DoctrineCollectionFilter` (filter), `DoctrineEmptyCollectionFilter` (filter), `DoctrineProxyFilter` (filter), Filters, `KeepFilter` (filter), `ReplaceFilter` (type filter), `SetNullFilter` (filter) (+13 more)
+Cohesion: 0.09
+Nodes (16): `ChainableFilter` (filter), `DoctrineCollectionFilter` (filter), `DoctrineEmptyCollectionFilter` (filter), `DoctrineProxyFilter` (filter), Filters, `KeepFilter` (filter), `ReplaceFilter` (type filter), `ShallowCopyFilter` (type filter) (+8 more)
 
-### Community 259 - "Operations"
+### Community 259 - "Complex"
 Cohesion: 0.05
-Nodes (8): Exception, Operations, BaseOperationTestAbstract, addTest, divideByTest, divideIntoTest, multiplyTest, subtractTest
+Nodes (5): Complex, Exception, Functions, Operations, Dollar
 
-### Community 262 - "MatrixFunctions"
+### Community 260 - "BestFit"
 Cohesion: 0.05
-Nodes (7): adjointTest, antidiagonalTest, traceTest, transposeTest, MatrixFunctions, MUnitTest, SequenceTest
+Nodes (4): BestFit, LinearBestFit, PolynomialBestFit, PowerBestFit
 
-### Community 263 - "_out"
-Cohesion: 0.12
-Nodes (44): _Arc(), Arrow(), Circle(), Ellipse(), _enddoc(), _md5_16(), _newobj(), _objectkey() (+36 more)
+### Community 261 - "specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
 
-### Community 264 - "Cell"
+### Community 263 - "specs/final/Master - Quotation/Mock Up Master - Quotation/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 264 - "mod-pengajuan-biaya-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 265 - "mod-pengajuan-biaya-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 266 - "mod-pengajuan-biaya-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 267 - "mod-pengajuan-biaya-to-be_sebelum-tabel-minimalis_12-11-2026.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 268 - "mod-pengajuan-biaya-to-be_sebelum-tutorial-semua-modul_12-11-2026.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 269 - "specs/input/backup/ui-mockup-produk_draf10_23-10-2026/app.js"
 Cohesion: 0.09
-Nodes (45): all_entities_to_utf8(), AutosizeText(), Bookmark(), _cacheUpdateBorder(), Cell(), ConvertIndic(), _dounderline(), _escape() (+37 more)
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
 
-### Community 274 - "form_helper.php"
+### Community 270 - "specs/input/backup/ui-mockup-produk_draf10a_23-10-2026/app.js"
 Cohesion: 0.09
-Nodes (28): tgl_indo(), html_escape(), _attributes_to_string(), form_button(), form_checkbox(), form_dropdown(), form_error(), form_fieldset() (+20 more)
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
 
-### Community 275 - "Deliveryorder_2"
-Cohesion: 0.04
-Nodes (4): Gudang, Incoming_material, Deliveryorder_2, Master_lab
-
-### Community 277 - "adminlte/plugins/datatables/jquery.dataTables.js"
-Cohesion: 0.08
-Nodes (34): _addNumericSort(), _fnAddColumn(), _fnAddOptionsHtml(), _fnAjaxParameters(), _fnApplyColumnDefs(), _fnCamelToHungarian(), _fnColumnOptions(), _fnCompatCols() (+26 more)
-
-### Community 278 - "adminlte/plugins/jQuery/jquery-2.2.3.min.js"
+### Community 271 - "specs/input/backup/ui-mockup-produk_draf10b_23-10-2026/app.js"
 Cohesion: 0.09
-Nodes (30): $a(), aa(), Ab(), ca(), fa(), ga(), b(), Gb() (+22 more)
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
 
-### Community 279 - "._out"
-Cohesion: 0.12
-Nodes (15): Clip(), CoonsPatchMesh(), getImageBuffer(), Gradient(), LinearGradient(), _objectkey(), _putbookmarks(), _putencryption() (+7 more)
-
-### Community 280 - "assets/plugins/jQuery/jquery-2.2.3.min.js"
+### Community 272 - "specs/input/backup/ui-mockup-produk_draf10c_23-10-2026/app.js"
 Cohesion: 0.09
-Nodes (30): $a(), aa(), Ab(), ca(), fa(), ga(), b(), Gb() (+22 more)
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
+
+### Community 273 - "specs/input/backup/ui-mockup-produk_draf10d_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
+
+### Community 274 - "specs/input/backup/ui-mockup-produk_draf10e_25-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
+
+### Community 275 - "specs/input/backup/ui-mockup-produk_draf11_25-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
+
+### Community 276 - "specs/input/backup/ui-mockup-produk_draf8_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
+
+### Community 277 - "specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 278 - "specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 279 - "specs_internal/input/backup/ui-mockup-produk_draf10_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
+
+### Community 280 - "specs_internal/input/backup/ui-mockup-produk_draf10a_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
 
 ### Community 281 - "sweetalert/package.json"
 Cohesion: 0.05
 Nodes (43): author, contributors, dependencies, bootstrap, description, devDependencies, babel-preset-es2015, babelify (+35 more)
 
-### Community 282 - "Change Log"
-Cohesion: 0.05
-Nodes (43): 4.0.10, 4.0.11, 4.0.12, 4.0.3, 4.0.4, 4.0.5, 4.0.6, 4.0.7 (+35 more)
+### Community 282 - "specs_internal/input/backup/ui-mockup-produk_draf10b_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
 
-### Community 283 - "CI_Session_driver_interface"
-Cohesion: 0.05
-Nodes (5): CI_Session_driver_interface, CI_SessionWrapper, CI_SessionWrapper, SessionHandlerInterface, SessionUpdateTimestampHandlerInterface
+### Community 283 - "specs_internal/input/backup/ui-mockup-produk_draf10c_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
 
-### Community 284 - "Warehouse_material_model"
-Cohesion: 0.06
-Nodes (8): get_konversi(), print_request_material(), Gudang_model, print_request_material(), get_total_ct(), getNum(), number_format(), Warehouse_material_model
+### Community 284 - "specs_internal/input/backup/ui-mockup-produk_draf10d_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
 
-### Community 286 - "createPrototypeRange"
-Cohesion: 0.08
-Nodes (42): assertNodeNotReadOnly(), assertRangeValid(), assertValidNodeType(), assertValidOffset(), comparePoints(), copyComparisonConstants(), copyComparisonConstantsToObject(), createIterator() (+34 more)
+### Community 285 - "specs_internal/input/backup/ui-mockup-produk_draf10e_25-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
 
-### Community 287 - "adminlte/plugins/flot/excanvas.js"
-Cohesion: 0.07
-Nodes (24): addNamespace(), addNamespacesAndStylesheet(), appendFill(), appendStroke(), assertImageIsValid(), CanvasGradient_(), CanvasPattern_(), CanvasRenderingContext2D_() (+16 more)
+### Community 286 - "specs_internal/input/backup/ui-mockup-produk_draf11_25-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
 
-### Community 288 - "assets/plugins/chartjs/Chart.js"
-Cohesion: 0.06
-Nodes (15): acquireContext(), getBarBounds(), hexDouble(), hexString(), hslaString(), hslString(), initCanvas(), isVertical() (+7 more)
+### Community 287 - "specs_internal/input/backup/ui-mockup-produk_draf8_23-10-2026/app.js"
+Cohesion: 0.09
+Nodes (52): attrCell(), attrSelect(), calc(), closeGear(), companyForm(), confirmDelete(), costLocked(), costTable() (+44 more)
 
-### Community 289 - "assets/plugins/flot/excanvas.js"
-Cohesion: 0.07
-Nodes (24): addNamespace(), addNamespacesAndStylesheet(), appendFill(), appendStroke(), assertImageIsValid(), CanvasGradient_(), CanvasPattern_(), CanvasRenderingContext2D_() (+16 more)
+### Community 288 - "specs_internal/ui-mockup/produk/Labmania/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
 
-### Community 290 - "highlight.pack.js"
-Cohesion: 0.11
-Nodes (32): A(), e(), a(), b(), c(), i(), o(), r() (+24 more)
+### Community 289 - "specs_internal/ui-mockup/produk/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 290 - "specs_internal/ui-mockup/produk-to-be/Labmania/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
 
 ### Community 291 - "ref_select2"
 Cohesion: 0.08
 Nodes (4): MaximumInputStub(), StubData(), MockContainer(), jquery
 
-### Community 292 - "PageMargins"
-Cohesion: 0.06
-Nodes (3): PageSetup, PageMargins, PageMarginsTest
-
-### Community 293 - "printobjectbuffer"
-Cohesion: 0.12
-Nodes (42): AddExtGState(), cmyk2gray(), cmyk2rgb(), ConvertColor(), DivLn(), _EllipseArc(), Footer(), GetFirstBlockFill() (+34 more)
-
-### Community 294 - "PHPExcel_Writer_Excel2007"
-Cohesion: 0.06
-Nodes (3): PHPExcel_CachedObjectStorage_DiscISAM, PHPExcel_HashTable, PHPExcel_Writer_Excel2007
-
-### Community 296 - "Recipes"
-Cohesion: 0.05
-Nodes (41): Add a comment to a cell, Add a comment with background image to a cell, Add a GD drawing to a worksheet, Add rich text to a cell, Apply autofilter to a range of cells, Change a cell into a clickable URL, Conditional formatting a cell, Creating worksheets in a workbook (+33 more)
-
-### Community 297 - "RequestInterface"
-Cohesion: 0.06
-Nodes (10): ClientExceptionInterface, ClientInterface, NetworkExceptionInterface, RequestExceptionInterface, RequestFactoryInterface, ResponseFactoryInterface, Examples, PSR-7 Usage (+2 more)
-
-### Community 298 - "_out"
-Cohesion: 0.13
-Nodes (40): _Arc(), Arrow(), _enddoc(), _md5_16(), _newobj(), _objectkey(), _out(), _Ovalue() (+32 more)
-
-### Community 299 - "QRmask"
-Cohesion: 0.08
-Nodes (7): FrameFiller, QRimage, QRmask, QRrawcode, QRrs, QRrsblock, QRrsItem
-
-### Community 301 - "assets/plugins/ckeditor/CHANGES.md"
-Cohesion: 0.05
-Nodes (38): CKEditor 4.0.1, CKEditor 4.1.1, CKEditor 4.0, CKEditor 4.0.1, CKEditor 4.0.1.1, CKEditor 4.0.2, CKEditor 4.0.3, CKEditor 4.1 (+30 more)
-
-### Community 302 - ".trigger"
+### Community 292 - "specs_internal/ui-mockup/produk-to-be/mod-pengajuan-biaya.js"
 Cohesion: 0.10
-Nodes (3): BaseSelection(), MaximumSelectionLength(), Search()
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
 
-### Community 303 - "jquery-1.12.4.min.js"
+### Community 293 - "specs/ui-mockup/produk/Labmania/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 294 - "specs/ui-mockup/produk/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 295 - "specs/ui-mockup/produk-to-be/Labmania/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 296 - "specs/ui-mockup/produk-to-be/mod-pengajuan-biaya.js"
+Cohesion: 0.10
+Nodes (51): canAjukan(), canApprove(), canPay(), fmtQty(), inTim(), kpi3(), listPbAppr(), listPbProg() (+43 more)
+
+### Community 297 - "Html"
+Cohesion: 0.03
+Nodes (4): SimpleCache1, Settings, Html, CacheInterface
+
+### Community 298 - "KatalogController.php"
+Cohesion: 0.05
+Nodes (7): {closure#1}(), TrainerCvPdf, scandir(), Page, Destination, TrainerCvPdfTest, TrainerTest
+
+### Community 299 - "Column"
 Cohesion: 0.07
-Nodes (21): ca(), Da(), dc(), ea(), eb(), fb(), ga(), b() (+13 more)
+Nodes (9): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Aktifitas, Column (+1 more)
 
-### Community 304 - ".trigger"
-Cohesion: 0.10
-Nodes (3): BaseSelection(), MaximumSelectionLength(), Search()
+### Community 300 - "jquery-1.7.2.js"
+Cohesion: 0.04
+Nodes (19): empty(), first(), closeGearMenu(), focusVisual(), openGearMenu(), visualOf(), ajaxConvert(), ajaxHandleResponses() (+11 more)
 
-### Community 305 - "CI_Javascript"
+### Community 301 - "datatables/js/jquery.min.js"
 Cohesion: 0.06
-Nodes (3): CI_Javascript, inline(), _open_script()
+Nodes (33): ba(), Ea(), Fa(), fb(), ga(), ha(), b(), hb() (+25 more)
 
-### Community 306 - "StreamInterface"
+### Community 302 - "CI_Output"
 Cohesion: 0.05
-Nodes (11): StreamFactoryInterface, UploadedFileFactoryInterface, Interfaces, `Psr\Http\Message\MessageInterface` Methods, `Psr\Http\Message\RequestInterface` Methods, `Psr\Http\Message\ResponseInterface` Methods:, `Psr\Http\Message\StreamInterface` Methods, `Psr\Http\Message\UploadedFileInterface` Methods (+3 more)
+Nodes (10): is_really_writable(), CI_Output, CI_DB_Cache, create_captcha(), delete_files(), get_dir_file_info(), get_file_info(), get_filenames() (+2 more)
 
-### Community 307 - "Font"
-Cohesion: 0.05
-Nodes (4): Drawing, Font, DrawingTest, Font3Test
-
-### Community 311 - "_out"
-Cohesion: 0.13
-Nodes (40): _Arc(), Arrow(), Circle(), Ellipse(), _enddoc(), _md5_16(), _newobj(), _objectkey() (+32 more)
-
-### Community 312 - ".gzCompress"
-Cohesion: 0.14
-Nodes (38): _Arc(), Arrow(), _enddoc(), _md5_16(), _newobj(), _objectkey(), _out(), _Ovalue() (+30 more)
-
-### Community 315 - "PDFBarcode"
-Cohesion: 0.10
-Nodes (13): barcode_eanupc(), __construct(), dec_to_hex(), hex_to_dec(), imb_crc11fcs(), imb_reverse_us(), imb_tables(), setBarcode() (+5 more)
-
-### Community 316 - "assets/js/jquery.min.js"
+### Community 303 - "mod-invoice-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js"
 Cohesion: 0.09
-Nodes (26): Ab(), ga(), ha(), b(), ia(), ja(), Jb(), oa() (+18 more)
+Nodes (48): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+40 more)
 
-### Community 317 - "modernizr.custom.71422.js"
+### Community 304 - "specs/ui-mockup/produk-to-be/mod-invoice.js"
+Cohesion: 0.09
+Nodes (48): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+40 more)
+
+### Community 306 - "specs_internal/ui-mockup/produk-to-be/mod-manage-peserta.js"
+Cohesion: 0.10
+Nodes (50): badgeOn(), berlakuTxt(), bnspTxt(), latihTxt(), listMon(), listMpst(), listSertProg(), MON_TL (+42 more)
+
+### Community 307 - "maskScope"
+Cohesion: 0.17
+Nodes (48): generateMaskSets(), generateMask(), getMaskTemplate(), getTestingChain(), markOptional(), splitFirstOptionalEndPart(), splitFirstOptionalStartPart(), maskScope() (+40 more)
+
+### Community 308 - ".floor"
+Cohesion: 0.05
+Nodes (5): bmp, Time, BitWise, Floor, Lcm
+
+### Community 309 - "assets/plugins/ckeditor/samples/toolbarconfigurator/lib/codemirror/javascript.js"
+Cohesion: 0.18
+Nodes (48): aa(), M(), N(), A(), Aa(), b(), Ba(), ca() (+40 more)
+
+### Community 310 - "maskScope"
+Cohesion: 0.17
+Nodes (48): generateMaskSets(), generateMask(), getMaskTemplate(), getTestingChain(), markOptional(), splitFirstOptionalEndPart(), splitFirstOptionalStartPart(), maskScope() (+40 more)
+
+### Community 311 - "ExpenseJournalPlan"
+Cohesion: 0.10
+Nodes (17): ExpenseJournalPlan, ExpenseJournalStore, expenseRepairConnect(), expenseRepairDirectory(), expenseRepairMain(), expenseRepairWrite(), check(), {closure#1}() (+9 more)
+
+### Community 313 - "main-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js"
+Cohesion: 0.06
+Nodes (29): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS, ACTIONS (+21 more)
+
+### Community 314 - "mod-invoice-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.09
+Nodes (46): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+38 more)
+
+### Community 315 - "specs/input/backup/mod-manage-peserta-to-be_sebelum-hadir-tanpa-keterangan_11-11-2026.js"
+Cohesion: 0.10
+Nodes (49): badgeOn(), berlakuTxt(), bnspTxt(), latihTxt(), listMon(), listMpst(), listSertProg(), MON_TL (+41 more)
+
+### Community 316 - "mod-manage-peserta-to-be_sebelum-link-survey_11-11-2026.js"
+Cohesion: 0.10
+Nodes (49): badgeOn(), berlakuTxt(), bnspTxt(), latihTxt(), listMon(), listMpst(), listSertProg(), MON_TL (+41 more)
+
+### Community 317 - "mod-program-to-be_sebelum-jawaban-usulan-multi-master_13-11-2026.js"
+Cohesion: 0.08
+Nodes (44): asistenField(), asistenNama(), asistenOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta() (+36 more)
+
+### Community 318 - "specs_internal/input/backup/mod-manage-peserta-to-be_sebelum-hadir-tanpa-keterangan_11-11-2026.js"
+Cohesion: 0.10
+Nodes (49): badgeOn(), berlakuTxt(), bnspTxt(), latihTxt(), listMon(), listMpst(), listSertProg(), MON_TL (+41 more)
+
+### Community 319 - ".examples"
+Cohesion: 0.04
+Nodes (40): Basic usage, ColReorder, Documentation / support, GitHub, Installation, Basic usage, ColVis, Documentation / support (+32 more)
+
+### Community 320 - "specs/CLAUDE.md"
+Cohesion: 0.04
+Nodes (42): Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Mockups use antislop, Never — these destroy work, and a pointer is not enough, Packages stay separate, When you do touch a `.drawio` file, Working the workbook, if the project keeps one (+34 more)
+
+### Community 321 - "mod-sales-order-to-be_sebelum-reschedule-refund_12-11-2026.js"
+Cohesion: 0.09
+Nodes (45): listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo(), pesertaDealPj(), progJudul() (+37 more)
+
+### Community 322 - "specs_internal/CLAUDE.md"
+Cohesion: 0.04
+Nodes (42): Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Mockups use antislop, Never — these destroy work, and a pointer is not enough, Packages stay separate, When you do touch a `.drawio` file, Working the workbook, if the project keeps one (+34 more)
+
+### Community 323 - "specs_internal/ui-mockup/produk-to-be/mod-sales-order.js"
+Cohesion: 0.09
+Nodes (45): listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo(), pesertaDealPj(), progJudul() (+37 more)
+
+### Community 324 - "StreamReader"
+Cohesion: 0.06
+Nodes (4): StreamReader, Tokenizer, PdfHexString, PdfName
+
+### Community 325 - "ServerTable.vue"
+Cohesion: 0.05
+Nodes (41): answer, confirmation, filtered, form, labels, listedRows, page, Participant (+33 more)
+
+### Community 326 - "Quotation/Form.vue"
+Cohesion: 0.05
+Nodes (42): postPdf(), preview(), action, alur, alurPos, b2b, busy, company() (+34 more)
+
+### Community 327 - "mod-invoice-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js"
+Cohesion: 0.10
+Nodes (44): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+36 more)
+
+### Community 328 - "specs/input/backup/mod-manage-peserta-to-be_sebelum-format-cetak_10-11-2026.js"
 Cohesion: 0.11
-Nodes (36): c(), d(), e(), f(), g(), h(), i(), j() (+28 more)
+Nodes (47): badgeOn(), berlakuTxt(), bnspTxt(), latihTxt(), listMon(), listMpst(), listSertProg(), MON_TL (+39 more)
 
-### Community 318 - "BaseTestCase"
-Cohesion: 0.06
-Nodes (6): BaseTestCase, GrepTest, IsMatchAllWithOffsetsTest, SplitTest, SplitWithOffsetsTest, MatchWithOffsetsTest
-
-### Community 319 - "Dimension"
-Cohesion: 0.06
-Nodes (5): Dimension, Dimension, RowDimension, DimensionTest, RowDimensionTest
-
-### Community 321 - "MPDF574/includes/functions.php"
-Cohesion: 0.08
-Nodes (16): indic, array_insert(), code2utf(), code2utf_callback(), code2utf_lo_callback(), codeHex2utf(), codeHex2utf_callback(), codeHex2utf_lo_callback() (+8 more)
-
-### Community 325 - "PHPExcel_Writer_IWriter"
-Cohesion: 0.06
-Nodes (8): PHPExcel_Writer_Abstract, PHPExcel_Writer_PDF_DomPDF, PHPExcel_Writer_PDF_mPDF, PHPExcel_Writer_PDF_tcPDF, PHPExcel_Writer_PDF_DomPDF, PHPExcel_Writer_PDF_mPDF, PHPExcel_Writer_PDF, PHPExcel_Writer_PDF_tcPDF
-
-### Community 329 - "createPrototypeRange"
-Cohesion: 0.10
-Nodes (38): assertNodeNotReadOnly(), assertRangeValid(), assertValidNodeType(), assertValidOffset(), comparePoints(), createPrototypeRange(), createBeforeAfterNodeSetter(), setRangeEnd() (+30 more)
-
-### Community 330 - "ZipStream-PHP"
+### Community 329 - "mod-master-data-to-be_sebelum-bersih-test-case_13-11-2026.js"
 Cohesion: 0.05
-Nodes (36): 1. Correction, 2. Warning, 3. Temporary Ban, 4. Permanent Ban, Attribution, Contributor Covenant Code of Conduct, Enforcement, Enforcement Guidelines (+28 more)
+Nodes (36): attrCell(), BERLAKU, EMP_TYPE, GENDER, ISIAN_STD, KET_FORM, KET_KAT, KET_LABEL (+28 more)
 
-### Community 331 - "MPDF57/includes/functions.php"
-Cohesion: 0.08
-Nodes (17): _bidiReorder(), _bidiSort(), code2utf(), code2utf_callback(), code2utf_lo_callback(), codeHex2utf(), codeHex2utf_callback(), codeHex2utf_lo_callback() (+9 more)
-
-### Community 332 - "WriteFlowingBlock"
-Cohesion: 0.12
-Nodes (37): AcceptPageBreak(), _advanceFloatMargins(), ArabJoin(), arabJoinPregCallback(), _cacheUpdateBorder(), Cell(), _charDefined(), _dounderline() (+29 more)
-
-### Community 337 - "adminlte/plugins/select2/select2.full.js"
-Cohesion: 0.06
-Nodes (14): AttachContainer(), BaseConstructor(), callDep(), ContainerCSS(), countResults(), ctr(), DropdownCSS(), getMethods() (+6 more)
-
-### Community 338 - "jquery-1.11.0.js"
-Cohesion: 0.08
-Nodes (23): cb(), fb(), gc(), ic(), J(), jc(), K(), kc() (+15 more)
-
-### Community 339 - "printbuffer"
-Cohesion: 0.13
-Nodes (38): AcceptPageBreak(), _advanceFloatMargins(), _cacheUpdateBorder(), Cell(), _computeLineheight(), _dounderline(), finaliseCellLineHeight(), finishFlowingBlock() (+30 more)
-
-### Community 340 - "assets/plugins/select2/select2.full.js"
-Cohesion: 0.06
-Nodes (14): AttachContainer(), BaseConstructor(), callDep(), ContainerCSS(), countResults(), ctr(), DropdownCSS(), getMethods() (+6 more)
-
-### Community 341 - "Styles"
-Cohesion: 0.09
-Nodes (3): Styles, Theme, ColorIndexTest
-
-### Community 343 - "mPDF"
-Cohesion: 0.07
-Nodes (10): _begindoc(), DisableTags(), _dochecks(), mPDF, ReadMetaTags(), SetBasePath(), SetDirectionality(), SetDisplayPreferences() (+2 more)
-
-### Community 344 - "PHPExcel_Worksheet_RowCellIterator"
-Cohesion: 0.07
-Nodes (3): PHPExcel_Worksheet_Row, PHPExcel_Worksheet_RowCellIterator, PHPExcel_Worksheet_RowIterator
-
-### Community 348 - "element"
-Cohesion: 0.06
-Nodes (10): createNewSlider(), defineBridget(), noop(), e(), element(), index(), BaseConstructor(), ctr() (+2 more)
-
-### Community 349 - "EventManager"
-Cohesion: 0.14
-Nodes (37): cache(), backupEventDates(), getView(), reportEvents(), trigger(), EventManager(), addEventSource(), assignDatesToEvent() (+29 more)
-
-### Community 351 - "matrix/composer.json"
+### Community 330 - "mod-master-data-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js"
 Cohesion: 0.05
-Nodes (36): dealerdirect/phpcodesniffer-composer-installer, authors, autoload, autoload-dev, psr-4, psr-4, config, allow-plugins (+28 more)
+Nodes (36): attrCell(), BERLAKU, EMP_TYPE, GENDER, ISIAN_STD, KET_FORM, KET_KAT, KET_LABEL (+28 more)
 
-### Community 352 - "CashFlowValidations"
-Cohesion: 0.08
-Nodes (7): CashFlowValidations, Cumulative, Interest, InterestAndPrincipal, Payments, Periodic, Single
+### Community 331 - "mod-master-data-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js"
+Cohesion: 0.05
+Nodes (36): attrCell(), BERLAKU, EMP_TYPE, GENDER, ISIAN_STD, KET_FORM, KET_KAT, KET_LABEL (+28 more)
 
-### Community 354 - "_tableWrite"
-Cohesion: 0.14
-Nodes (32): CircularText(), cmyk2gray(), cmyk2rgb(), ConvertColor(), DivLn(), _EllipseArc(), GetFirstBlockFill(), Line() (+24 more)
+### Community 332 - "mod-master-data-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.05
+Nodes (36): attrCell(), BERLAKU, EMP_TYPE, GENDER, ISIAN_STD, KET_FORM, KET_KAT, KET_LABEL (+28 more)
 
-### Community 356 - "02.ajax/docs.md"
-Cohesion: 0.06
-Nodes (22): 4.0.0, Breaking changes, Deprecated/Removed, [Internationalization](https://select2.org/i18n), Methods, New features, Options, Removed (+14 more)
+### Community 333 - "mod-master-data-to-be_sebelum-tabel-minimalis_12-11-2026.js"
+Cohesion: 0.05
+Nodes (36): attrCell(), BERLAKU, EMP_TYPE, GENDER, ISIAN_STD, KET_FORM, KET_KAT, KET_LABEL (+28 more)
 
-### Community 358 - "EventManager"
-Cohesion: 0.14
-Nodes (36): backupEventDates(), getView(), reportEvents(), trigger(), EventManager(), addEventSource(), assignDatesToEvent(), buildEventFromInput() (+28 more)
-
-### Community 360 - "mpdf/includes/functions.php"
-Cohesion: 0.08
-Nodes (17): indic, array_insert(), code2utf(), code2utf_callback(), code2utf_lo_callback(), codeHex2utf(), codeHex2utf_callback(), codeHex2utf_lo_callback() (+9 more)
-
-### Community 362 - ".change"
-Cohesion: 0.06
-Nodes (32): 4.0.1, 4.0.13, 4.0.2, Bug fixes, Bug fixes, Bug fixes, Design, Documentation (+24 more)
-
-### Community 363 - "Grav\Common\Plugin"
-Cohesion: 0.08
-Nodes (4): AnchorsPlugin, BreadcrumbsPlugin, ErrorPlugin, HighlightPlugin
-
-### Community 364 - "Exception"
-Cohesion: 0.08
-Nodes (5): Div0Exception, Exception, DirectSum, Operator, DirectSumTest
-
-### Community 365 - "BranchPruner"
-Cohesion: 0.07
-Nodes (3): BranchPruner, CyclicReferenceStack, Logger
-
-### Community 366 - "PHPExcelx/Calculation.php"
-Cohesion: 0.10
-Nodes (19): getCalculationCacheEnabled(), parseFormula(), calculateFormula(), _calculateFormulaValue(), convertMatrixReferences(), executeBinaryComparisonOperation(), executeNumericBinaryOperation(), extractCellRange() (+11 more)
-
-### Community 367 - "Laporan_kunjungan"
-Cohesion: 0.07
-Nodes (8): Laporan_kunjungan, 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Laporan Kunjungan
-
-### Community 368 - "startSVGElementHandler"
-Cohesion: 0.13
-Nodes (33): Arrow(), Circle(), colorRegistrationBar(), cropMark(), Curve(), Ellipse(), getPathPaintOperator(), getSVGTransformMatrix() (+25 more)
-
-### Community 369 - "PcreException"
-Cohesion: 0.06
-Nodes (3): PREG_UNMATCHED_AS_NULL, PcreException, ReplaceCallbackArrayTest
-
-### Community 370 - "PdfStream"
-Cohesion: 0.08
-Nodes (9): Ascii85, Ascii85Exception, AsciiHex, FilterInterface, Flate, FlateException, Lzw, LzwException (+1 more)
-
-### Community 371 - "ConditionalDataBar"
-Cohesion: 0.10
-Nodes (3): PageSettings, ConditionalDataBar, ConditionalFormatValueObject
-
-### Community 372 - "Functions"
-Cohesion: 0.09
-Nodes (3): Functions, FunctionsCallTest, FunctionsTest
-
-### Community 373 - "EnumTest"
-Cohesion: 0.10
-Nodes (3): EnumFixture, EnumTest, InheritedEnumFixture
-
-### Community 374 - "Sort"
-Cohesion: 0.08
-Nodes (3): Sort, SortByTest, SortTest
-
-### Community 375 - "JpGraphRendererBase"
-Cohesion: 0.14
-Nodes (3): JpGraph, JpGraphRendererBase, MtJpGraphRenderer
-
-### Community 378 - "problems/CHANGELOG.md"
-Cohesion: 0.06
-Nodes (32): 01/06/2016, 02/17/2017, 04/26/2015, 05/03/2016, 05/09/2015, 05/16/2017, 05/23/2016, 05/27/2016 (+24 more)
-
-### Community 379 - "zipstream-php/composer.json"
-Cohesion: 0.06
-Nodes (33): archive, exclude, authors, autoload, psr-4, description, keywords, license (+25 more)
-
-### Community 380 - "Alignment"
-Cohesion: 0.13
-Nodes (3): CellAlignment, Alignment, CellAlignment
-
-### Community 381 - "ColumnDimension"
-Cohesion: 0.09
-Nodes (3): ColumnDimension, Style, ColumnDimensionTest
-
-### Community 382 - "url_helper.php"
-Cohesion: 0.08
-Nodes (18): Base_Controller, Front_Controller, _stringify_attributes(), heading(), img(), _list(), ol(), ul() (+10 more)
-
-### Community 383 - "PHPExcel_Worksheet_RowIterator"
-Cohesion: 0.06
-Nodes (3): PHPExcel_Worksheet_CellIterator, PHPExcel_Worksheet_Row, PHPExcel_Worksheet_RowIterator
-
-### Community 385 - "Database Functions"
-Cohesion: 0.06
-Nodes (33): Database Functions, DAVERAGE, DCOUNT, DCOUNTA, DGET, DSTDEV, DVAR, DVARP (+25 more)
-
-### Community 386 - "AbstractLogger"
-Cohesion: 0.07
-Nodes (12): Absolute Named Ranges, Additional Comments, Combining Named Ranges and Formulae, Defined Names, Limitations, Named Formulae, Named Range Scope, Named Ranges (+4 more)
-
-### Community 387 - "CacheInterface"
-Cohesion: 0.08
-Nodes (3): SimpleCache1, SimpleCache3, CacheInterface
-
-### Community 388 - "WriteFlowingBlock"
-Cohesion: 0.15
-Nodes (32): AcceptPageBreak(), _advanceFloatMargins(), _cacheUpdateBorder(), Cell(), _dounderline(), _escape(), finaliseCellLineHeight(), finishFlowingBlock() (+24 more)
-
-### Community 389 - "TextData"
-Cohesion: 0.07
-Nodes (3): PHPExcel_Calculation_TextData, TextData, DeprecatedTest
-
-### Community 391 - ".get"
-Cohesion: 0.08
-Nodes (12): AjaxAdapter(), Defaults(), InfiniteScroll(), InitSelection(), MaximumInputLength(), MaximumSelectionLength(), MinimumInputLength(), oldMatcher() (+4 more)
-
-### Community 392 - "SelectAdapter"
-Cohesion: 0.13
-Nodes (5): ArrayAdapter(), InputData(), SelectAdapter(), Tags(), Tokenizer()
-
-### Community 393 - "jquery-3.2.1.min.js"
-Cohesion: 0.09
-Nodes (18): Ab(), fa(), fb(), g(), ha(), b(), hb(), ia() (+10 more)
-
-### Community 394 - "empty_string"
+### Community 334 - "specs_internal/input/backup/mod-manage-peserta-to-be_sebelum-format-cetak_10-11-2026.js"
 Cohesion: 0.11
-Nodes (15): addHTMLTOC(), arrUTF8ToUTF16BE(), empty_string(), formatTOCPageNumber(), getHyphenPatternsFromTEX(), hyphenateText(), hyphenateWord(), intToRoman() (+7 more)
+Nodes (47): badgeOn(), berlakuTxt(), bnspTxt(), latihTxt(), listMon(), listMpst(), listSertProg(), MON_TL (+39 more)
 
-### Community 395 - ".get"
+### Community 335 - "re"
+Cohesion: 0.10
+Nodes (22): claude_code_rows(), main(), opencode_rows(), project_dir(), text_of(), live_files(), build_drawio(), build_fr() (+14 more)
+
+### Community 337 - "specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-program.js"
+Cohesion: 0.10
+Nodes (45): companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta(), fmtRange(), fmtTgl() (+37 more)
+
+### Community 338 - "specs/final/Master - Quotation/Mock Up Master - Quotation/mod-program.js"
+Cohesion: 0.10
+Nodes (45): companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta(), fmtRange(), fmtTgl() (+37 more)
+
+### Community 339 - "specs/input/backup/app_sebelum-akses-log-60hari_30-10-2026.js"
 Cohesion: 0.08
-Nodes (12): AjaxAdapter(), Defaults(), InfiniteScroll(), InitSelection(), MaximumInputLength(), MaximumSelectionLength(), MinimumInputLength(), oldMatcher() (+4 more)
+Nodes (43): attrCell(), auditRun(), closeGear(), confirmDelete(), fieldChanges(), go(), kfPreview(), kfValue() (+35 more)
 
-### Community 396 - "SelectAdapter"
-Cohesion: 0.13
-Nodes (5): ArrayAdapter(), InputData(), SelectAdapter(), Tags(), Tokenizer()
+### Community 340 - "specs/input/backup/app_sebelum-b2b-pecah-otomatis_03-11-2026.js"
+Cohesion: 0.08
+Nodes (43): attrCell(), closeGear(), confirmDelete(), ivcView(), ketHtml(), kfHtml(), kfPreview(), kfValue() (+35 more)
+
+### Community 341 - "specs/input/backup/app_sebelum-format-penomoran_02-11-2026.js"
+Cohesion: 0.08
+Nodes (43): attrCell(), closeGear(), confirmDelete(), ivcView(), ketHtml(), kfHtml(), kfPreview(), kfValue() (+35 more)
+
+### Community 342 - "specs/input/backup/app_sebelum-invoice_30-10-2026.js"
+Cohesion: 0.08
+Nodes (43): attrCell(), auditRun(), closeGear(), confirmDelete(), fieldChanges(), go(), kfPreview(), kfValue() (+35 more)
+
+### Community 343 - "core-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js"
+Cohesion: 0.04
+Nodes (27): ATTRS, BULAN_F, COA, codeSeq, db, ISO17025, JENIS, JENIS_INSTANSI (+19 more)
+
+### Community 344 - "core-to-be_sebelum-tabel-minimalis_12-11-2026.js"
+Cohesion: 0.04
+Nodes (27): ATTRS, BULAN_F, COA, codeSeq, db, ISO17025, JENIS, JENIS_INSTANSI (+19 more)
+
+### Community 345 - "core-to-be_sebelum-tutorial-driverjs_12-11-2026.js"
+Cohesion: 0.04
+Nodes (28): ATTRS, BULAN_F, COA, codeSeq, db, GUIDE, guideState, ISO17025 (+20 more)
+
+### Community 346 - "core-to-be_sebelum-tutorial-semua-modul_12-11-2026.js"
+Cohesion: 0.04
+Nodes (29): ATTRS, BULAN_F, COA, codeSeq, db, GUIDE, guideState, ISO17025 (+21 more)
+
+### Community 347 - "specs/input/backup/final-master-quotation_sebelum-update_05-11-2026/Mock Up Master - Quotation/app.js"
+Cohesion: 0.08
+Nodes (43): attrCell(), auditRun(), closeGear(), confirmDelete(), fieldChanges(), go(), kfPreview(), kfValue() (+35 more)
+
+### Community 348 - "mod-invoice-to-be_sebelum-kolom-invoicing_13-11-2026.js"
+Cohesion: 0.10
+Nodes (44): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+36 more)
+
+### Community 349 - "mod-master-data-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.05
+Nodes (36): attrCell(), BERLAKU, EMP_TYPE, GENDER, ISIAN_STD, KET_FORM, KET_KAT, KET_LABEL (+28 more)
+
+### Community 351 - "specs/input/backup/mod-master-data-to-be_sebelum-peserta-deal-ke-master_11-11-2026.js"
+Cohesion: 0.05
+Nodes (36): attrCell(), BERLAKU, EMP_TYPE, GENDER, ISIAN_STD, KET_FORM, KET_KAT, KET_LABEL (+28 more)
+
+### Community 352 - "mod-master-data-to-be_sebelum-tutorial-semua-modul_12-11-2026.js"
+Cohesion: 0.05
+Nodes (36): attrCell(), BERLAKU, EMP_TYPE, GENDER, ISIAN_STD, KET_FORM, KET_KAT, KET_LABEL (+28 more)
+
+### Community 353 - "specs/input/backup/mod-quotation-to-be_sebelum-fix-unduh-surat_11-11-2026.js"
+Cohesion: 0.05
+Nodes (45): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, ISIAN_KEY(), ISIAN_TYPE (+37 more)
+
+### Community 354 - "mod-quotation-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.06
+Nodes (45): B2B_ISIAN, B2B_KOLOM, bisaKuota(), BULAN, dealFiles, DOK_EXT, fileBesar(), fileSalah() (+37 more)
+
+### Community 355 - "specs/input/backup/mod-quotation-to-be_sebelum-peserta-deal-ke-master_11-11-2026.js"
+Cohesion: 0.05
+Nodes (45): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, ISIAN_KEY(), ISIAN_TYPE (+37 more)
+
+### Community 356 - "specs/input/backup/mod-quotation-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js"
+Cohesion: 0.05
+Nodes (45): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, ISIAN_KEY(), ISIAN_TYPE (+37 more)
+
+### Community 357 - "specs/input/backup/mod-sales-order-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js"
+Cohesion: 0.09
+Nodes (43): listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo(), pesertaDealPj(), progJudul() (+35 more)
+
+### Community 358 - "specs/input/backup/mod-sales-order-to-be_sebelum-surat-konfirmasi-ttd_10-11-2026.js"
+Cohesion: 0.09
+Nodes (43): listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo(), pesertaDealPj(), progJudul() (+35 more)
+
+### Community 359 - "specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-program.js"
+Cohesion: 0.10
+Nodes (45): companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta(), fmtRange(), fmtTgl() (+37 more)
+
+### Community 360 - "specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-program.js"
+Cohesion: 0.10
+Nodes (45): companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta(), fmtRange(), fmtTgl() (+37 more)
+
+### Community 361 - "specs_internal/input/backup/app_sebelum-akses-log-60hari_30-10-2026.js"
+Cohesion: 0.08
+Nodes (43): attrCell(), auditRun(), closeGear(), confirmDelete(), fieldChanges(), go(), kfPreview(), kfValue() (+35 more)
+
+### Community 362 - "specs_internal/input/backup/app_sebelum-b2b-pecah-otomatis_03-11-2026.js"
+Cohesion: 0.08
+Nodes (43): attrCell(), closeGear(), confirmDelete(), ivcView(), ketHtml(), kfHtml(), kfPreview(), kfValue() (+35 more)
+
+### Community 365 - "specs_internal/input/backup/app_sebelum-format-penomoran_02-11-2026.js"
+Cohesion: 0.08
+Nodes (43): attrCell(), closeGear(), confirmDelete(), ivcView(), ketHtml(), kfHtml(), kfPreview(), kfValue() (+35 more)
+
+### Community 366 - "specs_internal/input/backup/app_sebelum-invoice_30-10-2026.js"
+Cohesion: 0.08
+Nodes (43): attrCell(), auditRun(), closeGear(), confirmDelete(), fieldChanges(), go(), kfPreview(), kfValue() (+35 more)
+
+### Community 367 - "specs_internal/input/backup/final-master-quotation_sebelum-update_05-11-2026/Mock Up Master - Quotation/app.js"
+Cohesion: 0.08
+Nodes (43): attrCell(), auditRun(), closeGear(), confirmDelete(), fieldChanges(), go(), kfPreview(), kfValue() (+35 more)
+
+### Community 368 - "specs_internal/input/backup/mod-quotation-to-be_sebelum-fix-unduh-surat_11-11-2026.js"
+Cohesion: 0.05
+Nodes (45): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, ISIAN_KEY(), ISIAN_TYPE (+37 more)
+
+### Community 369 - "Preg"
+Cohesion: 0.02
+Nodes (23): Customizing how results are matched, Hiding the search box, Limiting display of the search box to large result sets, Matching grouped options, Maximum search term length, Minimum search term length, Multi-select, Single select (+15 more)
+
+### Community 370 - "specs_internal/input/backup/mod-quotation-to-be_sebelum-peserta-deal-ke-master_11-11-2026.js"
+Cohesion: 0.05
+Nodes (45): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, ISIAN_KEY(), ISIAN_TYPE (+37 more)
+
+### Community 371 - "specs_internal/input/backup/mod-quotation-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js"
+Cohesion: 0.05
+Nodes (45): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, ISIAN_KEY(), ISIAN_TYPE (+37 more)
+
+### Community 372 - "specs_internal/input/backup/mod-sales-order-to-be_sebelum-reschedule-setelah-deal_11-11-2026.js"
+Cohesion: 0.09
+Nodes (43): listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo(), pesertaDealPj(), progJudul() (+35 more)
+
+### Community 373 - "specs_internal/input/backup/mod-sales-order-to-be_sebelum-surat-konfirmasi-ttd_10-11-2026.js"
+Cohesion: 0.09
+Nodes (43): listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo(), pesertaDealPj(), progJudul() (+35 more)
+
+### Community 374 - "specs_internal/ui-mockup/produk/Labmania/mod-program.js"
+Cohesion: 0.10
+Nodes (45): companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta(), fmtRange(), fmtTgl() (+37 more)
+
+### Community 375 - "specs_internal/ui-mockup/produk/mod-program.js"
+Cohesion: 0.10
+Nodes (45): companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta(), fmtRange(), fmtTgl() (+37 more)
+
+### Community 376 - "specs_internal/ui-mockup/produk-to-be/Labmania/mod-program.js"
+Cohesion: 0.10
+Nodes (45): companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta(), fmtRange(), fmtTgl() (+37 more)
+
+### Community 377 - "specs/ui-mockup/produk/Labmania/mod-program.js"
+Cohesion: 0.10
+Nodes (45): companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta(), fmtRange(), fmtTgl() (+37 more)
+
+### Community 378 - "specs/ui-mockup/produk/mod-program.js"
+Cohesion: 0.10
+Nodes (45): companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta(), fmtRange(), fmtTgl() (+37 more)
+
+### Community 379 - "specs/ui-mockup/produk-to-be/Labmania/mod-program.js"
+Cohesion: 0.10
+Nodes (45): companyOf(), COST_GROUPS, costLocked(), costTable(), costWarnings(), defMeta(), fmtRange(), fmtTgl() (+37 more)
+
+### Community 380 - "adminlte/plugins/select2/select2.js"
+Cohesion: 0.06
+Nodes (16): BaseAdapter(), callDep(), CloseOnSelect(), countResults(), ctr(), DecoratedClass(), Dropdown(), EventRelay() (+8 more)
+
+### Community 381 - "js/jquery.dataTables.js"
+Cohesion: 0.07
+Nodes (36): _fnAddOptionsHtml(), _fnAddTr(), _fnAjaxParameters(), _fnColumnIndexToVisible(), _fnCreateTr(), _fnEscapeRegex(), _fnExternApiFunc(), _fnFeatureHtmlInfo() (+28 more)
+
+### Community 382 - "._out"
+Cohesion: 0.10
+Nodes (14): _objectkey(), _outCurveV(), _outCurveY(), _outRect(), _putbookmarks(), _putencryption(), _putextgstates(), _putjavascript() (+6 more)
+
+### Community 383 - "assets/plugins/select2/select2.js"
+Cohesion: 0.06
+Nodes (16): BaseAdapter(), callDep(), CloseOnSelect(), countResults(), ctr(), DecoratedClass(), Dropdown(), EventRelay() (+8 more)
+
+### Community 384 - "scripts"
+Cohesion: 0.04
+Nodes (45): archive, exclude, authors, autoload, autoload-dev, psr-4, psr-4, description (+37 more)
+
+### Community 385 - "specs/input/backup/app_sebelum-print-invoice_30-10-2026.js"
+Cohesion: 0.08
+Nodes (42): attrCell(), closeGear(), confirmDelete(), ivcView(), ketHtml(), kfHtml(), listActLog(), listBlock() (+34 more)
+
+### Community 386 - "core-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js"
+Cohesion: 0.04
+Nodes (27): ATTRS, BULAN_F, COA, codeSeq, db, ISO17025, JENIS, JENIS_INSTANSI (+19 more)
+
+### Community 387 - "core-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js"
+Cohesion: 0.04
+Nodes (27): ATTRS, BULAN_F, COA, codeSeq, db, ISO17025, JENIS, JENIS_INSTANSI (+19 more)
+
+### Community 388 - "core-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.04
+Nodes (27): ATTRS, BULAN_F, COA, codeSeq, db, ISO17025, JENIS, JENIS_INSTANSI (+19 more)
+
+### Community 389 - "mod-invoice-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js"
+Cohesion: 0.11
+Nodes (43): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+35 more)
+
+### Community 390 - "mod-invoice-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.11
+Nodes (43): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+35 more)
+
+### Community 391 - "mod-invoice-to-be_sebelum-tabel-minimalis_12-11-2026.js"
+Cohesion: 0.11
+Nodes (43): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+35 more)
+
+### Community 392 - "mod-invoice-to-be_sebelum-tutorial-semua-modul_12-11-2026.js"
+Cohesion: 0.11
+Nodes (43): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+35 more)
+
+### Community 393 - "specs_internal/input/backup/app_sebelum-master-role_05-11-2026.js"
+Cohesion: 0.08
+Nodes (41): attrCell(), closeGear(), ivcView(), listActLog(), listAkses(), listBlock(), listCompany(), listIvc() (+33 more)
+
+### Community 394 - "specs_internal/input/backup/app_sebelum-print-invoice_30-10-2026.js"
+Cohesion: 0.08
+Nodes (42): attrCell(), closeGear(), confirmDelete(), ivcView(), ketHtml(), kfHtml(), listActLog(), listBlock() (+34 more)
+
+### Community 395 - ".users"
+Cohesion: 0.05
+Nodes (40): 6.1 Masih terbuka, 6.2 Sudah terjawab, 6. Pertanyaan Terbuka, 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case (+32 more)
 
 ### Community 397 - "FpdiTrait"
-Cohesion: 0.09
-Nodes (7): 15/03/2019, FpdfTpl, FpdfTrait, Fpdi, FpdiTrait, PageBoundaries, Fpdi
+Cohesion: 0.11
+Nodes (5): FpdfTpl, FpdfTrait, Fpdi, FpdiTrait, Fpdi
 
-### Community 398 - "Detail Struktur Tabel"
+### Community 398 - "empty_string"
+Cohesion: 0.08
+Nodes (18): addHtmlLink(), addHTMLTOC(), addTOC(), arrUTF8ToUTF16BE(), empty_string(), formatTOCPageNumber(), getHyphenPatternsFromTEX(), hyphenateText() (+10 more)
+
+### Community 399 - "UriInterface"
 Cohesion: 0.06
-Nodes (31): 10. `kons_tr_penawaran_history` (History Penawaran Konsultasi), 11. `kons_tr_penawaran_aktifitas_history` (History Aktifitas), 12. `kons_tr_penawaran_akomodasi_history` (History Akomodasi), 13. `kons_tr_penawaran_others_history` (History Biaya Lain-lain), 14. `kons_tr_penawaran_lab_history` (History Biaya Lab), 15. `kons_tr_penawaran_subcont_tenaga_ahli_history` (History Subcont Tenaga Ahli), 16. `kons_tr_penawaran_subcont_perusahaan_history` (History Subcont Perusahaan), 17. `customer` (Master Customer) (+23 more)
+Nodes (3): Uri, UriFactoryInterface, UriInterface
 
-### Community 399 - "Lzw"
-Cohesion: 0.08
-Nodes (5): ColorTable, FileHeader, Image, ImageHeader, Lzw
-
-### Community 401 - "Dashboard_model"
-Cohesion: 0.09
-Nodes (4): apply_project_budgeting_leader_scope(), get_project_budgeting_leader_scope(), Approval_project_budgeting, Dashboard_model
-
-### Community 402 - ".load"
-Cohesion: 0.11
-Nodes (6): CGIF, CGIFCOLORTABLE, CGIFFILEHEADER, CGIFIMAGE, CGIFIMAGEHEADER, CGIFLZW
-
-### Community 403 - ".load"
-Cohesion: 0.11
-Nodes (6): CGIF, CGIFCOLORTABLE, CGIFFILEHEADER, CGIFIMAGE, CGIFIMAGEHEADER, CGIFLZW
-
-### Community 408 - "Approval_kasbon_project"
-Cohesion: 0.08
-Nodes (18): Approval_kasbon_project, 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Approval Kasbon Project (+10 more)
-
-### Community 409 - "adminlte/plugins/pace/pace.js"
-Cohesion: 0.11
-Nodes (11): AjaxMonitor(), Bar(), ElementMonitor(), ElementTracker(), Evented(), Events(), NoTargetError(), RequestIntercept() (+3 more)
-
-### Community 410 - ".load"
-Cohesion: 0.11
-Nodes (6): CGIF, CGIFCOLORTABLE, CGIFFILEHEADER, CGIFIMAGE, CGIFIMAGEHEADER, CGIFLZW
-
-### Community 411 - "assets/plugins/pace/pace.js"
-Cohesion: 0.11
-Nodes (11): AjaxMonitor(), Bar(), ElementMonitor(), ElementTracker(), Evented(), Events(), NoTargetError(), RequestIntercept() (+3 more)
-
-### Community 414 - "SVG"
-Cohesion: 0.14
-Nodes (4): AutoFont(), SVG, xml_svg2pdf_end(), xml_svg2pdf_start()
-
-### Community 415 - "SVG"
-Cohesion: 0.14
-Nodes (4): markScriptToLang(), SVG, xml_svg2pdf_end(), xml_svg2pdf_start()
-
-### Community 422 - "adminlte/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.min.js"
-Cohesion: 0.45
-Nodes (29): a(), b(), c(), d(), e(), g(), h(), i() (+21 more)
-
-### Community 423 - "assets/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.min.js"
-Cohesion: 0.45
-Nodes (29): a(), b(), c(), d(), e(), g(), h(), i() (+21 more)
-
-### Community 424 - "InvalidRegexPatternRule.php"
-Cohesion: 0.09
-Nodes (4): InvalidRegexPatternRule, UnsafeStrictGroupsCallRule, InvalidRegexPatternRuleTest, UnsafeStrictGroupsCallRuleTest
-
-### Community 426 - "Reading and writing to file"
-Cohesion: 0.07
-Nodes (30): Combining Flags, Creating `\PhpOffice\PhpSpreadsheet\Reader\IReader` using `\PhpOffice\PhpSpreadsheet\IOFactory`, Creating `\PhpOffice\PhpSpreadsheet\Writer\IWriter` using `\PhpOffice\PhpSpreadsheet\IOFactory`, Custom implementation or configuration, Decimal and thousands separators, Editing Pdf during save via a callback, Excel 2003 XML file format, Formula pre-calculation (+22 more)
-
-### Community 430 - "PHPExcel/Writer/Excel5/Parser.php"
-Cohesion: 0.15
-Nodes (26): _cellToPackedRowcol(), _cellToRowcol(), _condition(), __construct(), _convert(), _convertError(), _convertFunction(), _convertNumber() (+18 more)
-
-### Community 434 - "init"
+### Community 400 - "PdfType"
 Cohesion: 0.10
-Nodes (25): addRangeToControlSelection(), alertOrLog(), consoleLog(), createControlSelection(), createModule(), fail(), getBody(), getErrorDesc() (+17 more)
+Nodes (10): PdfArray, PdfBoolean, PdfDictionary, PdfIndirectObjectReference, PdfNumeric, PdfType, Page, {closure#1}() (+2 more)
 
-### Community 436 - ".apply"
+### Community 403 - "ActionMenu.vue"
+Cohesion: 0.05
+Nodes (35): chosen(), close(), expanded, panel, scrolled(), trigger, dealRate, f (+27 more)
+
+### Community 404 - "Bagian 2 — Modul Master Program Labmania"
+Cohesion: 0.04
+Nodes (44): 1.1 Cakupan, 1.1 Cakupan, 1.2 Istilah, 1.2 Istilah, 1. Ringkasan Kebutuhan, 1. Ringkasan Kebutuhan, 1. Ringkasan Kebutuhan, 2. Aktor (+36 more)
+
+### Community 405 - "specs/input/backup/app_sebelum-hide-sidebar_05-11-2026.js"
+Cohesion: 0.08
+Nodes (40): attrCell(), closeGear(), ivcView(), listActLog(), listAkses(), listBlock(), listCompany(), listIvc() (+32 more)
+
+### Community 406 - "specs/input/backup/app_sebelum-pecah-modul_05-11-2026.js"
+Cohesion: 0.08
+Nodes (40): attrCell(), closeGear(), ivcView(), listActLog(), listAkses(), listBlock(), listCompany(), listIvc() (+32 more)
+
+### Community 407 - "Bagian 2 — Modul Master Program Labmania"
+Cohesion: 0.04
+Nodes (44): 1.1 Cakupan, 1.1 Cakupan, 1.2 Istilah, 1.2 Istilah, 1. Ringkasan Kebutuhan, 1. Ringkasan Kebutuhan, 1. Ringkasan Kebutuhan, 2. Aktor (+36 more)
+
+### Community 408 - "specs/input/backup/final_sebelum-pisah-paket_05-11-2026/Mock Up Master - Quotation/app.js"
+Cohesion: 0.08
+Nodes (40): attrCell(), closeGear(), ivcView(), listActLog(), listAkses(), listBlock(), listCompany(), listIvc() (+32 more)
+
+### Community 409 - "mod-invoice-to-be_sebelum-pindah-jadwal-batal-invoice_12-11-2026.js"
+Cohesion: 0.11
+Nodes (43): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+35 more)
+
+### Community 410 - "Bagian 2 — Modul Master Program Labmania"
+Cohesion: 0.04
+Nodes (44): 1.1 Cakupan, 1.1 Cakupan, 1.2 Istilah, 1.2 Istilah, 1. Ringkasan Kebutuhan, 1. Ringkasan Kebutuhan, 1. Ringkasan Kebutuhan, 2. Aktor (+36 more)
+
+### Community 411 - "specs_internal/input/backup/app_sebelum-hide-sidebar_05-11-2026.js"
+Cohesion: 0.08
+Nodes (40): attrCell(), closeGear(), ivcView(), listActLog(), listAkses(), listBlock(), listCompany(), listIvc() (+32 more)
+
+### Community 412 - "specs_internal/input/backup/app_sebelum-pecah-modul_05-11-2026.js"
+Cohesion: 0.08
+Nodes (40): attrCell(), closeGear(), ivcView(), listActLog(), listAkses(), listBlock(), listCompany(), listIvc() (+32 more)
+
+### Community 413 - "Bagian 2 — Modul Master Program Labmania"
+Cohesion: 0.04
+Nodes (44): 1.1 Cakupan, 1.1 Cakupan, 1.2 Istilah, 1.2 Istilah, 1. Ringkasan Kebutuhan, 1. Ringkasan Kebutuhan, 1. Ringkasan Kebutuhan, 2. Aktor (+36 more)
+
+### Community 414 - "Navigation"
+Cohesion: 0.07
+Nodes (11): {closure#1}(), {closure#3}(), HandleInertiaRequests, Navigation, NavigationTest, SidebarAllScenarios, SidebarAllTest, SidebarMigrationScenarios (+3 more)
+
+### Community 415 - ".height"
+Cohesion: 0.06
+Nodes (33): CKEditor 4.2, CKEditor 4.4.3, CKEditor 4.5 Beta, defer(), CKEditor 4.2, CKEditor 4.4.3, CKEditor 4.5 Beta, Container width (+25 more)
+
+### Community 416 - "quotation_program/views/form.php"
+Cohesion: 0.10
+Nodes (41): B2B_MAKS, BEP_HARGA, calcQtnValue(), collectPayload(), escapeHtml(), formatMoney(), goToStep(), INITIAL_KETERANGAN (+33 more)
+
+### Community 417 - "adminlte/plugins/jQuery/jquery-2.2.3.min.js"
 Cohesion: 0.09
-Nodes (8): CloseOnSelect(), DecoratedClass(), Dropdown(), EventRelay(), HidePlaceholder(), makeRequire(), MultipleSelection(), Placeholder()
+Nodes (30): $a(), aa(), Ab(), ca(), fa(), ga(), b(), Gb() (+22 more)
+
+### Community 418 - "PDFBarcode"
+Cohesion: 0.08
+Nodes (17): barcode_eanupc(), __construct(), dec_to_hex(), hex_to_dec(), imb_crc11fcs(), imb_reverse_us(), imb_tables(), setBarcode() (+9 more)
+
+### Community 419 - "assets/plugins/jQuery/jquery-2.2.3.min.js"
+Cohesion: 0.09
+Nodes (30): $a(), aa(), Ab(), ca(), fa(), ga(), b(), Gb() (+22 more)
+
+### Community 420 - "CI_Session_driver_interface"
+Cohesion: 0.05
+Nodes (5): CI_Session_driver_interface, CI_SessionWrapper, CI_SessionWrapper, SessionHandlerInterface, SessionUpdateTimestampHandlerInterface
+
+### Community 421 - "specs/input/backup/app_sebelum-master-role_05-11-2026.js"
+Cohesion: 0.08
+Nodes (39): attrCell(), closeGear(), ivcView(), listActLog(), listAkses(), listBlock(), listCompany(), listIvc() (+31 more)
+
+### Community 422 - "core-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.05
+Nodes (26): ATTRS, BULAN_F, COA, codeSeq, db, ISO17025, JENIS, JENIS_INSTANSI (+18 more)
+
+### Community 423 - "mod-invoice-to-be_sebelum-opsi-konfirmasi-ulang_12-11-2026.js"
+Cohesion: 0.11
+Nodes (43): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+35 more)
+
+### Community 424 - "specs/input/backup/mod-sales-order-to-be_sebelum-format-cetak_10-11-2026.js"
+Cohesion: 0.10
+Nodes (40): listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo(), pesertaDealPj(), progJudul() (+32 more)
+
+### Community 425 - "specs_internal/input/backup/mod-sales-order-to-be_sebelum-format-cetak_10-11-2026.js"
+Cohesion: 0.10
+Nodes (40): listSkt(), listSo(), listSoProg(), listSoTab(), pageSkt(), pageSo(), pesertaDealPj(), progJudul() (+32 more)
+
+### Community 426 - "specs_internal/ui-mockup/produk-to-be/mod-invoice.js"
+Cohesion: 0.11
+Nodes (43): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+35 more)
+
+### Community 427 - "createPrototypeRange"
+Cohesion: 0.08
+Nodes (42): assertNodeNotReadOnly(), assertRangeValid(), assertValidNodeType(), assertValidOffset(), comparePoints(), copyComparisonConstants(), copyComparisonConstantsToObject(), createIterator() (+34 more)
+
+### Community 428 - "adminlte/plugins/flot/excanvas.js"
+Cohesion: 0.07
+Nodes (24): addNamespace(), addNamespacesAndStylesheet(), appendFill(), appendStroke(), assertImageIsValid(), CanvasGradient_(), CanvasPattern_(), CanvasRenderingContext2D_() (+16 more)
+
+### Community 429 - "specs/.claude/agents/diagram-drawio-author.md"
+Cohesion: 0.05
+Nodes (39): Type(), Class diagram, Component diagram, Cross-diagram consistency, Entity-Boundary-Controller, when the user asks for it, ERD, First: work out which diagram type you're on, Report back (+31 more)
+
+### Community 430 - "assets/plugins/chartjs/Chart.js"
+Cohesion: 0.06
+Nodes (15): acquireContext(), getBarBounds(), hexDouble(), hexString(), hslaString(), hslString(), initCanvas(), isVertical() (+7 more)
+
+### Community 431 - "assets/plugins/flot/excanvas.js"
+Cohesion: 0.07
+Nodes (24): addNamespace(), addNamespacesAndStylesheet(), appendFill(), appendStroke(), assertImageIsValid(), CanvasGradient_(), CanvasPattern_(), CanvasRenderingContext2D_() (+16 more)
+
+### Community 432 - "highlight.pack.js"
+Cohesion: 0.11
+Nodes (32): A(), e(), a(), b(), c(), i(), o(), r() (+24 more)
+
+### Community 433 - "Sort"
+Cohesion: 0.05
+Nodes (5): Filter, Lookup, Matrix, Sort, Unique
+
+### Community 434 - "DataValidation"
+Cohesion: 0.06
+Nodes (3): DataValidation, DataValidations, CellDataValidation
+
+### Community 436 - "specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-invoice.js"
+Cohesion: 0.12
+Nodes (42): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+34 more)
 
 ### Community 437 - "jquery-ui-1.12.1/package.json"
 Cohesion: 0.07
 Nodes (28): bugs, dependencies, description, homepage, grunt, grunt-cli, grunt-contrib-concat, grunt-contrib-jshint (+20 more)
 
-### Community 439 - ".apply"
-Cohesion: 0.09
-Nodes (8): CloseOnSelect(), DecoratedClass(), Dropdown(), EventRelay(), HidePlaceholder(), makeRequire(), MultipleSelection(), Placeholder()
+### Community 438 - "specs/final/Master - Quotation/Mock Up Master - Quotation/mod-invoice.js"
+Cohesion: 0.12
+Nodes (42): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+34 more)
 
-### Community 440 - ".apply"
+### Community 439 - "specs/input/backup/app_sebelum-add-invoice-halaman_30-10-2026.js"
 Cohesion: 0.08
-Nodes (7): MaximumInputLength(), MinimumInputLength(), Defaults(), CloseOnSelect(), HidePlaceholder(), SelectOnClose(), EventRelay()
+Nodes (38): attrCell(), closeGear(), confirmDelete(), ivcView(), kfPreview(), kfValue(), listActLog(), listBlock() (+30 more)
 
-### Community 442 - "pcre/composer.json"
-Cohesion: 0.07
-Nodes (28): authors, autoload, autoload-dev, psr-4, psr-4, dev-main, conflict, phpstan/phpstan (+20 more)
+### Community 440 - "toast"
+Cohesion: 0.10
+Nodes (43): akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), katalogPages(), katalogPrint() (+35 more)
 
-### Community 444 - "PDFBarcode"
-Cohesion: 0.14
-Nodes (5): barcode_codabar(), barcode_code11(), barcode_imb(), barcode_rm4scc(), PDFBarcode
+### Community 441 - "IOFactory"
+Cohesion: 0.03
+Nodes (15): Libexcel, PHPExcel, PHPExcel_Cell_DataType, PHPExcel_IOFactory, phpexcel_normalize_style_array(), PHPExcel_Style_Alignment, PHPExcel_Style_Border, PHPExcel_Style_Fill (+7 more)
 
-### Community 445 - "PDFBarcode"
-Cohesion: 0.14
-Nodes (5): barcode_codabar(), barcode_code11(), barcode_imb(), barcode_rm4scc(), PDFBarcode
+### Community 442 - "toast"
+Cohesion: 0.10
+Nodes (43): akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), katalogPages(), katalogPrint() (+35 more)
 
-### Community 449 - "customer/views/customer_form.php"
-Cohesion: 0.09
-Nodes (12): add_foto(), add_foto_toko(), get_bidus(), get_reff(), get_syardok(), ListBD(), ListSD(), load_foto() (+4 more)
+### Community 443 - "toast"
+Cohesion: 0.10
+Nodes (43): akDel(), akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView() (+35 more)
 
-### Community 454 - "SVG"
-Cohesion: 0.14
-Nodes (3): SVG, xml_svg2pdf_end(), xml_svg2pdf_start()
+### Community 444 - "toast"
+Cohesion: 0.10
+Nodes (43): akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), katalogPages(), katalogPrint() (+35 more)
 
-### Community 455 - "BaseFunctionTestAbstract"
-Cohesion: 0.07
-Nodes (6): BaseFunctionTestAbstract, acotTest, acschTest, negativeTest, secTest, thetaTest
+### Community 445 - "mod-quotation-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js"
+Cohesion: 0.05
+Nodes (41): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, invTerbit(), ISIAN_TYPE (+33 more)
 
-### Community 456 - "uniqId"
-Cohesion: 0.09
-Nodes (10): print_graph(), SetProtection(), print_graph(), SetProtection(), SetProtection(), SetProtection(), add_alokasi(), uniqId() (+2 more)
+### Community 446 - "mod-quotation-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.05
+Nodes (41): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, invTerbit(), ISIAN_TYPE (+33 more)
 
-### Community 457 - "PHPExcel_Shared_OLE_PPS_Root"
-Cohesion: 0.11
-Nodes (3): PHPExcel_Shared_OLE_PPS_File, PHPExcel_Shared_OLE_PPS_Root, PHPExcel_Shared_OLE_PPS_Root
+### Community 447 - "mod-quotation-to-be_sebelum-tabel-minimalis_12-11-2026.js"
+Cohesion: 0.05
+Nodes (41): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, invTerbit(), ISIAN_TYPE (+33 more)
 
-### Community 459 - "PHPExcel_Shared_OLE"
-Cohesion: 0.09
-Nodes (3): PHPExcel_Shared_OLE, PHPExcel_Shared_OLE_PPS_File, PHPExcel_Shared_OLE_PPS
+### Community 448 - "mod-quotation-to-be_sebelum-tutorial-semua-modul_12-11-2026.js"
+Cohesion: 0.05
+Nodes (41): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, invTerbit(), ISIAN_TYPE (+33 more)
+
+### Community 449 - "specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-invoice.js"
+Cohesion: 0.12
+Nodes (42): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+34 more)
+
+### Community 450 - "specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-invoice.js"
+Cohesion: 0.12
+Nodes (42): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+34 more)
+
+### Community 451 - "specs_internal/input/backup/app_sebelum-add-invoice-halaman_30-10-2026.js"
+Cohesion: 0.08
+Nodes (38): attrCell(), closeGear(), confirmDelete(), ivcView(), kfPreview(), kfValue(), listActLog(), listBlock() (+30 more)
+
+### Community 452 - "toast"
+Cohesion: 0.10
+Nodes (43): akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), katalogPages(), katalogPrint() (+35 more)
+
+### Community 453 - "toast"
+Cohesion: 0.10
+Nodes (43): akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), katalogPages(), katalogPrint() (+35 more)
+
+### Community 454 - "toast"
+Cohesion: 0.10
+Nodes (43): akDel(), akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView() (+35 more)
+
+### Community 455 - "specs_internal/ui-mockup/produk/Labmania/mod-invoice.js"
+Cohesion: 0.12
+Nodes (42): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+34 more)
+
+### Community 456 - "specs_internal/ui-mockup/produk/mod-invoice.js"
+Cohesion: 0.12
+Nodes (42): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+34 more)
+
+### Community 457 - "specs_internal/ui-mockup/produk-to-be/Labmania/mod-invoice.js"
+Cohesion: 0.12
+Nodes (42): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+34 more)
+
+### Community 458 - "specs/ui-mockup/produk/Labmania/mod-invoice.js"
+Cohesion: 0.12
+Nodes (42): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+34 more)
+
+### Community 459 - "specs/ui-mockup/produk/mod-invoice.js"
+Cohesion: 0.12
+Nodes (42): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+34 more)
+
+### Community 460 - "specs/ui-mockup/produk-to-be/Labmania/mod-invoice.js"
+Cohesion: 0.12
+Nodes (42): calcCard(), COA_FIX, COA_SALES, coaSalesDefault(), invOfQtn(), IVC_ST, ivcBadge(), ivcBind() (+34 more)
 
 ### Community 461 - "QRcode"
 Cohesion: 0.14
 Nodes (5): FrameFiller, QRcode, QRencode, QRrawcode, QRrsblock
 
-### Community 462 - "barang_form.php"
-Cohesion: 0.09
-Nodes (9): get_cp(), get_gb(), get_jb(), get_nmcp(), ListCP(), save_cp(), save_gb(), save_jb() (+1 more)
+### Community 462 - "StreamInterface"
+Cohesion: 0.05
+Nodes (11): StreamFactoryInterface, UploadedFileFactoryInterface, Interfaces, `Psr\Http\Message\MessageInterface` Methods, `Psr\Http\Message\RequestInterface` Methods, `Psr\Http\Message\ResponseInterface` Methods:, `Psr\Http\Message\StreamInterface` Methods, `Psr\Http\Message\UploadedFileInterface` Methods (+3 more)
 
-### Community 463 - "data-product.php"
-Cohesion: 0.09
-Nodes (9): get_cp(), get_gb(), get_jb(), get_nmcp(), ListCP(), save_cp(), save_gb(), save_jb() (+1 more)
-
-### Community 464 - "jquery.maskMoney.js"
-Cohesion: 0.16
-Nodes (23): alreadyContainsDecimal(), applyMask(), blurEvent(), buildIntegerPart(), canInputMoreNumbers(), changeSign(), cutPasteEvent(), focusEvent() (+15 more)
-
-### Community 465 - "local__createLocal"
-Cohesion: 0.14
-Nodes (26): clone(), cloneWithOffset(), diff(), duration_get__get(), endOf(), format(), getSet(), getSetDayOfYear() (+18 more)
-
-### Community 466 - "learn2/CHANGELOG.md"
-Cohesion: 0.07
-Nodes (26): 01/06/2016, 01/24/2017, 01/31/2017, 01/31/2017, 05/xx/2017, 06/17/2015, 06/2/2015, 07/14/2016 (+18 more)
-
-### Community 467 - "Contributing to Select2"
-Cohesion: 0.07
-Nodes (23): Asking for Help, Building the Select2 component, Contributing to Select2, GitHub Issue Tracker, Guidelines for Getting Help with Select2, Handling new issues, Installing development dependencies, Reviewing pull requests (+15 more)
-
-### Community 469 - "Builder"
+### Community 463 - "specs/input/backup/app_sebelum-detail-quotation_30-10-2026.js"
 Cohesion: 0.08
-Nodes (10): Builder, Decomposition, Decomposition, Important BC Note, Installation, Performing Mathematical Operations, TO DO, Usage (+2 more)
+Nodes (38): attrCell(), closeGear(), confirmDelete(), ivcView(), kfPreview(), kfValue(), listActLog(), listBlock() (+30 more)
 
-### Community 470 - "complex/composer.json"
+### Community 464 - "specs/input/backup/app_sebelum-hapus-nomor-po_03-11-2026.js"
+Cohesion: 0.08
+Nodes (38): attrCell(), closeGear(), confirmDelete(), ivcView(), kfPreview(), kfValue(), listActLog(), listBlock() (+30 more)
+
+### Community 465 - "specs/input/backup/app_sebelum-pengajuan-biaya_04-11-2026.js"
+Cohesion: 0.08
+Nodes (38): attrCell(), closeGear(), confirmDelete(), ivcView(), kfPreview(), kfValue(), listActLog(), listBlock() (+30 more)
+
+### Community 466 - "specs_internal/input/backup/app_sebelum-detail-quotation_30-10-2026.js"
+Cohesion: 0.08
+Nodes (38): attrCell(), closeGear(), confirmDelete(), ivcView(), kfPreview(), kfValue(), listActLog(), listBlock() (+30 more)
+
+### Community 467 - "specs_internal/input/backup/app_sebelum-hapus-nomor-po_03-11-2026.js"
+Cohesion: 0.08
+Nodes (38): attrCell(), closeGear(), confirmDelete(), ivcView(), kfPreview(), kfValue(), listActLog(), listBlock() (+30 more)
+
+### Community 468 - "specs_internal/input/backup/app_sebelum-pengajuan-biaya_04-11-2026.js"
+Cohesion: 0.08
+Nodes (38): attrCell(), closeGear(), confirmDelete(), ivcView(), kfPreview(), kfValue(), listActLog(), listBlock() (+30 more)
+
+### Community 469 - "QRmask"
+Cohesion: 0.08
+Nodes (7): FrameFiller, QRimage, QRmask, QRrawcode, QRrs, QRrsblock, QRrsItem
+
+### Community 470 - ".trigger"
+Cohesion: 0.10
+Nodes (3): BaseSelection(), MaximumSelectionLength(), Search()
+
+### Community 471 - "jquery-1.12.4.min.js"
 Cohesion: 0.07
-Nodes (26): dealerdirect/phpcodesniffer-composer-installer, markbaker/ukraine, authors, autoload, psr-4, config, allow-plugins, sort-packages (+18 more)
+Nodes (21): ca(), Da(), dc(), ea(), eb(), fb(), ga(), b() (+13 more)
 
-### Community 472 - "Function list by name"
-Cohesion: 0.07
-Nodes (27): A, B, C, D, E, F, Function list by name, G (+19 more)
+### Community 472 - ".trigger"
+Cohesion: 0.10
+Nodes (3): BaseSelection(), MaximumSelectionLength(), Search()
 
-### Community 473 - "ArrayArgumentHelper"
+### Community 474 - "mod-quotation-to-be_sebelum-opsi-konfirmasi-ulang_12-11-2026.js"
+Cohesion: 0.05
+Nodes (39): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, ISIAN_TYPE, KET_PDF (+31 more)
+
+### Community 475 - "assets/js/jquery.min.js"
+Cohesion: 0.09
+Nodes (26): Ab(), ga(), ha(), b(), ia(), ja(), Jb(), oa() (+18 more)
+
+### Community 476 - "02.ajax/docs.md"
+Cohesion: 0.05
+Nodes (26): 4.0.0, Breaking changes, Deprecated/Removed, Events, [Internationalization](https://select2.org/i18n), Methods, New, New features (+18 more)
+
+### Community 477 - "modernizr.custom.71422.js"
 Cohesion: 0.11
-Nodes (3): ArrayArgumentHelper, {closure#1}(), {closure#2}()
+Nodes (36): c(), d(), e(), f(), g(), h(), i(), j() (+28 more)
 
-### Community 476 - "FixedReader"
+### Community 479 - "FoundationTest"
 Cohesion: 0.09
-Nodes (5): AbstractReader, FixedReader, LineReader, ReaderInterface, PdfToken
+Nodes (13): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}(), FoundationTest, {closure#1}() (+5 more)
 
-### Community 478 - "PdfNumeric"
+### Community 480 - "specs/input/backup/app_sebelum-invoice-tab_30-10-2026.js"
 Cohesion: 0.09
-Nodes (3): PdfNumeric, Rectangle, Fpdi
+Nodes (35): attrCell(), closeGear(), ivcView(), listActLog(), listBlock(), listCompany(), listKetQtn(), listKfTpl() (+27 more)
 
-### Community 479 - ".iconv"
+### Community 481 - "specs/input/backup/app_sebelum-tab-invoiced_30-10-2026.js"
 Cohesion: 0.09
-Nodes (5): _buildControlCharacters(), ConvertEncoding(), getIsIconvEnabled(), SanitizeUTF8(), CI_Utf8
+Nodes (35): attrCell(), closeGear(), ivcView(), listActLog(), listBlock(), listCompany(), listKetQtn(), listKfTpl() (+27 more)
 
-### Community 484 - "str_split"
-Cohesion: 0.13
-Nodes (3): str_split(), QRsplit, QRtools
+### Community 482 - "mod-quotation-to-be_sebelum-pindah-jadwal-batal-invoice_12-11-2026.js"
+Cohesion: 0.06
+Nodes (38): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, ISIAN_TYPE, KELUAR_LBL (+30 more)
 
-### Community 485 - "a"
-Cohesion: 0.13
-Nodes (7): a(), f(), n(), p(), v(), w(), c()
+### Community 483 - "antislop"
+Cohesion: 0.05
+Nodes (39): Accessibility, Already installed, and the user asks how to update, antislop, Block 1: Hard Gate (absolute), Block 2: Purpose-Gate (technique allowed, reason required), Block 3: Liveliness (required to be alive, not just clean), Block 4: Craftsmanship & Quality Locks, C-1 — Intentionality (+31 more)
 
-### Community 486 - "createFromConfig"
-Cohesion: 0.12
-Nodes (26): checkOverflow(), configFromInput(), configFromISO(), configFromString(), configFromStringAndArray(), configFromStringAndFormat(), copyConfig(), create_utc__createUTC() (+18 more)
+### Community 484 - "specs_internal/input/backup/app_sebelum-invoice-tab_30-10-2026.js"
+Cohesion: 0.09
+Nodes (35): attrCell(), closeGear(), ivcView(), listActLog(), listBlock(), listCompany(), listKetQtn(), listKfTpl() (+27 more)
 
-### Community 488 - "popper.min.js"
-Cohesion: 0.23
-Nodes (22): G(), a(), b(), c(), d(), e(), f(), g() (+14 more)
+### Community 485 - "specs_internal/input/backup/app_sebelum-tab-invoiced_30-10-2026.js"
+Cohesion: 0.09
+Nodes (35): attrCell(), closeGear(), ivcView(), listActLog(), listBlock(), listCompany(), listKetQtn(), listKfTpl() (+27 more)
+
+### Community 486 - "MasterProgramController.php"
+Cohesion: 0.08
+Nodes (6): {closure#14}(), {closure#16}(), {closure#17}(), {closure#20}(), {closure#6}(), MasterProgramController
+
+### Community 487 - ".get"
+Cohesion: 0.10
+Nodes (8): ArrayAdapter(), InitSelection(), InputData(), MaximumSelectionLength(), Query(), SelectAdapter(), Tags(), Tokenizer()
+
+### Community 488 - ".trigger"
+Cohesion: 0.10
+Nodes (4): BaseSelection(), CloseOnSelect(), EventRelay(), Search()
 
 ### Community 491 - "composer.json"
-Cohesion: 0.08
-Nodes (25): block-insecure, config, audit, discard-changes, platform, platform-check, description, homepage (+17 more)
+Cohesion: 0.04
+Nodes (47): autoload, autoload-dev, psr-4, files, psr-4, config, allow-plugins, optimize-autoloader (+39 more)
 
-### Community 494 - "Manual changes"
-Cohesion: 0.08
-Nodes (14): Autoloader, Automated tool, Cell caching, Column index based on 1, Dropped conditionally returned cell, Manual changes, Migration from PHPExcel, PclZip and ZipArchive (+6 more)
-
-### Community 496 - "fpdi/composer.json"
-Cohesion: 0.08
-Nodes (25): authors, autoload, autoload-dev, psr-4, psr-4, conflict, setasign/tfpdf, description (+17 more)
-
-### Community 497 - "CI_Router"
-Cohesion: 0.16
-Nodes (3): MY_Router, MX_Router, CI_Router
-
-### Community 505 - "init"
-Cohesion: 0.12
-Nodes (21): addRangeToControlSelection(), alertOrLog(), consoleLog(), createControlSelection(), createModule(), fail(), getBody(), getErrorDesc() (+13 more)
-
-### Community 506 - "a"
-Cohesion: 0.14
-Nodes (6): a(), n(), p(), v(), w(), c()
-
-### Community 508 - "deep-copy/composer.json"
-Cohesion: 0.08
-Nodes (24): autoload, autoload-dev, psr-4, files, psr-4, config, sort-packages, conflict (+16 more)
-
-### Community 510 - "Xf"
-Cohesion: 0.09
-Nodes (3): CellBorder, CellFill, Xf
-
-### Community 511 - "bmp"
-Cohesion: 0.12
-Nodes (3): bmp, bmp, Bmp
-
-### Community 513 - "view_quotation1.php"
-Cohesion: 0.14
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
-
-### Community 514 - "Estimasi"
-Cohesion: 0.08
-Nodes (11): Estimasi, 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes (+3 more)
-
-### Community 515 - "kendaraan/views/customer_form.php"
+### Community 492 - "createPrototypeRange"
 Cohesion: 0.10
-Nodes (8): add_foto(), cancel(), get_bidus(), get_reff(), load_foto(), reload_table(), save_bidus(), save_reff()
+Nodes (38): assertNodeNotReadOnly(), assertRangeValid(), assertValidNodeType(), assertValidOffset(), comparePoints(), createPrototypeRange(), createBeforeAfterNodeSetter(), setRangeEnd() (+30 more)
 
-### Community 518 - "quotation/views/create_quotation.php"
+### Community 493 - "assets/plugins/select2/select2.full.js"
+Cohesion: 0.06
+Nodes (16): BaseConstructor(), callDep(), ContainerCSS(), countResults(), ctr(), DropdownCSS(), getMethods(), handler() (+8 more)
+
+### Community 494 - "CI_Javascript"
+Cohesion: 0.06
+Nodes (3): CI_Javascript, inline(), _open_script()
+
+### Community 495 - "Cache"
+Cohesion: 0.08
+Nodes (3): Cache, FontCache, MetricsGenerator
+
+### Community 498 - "Tone & Voice"
+Cohesion: 0.05
+Nodes (38): Actorless Passive, All-Caps Emphasis, antislop-copywriting, Aphorism Formulas, Boldface Overuse, Chatbot Closers, Copywriting Skill Checklist, Draft, audit, final (+30 more)
+
+### Community 499 - "toast"
+Cohesion: 0.10
+Nodes (39): akSave(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView(), ketForm() (+31 more)
+
+### Community 500 - "specs/input/backup/app_sebelum-katalog-produk_05-11-2026.js"
+Cohesion: 0.10
+Nodes (35): attrCell(), closeGear(), kfPreview(), kfValue(), listActLog(), listAkses(), listBlock(), listCompany() (+27 more)
+
+### Community 501 - "toast"
+Cohesion: 0.10
+Nodes (39): akSave(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView(), ketForm() (+31 more)
+
+### Community 502 - "mod-quotation-to-be_sebelum-reschedule-refund_12-11-2026.js"
+Cohesion: 0.06
+Nodes (37): addDays(), B2B_ISIAN, B2B_KOLOM, BULAN, dealFiles, DOK_EXT, ISIAN_TYPE, KET_PDF (+29 more)
+
+### Community 503 - "Tone & Voice"
+Cohesion: 0.05
+Nodes (38): Actorless Passive, All-Caps Emphasis, antislop-copywriting, Aphorism Formulas, Boldface Overuse, Chatbot Closers, Copywriting Skill Checklist, Draft, audit, final (+30 more)
+
+### Community 504 - "toast"
+Cohesion: 0.10
+Nodes (39): akSave(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView(), ketForm() (+31 more)
+
+### Community 505 - "specs_internal/input/backup/app_sebelum-katalog-produk_05-11-2026.js"
+Cohesion: 0.10
+Nodes (35): attrCell(), closeGear(), kfPreview(), kfValue(), listActLog(), listAkses(), listBlock(), listCompany() (+27 more)
+
+### Community 506 - "toast"
+Cohesion: 0.12
+Nodes (39): akDel(), akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), katalogPrint() (+31 more)
+
+### Community 507 - "toast"
+Cohesion: 0.10
+Nodes (39): akSave(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView(), ketForm() (+31 more)
+
+### Community 509 - "jquery-1.11.0.js"
+Cohesion: 0.08
+Nodes (23): cb(), fb(), gc(), ic(), J(), jc(), K(), kc() (+15 more)
+
+### Community 511 - "RowCellIterator"
+Cohesion: 0.07
+Nodes (3): Row, RowCellIterator, RowIterator
+
+### Community 512 - "Group 2: Purpose-Gate (technique allowed, purpose required)"
+Cohesion: 0.05
+Nodes (37): Accessibility, Already installed, and the user asks how to update, antislop, C-1 — Intentionality, C-2 — Functional Completeness, C-3 — Content-Driven Composition, C-4 — Resilience, C-5 — Evidence Over Claims (+29 more)
+
+### Community 513 - "toast"
+Cohesion: 0.12
+Nodes (38): akDel(), akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView() (+30 more)
+
+### Community 514 - "toast"
+Cohesion: 0.12
+Nodes (38): akDel(), akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView() (+30 more)
+
+### Community 516 - "element"
+Cohesion: 0.06
+Nodes (10): createNewSlider(), defineBridget(), noop(), e(), element(), index(), BaseConstructor(), ctr() (+2 more)
+
+### Community 517 - "EventManager"
 Cohesion: 0.14
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
+Nodes (37): cache(), backupEventDates(), getView(), reportEvents(), trigger(), EventManager(), addEventSource(), assignDatesToEvent() (+29 more)
 
-### Community 519 - "create_quotation_wcurr.php"
-Cohesion: 0.14
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
+### Community 519 - "Core Web Vitals (LCP, INP, CLS)"
+Cohesion: 0.05
+Nodes (30): CLS: Cumulative Layout Shift, Common LCP issues, Core Web Vitals (LCP, INP, CLS), INP: Interaction to Next Paint, LCP element identification, LCP: Largest Contentful Paint, LCP optimization checklist, Measure before optimizing (+22 more)
 
-### Community 520 - "quotation/views/view_quotation.php"
-Cohesion: 0.14
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
+### Community 520 - "matrix/composer.json"
+Cohesion: 0.05
+Nodes (36): dealerdirect/phpcodesniffer-composer-installer, authors, autoload, autoload-dev, psr-4, psr-4, config, allow-plugins (+28 more)
 
-### Community 521 - "getDocument"
+### Community 521 - "Alignment"
+Cohesion: 0.13
+Nodes (3): CellAlignment, Alignment, CellAlignment
+
+### Community 522 - "User.vue"
+Cohesion: 0.07
+Nodes (33): ACTS, appliedFilters, blank(), close(), columns, confirmation, current, dateOnly() (+25 more)
+
+### Community 523 - "specs/input/backup/app_sebelum-manage-peserta_04-11-2026.js"
+Cohesion: 0.10
+Nodes (33): attrCell(), closeGear(), kfPreview(), kfValue(), listActLog(), listAkses(), listBlock(), listCompany() (+25 more)
+
+### Community 524 - "toast"
+Cohesion: 0.12
+Nodes (37): akDel(), akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), katalogPages() (+29 more)
+
+### Community 525 - "specs/input/backup/app_sebelum-superadmin-bawaan_04-11-2026.js"
+Cohesion: 0.10
+Nodes (33): attrCell(), closeGear(), kfPreview(), kfValue(), listActLog(), listAkses(), listBlock(), listCompany() (+25 more)
+
+### Community 526 - "specs/input/backup/app_sebelum-tab-pengajuan_05-11-2026.js"
 Cohesion: 0.11
-Nodes (23): assertNode(), assertNodeInSameDocument(), assertNoDocTypeNotationEntityAncestor(), assertSameDocumentOrFragment(), cloneSubtree(), DOMException(), extractSubtree(), fragmentFromNodeChildren() (+15 more)
-
-### Community 522 - "local__createLocal"
-Cohesion: 0.17
-Nodes (23): clone(), cloneWithOffset(), diff(), duration_get__get(), endOf(), getSet(), getSetDayOfYear(), hasAlignedHourOffset() (+15 more)
-
-### Community 523 - "init"
-Cohesion: 0.12
-Nodes (16): init(), combine(), draw(), drawPie(), drawLabels(), drawDonutHole(), drawOverlay(), findNearbySlice() (+8 more)
-
-### Community 524 - "adminlte/plugins/morris/morris.js"
-Cohesion: 0.14
-Nodes (3): Donut(), DonutSegment(), EventEmitter()
-
-### Community 525 - "init"
-Cohesion: 0.12
-Nodes (16): init(), combine(), draw(), drawPie(), drawLabels(), drawDonutHole(), drawOverlay(), findNearbySlice() (+8 more)
-
-### Community 526 - "assets/plugins/morris/morris.js"
-Cohesion: 0.14
-Nodes (3): Donut(), DonutSegment(), EventEmitter()
+Nodes (32): attrCell(), closeGear(), listActLog(), listAkses(), listBlock(), listCompany(), listIvc(), listIvcDone() (+24 more)
 
 ### Community 527 - "select2/package.json"
 Cohesion: 0.08
 Nodes (23): contributors, dependencies, description, files, homepage, grunt, grunt-cli, grunt-contrib-concat (+15 more)
 
-### Community 528 - "Exception"
+### Community 528 - "specs_internal/input/backup/app_sebelum-manage-peserta_04-11-2026.js"
+Cohesion: 0.10
+Nodes (33): attrCell(), closeGear(), kfPreview(), kfValue(), listActLog(), listAkses(), listBlock(), listCompany() (+25 more)
+
+### Community 529 - "specs_internal/input/backup/app_sebelum-superadmin-bawaan_04-11-2026.js"
+Cohesion: 0.10
+Nodes (33): attrCell(), closeGear(), kfPreview(), kfValue(), listActLog(), listAkses(), listBlock(), listCompany() (+25 more)
+
+### Community 530 - "specs_internal/input/backup/app_sebelum-tab-pengajuan_05-11-2026.js"
+Cohesion: 0.11
+Nodes (32): attrCell(), closeGear(), listActLog(), listAkses(), listBlock(), listCompany(), listIvc(), listIvcDone() (+24 more)
+
+### Community 533 - "EventManager"
+Cohesion: 0.14
+Nodes (36): backupEventDates(), getView(), reportEvents(), trigger(), EventManager(), addEventSource(), assignDatesToEvent(), buildEventFromInput() (+28 more)
+
+### Community 536 - ".trigger"
+Cohesion: 0.11
+Nodes (3): BaseSelection(), EventRelay(), Search()
+
+### Community 537 - "CallbackStreamWrapper"
+Cohesion: 0.07
+Nodes (4): CallbackStreamWrapper, CallbackOutputTest, {closure#5}(), {closure#9}()
+
+### Community 538 - "toast"
 Cohesion: 0.12
-Nodes (8): EncodingException, Exception, FileNotFoundException, FileNotReadableException, IncompatibleOptionsException, OverflowException, StreamNotReadableException, Version
+Nodes (36): akDel(), akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView() (+28 more)
 
-### Community 530 - "index.md"
-Cohesion: 0.08
-Nodes (20): Credits, File formats supported, Getting started, Hello World, Installation, Learn by documentation, Learn by example, PHP version support (+12 more)
+### Community 539 - "toast"
+Cohesion: 0.12
+Nodes (36): akDel(), akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView() (+28 more)
 
-### Community 531 - "FormulaParser"
-Cohesion: 0.11
-Nodes (3): FormulaParser, FormulaToken, FormulaParserTest
+### Community 540 - "specs/input/backup/mod-quotation-to-be_sebelum-b2b-paket-25_10-11-2026.js"
+Cohesion: 0.06
+Nodes (34): addDays(), B2B_ISIAN, BULAN, dealFiles, DOK_EXT, ISIAN_TYPE, KET_PDF, linkCopy() (+26 more)
 
-### Community 532 - "CodePage"
-Cohesion: 0.11
-Nodes (3): CodePage, XlsTest, CodePageTest
+### Community 541 - "viewQtnDetail"
+Cohesion: 0.12
+Nodes (36): addDays(), alasanTidakIkut(), b2bList(), batalkanBelumBayar(), bayarTxt(), butuhDealUlang(), dealApply(), invBayar() (+28 more)
 
-### Community 533 - ".atan2"
-Cohesion: 0.09
-Nodes (6): grad, parseBackgroundGradient(), grad, parseBackgroundGradient(), grad, parseBackgroundGradient()
-
-### Community 538 - "adminlte/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.min.js"
-Cohesion: 0.14
-Nodes (13): l(), p(), A(), B(), C(), E(), G(), H() (+5 more)
-
-### Community 539 - "_fnInitialise"
-Cohesion: 0.17
-Nodes (23): _fnAdjustColumnSizing(), _fnAjaxDataSrc(), _fnAjaxUpdate(), _fnAjaxUpdateDraw(), _fnBindAction(), _fnBuildAjax(), _fnBuildHead(), _fnCallbackFire() (+15 more)
-
-### Community 542 - "assets/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.min.js"
-Cohesion: 0.14
-Nodes (13): l(), p(), A(), B(), C(), E(), G(), H() (+5 more)
+### Community 542 - "specs/input/backup/mod-quotation-to-be_sebelum-ukuran-surat-konfirmasi_10-11-2026.js"
+Cohesion: 0.06
+Nodes (34): addDays(), B2B_ISIAN, BULAN, dealFiles, DOK_EXT, ISIAN_TYPE, KET_PDF, linkCopy() (+26 more)
 
 ### Community 543 - "eotlitetool.py"
 Cohesion: 0.15
 Nodes (14): EOT, eotname(), FontError, get_name_records(), get_table_directory(), main(), make_eot_header(), make_eot_name_headers() (+6 more)
 
-### Community 544 - "CI_Cart"
+### Community 544 - "toast"
+Cohesion: 0.12
+Nodes (36): akDel(), akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView() (+28 more)
+
+### Community 545 - "toast"
+Cohesion: 0.12
+Nodes (36): akDel(), akEdit(), companyForm(), confirmDelete(), invalid(), ivcPrint(), ivcSetor(), ivcView() (+28 more)
+
+### Community 546 - "specs_internal/input/backup/mod-quotation-to-be_sebelum-b2b-paket-25_10-11-2026.js"
+Cohesion: 0.06
+Nodes (34): addDays(), B2B_ISIAN, BULAN, dealFiles, DOK_EXT, ISIAN_TYPE, KET_PDF, linkCopy() (+26 more)
+
+### Community 547 - "specs_internal/input/backup/mod-quotation-to-be_sebelum-ukuran-surat-konfirmasi_10-11-2026.js"
+Cohesion: 0.06
+Nodes (34): addDays(), B2B_ISIAN, BULAN, dealFiles, DOK_EXT, ISIAN_TYPE, KET_PDF, linkCopy() (+26 more)
+
+### Community 549 - "CalculationLocale"
+Cohesion: 0.09
+Nodes (12): CheckTTF(), MakeFont(), MakeFontDescriptor(), MakeFontEncoding(), MakeWidthArray(), ReadAFM(), ReadLong(), ReadMap() (+4 more)
+
+### Community 550 - "EnumTest"
 Cohesion: 0.10
-Nodes (8): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Penawaran, CI_Cart
+Nodes (3): EnumFixture, EnumTest, InheritedEnumFixture
 
-### Community 548 - "PdfDictionary"
-Cohesion: 0.16
-Nodes (3): PdfDictionary, Page, PdfReader
+### Community 551 - "Atribut.vue"
+Cohesion: 0.07
+Nodes (30): adding, appliedFilters, close(), columns, confirmation, editing, filter, form (+22 more)
 
-### Community 549 - "PHPExcel/Calculation/Functions.php"
+### Community 552 - ".apply"
+Cohesion: 0.07
+Nodes (12): CloseOnSelect(), DecoratedClass(), Dropdown(), HidePlaceholder(), InitSelection(), makeRequire(), MaximumInputLength(), MaximumSelectionLength() (+4 more)
+
+### Community 553 - ".apply"
+Cohesion: 0.07
+Nodes (8): MaximumInputLength(), MaximumSelectionLength(), MinimumInputLength(), Defaults(), CloseOnSelect(), HidePlaceholder(), SelectOnClose(), EventRelay()
+
+### Community 554 - "Exception"
 Cohesion: 0.09
-Nodes (3): mb_str_replace(), N(), TYPE()
+Nodes (4): Builder, Div0Exception, Exception, Functions
 
-### Community 550 - "PHPExcel_Reader_Excel5_MD5"
-Cohesion: 0.13
-Nodes (6): PHPExcel_Reader_Excel5_MD5, PclZipUtilCopyBlock(), PclZipUtilOptionText(), PclZipUtilPathInclusion(), PclZipUtilPathReduction(), PclZipUtilTranslateWinPath()
+### Community 555 - "XlsBase"
+Cohesion: 0.07
+Nodes (3): XlsBase, CodePage, OLERead
 
-### Community 555 - "PHPExcelx/Calculation/Functions.php"
+### Community 557 - "PdfParser"
 Cohesion: 0.09
-Nodes (3): mb_str_replace(), N(), TYPE()
+Nodes (4): AbstractReader, PdfParser, PdfIndirectObject, PdfToken
 
-### Community 562 - "preg-replace-callback.php"
+### Community 558 - "Menu/Index.vue"
+Cohesion: 0.07
+Nodes (22): describedBy, props, required, root, addRow(), blank(), confirmation, errors (+14 more)
+
+### Community 559 - "Trainer.vue"
+Cohesion: 0.07
+Nodes (28): appliedFilters, blank(), close(), columns, confirmation, currentCode, currentId, cv (+20 more)
+
+### Community 560 - "includes/functions.php"
 Cohesion: 0.09
-Nodes (8): doMatch(), {closure#1}(), {closure#10}(), {closure#12}(), {closure#14}(), {closure#4}(), {closure#6}(), {closure#8}()
+Nodes (15): indic, array_insert(), code2utf(), code2utf_callback(), code2utf_lo_callback(), codeHex2utf(), codeHex2utf_callback(), codeHex2utf_lo_callback() (+7 more)
 
-### Community 563 - "init"
-Cohesion: 0.14
-Nodes (16): init(), combine(), draw(), drawPie(), drawLabels(), drawDonutHole(), drawOverlay(), findNearbySlice() (+8 more)
+### Community 561 - "problems/CHANGELOG.md"
+Cohesion: 0.06
+Nodes (32): 01/06/2016, 02/17/2017, 04/26/2015, 05/03/2016, 05/09/2015, 05/16/2017, 05/23/2016, 05/27/2016 (+24 more)
 
-### Community 564 - "MultipleSelection"
-Cohesion: 0.14
-Nodes (4): HidePlaceholder(), MultipleSelection(), Placeholder(), SingleSelection()
+### Community 563 - "Bagian 2 — Modul Manage Peserta Labmania"
+Cohesion: 0.06
+Nodes (32): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan, 1. Ringkasan Kebutuhan, 2. Aktor, 2. Cakupan, 3. Aktor, 3. Tabel Use Case (+24 more)
 
-### Community 566 - "createFromConfig"
-Cohesion: 0.14
-Nodes (22): checkOverflow(), configFromISO(), configFromString(), configFromStringAndArray(), configFromStringAndFormat(), copyConfig(), create_utc__createUTC(), createFromConfig() (+14 more)
+### Community 564 - "specs/input/backup/app_draf14a_04-11-2026.js"
+Cohesion: 0.12
+Nodes (29): attrCell(), closeGear(), listActLog(), listBlock(), listCompany(), listIvc(), listIvcDone(), listKetQtn() (+21 more)
 
-### Community 567 - "init"
-Cohesion: 0.14
-Nodes (16): init(), combine(), draw(), drawPie(), drawLabels(), drawDonutHole(), drawOverlay(), findNearbySlice() (+8 more)
+### Community 565 - "specs/input/backup/app_sebelum-b2b-quotation_30-10-2026.js"
+Cohesion: 0.12
+Nodes (30): attrCell(), closeGear(), go(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster() (+22 more)
 
-### Community 568 - "MultipleSelection"
-Cohesion: 0.14
-Nodes (4): HidePlaceholder(), MultipleSelection(), Placeholder(), SingleSelection()
+### Community 566 - "specs/input/backup/app_sebelum-role-permission_04-11-2026.js"
+Cohesion: 0.12
+Nodes (29): attrCell(), closeGear(), listActLog(), listBlock(), listCompany(), listIvc(), listIvcDone(), listKetQtn() (+21 more)
+
+### Community 567 - "specs/input/backup/app_sebelum-tanpa-pembayaran_29-10-2026.js"
+Cohesion: 0.12
+Nodes (30): attrCell(), closeGear(), go(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster() (+22 more)
+
+### Community 568 - "viewQtnDetail"
+Cohesion: 0.15
+Nodes (33): addDays(), alasanTidakIkut(), b2bList(), butuhDealUlang(), dealApply(), dokList(), fmtStamp(), invBayar() (+25 more)
+
+### Community 569 - "specs/input/backup/mod-quotation-to-be_sebelum-surat-konfirmasi-ttd_10-11-2026.js"
+Cohesion: 0.07
+Nodes (31): addDays(), B2B_ISIAN, BULAN, dealFiles, DOK_EXT, ISIAN_TYPE, KET_PDF, linkDiambil (+23 more)
 
 ### Community 570 - "Matcher"
 Cohesion: 0.10
 Nodes (9): Going further, Matchers, Property name, Specific property, Type, DoctrineProxyMatcher, Matcher, PropertyMatcher (+1 more)
 
-### Community 580 - "php-enum/composer.json"
+### Community 571 - "specs_internal/input/backup/app_draf14a_04-11-2026.js"
+Cohesion: 0.12
+Nodes (29): attrCell(), closeGear(), listActLog(), listBlock(), listCompany(), listIvc(), listIvcDone(), listKetQtn() (+21 more)
+
+### Community 572 - "specs_internal/input/backup/app_sebelum-b2b-quotation_30-10-2026.js"
+Cohesion: 0.12
+Nodes (30): attrCell(), closeGear(), go(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster() (+22 more)
+
+### Community 573 - "specs_internal/input/backup/app_sebelum-role-permission_04-11-2026.js"
+Cohesion: 0.12
+Nodes (29): attrCell(), closeGear(), listActLog(), listBlock(), listCompany(), listIvc(), listIvcDone(), listKetQtn() (+21 more)
+
+### Community 574 - "specs_internal/input/backup/app_sebelum-tanpa-pembayaran_29-10-2026.js"
+Cohesion: 0.12
+Nodes (30): attrCell(), closeGear(), go(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster() (+22 more)
+
+### Community 576 - "specs_internal/input/backup/mod-quotation-to-be_sebelum-surat-konfirmasi-ttd_10-11-2026.js"
+Cohesion: 0.07
+Nodes (31): addDays(), B2B_ISIAN, BULAN, dealFiles, DOK_EXT, ISIAN_TYPE, KET_PDF, linkDiambil (+23 more)
+
+### Community 577 - "Konfirmasi_kehadiran"
 Cohesion: 0.09
-Nodes (21): authors, autoload, classmap, autoload-dev, psr-4, psr-4, description, homepage (+13 more)
+Nodes (16): Konfirmasi_kehadiran, Activity Log, Batas dan tindak lanjut, `employees`, Fondasi Laravel - kontrak identitas, akses, dan Activity Log, `groups`, Identitas dan autentikasi, `logs` (+8 more)
 
-### Community 581 - "require"
+### Community 578 - "adminlte/plugins/fullcalendar/fullcalendar.min.js"
+Cohesion: 0.08
+Nodes (14): ae(), ce(), de(), fe(), ge(), h(), he(), u() (+6 more)
+
+### Community 579 - "jquery-3.2.1.min.js"
 Cohesion: 0.09
-Nodes (22): require, ext-ctype, ext-dom, ext-fileinfo, ext-gd, ext-iconv, ext-libxml, ext-mbstring (+14 more)
+Nodes (18): Ab(), fa(), fb(), g(), ha(), b(), hb(), ia() (+10 more)
 
-### Community 582 - "_getImage"
-Cohesion: 0.14
-Nodes (13): wmf, _convImage(), file_get_contents_by_curl(), file_get_contents_by_socket(), _fourbytes2int(), _getImage(), _imageError(), _imageTypeFromString() (+5 more)
-
-### Community 589 - "Approval_quotation/views/approval_quotation.php"
-Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
-
-### Community 591 - "history_quotation/views/approval_quotation.php"
-Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
-
-### Community 592 - "history_quotation/views/create_quotation.php"
-Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
-
-### Community 593 - "history_quotation/views/view_quotation.php"
-Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
-
-### Community 597 - "new_product_request/views/approval_quotation.php"
-Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
-
-### Community 598 - "new_product_request/views/create_quotation.php"
-Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
-
-### Community 599 - "new_product_request/views/view_quotation.php"
-Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
-
-### Community 601 - "create_penerimaan_new.php"
+### Community 581 - "startSVGElementHandler"
 Cohesion: 0.16
-Nodes (12): cekall(), deleterow(), getNum(), hitung_pph_invoice(), hitung_total_invoice(), number_format(), numx(), startlebihbayar() (+4 more)
+Nodes (31): Arrow(), Circle(), colorRegistrationBar(), convertHTMLColorToDec(), cropMark(), Curve(), Ellipse(), getPathPaintOperator() (+23 more)
 
-### Community 603 - "quotation/views/approval_quotation.php"
+### Community 582 - "assets/plugins/fullcalendar/fullcalendar.min.js"
+Cohesion: 0.08
+Nodes (14): ae(), ce(), de(), fe(), ge(), h(), he(), u() (+6 more)
+
+### Community 583 - "Detail Struktur Tabel"
+Cohesion: 0.06
+Nodes (31): 10. `kons_tr_penawaran_history` (History Penawaran Konsultasi), 11. `kons_tr_penawaran_aktifitas_history` (History Aktifitas), 12. `kons_tr_penawaran_akomodasi_history` (History Akomodasi), 13. `kons_tr_penawaran_others_history` (History Biaya Lain-lain), 14. `kons_tr_penawaran_lab_history` (History Biaya Lab), 15. `kons_tr_penawaran_subcont_tenaga_ahli_history` (History Subcont Tenaga Ahli), 16. `kons_tr_penawaran_subcont_perusahaan_history` (History Subcont Perusahaan), 17. `customer` (Master Customer) (+23 more)
+
+### Community 584 - "Lzw"
+Cohesion: 0.08
+Nodes (5): ColorTable, FileHeader, Image, ImageHeader, Lzw
+
+### Community 586 - "fpdi/composer.json"
+Cohesion: 0.06
+Nodes (31): authors, autoload, autoload-dev, psr-4, psr-4, conflict, setasign/tfpdf, description (+23 more)
+
+### Community 587 - "specs/input/backup/app_sebelum-hapus-report-invoice_30-10-2026.js"
+Cohesion: 0.11
+Nodes (27): closeGear(), confirmDelete(), ivcView(), ketHtml(), ketItems(), kfAct(), kfHtml(), logDetail() (+19 more)
+
+### Community 588 - "specs_internal/input/backup/app_sebelum-hapus-report-invoice_30-10-2026.js"
+Cohesion: 0.11
+Nodes (27): closeGear(), confirmDelete(), ivcView(), ketHtml(), ketItems(), kfAct(), kfHtml(), logDetail() (+19 more)
+
+### Community 589 - "quotation_program/views/index.php"
+Cohesion: 0.08
+Nodes (10): {closure#15}(), {closure#7}(), dealFilesDraw(), doSend(), esc(), fmtSize(), openDeal(), sendPrint() (+2 more)
+
+### Community 590 - "adminlte/plugins/pace/pace.js"
+Cohesion: 0.11
+Nodes (11): AjaxMonitor(), Bar(), ElementMonitor(), ElementTracker(), Evented(), Events(), NoTargetError(), RequestIntercept() (+3 more)
+
+### Community 591 - ".load"
+Cohesion: 0.11
+Nodes (6): CGIF, CGIFCOLORTABLE, CGIFFILEHEADER, CGIFIMAGE, CGIFIMAGEHEADER, CGIFLZW
+
+### Community 592 - "assets/plugins/pace/pace.js"
+Cohesion: 0.11
+Nodes (11): AjaxMonitor(), Bar(), ElementMonitor(), ElementTracker(), Evented(), Events(), NoTargetError(), RequestIntercept() (+3 more)
+
+### Community 593 - "antislop-layoutmobile"
+Cohesion: 0.06
+Nodes (30): 100vh Sections, antislop-layoutmobile, Bottom Nav That Eats Content, Breakpoint Driven by Device List, Breakpoints, Columns That Don't Collapse, Desktop-Only Layout, Desktop-Sized Everything (+22 more)
+
+### Community 594 - "antislop-layoutmobile"
+Cohesion: 0.06
+Nodes (30): 100vh Sections, antislop-layoutmobile, Bottom Nav That Eats Content, Breakpoint Driven by Device List, Breakpoints, Columns That Don't Collapse, Desktop-Only Layout, Desktop-Sized Everything (+22 more)
+
+### Community 595 - "snapshot.py"
+Cohesion: 0.13
+Nodes (8): checksum(), draft(), files(), main(), write_private(), RealdataConfigTest, SnapshotTest, generate()
+
+### Community 596 - "Aturan Artifact & Dokumentasi"
+Cohesion: 0.07
+Nodes (27): 1. Jangan Replace/Overwrite Artifact, 1. Prinsip Utama: Before & After (Diff) untuk Aksi Edit / Update, 2. Penamaan File Artifact, 2. Penanganan Multi-Tabel (Header vs Detail / Child), 3. Normalisasi Angka dan NULL vs 0 (Smart Comparison), 3. Penamaan Task File, 4. Penamaan Dokumen PO (Nomor Surat), 4. Penamaan Implementation Plan (+19 more)
+
+### Community 597 - "Qtn_pdf"
 Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
+Nodes (4): {closure#3}(), {closure#4}(), {closure#5}(), Qtn_pdf
 
-### Community 604 - "request_new_product/views/approval_quotation.php"
-Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
+### Community 598 - "adminlte/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.min.js"
+Cohesion: 0.45
+Nodes (29): a(), b(), c(), d(), e(), g(), h(), i() (+21 more)
 
-### Community 605 - "request_new_product/views/create_quotation.php"
-Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
+### Community 599 - "assets/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.min.js"
+Cohesion: 0.45
+Nodes (29): a(), b(), c(), d(), e(), g(), h(), i() (+21 more)
 
-### Community 606 - "request_new_product/views/view_quotation.php"
-Cohesion: 0.17
-Nodes (15): add_product_price(), cek_detail_penawaran(), cekall(), del_product_price(), deleterow(), getNum(), hitung_all(), hitung_total() (+7 more)
+### Community 600 - "Permissions.vue"
+Cohesion: 0.09
+Nodes (27): actions, all(), chosen, close(), code(), columns, confirmation, count (+19 more)
 
-### Community 608 - ".get"
-Cohesion: 0.21
-Nodes (4): ArrayAdapter(), SelectAdapter(), Tags(), Tokenizer()
-
-### Community 609 - ".get"
-Cohesion: 0.21
-Nodes (4): ArrayAdapter(), SelectAdapter(), Tags(), Tokenizer()
-
-### Community 612 - "ERD Database - Modul Expense Report Project"
-Cohesion: 0.10
-Nodes (20): 1. kons_tr_expense_report_project_header, 2. kons_tr_expense_report_project_detail, 3. kons_tr_bukti_penggunaan_expense, 4. kons_tr_expense_report_bukti_pengembalian, A. Expense Report Project (Flow Utama), Alur Kalkulasi Selisih & Approval, Catatan Teknis, Daftar Tabel (+12 more)
-
-### Community 613 - "ERD Database - Modul Project Budgeting"
-Cohesion: 0.10
-Nodes (20): 1. kons_tr_spk_budgeting, 2. kons_tr_spk_budgeting_aktifitas, 3. kons_tr_spk_budgeting_akomodasi, 4. kons_tr_spk_budgeting_others, 5. kons_tr_spk_budgeting_lab, 6. kons_tr_spk_budgeting_subcont_tenaga_ahli, 7. kons_tr_spk_budgeting_subcont_perusahaan, Alur Approval Project Budgeting (Single-level) (+12 more)
-
-### Community 615 - "Matrix"
+### Community 601 - "CI_Image_lib"
 Cohesion: 0.15
-Nodes (3): GraphicsState, Matrix, Vector
+Nodes (3): function_usable(), CI_Image_lib, Dl
 
-### Community 617 - "PHPExcel_CalcEngine_Logger"
+### Community 602 - "form_helper.php"
+Cohesion: 0.14
+Nodes (27): html_escape(), _attributes_to_string(), form_button(), form_checkbox(), form_dropdown(), form_error(), form_fieldset(), form_hidden() (+19 more)
+
+### Community 604 - "pjOfQtn"
+Cohesion: 0.13
+Nodes (30): alasanTidakIkut(), b2bList(), batalkanBelumBayar(), bisaProses(), butuhDealUlang(), dealApply(), ikutUlang(), invBayar() (+22 more)
+
+### Community 605 - "DashboardController.php"
 Cohesion: 0.10
-Nodes (3): PHPExcel_CalcEngine_CyclicReferenceStack, PHPExcel_CalcEngine_Logger, __construct()
+Nodes (8): {closure#11}(), {closure#14}(), {closure#15}(), {closure#18}(), {closure#19}(), {closure#2}(), {closure#5}(), DashboardController
 
-### Community 623 - "QRtools"
+### Community 606 - "init"
+Cohesion: 0.10
+Nodes (25): addRangeToControlSelection(), alertOrLog(), consoleLog(), createControlSelection(), createModule(), fail(), getBody(), getErrorDesc() (+17 more)
+
+### Community 607 - "SelectAdapter"
+Cohesion: 0.15
+Nodes (4): ArrayAdapter(), InputData(), SelectAdapter(), Tags()
+
+### Community 608 - "learn2/CHANGELOG.md"
+Cohesion: 0.07
+Nodes (28): 01/06/2016, 01/24/2017, 01/31/2017, 01/31/2017, 05/xx/2017, 06/17/2015, 06/2/2015, 07/14/2016 (+20 more)
+
+### Community 609 - "pcre/composer.json"
+Cohesion: 0.07
+Nodes (28): authors, autoload, autoload-dev, psr-4, psr-4, dev-main, conflict, phpstan/phpstan (+20 more)
+
+### Community 610 - "antislop-human"
+Cohesion: 0.07
+Nodes (29): antislop-human, Broken Tab Order, Clickable Without a Pointer Cursor, Color & Contrast, Color-Only Feedback, Div or Span Pretending to Be a Control, Focus & States, Form Field Without a Real Label (+21 more)
+
+### Community 611 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 612 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 613 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 614 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 615 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 616 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 617 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 618 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 619 - "isB2bQtn"
+Cohesion: 0.17
+Nodes (29): b2bList(), bpMatch(), dataPesertaTab(), fmtStamp(), isB2bQtn(), kbOf(), kepadaOf(), kuotaPenuh() (+21 more)
+
+### Community 620 - "isB2bQtn"
+Cohesion: 0.17
+Nodes (29): b2bList(), bpMatch(), dataPesertaTab(), fmtStamp(), isB2bQtn(), kbOf(), kepadaOf(), kuotaPenuh() (+21 more)
+
+### Community 621 - "antislop-human"
+Cohesion: 0.07
+Nodes (29): antislop-human, Broken Tab Order, Clickable Without a Pointer Cursor, Color & Contrast, Color-Only Feedback, Div or Span Pretending to Be a Control, Focus & States, Form Field Without a Real Label (+21 more)
+
+### Community 622 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 623 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 624 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 625 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 626 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 627 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 628 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 629 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 630 - "isB2bQtn"
+Cohesion: 0.17
+Nodes (29): b2bList(), bpMatch(), dataPesertaTab(), fmtStamp(), isB2bQtn(), kbOf(), kepadaOf(), kuotaPenuh() (+21 more)
+
+### Community 631 - "isB2bQtn"
+Cohesion: 0.17
+Nodes (29): b2bList(), bpMatch(), dataPesertaTab(), fmtStamp(), isB2bQtn(), kbOf(), kepadaOf(), kuotaPenuh() (+21 more)
+
+### Community 633 - ".append"
+Cohesion: 0.11
+Nodes (4): AttachContainer(), InfiniteScroll(), MultipleSelection(), SingleSelection()
+
+### Community 634 - "getDocument"
+Cohesion: 0.10
+Nodes (28): addRangeToControlSelection(), createControlSelection(), fragmentFromNodeChildren(), getBody(), getCommonAncestor(), getContentDocument(), getDocSelection(), getDocument() (+20 more)
+
+### Community 635 - "db_scripts_integration.py"
+Cohesion: 0.08
+Nodes (24): root(), 1. Port yang Digunakan, 2. Kredensial Database Default, 3. Cara Menjalankan, 4. Import Database, 5. Menjalankan Perintah Composer di Dalam Container, A. Build dan Jalankan Container, B. Melihat Status Container (+16 more)
+
+### Community 636 - ".end"
+Cohesion: 0.13
+Nodes (8): Accounting, Currency, CurrencyBase, CurrencyNegative, minus, parentheses, redMinus, redParentheses
+
+### Community 638 - "Rekap Request TO BE Labmania 09-11-2026_236c4d81.md"
+Cohesion: 0.07
+Nodes (27): 10. Tab Data Peserta + tambah manual, 11. Confirmation Letter = dokumen output quotation, 12. Berlaku sampai default 31 Desember, 13. Sales Order, 14. Surat Kerja Trainer, 1. Ringkasan semua request, 1. Varian Pelaksanaan kembali, 2. Alur kerja to be dari awal sampai invoice (+19 more)
+
+### Community 639 - "Rekap Request TO BE Labmania 09-11-2026_2ffc32c6.md"
+Cohesion: 0.07
+Nodes (27): 10. Tab Data Peserta + tambah manual, 11. Confirmation Letter = dokumen output quotation, 12. Berlaku sampai default 31 Desember, 13. Sales Order, 14. Surat Kerja Trainer, 1. Ringkasan semua request, 1. Varian Pelaksanaan kembali, 2. Alur kerja to be dari awal sampai invoice (+19 more)
+
+### Community 640 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 641 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 642 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 643 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 644 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 645 - "linkPublish"
+Cohesion: 0.11
+Nodes (28): bisaProses(), invBayar(), ISIAN_KEY(), isianOf(), kepSah(), kolomOf(), konfUlangSimpan(), LINK_KEY() (+20 more)
+
+### Community 646 - "promote.py"
 Cohesion: 0.18
-Nodes (3): QRcode, QRencode, QRtools
+Nodes (8): acceptance(), main(), report(), require(), run(), posix(), run(), render()
 
-### Community 624 - "approval_po/views/approval_po.php"
+### Community 647 - "linkPublish"
+Cohesion: 0.11
+Nodes (28): bisaProses(), invBayar(), ISIAN_KEY(), isianOf(), kepSah(), kolomOf(), konfUlangSimpan(), LINK_KEY() (+20 more)
+
+### Community 648 - "linkPublish"
+Cohesion: 0.11
+Nodes (28): bisaProses(), invBayar(), ISIAN_KEY(), isianOf(), kepSah(), kolomOf(), konfUlangSimpan(), LINK_KEY() (+20 more)
+
+### Community 649 - "isB2bQtn"
 Cohesion: 0.16
-Nodes (11): CariPPN(), cariTotal(), get_kurs(), get_lokasi(), getNum(), HitAmmount(), HitungUP(), HitungUPIm() (+3 more)
+Nodes (28): bisaProses(), bpMatch(), bpPdf(), bpTabOk(), dataPesertaTab(), dokList(), fmtStamp(), isB2bQtn() (+20 more)
 
-### Community 625 - "closed_po/views/view_po.php"
+### Community 650 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 651 - "DeepCopy.php"
+Cohesion: 0.18
+Nodes (3): {closure#1}(), CloneException, DatePeriodFilter
+
+### Community 652 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (28): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+20 more)
+
+### Community 653 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 654 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 655 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 656 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 657 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 658 - "_fnInitialise"
+Cohesion: 0.14
+Nodes (27): _fnAddData(), _fnAdjustColumnSizing(), _fnAjaxDataSrc(), _fnAjaxUpdate(), _fnAjaxUpdateDraw(), _fnBindAction(), _fnBuildAjax(), _fnCallbackFire() (+19 more)
+
+### Community 659 - "jquery.maskMoney.js"
 Cohesion: 0.16
-Nodes (11): CariPPN(), cariTotal(), get_kurs(), get_lokasi(), getNum(), HitAmmount(), HitungUP(), HitungUPIm() (+3 more)
+Nodes (23): alreadyContainsDecimal(), applyMask(), blurEvent(), buildIntegerPart(), canInputMoreNumbers(), changeSign(), cutPasteEvent(), focusEvent() (+15 more)
 
-### Community 634 - "add_purchaseorder.php"
-Cohesion: 0.16
-Nodes (11): CariPPN(), cariTotal(), get_kurs(), get_lokasi(), getNum(), HitAmmount(), HitungUP(), HitungUPIm() (+3 more)
+### Community 660 - "Contributing to Select2"
+Cohesion: 0.07
+Nodes (23): Asking for Help, Building the Select2 component, Contributing to Select2, GitHub Issue Tracker, Guidelines for Getting Help with Select2, Handling new issues, Installing development dependencies, Reviewing pull requests (+15 more)
 
-### Community 635 - "purchase_order/views/view.php"
-Cohesion: 0.16
-Nodes (11): CariPPN(), cariTotal(), get_kurs(), get_lokasi(), getNum(), HitAmmount(), HitungUP(), HitungUPIm() (+3 more)
+### Community 662 - "complex/composer.json"
+Cohesion: 0.07
+Nodes (26): dealerdirect/phpcodesniffer-composer-installer, markbaker/ukraine, authors, autoload, psr-4, config, allow-plugins, sort-packages (+18 more)
 
-### Community 639 - "la"
+### Community 663 - "Operator"
+Cohesion: 0.13
+Nodes (5): Addition, DirectSum, Multiplication, Operator, Subtraction
+
+### Community 664 - "ArrayArgumentHelper"
+Cohesion: 0.11
+Nodes (3): ArrayArgumentHelper, {closure#1}(), {closure#2}()
+
+### Community 665 - "openModal"
+Cohesion: 0.15
+Nodes (27): calc(), companyForm(), confirmDelete(), dashKpi(), invalid(), ketForm(), kfForm(), masterForm() (+19 more)
+
+### Community 666 - "openModal"
+Cohesion: 0.15
+Nodes (27): calc(), companyForm(), confirmDelete(), dashKpi(), invalid(), ketForm(), kfForm(), masterForm() (+19 more)
+
+### Community 667 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 668 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (26): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+18 more)
+
+### Community 669 - "openModal"
+Cohesion: 0.15
+Nodes (27): calc(), companyForm(), confirmDelete(), dashKpi(), invalid(), ketForm(), kfForm(), masterForm() (+19 more)
+
+### Community 670 - "openModal"
+Cohesion: 0.15
+Nodes (27): calc(), companyForm(), confirmDelete(), dashKpi(), invalid(), ketForm(), kfForm(), masterForm() (+19 more)
+
+### Community 671 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (27): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+19 more)
+
+### Community 672 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.07
+Nodes (26): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+18 more)
+
+### Community 673 - "str_split"
+Cohesion: 0.13
+Nodes (3): str_split(), QRsplit, QRtools
+
+### Community 674 - "createFromConfig"
+Cohesion: 0.12
+Nodes (26): checkOverflow(), configFromInput(), configFromISO(), configFromString(), configFromStringAndArray(), configFromStringAndFormat(), copyConfig(), create_utc__createUTC() (+18 more)
+
+### Community 676 - "Results"
+Cohesion: 0.15
+Nodes (3): AllowClear(), Results(), SelectOnClose()
+
+### Community 677 - "popper.min.js"
 Cohesion: 0.23
-Nodes (18): Cc(), da(), Ec(), Hc(), jb(), Jd(), la(), Lb() (+10 more)
+Nodes (22): G(), a(), b(), c(), d(), e(), f(), g() (+14 more)
 
-### Community 640 - "adminlte/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.js"
-Cohesion: 0.25
-Nodes (19): _fnBlur(), _fnCaptureKeys(), _fnCellFromCoords(), _fnClick(), _fnCoordsFromCell(), _fnEventAdd(), _fnEventAddTemplate(), _fnEventFire() (+11 more)
+### Community 678 - "fpdi_pdf_parser"
+Cohesion: 0.11
+Nodes (3): FilterASCII85, FilterLZW, fpdi_pdf_parser
 
-### Community 642 - "autoNumeric.js"
-Cohesion: 0.16
-Nodes (13): autoCheck(), autoCode(), autoGroup(), AutoNumericHolder(), autoRound(), autoStrip(), checkEmpty(), convertKeyToNumber() (+5 more)
+### Community 679 - "local__createLocal"
+Cohesion: 0.15
+Nodes (25): clone(), cloneWithOffset(), diff(), duration_get__get(), endOf(), format(), getSet(), getSetDayOfYear() (+17 more)
 
-### Community 643 - "getDocument"
-Cohesion: 0.13
-Nodes (19): assertNode(), assertNodeInSameDocument(), assertNoDocTypeNotationEntityAncestor(), assertSameDocumentOrFragment(), cloneSubtree(), DOMException(), extractSubtree(), fragmentFromNodeChildren() (+11 more)
+### Community 681 - ".append"
+Cohesion: 0.12
+Nodes (4): AttachContainer(), InfiniteScroll(), MultipleSelection(), SingleSelection()
 
-### Community 644 - "assets/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.js"
-Cohesion: 0.25
-Nodes (19): _fnBlur(), _fnCaptureKeys(), _fnCellFromCoords(), _fnClick(), _fnCoordsFromCell(), _fnEventAdd(), _fnEventAddTemplate(), _fnEventFire() (+11 more)
+### Community 683 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (25): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+17 more)
 
-### Community 645 - "configFromArray"
-Cohesion: 0.13
-Nodes (15): opts_from_el(), UTCDate(), UTCToday(), configFromArray(), configFromInput(), configFromObject(), createUTCDate(), currentDateArray() (+7 more)
+### Community 684 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (25): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+17 more)
 
-### Community 646 - "generate.py"
+### Community 685 - "specs/input/backup/ui-mockup-produk_draf3_23-10-2026/app.js"
 Cohesion: 0.18
-Nodes (11): generate_bower_json(), generate_cheatsheet(), generate_component_json(), generate_composer_json(), generate_css_from_scss(), generate_font_files(), generate_less(), generate_scss() (+3 more)
+Nodes (25): attrCell(), attrSelect(), closeGear(), confirmDelete(), go(), invalid(), listBlock(), listMaster() (+17 more)
 
-### Community 647 - "Changed method and option names"
-Cohesion: 0.10
-Nodes (19): Advanced matching of searches, Changed method and option names, Custom data adapters instead of `query`, Declaring options using `data-*` attributes, Deprecated and removed methods, Display reflects the actual order of the values, More flexible placeholders, No more hidden input tags (+11 more)
+### Community 686 - "Bagian 1 — Modul Invoice Labmania"
+Cohesion: 0.08
+Nodes (25): 1. Ringkasan, 1. Ringkasan Kebutuhan, 2. Aktor, 2. Cakupan, 3. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing (+17 more)
 
-### Community 649 - "Struktur Tabel"
-Cohesion: 0.10
-Nodes (19): 1. kons_tr_kasbon_project_header, 2. kons_tr_kasbon_project_akomodasi, 3. kons_tr_kasbon_project_lab, 4. kons_tr_kasbon_project_others, 5. kons_tr_kasbon_project_subcont, 6. kons_tr_kasbon_project_subcont_perusahaan, 7. kons_tr_kasbon_project_subcont_tenaga_ahli, 8. kons_tr_req_kasbon_project (+11 more)
+### Community 687 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (25): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.12 Master Trainer (+17 more)
 
-### Community 651 - "DocumentGenerator"
-Cohesion: 0.13
-Nodes (4): CloneException, DocumentGenerator, Category, DocumentGeneratorTest
+### Community 688 - "specs_internal/input/backup/ui-mockup-produk_draf3_23-10-2026/app.js"
+Cohesion: 0.18
+Nodes (25): attrCell(), attrSelect(), closeGear(), confirmDelete(), go(), invalid(), listBlock(), listMaster() (+17 more)
 
-### Community 654 - "WatermarkImage"
-Cohesion: 0.10
-Nodes (3): Watermark, WatermarkImage, WatermarkText
+### Community 689 - "isB2bQtn"
+Cohesion: 0.18
+Nodes (26): bpMatch(), bpPdf(), bpTabOk(), dataPesertaTab(), fmtStamp(), isB2bQtn(), kbOf(), kepadaOf() (+18 more)
 
-### Community 655 - "Month"
-Cohesion: 0.12
-Nodes (3): Month, EDateTest, EoMonthTest
-
-### Community 656 - "Logical"
-Cohesion: 0.11
-Nodes (3): Boolean, Logical, DeprecatedFunctionsTest
-
-### Community 657 - "Reader/Xls.php"
-Cohesion: 0.12
-Nodes (4): ConditionalFormatting, FillPattern, OLERead, OLEReadTest
-
-### Community 658 - "polyfill-mbstring/composer.json"
-Cohesion: 0.10
-Nodes (19): authors, description, extra, thanks, homepage, keywords, license, minimum-stability (+11 more)
-
-### Community 659 - "Produksi_model"
-Cohesion: 0.13
-Nodes (3): get_qty_oke_new(), get_sum_planning_new(), Produksi_model
-
-### Community 660 - "Subgudang_request_list_model"
-Cohesion: 0.14
-Nodes (3): getTotalBeratSPKSOInternalMixing(), Aktual_mixing_model, Subgudang_request_list_model
-
-### Community 670 - "Man_power_rate_model"
-Cohesion: 0.12
-Nodes (4): Man_power_rate_model, Man_power_rate_model, get_summary(), number_format()
-
-### Community 671 - "master_supplier_old/views/modal_Process_Supplier.php"
-Cohesion: 0.14
-Nodes (9): getCity(), getCityExcompany(), getCityFactory(), getCountry(), getCountryExcompany(), getCountryFactory(), getProv(), getProvExcompany() (+1 more)
-
-### Community 673 - "localeData"
-Cohesion: 0.13
-Nodes (19): addFormatToken(), addWeekYearFormatToken(), from(), fromNow(), getSetDayOfWeek(), getSetLocaleDayOfWeek(), getSetWeek(), humanize() (+11 more)
-
-### Community 675 - "db"
-Cohesion: 0.19
-Nodes (18): b(), c(), d(), e(), bb(), db(), eb(), b() (+10 more)
-
-### Community 679 - "PregTests/ReplaceCallbackTest.php"
-Cohesion: 0.11
-Nodes (5): UnexpectedNullMatchException, {closure#5}(), {closure#6}(), {closure#7}(), {closure#8}()
-
-### Community 682 - "ServerRequestInterface"
-Cohesion: 0.12
-Nodes (3): ServerRequestFactoryInterface, `Psr\Http\Message\ServerRequestInterface` Methods, ServerRequestInterface
-
-### Community 686 - "CI_Model"
-Cohesion: 0.11
-Nodes (5): Accessories_category_model, Approval_quotation_model, Dashboard_ppic_model, M_kategori, CI_Model
-
-### Community 688 - "history_penawaran/views/view_penawaran.php"
-Cohesion: 0.24
-Nodes (12): History_penawaran, addAkomodasi(), addAOthers(), auto_num(), get_num(), hitung_all_akomodasi(), hitung_all_others(), hitung_item_akomodasi() (+4 more)
-
-### Community 689 - "laporan_kunjungan/views/edit.php"
-Cohesion: 0.22
-Nodes (15): addActionPlanGroup(), addActionPlanRow(), addImprovementRow(), escapeHtml(), formatNumber(), loadActivities(), loadMandaysInfo(), loadPreviousActionPlans() (+7 more)
-
-### Community 690 - "create_penerimaan_draf.php"
-Cohesion: 0.19
-Nodes (10): cekall(), deleterow(), getNum(), number_format(), numx(), startlebihbayar(), startmutasi(), startunlocated() (+2 more)
-
-### Community 691 - "adminlte/plugins/datepicker/bootstrap-datepicker.js"
-Cohesion: 0.12
-Nodes (13): opts_from_el(), UTCDate(), UTCToday(), expandFormat(), replaceLongDateFormatTokens(), format(), formatMoment(), longDateFormat() (+5 more)
-
-### Community 693 - "devDependencies"
-Cohesion: 0.11
-Nodes (18): devDependencies, commitplease, grunt, grunt-bowercopy, grunt-cli, grunt-compare-size, grunt-contrib-concat, grunt-contrib-csslint (+10 more)
-
-### Community 694 - "la"
-Cohesion: 0.27
-Nodes (16): Cc(), da(), Ec(), jb(), Jd(), la(), Lb(), Mb() (+8 more)
-
-### Community 695 - "localeData"
-Cohesion: 0.14
-Nodes (18): expandFormat(), replaceLongDateFormatTokens(), formatMoment(), from(), fromNow(), getSetLocaleDayOfWeek(), getSetWeek(), humanize() (+10 more)
-
-### Community 699 - "Struktur Tabel"
-Cohesion: 0.11
-Nodes (17): 1. kons_tr_spk_penawaran, 2. kons_tr_spk_aktifitas, 3. kons_tr_spk_penawaran_subcont, 4. kons_tr_spk_penawaran_payment, 5. kons_tr_spk_penawaran_history, 6. kons_tr_spk_aktifitas_history, 7. kons_tr_spk_penawaran_subcont_history, 8. kons_tr_spk_penawaran_payment_history (+9 more)
-
-### Community 703 - "random_compat/composer.json"
-Cohesion: 0.11
-Nodes (17): authors, description, keywords, license, name, require, require-dev, phpunit/phpunit (+9 more)
-
-### Community 704 - "Accessing cells"
-Cohesion: 0.11
-Nodes (18): Accessing cells, BEWARE: Cells assigned to variables as a Detached Reference, Creating a new Cell, Creating your own value binder, Excel DataTypes, Looping through cells, Looping through cells using indexes, Looping through cells using iterators (+10 more)
-
-### Community 708 - "http-client/composer.json"
-Cohesion: 0.11
-Nodes (17): authors, autoload, psr-4, dev-master, description, extra, branch-alias, homepage (+9 more)
-
-### Community 709 - "PSR7-Usage.md"
-Cohesion: 0.11
-Nodes (15): 1. Getting the body separately, 2. Working directly on response, Adding headers to response:, Append to body, Appending values to headers, Checking if header exists:, Getting array of value from a header (also applies to request), Getting comma-separated values from a header (also applies to request) (+7 more)
-
-### Community 713 - "add_penawaran.php"
-Cohesion: 0.48
-Nodes (15): get_num(), hitung_all_akomodasi(), hitung_all_lab(), hitung_all_others(), hitung_all_subcont_perusahaan(), hitung_all_subcont_tenaga_ahli(), hitung_detail_other_summary(), hitung_item_akomodasi() (+7 more)
-
-### Community 714 - "edit_penawaran.php"
-Cohesion: 0.46
-Nodes (15): get_num(), hitung_all_akomodasi(), hitung_all_lab(), hitung_all_others(), hitung_all_subcont_perusahaan(), hitung_all_subcont_tenaga_ahli(), hitung_detail_other_summary(), hitung_item_akomodasi() (+7 more)
-
-### Community 716 - "purchase_order/views/Add.php"
+### Community 690 - "CI_Router"
 Cohesion: 0.16
-Nodes (8): get_kurs(), get_lokasi(), getNum(), HitAmmount(), HitungUP(), HitungUPIm(), number_format(), SumDel()
+Nodes (3): MY_Router, MX_Router, CI_Router
 
-### Community 718 - "_fnGetCellData"
+### Community 691 - "lm_can"
+Cohesion: 0.23
+Nodes (6): lm_can(), can_view_activity_log(), clean_log_data(), hist_cell(), is_value_equal(), riwayat_btn()
+
+### Community 692 - "a"
+Cohesion: 0.14
+Nodes (6): a(), n(), p(), v(), w(), c()
+
+### Community 694 - "deep-copy/composer.json"
+Cohesion: 0.08
+Nodes (24): autoload, autoload-dev, psr-4, files, psr-4, config, sort-packages, conflict (+16 more)
+
+### Community 695 - "sys"
 Cohesion: 0.15
-Nodes (17): _fnAddData(), _fnAddTr(), _fnColumnTypes(), _fnCreateTr(), _fnEscapeRegex(), _fnFilter(), _fnFilterColumn(), _fnFilterComplete() (+9 more)
+Nodes (13): main(), paths(), repo_relative(), selftest(), verdict(), build(), main(), read() (+5 more)
 
-### Community 719 - "getLazarSoftScanner"
+### Community 696 - "State Diagram Conventions"
+Cohesion: 0.08
+Nodes (22): Class Diagram Conventions, draw.io shapes, Drawing rules, No fixed architectural pattern, Composite (nested) states: not used here, Confirmed during elicitation, draw.io shapes, Initial and final (+14 more)
+
+### Community 697 - "specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 699 - "specs/final/Master - Quotation/Mock Up Master - Quotation/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 700 - "openModal"
+Cohesion: 0.18
+Nodes (25): companyForm(), invalid(), ivcPrint(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm() (+17 more)
+
+### Community 701 - "openModal"
+Cohesion: 0.18
+Nodes (25): companyForm(), invalid(), ivcPrint(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm() (+17 more)
+
+### Community 702 - "openModal"
+Cohesion: 0.18
+Nodes (25): companyForm(), invalid(), ivcPrint(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm() (+17 more)
+
+### Community 703 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (24): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.1 Struktur Produk (+16 more)
+
+### Community 704 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (24): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.1 Struktur Produk (+16 more)
+
+### Community 705 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (24): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.1 Struktur Produk (+16 more)
+
+### Community 706 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (24): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.1 Struktur Produk (+16 more)
+
+### Community 707 - "mod-activity-log-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 708 - "mod-activity-log-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 709 - "mod-activity-log-to-be_sebelum-reschedule-refund_12-11-2026.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 710 - "mod-activity-log-to-be_sebelum-tabel-minimalis_12-11-2026.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 711 - "mod-activity-log-to-be_sebelum-tutorial-semua-modul_12-11-2026.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 712 - "pesertaById"
 Cohesion: 0.15
-Nodes (11): getLazarSoftScanner(), a(), C(), D(), E(), f(), i(), o() (+3 more)
+Nodes (25): b2bList(), bisaProses(), bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), invBayar(), kepadaOf() (+17 more)
 
-### Community 720 - "breadcrumbs/CHANGELOG.md"
-Cohesion: 0.12
-Nodes (16): 01/09/2015, 01/23/2015, 02/05/2015, 03/06/2015, 07/14/2016, 08/25/2015, 11/30/2014, v1.2.0 (+8 more)
+### Community 713 - "pesertaById"
+Cohesion: 0.15
+Nodes (25): b2bList(), bisaProses(), bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), invBayar(), kepadaOf() (+17 more)
 
-### Community 721 - "error/CHANGELOG.md"
-Cohesion: 0.12
-Nodes (16): 01/06/2015, 07/14/2015, 07/18/2016, 08/25/2015, 10/19/2016, 11/21/2015, 11/30/2014, 12/11/2015 (+8 more)
+### Community 714 - "pesertaById"
+Cohesion: 0.15
+Nodes (25): b2bList(), bisaProses(), bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), invBayar(), kepadaOf() (+17 more)
 
-### Community 724 - "http-factory/composer.json"
-Cohesion: 0.12
-Nodes (16): authors, autoload, psr-4, dev-master, description, extra, branch-alias, keywords (+8 more)
+### Community 715 - "pesertaById"
+Cohesion: 0.15
+Nodes (25): b2bList(), bisaProses(), bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), invBayar(), kepadaOf() (+17 more)
 
-### Community 725 - "LoggerInterfaceTest"
-Cohesion: 0.21
-Nodes (3): LogLevel, DummyTest, LoggerInterfaceTest
+### Community 716 - "State Diagram Conventions"
+Cohesion: 0.08
+Nodes (22): Class Diagram Conventions, draw.io shapes, Drawing rules, No fixed architectural pattern, Composite (nested) states: not used here, Confirmed during elicitation, draw.io shapes, Initial and final (+14 more)
 
-### Community 726 - "_puthtmlheaders"
-Cohesion: 0.19
-Nodes (16): AddColumn(), docPageNumTotal(), _getHtmlHeight(), NewColumn(), printcolumnbuffer(), printdivbuffer(), printkwtbuffer(), printtablebuffer() (+8 more)
+### Community 717 - "specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
 
-### Community 727 - "PaintDivBB"
-Cohesion: 0.29
-Nodes (14): _EllipseArc(), Line(), PaintDivBB(), PaintDivLnBorder(), PaintImgBorder(), Rect(), _setBorderLine(), SetDash() (+6 more)
+### Community 718 - "specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
 
-### Community 734 - "Approval_spk_direktur"
-Cohesion: 0.16
-Nodes (5): Approval_spk_direktur, get_num(), hitung_ttl_payment(), number_format(), persen_komisi()
+### Community 719 - "openModal"
+Cohesion: 0.18
+Nodes (25): companyForm(), invalid(), ivcPrint(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm() (+17 more)
 
-### Community 735 - "Approval_spk_manager_sales"
-Cohesion: 0.16
-Nodes (5): Approval_spk_manager_sales, get_num(), hitung_ttl_payment(), number_format(), persen_komisi()
+### Community 720 - "openModal"
+Cohesion: 0.18
+Nodes (25): companyForm(), invalid(), ivcPrint(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm() (+17 more)
 
-### Community 736 - "Approval_spk_project_leader"
-Cohesion: 0.16
-Nodes (5): Approval_spk_project_leader, get_num(), hitung_ttl_payment(), number_format(), persen_komisi()
+### Community 721 - "openModal"
+Cohesion: 0.18
+Nodes (25): companyForm(), invalid(), ivcPrint(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm() (+17 more)
 
-### Community 737 - "Approval_spk_sales_konsultan"
-Cohesion: 0.16
-Nodes (5): Approval_spk_sales_konsultan, get_num(), hitung_ttl_payment(), number_format(), persen_komisi()
+### Community 722 - "Bagian 6 — Modul Manage Peserta Labmania"
+Cohesion: 0.08
+Nodes (24): 1. Ringkasan, 1. Ringkasan Kebutuhan, 2. Aktor, 2. Cakupan, 3. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form (+16 more)
 
-### Community 738 - "history_quotation/views/create_penerimaan_np.php"
-Cohesion: 0.22
-Nodes (10): cekall(), deleterow(), getNum(), number_format(), numx(), startlebihbayar(), startmutasi(), startunlocated() (+2 more)
+### Community 723 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (24): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.1 Struktur Produk (+16 more)
 
-### Community 739 - "edit_inquiry.php"
+### Community 724 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (24): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.1 Struktur Produk (+16 more)
+
+### Community 725 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (24): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.1 Struktur Produk (+16 more)
+
+### Community 726 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (24): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.1 Struktur Produk (+16 more)
+
+### Community 727 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.08
+Nodes (24): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.10 Master User, 4.11 Dashboard, 4.1 Struktur Produk (+16 more)
+
+### Community 728 - "specs_internal/ui-mockup/produk/Labmania/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 729 - "specs_internal/ui-mockup/produk/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 730 - "specs_internal/ui-mockup/produk-to-be/Labmania/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 731 - "specs_internal/ui-mockup/produk-to-be/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 732 - "specs/ui-mockup/produk/Labmania/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 733 - "specs/ui-mockup/produk/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 734 - "specs/ui-mockup/produk-to-be/Labmania/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 735 - "specs/ui-mockup/produk-to-be/mod-activity-log.js"
+Cohesion: 0.13
+Nodes (23): aksiBadge(), AUDIT_SRC, auditList(), auditRun(), bare(), FIELD_LBL, fieldChanges(), fmtWaktu() (+15 more)
+
+### Community 736 - "getDocument"
+Cohesion: 0.11
+Nodes (23): assertNode(), assertNodeInSameDocument(), assertNoDocTypeNotationEntityAncestor(), assertSameDocumentOrFragment(), cloneSubtree(), DOMException(), extractSubtree(), fragmentFromNodeChildren() (+15 more)
+
+### Community 737 - "a"
 Cohesion: 0.14
-Nodes (4): cekqtymutasi(), filterAngka(), load_detail(), saveinquiry()
+Nodes (5): a(), n(), v(), w(), c()
 
-### Community 743 - "new_product_request/views/create_penerimaan_np.php"
-Cohesion: 0.22
-Nodes (10): cekall(), deleterow(), getNum(), number_format(), numx(), startlebihbayar(), startmutasi(), startunlocated() (+2 more)
+### Community 738 - "local__createLocal"
+Cohesion: 0.17
+Nodes (23): clone(), cloneWithOffset(), diff(), duration_get__get(), endOf(), getSet(), getSetDayOfYear(), hasAlignedHourOffset() (+15 more)
 
-### Community 746 - "purchase_order/views/Edit.php"
-Cohesion: 0.21
-Nodes (10): CariPPN(), cariTotal(), get_kurs(), get_lokasi(), getNum(), HitAmmount(), HitungUP(), HitungUPIm() (+2 more)
-
-### Community 747 - "quotation/views/create_penerimaan_np.php"
-Cohesion: 0.22
-Nodes (10): cekall(), deleterow(), getNum(), number_format(), numx(), startlebihbayar(), startmutasi(), startunlocated() (+2 more)
-
-### Community 748 - "request_new_product/views/create_penerimaan_np.php"
-Cohesion: 0.22
-Nodes (10): cekall(), deleterow(), getNum(), number_format(), numx(), startlebihbayar(), startmutasi(), startunlocated() (+2 more)
-
-### Community 754 - "stats.js"
-Cohesion: 0.29
-Nodes (14): convertStat(), isStat(), isTemplate(), Linear_Regression(), LSbasic(), P2stats(), PSbasic(), Pstats() (+6 more)
-
-### Community 760 - "\PhpOffice\PhpSpreadsheet\Writer\Csv"
+### Community 739 - "init"
 Cohesion: 0.12
-Nodes (16): CSV (Comma Separated Values), CSV enclosures, Decimal and thousands separators, Formula pre-calculation, Line endings, \PhpOffice\PhpSpreadsheet\Reader\Csv, \PhpOffice\PhpSpreadsheet\Writer\Csv, Read a specific worksheet (+8 more)
+Nodes (16): init(), combine(), draw(), drawPie(), drawLabels(), drawDonutHole(), drawOverlay(), findNearbySlice() (+8 more)
 
-### Community 766 - "history_quotation/views/create_penerimaan_new_bck.php"
-Cohesion: 0.24
-Nodes (9): deleterow(), getNum(), number_format(), numx(), startlebihbayar(), startmutasi(), startunlocated(), sumchangebayar() (+1 more)
+### Community 740 - "adminlte/plugins/morris/morris.js"
+Cohesion: 0.14
+Nodes (3): Donut(), DonutSegment(), EventEmitter()
 
-### Community 768 - "new_product_request/views/create_penerimaan_new_bck.php"
-Cohesion: 0.24
-Nodes (9): deleterow(), getNum(), number_format(), numx(), startlebihbayar(), startmutasi(), startunlocated(), sumchangebayar() (+1 more)
+### Community 741 - "configFromArray"
+Cohesion: 0.12
+Nodes (18): opts_from_el(), UTCDate(), UTCToday(), configFromArray(), createUTCDate(), currentDateArray(), dayOfYearFromWeekInfo(), dayOfYearFromWeeks() (+10 more)
 
-### Community 769 - "penerimaan/views/create_penerimaan_new_bck.php"
-Cohesion: 0.24
-Nodes (9): deleterow(), getNum(), number_format(), numx(), startlebihbayar(), startmutasi(), startunlocated(), sumchangebayar() (+1 more)
+### Community 742 - "init"
+Cohesion: 0.12
+Nodes (16): init(), combine(), draw(), drawPie(), drawLabels(), drawDonutHole(), drawOverlay(), findNearbySlice() (+8 more)
 
-### Community 770 - "quotation/views/create_penerimaan_new_bck.php"
-Cohesion: 0.24
-Nodes (9): deleterow(), getNum(), number_format(), numx(), startlebihbayar(), startmutasi(), startunlocated(), sumchangebayar() (+1 more)
+### Community 743 - "assets/plugins/morris/morris.js"
+Cohesion: 0.14
+Nodes (3): Donut(), DonutSegment(), EventEmitter()
 
-### Community 771 - "request_new_product/views/create_penerimaan_new_bck.php"
-Cohesion: 0.24
-Nodes (9): deleterow(), getNum(), number_format(), numx(), startlebihbayar(), startmutasi(), startunlocated(), sumchangebayar() (+1 more)
+### Community 744 - "ci3/composer.json"
+Cohesion: 0.08
+Nodes (23): block-insecure, config, audit, discard-changes, platform-check, description, homepage, license (+15 more)
 
-### Community 773 - "adminlte/plugins/ckeditor/samples/js/sf.js"
-Cohesion: 0.30
-Nodes (11): a(), b(), d(), f(), k(), e(), k(), q() (+3 more)
+### Community 745 - "url_helper.php"
+Cohesion: 0.12
+Nodes (15): _stringify_attributes(), heading(), img(), _list(), ol(), ul(), anchor(), anchor_popup() (+7 more)
 
-### Community 775 - "_fnCalculateColumnWidths"
+### Community 747 - "RefundDetail.vue"
+Cohesion: 0.11
+Nodes (21): emit, format(), input(), keydown(), paste(), props, confirmation, emit (+13 more)
+
+### Community 748 - "openModal"
+Cohesion: 0.20
+Nodes (24): companyForm(), invalid(), ivcPrint(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm() (+16 more)
+
+### Community 749 - "openModal"
+Cohesion: 0.20
+Nodes (24): companyForm(), invalid(), ivcPrint(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm() (+16 more)
+
+### Community 750 - "isB2bQtn"
+Cohesion: 0.18
+Nodes (24): bpMatch(), bpTabOk(), dataPesertaTab(), dokList(), fmtStamp(), isB2bQtn(), kbOf(), kepadaOf() (+16 more)
+
+### Community 751 - "isB2bQtn"
+Cohesion: 0.18
+Nodes (24): bpMatch(), bpTabOk(), dataPesertaTab(), dokList(), fmtStamp(), isB2bQtn(), kbOf(), kepadaOf() (+16 more)
+
+### Community 752 - "viewQtnDetail"
+Cohesion: 0.15
+Nodes (24): b2bHargaRows(), bpPdf(), dokList(), isAllin(), kfB2bHtml(), kuotaBar(), pageKonfirmasi(), pageKonfirmasiB2b() (+16 more)
+
+### Community 753 - "isB2bQtn"
+Cohesion: 0.18
+Nodes (24): bpMatch(), bpTabOk(), dataPesertaTab(), dokList(), fmtStamp(), isB2bQtn(), kbOf(), kepadaOf() (+16 more)
+
+### Community 754 - "qtnForm"
+Cohesion: 0.14
+Nodes (24): akhirTahun(), b2bAllinDefault(), b2bHargaRows(), bayarHtml(), isB2bD(), lmiNo(), qtnBody(), qtnChange() (+16 more)
+
+### Community 755 - "linkPublish"
+Cohesion: 0.14
+Nodes (24): ISIAN_KEY(), isianOf(), kfB2bHtml(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSync() (+16 more)
+
+### Community 756 - "ReflectionHelper"
+Cohesion: 0.14
+Nodes (6): `SetNullFilter` (filter), PropertyException, ReplaceFilter, SetNullFilter, PropertyTypeMatcher, ReflectionHelper
+
+### Community 757 - "linkPublish"
+Cohesion: 0.14
+Nodes (24): ISIAN_KEY(), isianOf(), kfB2bHtml(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSync() (+16 more)
+
+### Community 758 - "viewQtnDetail"
+Cohesion: 0.15
+Nodes (24): b2bHargaRows(), bpPdf(), dokList(), isAllin(), kfB2bHtml(), kuotaBar(), pageKonfirmasi(), pageKonfirmasiB2b() (+16 more)
+
+### Community 759 - "viewQtnDetail"
+Cohesion: 0.18
+Nodes (24): bpPdf(), dealRows(), isAllin(), isB2bQtn(), letterOf(), pageKonfirmasi(), pagePenawaran(), pagesSnk() (+16 more)
+
+### Community 760 - "linkPublish"
+Cohesion: 0.14
+Nodes (24): ISIAN_KEY(), isianOf(), kfB2bHtml(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSync() (+16 more)
+
+### Community 761 - "linkPublish"
+Cohesion: 0.14
+Nodes (24): ISIAN_KEY(), isianOf(), kfB2bHtml(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSync() (+16 more)
+
+### Community 762 - "openModal"
+Cohesion: 0.20
+Nodes (24): companyForm(), invalid(), ivcPrint(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm() (+16 more)
+
+### Community 763 - "openModal"
+Cohesion: 0.20
+Nodes (24): companyForm(), invalid(), ivcPrint(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm() (+16 more)
+
+### Community 764 - "viewQtnDetail"
+Cohesion: 0.15
+Nodes (24): b2bHargaRows(), bpPdf(), dokList(), isAllin(), kfB2bHtml(), kuotaBar(), pageKonfirmasi(), pageKonfirmasiB2b() (+16 more)
+
+### Community 765 - "viewQtnDetail"
+Cohesion: 0.15
+Nodes (24): b2bHargaRows(), bpPdf(), dokList(), isAllin(), kfB2bHtml(), kuotaBar(), pageKonfirmasi(), pageKonfirmasiB2b() (+16 more)
+
+### Community 766 - "viewQtnDetail"
+Cohesion: 0.18
+Nodes (24): bpPdf(), dealRows(), isAllin(), isB2bQtn(), letterOf(), pageKonfirmasi(), pagePenawaran(), pagesSnk() (+16 more)
+
+### Community 767 - "lang"
+Cohesion: 0.12
+Nodes (9): simpan_aktifitas(), MY_Form_validation, Setting, lang(), Block 1: Hard Gate (absolute), Block 2: Purpose-Gate (technique allowed, reason required), Block 3: Liveliness (required to be alive, not just clean), Block 4: Craftsmanship & Quality Locks (+1 more)
+
+### Community 768 - "user_list.php"
 Cohesion: 0.19
-Nodes (15): _fnApplyToChildren(), _fnCalculateColumnWidths(), _fnColumnIndexToVisible(), _fnConvertToWidth(), _fnDetectHeader(), _fnFeatureHtmlTable(), _fnGetColumns(), _fnGetUniqueThs() (+7 more)
+Nodes (18): closeGear(), countOverride(), esc(), field(), fmtWaktu(), histCell(), invalid(), loadOverride() (+10 more)
 
-### Community 776 - "init"
-Cohesion: 0.29
-Nodes (13): init(), clamp(), clearSelection(), extractRange(), getSelection(), onMouseDown(), onMouseMove(), onMouseUp() (+5 more)
+### Community 769 - "adminlte/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.min.js"
+Cohesion: 0.14
+Nodes (13): l(), p(), A(), B(), C(), E(), G(), H() (+5 more)
 
-### Community 777 - "adminlte/plugins/select2/select2.full.min.js"
-Cohesion: 0.48
-Nodes (14): a(), b(), b(), c(), c(), d(), e(), f() (+6 more)
+### Community 771 - "assets/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.min.js"
+Cohesion: 0.14
+Nodes (13): l(), p(), A(), B(), C(), E(), G(), H() (+5 more)
 
-### Community 778 - "assets/plugins/ckeditor/samples/js/sf.js"
-Cohesion: 0.30
-Nodes (11): a(), b(), d(), f(), k(), e(), k(), q() (+3 more)
+### Community 772 - "json"
+Cohesion: 0.17
+Nodes (17): generate_bower_json(), generate_cheatsheet(), generate_component_json(), generate_composer_json(), generate_css_from_scss(), generate_font_files(), generate_less(), generate_scss() (+9 more)
 
-### Community 780 - "init"
-Cohesion: 0.29
-Nodes (13): init(), clamp(), clearSelection(), extractRange(), getSelection(), onMouseDown(), onMouseMove(), onMouseUp() (+5 more)
+### Community 774 - "Katalog.vue"
+Cohesion: 0.11
+Nodes (20): addRow(), apply(), base, confirmation, delRow(), editing, filter, filterText (+12 more)
 
-### Community 781 - "assets/plugins/select2/select2.full.min.js"
-Cohesion: 0.48
-Nodes (14): a(), b(), b(), c(), c(), d(), e(), f() (+6 more)
+### Community 775 - "specs/input/backup/app_sebelum-activity-log_30-10-2026.js"
+Cohesion: 0.14
+Nodes (19): closeGear(), ketHtml(), kfHtml(), kfPreview(), kfValue(), listQuot(), npHtml(), openGear() (+11 more)
+
+### Community 776 - "openModal"
+Cohesion: 0.20
+Nodes (23): companyForm(), invalid(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm(), mpCancel() (+15 more)
+
+### Community 777 - "specs/input/backup/app_sebelum-allin-diskon_30-10-2026.js"
+Cohesion: 0.14
+Nodes (19): closeGear(), ketHtml(), kfHtml(), kfPreview(), kfValue(), listQuot(), npHtml(), openGear() (+11 more)
+
+### Community 778 - "specs/input/backup/app_sebelum-fixed-cost-otomatis_30-10-2026.js"
+Cohesion: 0.14
+Nodes (19): closeGear(), ketHtml(), kfHtml(), kfPreview(), kfValue(), listQuot(), npHtml(), openGear() (+11 more)
+
+### Community 779 - "specs/input/backup/app_sebelum-format-rupiah_30-10-2026.js"
+Cohesion: 0.14
+Nodes (19): closeGear(), ketHtml(), kfHtml(), kfPreview(), kfValue(), listQuot(), npHtml(), openGear() (+11 more)
+
+### Community 780 - "listBlock"
+Cohesion: 0.10
+Nodes (23): attrCell(), listActLog(), listBlock(), listCompany(), listIvc(), listIvcDone(), listKetQtn(), listKfTpl() (+15 more)
+
+### Community 781 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (22): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+14 more)
 
 ### Community 782 - "sweetalert/bower.json"
 Cohesion: 0.13
 Nodes (14): authors, description, devDependencies, jquery, qunit, homepage, keywords, license (+6 more)
 
-### Community 783 - "Breadcrumbs"
+### Community 783 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (22): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+14 more)
+
+### Community 784 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (22): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+14 more)
+
+### Community 785 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (22): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+14 more)
+
+### Community 786 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (22): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+14 more)
+
+### Community 787 - "viewQtnDetail"
+Cohesion: 0.17
+Nodes (23): b2bList(), bisaProses(), isAllin(), kepadaOf(), konfUlangSimpan(), kuotaBar(), linkBadge(), mpSyncDeal() (+15 more)
+
+### Community 788 - "specs_internal/input/backup/app_sebelum-activity-log_30-10-2026.js"
 Cohesion: 0.14
-Nodes (10): Breadcrumbs, Configuration, GPM Installation (Preferred), GPM Update (Preferred), Grav Breadcrumbs Plugin, Installation, Manual Installation, Manual Update (+2 more)
+Nodes (19): closeGear(), ketHtml(), kfHtml(), kfPreview(), kfValue(), listQuot(), npHtml(), openGear() (+11 more)
 
-### Community 784 - "error/README.md"
+### Community 789 - "openModal"
+Cohesion: 0.20
+Nodes (23): companyForm(), invalid(), ivcSetor(), ketForm(), kfForm(), logAct(), masterForm(), mpCancel() (+15 more)
+
+### Community 790 - "specs_internal/input/backup/app_sebelum-allin-diskon_30-10-2026.js"
+Cohesion: 0.14
+Nodes (19): closeGear(), ketHtml(), kfHtml(), kfPreview(), kfValue(), listQuot(), npHtml(), openGear() (+11 more)
+
+### Community 791 - "specs_internal/input/backup/app_sebelum-fixed-cost-otomatis_30-10-2026.js"
+Cohesion: 0.14
+Nodes (19): closeGear(), ketHtml(), kfHtml(), kfPreview(), kfValue(), listQuot(), npHtml(), openGear() (+11 more)
+
+### Community 792 - "specs_internal/input/backup/app_sebelum-format-rupiah_30-10-2026.js"
+Cohesion: 0.14
+Nodes (19): closeGear(), ketHtml(), kfHtml(), kfPreview(), kfValue(), listQuot(), npHtml(), openGear() (+11 more)
+
+### Community 793 - "listBlock"
+Cohesion: 0.10
+Nodes (23): attrCell(), listActLog(), listBlock(), listCompany(), listIvc(), listIvcDone(), listKetQtn(), listKfTpl() (+15 more)
+
+### Community 794 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (22): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+14 more)
+
+### Community 795 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (22): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+14 more)
+
+### Community 796 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (22): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+14 more)
+
+### Community 797 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (22): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+14 more)
+
+### Community 798 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (22): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+14 more)
+
+### Community 799 - "qtnForm"
+Cohesion: 0.18
+Nodes (23): akhirTahun(), b2bAllinDefault(), bayarHtml(), bayarTxt(), isB2bD(), pctTxt(), qtnBody(), qtnChange() (+15 more)
+
+### Community 800 - "akses_helper.php"
 Cohesion: 0.13
-Nodes (13): CLI Usage, Commands, Custom error pages, GPM Installation (Preferred), GPM Update (Preferred), Grav Error Plugin, Installation, Manual Installation (+5 more)
+Nodes (8): lm_access_map(), lm_aksi_list(), lm_icon_svg(), lm_icons(), lm_is_admin(), lm_menu_tree(), lm_user_id(), Menu_labmania
 
-### Community 788 - "Autofilter Expressions"
+### Community 801 - "init"
+Cohesion: 0.14
+Nodes (16): init(), combine(), draw(), drawPie(), drawLabels(), drawDonutHole(), drawOverlay(), findNearbySlice() (+8 more)
+
+### Community 802 - "MultipleSelection"
+Cohesion: 0.14
+Nodes (4): HidePlaceholder(), MultipleSelection(), Placeholder(), SingleSelection()
+
+### Community 805 - "createFromConfig"
+Cohesion: 0.15
+Nodes (22): checkOverflow(), configFromInput(), configFromISO(), configFromString(), configFromStringAndArray(), configFromStringAndFormat(), copyConfig(), createFromConfig() (+14 more)
+
+### Community 806 - "init"
+Cohesion: 0.14
+Nodes (16): init(), combine(), draw(), drawPie(), drawLabels(), drawDonutHole(), drawOverlay(), findNearbySlice() (+8 more)
+
+### Community 807 - "MultipleSelection"
+Cohesion: 0.14
+Nodes (4): HidePlaceholder(), MultipleSelection(), Placeholder(), SingleSelection()
+
+### Community 809 - "UserOverrideTest"
+Cohesion: 0.18
+Nodes (8): Select2 does not function properly when I use it inside a Bootstrap modal., The dropdown becomes misaligned/displaced when using pinch-zoom., Automatic selection, Built-in escaping, Dropdown placement, Forcing the dropdown to remain open after selection, Templating, UserOverrideTest
+
+### Community 814 - "php-enum/composer.json"
+Cohesion: 0.09
+Nodes (21): authors, autoload, classmap, autoload-dev, psr-4, psr-4, description, homepage (+13 more)
+
+### Community 816 - "General Rules"
+Cohesion: 0.09
+Nodes (20): As-is vs to-be, BPMN Conventions, Diagram levels (this project's 3-level scheme), Diagram types actually used here, Event types, Gateway types, No implicit merge — every convergence gets a gateway, Pools and lanes (+12 more)
+
+### Community 817 - "openModal"
+Cohesion: 0.21
+Nodes (22): companyForm(), invalid(), ketForm(), kfForm(), logAct(), masterForm(), mpCancel(), mpFinal() (+14 more)
+
+### Community 818 - "openModal"
+Cohesion: 0.21
+Nodes (22): companyForm(), invalid(), ketForm(), kfForm(), logAct(), masterForm(), mpCancel(), mpFinal() (+14 more)
+
+### Community 819 - "calc"
 Cohesion: 0.13
-Nodes (14): Applying the Filter, Autofilter Expressions, AutoFilter Reference, AutoFilter Sorting, Custom filters, DateGroup Filters, Displaying Filtered Rows, Dynamic Filters (+6 more)
+Nodes (22): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+14 more)
 
-### Community 791 - "http-message/composer.json"
+### Community 820 - "openModal"
+Cohesion: 0.21
+Nodes (22): companyForm(), invalid(), ketForm(), kfForm(), logAct(), masterForm(), mpCancel(), mpFinal() (+14 more)
+
+### Community 821 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (21): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+13 more)
+
+### Community 822 - "viewQtnDetail"
+Cohesion: 0.17
+Nodes (22): addDays(), b2bList(), dealRows(), invTerbit(), isAllin(), mpSyncDeal(), opsiUlang(), pagePenawaran() (+14 more)
+
+### Community 823 - "viewQtnDetail"
+Cohesion: 0.17
+Nodes (22): addDays(), b2bList(), dealRows(), invTerbit(), isAllin(), mpSyncDeal(), opsiUlang(), pagePenawaran() (+14 more)
+
+### Community 824 - "viewQtnDetail"
+Cohesion: 0.17
+Nodes (22): addDays(), b2bList(), dealRows(), invTerbit(), isAllin(), mpSyncDeal(), opsiUlang(), pagePenawaran() (+14 more)
+
+### Community 825 - "linkPublish"
+Cohesion: 0.15
+Nodes (22): ISIAN_KEY(), isianOf(), kfB2bHtml(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSection() (+14 more)
+
+### Community 826 - "linkPublish"
+Cohesion: 0.15
+Nodes (22): ISIAN_KEY(), isianOf(), kfB2bHtml(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSection() (+14 more)
+
+### Community 827 - "General Rules"
+Cohesion: 0.09
+Nodes (20): As-is vs to-be, BPMN Conventions, Diagram levels (this project's 3-level scheme), Diagram types actually used here, Event types, Gateway types, No implicit merge — every convergence gets a gateway, Pools and lanes (+12 more)
+
+### Community 828 - "openModal"
+Cohesion: 0.21
+Nodes (22): companyForm(), invalid(), ketForm(), kfForm(), logAct(), masterForm(), mpCancel(), mpFinal() (+14 more)
+
+### Community 829 - "openModal"
+Cohesion: 0.21
+Nodes (22): companyForm(), invalid(), ketForm(), kfForm(), logAct(), masterForm(), mpCancel(), mpFinal() (+14 more)
+
+### Community 830 - "calc"
 Cohesion: 0.13
-Nodes (14): authors, autoload, psr-4, dev-master, description, extra, branch-alias, homepage (+6 more)
+Nodes (22): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+14 more)
 
-### Community 792 - "log/composer.json"
+### Community 831 - "openModal"
+Cohesion: 0.21
+Nodes (22): companyForm(), invalid(), ketForm(), kfForm(), logAct(), masterForm(), mpCancel(), mpFinal() (+14 more)
+
+### Community 832 - "4. Kebutuhan Fungsional (FR)"
+Cohesion: 0.09
+Nodes (21): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+13 more)
+
+### Community 833 - "me"
+Cohesion: 0.21
+Nodes (19): me(), B(), c(), h(), j(), k(), l(), N() (+11 more)
+
+### Community 834 - ".get"
+Cohesion: 0.21
+Nodes (4): ArrayAdapter(), SelectAdapter(), Tags(), Tokenizer()
+
+### Community 836 - "me"
+Cohesion: 0.21
+Nodes (19): me(), B(), c(), h(), j(), k(), l(), N() (+11 more)
+
+### Community 837 - ".get"
+Cohesion: 0.21
+Nodes (4): ArrayAdapter(), SelectAdapter(), Tags(), Tokenizer()
+
+### Community 840 - "ERD Database - Modul Expense Report Project"
+Cohesion: 0.10
+Nodes (20): 1. kons_tr_expense_report_project_header, 2. kons_tr_expense_report_project_detail, 3. kons_tr_bukti_penggunaan_expense, 4. kons_tr_expense_report_bukti_pengembalian, A. Expense Report Project (Flow Utama), Alur Kalkulasi Selisih & Approval, Catatan Teknis, Daftar Tabel (+12 more)
+
+### Community 841 - "ERD Database - Modul Project Budgeting"
+Cohesion: 0.10
+Nodes (20): 1. kons_tr_spk_budgeting, 2. kons_tr_spk_budgeting_aktifitas, 3. kons_tr_spk_budgeting_akomodasi, 4. kons_tr_spk_budgeting_others, 5. kons_tr_spk_budgeting_lab, 6. kons_tr_spk_budgeting_subcont_tenaga_ahli, 7. kons_tr_spk_budgeting_subcont_perusahaan, Alur Approval Project Budgeting (Single-level) (+12 more)
+
+### Community 843 - "TypeFilter"
+Cohesion: 0.12
+Nodes (5): DateIntervalFilter, ReplaceFilter, ArrayObjectFilter, TypeFilter, TypeMatcher
+
+### Community 844 - "require"
+Cohesion: 0.10
+Nodes (21): require, composer/pcre, ext-ctype, ext-dom, ext-fileinfo, ext-filter, ext-gd, ext-iconv (+13 more)
+
+### Community 845 - "Matrix"
+Cohesion: 0.15
+Nodes (3): GraphicsState, Matrix, Vector
+
+### Community 846 - "Product.vue"
+Cohesion: 0.10
+Nodes (17): appliedFilters, columns, confirmation, current, done, editForm, fields, filter (+9 more)
+
+### Community 847 - "Reschedule.vue"
+Cohesion: 0.11
+Nodes (19): addDays(), applyShift(), changedLines, confirmation, dateChanged, Detail, endDate, form (+11 more)
+
+### Community 848 - "specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 849 - "specs/final/Master - Quotation/Mock Up Master - Quotation/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 850 - "openModal"
+Cohesion: 0.20
+Nodes (21): companyForm(), confirmDelete(), invalid(), ketForm(), kfForm(), masterForm(), mpCancel(), openModal() (+13 more)
+
+### Community 851 - "openModal"
+Cohesion: 0.20
+Nodes (21): companyForm(), confirmDelete(), invalid(), ketForm(), kfForm(), masterForm(), mpCancel(), openModal() (+13 more)
+
+### Community 852 - "openModal"
+Cohesion: 0.20
+Nodes (21): companyForm(), confirmDelete(), invalid(), ketForm(), kfForm(), masterForm(), mpCancel(), openModal() (+13 more)
+
+### Community 853 - "openModal"
+Cohesion: 0.20
+Nodes (21): companyForm(), confirmDelete(), invalid(), ketForm(), kfForm(), masterForm(), mpCancel(), openModal() (+13 more)
+
+### Community 854 - "openModal"
+Cohesion: 0.22
+Nodes (21): companyForm(), invalid(), ivcSetor(), ketForm(), kfForm(), masterForm(), mpCancel(), mpFinal() (+13 more)
+
+### Community 855 - "openModal"
+Cohesion: 0.21
+Nodes (21): companyForm(), confirmDelete(), invalid(), ivcSetor(), ketForm(), kfForm(), masterForm(), mpCancel() (+13 more)
+
+### Community 856 - "calc"
 Cohesion: 0.13
-Nodes (14): authors, autoload, psr-4, dev-master, description, extra, branch-alias, homepage (+6 more)
+Nodes (21): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+13 more)
 
-### Community 795 - ".file"
-Cohesion: 0.26
-Nodes (12): hyphenateWord(), setLocale(), CheckTTF(), MakeFont(), MakeFontDescriptor(), MakeFontEncoding(), MakeWidthArray(), ReadAFM() (+4 more)
+### Community 857 - "openModal"
+Cohesion: 0.22
+Nodes (21): companyForm(), invalid(), ivcSetor(), ketForm(), kfForm(), masterForm(), mpCancel(), mpFinal() (+13 more)
 
-### Community 799 - "incoming/views/Add.php"
-Cohesion: 0.19
-Nodes (4): cariPanjang(), cariSelisih(), getNum(), number_format()
+### Community 858 - "openModal"
+Cohesion: 0.21
+Nodes (21): companyForm(), confirmDelete(), invalid(), ivcSetor(), ketForm(), kfForm(), masterForm(), mpCancel() (+13 more)
 
-### Community 800 - "add_inquiry.php"
+### Community 859 - "Kebutuhan Fungsional & Non-Fungsional — Modul Produk Labmania"
+Cohesion: 0.10
+Nodes (20): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+12 more)
+
+### Community 860 - "viewQtnDetail"
+Cohesion: 0.20
+Nodes (21): bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), isAllin(), isB2bQtn(), kepadaOf(), listBatchDetail() (+13 more)
+
+### Community 861 - "qtnForm"
+Cohesion: 0.17
+Nodes (21): akhirTahun(), b2bAllinDefault(), isB2bD(), kuotaLain(), linkToken(), lmiNo(), qtnBody(), qtnChange() (+13 more)
+
+### Community 862 - "qtnForm"
 Cohesion: 0.16
-Nodes (4): cekqtymutasi(), filterAngka(), load_detail(), saveinquiry()
+Nodes (21): akhirTahun(), b2bAllinDefault(), b2bHargaRows(), isB2bD(), lmiNo(), qtnBody(), qtnChange(), qtnData() (+13 more)
 
-### Community 802 - "init"
+### Community 863 - "qtnForm"
+Cohesion: 0.16
+Nodes (21): akhirTahun(), b2bAllinDefault(), b2bHargaRows(), isB2bD(), lmiNo(), qtnBody(), qtnChange(), qtnData() (+13 more)
+
+### Community 864 - "listQtn"
+Cohesion: 0.20
+Nodes (21): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+13 more)
+
+### Community 865 - "qtnForm"
+Cohesion: 0.16
+Nodes (21): akhirTahun(), b2bAllinDefault(), b2bHargaRows(), isB2bD(), lmiNo(), qtnBody(), qtnChange(), qtnData() (+13 more)
+
+### Community 866 - "qtnForm"
+Cohesion: 0.16
+Nodes (21): akhirTahun(), b2bAllinDefault(), b2bHargaRows(), isB2bD(), lmiNo(), qtnBody(), qtnChange(), qtnData() (+13 more)
+
+### Community 867 - "qtnForm"
+Cohesion: 0.17
+Nodes (21): akhirTahun(), b2bAllinDefault(), isB2bD(), kuotaLain(), linkToken(), lmiNo(), qtnBody(), qtnChange() (+13 more)
+
+### Community 868 - "qtnForm"
+Cohesion: 0.16
+Nodes (21): akhirTahun(), b2bAllinDefault(), isB2bD(), kfB2bHtml(), lmiNo(), qtnBody(), qtnChange(), qtnData() (+13 more)
+
+### Community 869 - "qtnForm"
+Cohesion: 0.16
+Nodes (21): akhirTahun(), b2bAllinDefault(), isB2bD(), kfB2bHtml(), linkToken(), lmiNo(), qtnBody(), qtnChange() (+13 more)
+
+### Community 870 - "qtnForm"
+Cohesion: 0.17
+Nodes (21): akhirTahun(), b2bAllinDefault(), isB2bD(), kuotaLain(), linkToken(), lmiNo(), qtnBody(), qtnChange() (+13 more)
+
+### Community 871 - "qtnForm"
+Cohesion: 0.16
+Nodes (21): akhirTahun(), b2bAllinDefault(), b2bHargaRows(), isB2bD(), lmiNo(), qtnBody(), qtnChange(), qtnData() (+13 more)
+
+### Community 872 - "qtnForm"
+Cohesion: 0.16
+Nodes (21): akhirTahun(), b2bAllinDefault(), b2bHargaRows(), isB2bD(), lmiNo(), qtnBody(), qtnChange(), qtnData() (+13 more)
+
+### Community 873 - "viewQtnDetail"
+Cohesion: 0.20
+Nodes (21): bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), isAllin(), isB2bQtn(), kepadaOf(), listBatchDetail() (+13 more)
+
+### Community 874 - "mod-role-permission-to-be_sebelum-jawaban-multi-master-refund-top_13-11-2026.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 875 - "mod-role-permission-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 876 - "mod-role-permission-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 877 - "mod-role-permission-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 878 - "mod-role-permission-to-be_sebelum-tabel-minimalis_12-11-2026.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 879 - "mod-role-permission-to-be_sebelum-tutorial-semua-modul_12-11-2026.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 880 - "specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 881 - "specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 882 - "openModal"
+Cohesion: 0.20
+Nodes (21): companyForm(), confirmDelete(), invalid(), ketForm(), kfForm(), masterForm(), mpCancel(), openModal() (+13 more)
+
+### Community 883 - "openModal"
+Cohesion: 0.20
+Nodes (21): companyForm(), confirmDelete(), invalid(), ketForm(), kfForm(), masterForm(), mpCancel(), openModal() (+13 more)
+
+### Community 884 - "openModal"
+Cohesion: 0.20
+Nodes (21): companyForm(), confirmDelete(), invalid(), ketForm(), kfForm(), masterForm(), mpCancel(), openModal() (+13 more)
+
+### Community 885 - "openModal"
+Cohesion: 0.20
+Nodes (21): companyForm(), confirmDelete(), invalid(), ketForm(), kfForm(), masterForm(), mpCancel(), openModal() (+13 more)
+
+### Community 886 - "openModal"
+Cohesion: 0.22
+Nodes (21): companyForm(), invalid(), ivcSetor(), ketForm(), kfForm(), masterForm(), mpCancel(), mpFinal() (+13 more)
+
+### Community 887 - "openModal"
+Cohesion: 0.21
+Nodes (21): companyForm(), confirmDelete(), invalid(), ivcSetor(), ketForm(), kfForm(), masterForm(), mpCancel() (+13 more)
+
+### Community 888 - "calc"
+Cohesion: 0.13
+Nodes (21): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+13 more)
+
+### Community 889 - "openModal"
+Cohesion: 0.22
+Nodes (21): companyForm(), invalid(), ivcSetor(), ketForm(), kfForm(), masterForm(), mpCancel(), mpFinal() (+13 more)
+
+### Community 890 - "openModal"
+Cohesion: 0.21
+Nodes (21): companyForm(), confirmDelete(), invalid(), ivcSetor(), ketForm(), kfForm(), masterForm(), mpCancel() (+13 more)
+
+### Community 891 - "Kebutuhan Fungsional & Non-Fungsional — Modul Produk Labmania"
+Cohesion: 0.10
+Nodes (20): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Struktur Produk, 4.2 Master Atribut Produk, 4.3 Product Combine & Paket Produk (+12 more)
+
+### Community 892 - "viewQtnDetail"
+Cohesion: 0.20
+Nodes (21): bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), isAllin(), isB2bQtn(), kepadaOf(), listBatchDetail() (+13 more)
+
+### Community 893 - "qtnForm"
+Cohesion: 0.17
+Nodes (21): akhirTahun(), b2bAllinDefault(), isB2bD(), kuotaLain(), linkToken(), lmiNo(), qtnBody(), qtnChange() (+13 more)
+
+### Community 894 - "qtnForm"
+Cohesion: 0.17
+Nodes (21): akhirTahun(), b2bAllinDefault(), isB2bD(), kuotaLain(), linkToken(), lmiNo(), qtnBody(), qtnChange() (+13 more)
+
+### Community 895 - "qtnForm"
+Cohesion: 0.17
+Nodes (21): akhirTahun(), b2bAllinDefault(), isB2bD(), kuotaLain(), linkToken(), lmiNo(), qtnBody(), qtnChange() (+13 more)
+
+### Community 896 - "viewQtnDetail"
+Cohesion: 0.20
+Nodes (21): bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), isAllin(), isB2bQtn(), kepadaOf(), listBatchDetail() (+13 more)
+
+### Community 897 - "specs_internal/ui-mockup/produk/Labmania/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 898 - "specs_internal/ui-mockup/produk/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 899 - "specs_internal/ui-mockup/produk-to-be/Labmania/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 900 - "specs_internal/ui-mockup/produk-to-be/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 901 - "specs/ui-mockup/produk/Labmania/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 902 - "specs/ui-mockup/produk/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 903 - "specs/ui-mockup/produk-to-be/Labmania/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 904 - "specs/ui-mockup/produk-to-be/mod-role-permission.js"
+Cohesion: 0.22
+Nodes (20): ADMIN_ID, AK_ACTS, akActsOf(), akAllKeys(), akCode(), akCount(), akEdit(), akFull() (+12 more)
+
+### Community 905 - "QRtools"
+Cohesion: 0.18
+Nodes (3): QRcode, QRencode, QRtools
+
+### Community 906 - "adminlte/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.js"
+Cohesion: 0.25
+Nodes (19): _fnBlur(), _fnCaptureKeys(), _fnCellFromCoords(), _fnClick(), _fnCoordsFromCell(), _fnEventAdd(), _fnEventAddTemplate(), _fnEventFire() (+11 more)
+
+### Community 908 - "autoNumeric.js"
+Cohesion: 0.16
+Nodes (13): autoCheck(), autoCode(), autoGroup(), AutoNumericHolder(), autoRound(), autoStrip(), checkEmpty(), convertKeyToNumber() (+5 more)
+
+### Community 909 - "assets/plugins/datatables/extensions/KeyTable/js/dataTables.keyTable.js"
+Cohesion: 0.25
+Nodes (19): _fnBlur(), _fnCaptureKeys(), _fnCellFromCoords(), _fnClick(), _fnCoordsFromCell(), _fnEventAdd(), _fnEventAddTemplate(), _fnEventFire() (+11 more)
+
+### Community 910 - "Changed method and option names"
+Cohesion: 0.10
+Nodes (19): Advanced matching of searches, Changed method and option names, Custom data adapters instead of `query`, Declaring options using `data-*` attributes, Deprecated and removed methods, Display reflects the actual order of the values, More flexible placeholders, No more hidden input tags (+11 more)
+
+### Community 912 - "Struktur Tabel"
+Cohesion: 0.10
+Nodes (19): 1. kons_tr_kasbon_project_header, 2. kons_tr_kasbon_project_akomodasi, 3. kons_tr_kasbon_project_lab, 4. kons_tr_kasbon_project_others, 5. kons_tr_kasbon_project_subcont, 6. kons_tr_kasbon_project_subcont_perusahaan, 7. kons_tr_kasbon_project_subcont_tenaga_ahli, 8. kons_tr_req_kasbon_project (+11 more)
+
+### Community 915 - "WatermarkImage"
+Cohesion: 0.10
+Nodes (3): Watermark, WatermarkImage, WatermarkText
+
+### Community 916 - "polyfill-mbstring/composer.json"
+Cohesion: 0.10
+Nodes (19): authors, description, extra, thanks, homepage, keywords, license, minimum-stability (+11 more)
+
+### Community 917 - "TemplateKonfirmasi.vue"
+Cohesion: 0.12
+Nodes (17): adding, appliedFilters, close(), columns, confirmation, contoh(), editing, filter (+9 more)
+
+### Community 918 - "calc"
+Cohesion: 0.14
+Nodes (20): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+12 more)
+
+### Community 919 - "calc"
+Cohesion: 0.14
+Nodes (20): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+12 more)
+
+### Community 920 - "calc"
+Cohesion: 0.14
+Nodes (20): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+12 more)
+
+### Community 921 - "calc"
+Cohesion: 0.14
+Nodes (20): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+12 more)
+
+### Community 922 - "calc"
+Cohesion: 0.14
+Nodes (20): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), qtPrint() (+12 more)
+
+### Community 923 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 924 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 925 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 926 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 927 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 928 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 929 - "viewQtnDetail"
+Cohesion: 0.18
+Nodes (20): b2bHargaRows(), dokList(), isAllin(), kfB2bHtml(), kuotaBar(), pageKonfirmasi(), pageKonfirmasiB2b(), pagePenawaran() (+12 more)
+
+### Community 930 - "pesertaById"
+Cohesion: 0.18
+Nodes (20): b2bList(), bpMatch(), dataPesertaTab(), dealRows(), dokList(), fmtStamp(), kepadaOf(), listBatchDetail() (+12 more)
+
+### Community 931 - "Bagian 3 — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (20): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+12 more)
+
+### Community 932 - "calc"
+Cohesion: 0.14
+Nodes (20): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+12 more)
+
+### Community 933 - "calc"
+Cohesion: 0.14
+Nodes (20): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+12 more)
+
+### Community 934 - "calc"
+Cohesion: 0.14
+Nodes (20): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+12 more)
+
+### Community 935 - "calc"
+Cohesion: 0.14
+Nodes (20): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), mpFinal(), onProgramInput() (+12 more)
+
+### Community 936 - "calc"
+Cohesion: 0.14
+Nodes (20): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), qtPrint() (+12 more)
+
+### Community 937 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 938 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 939 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 940 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 941 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 942 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.10
+Nodes (19): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan, 4.3 Overbudget (+11 more)
+
+### Community 943 - "viewQtnDetail"
+Cohesion: 0.18
+Nodes (20): b2bHargaRows(), dokList(), isAllin(), kfB2bHtml(), kuotaBar(), pageKonfirmasi(), pageKonfirmasiB2b(), pagePenawaran() (+12 more)
+
+### Community 944 - "viewQtnDetail"
+Cohesion: 0.15
+Nodes (20): b2bHargaRows(), dokList(), isAllin(), kfB2bHtml(), kuotaBar(), linkBadge(), pageKonfirmasi(), pageKonfirmasiB2b() (+12 more)
+
+### Community 949 - "System Design Document: Modul Master Divisions"
+Cohesion: 0.11
+Nodes (17): CKEditor 4.5.4, CKEditor 4.5.4, 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact (+9 more)
+
+### Community 950 - "localeData"
+Cohesion: 0.13
+Nodes (19): addFormatToken(), addWeekYearFormatToken(), from(), fromNow(), getSetDayOfWeek(), getSetLocaleDayOfWeek(), getSetWeek(), humanize() (+11 more)
+
+### Community 952 - "db"
+Cohesion: 0.19
+Nodes (18): b(), c(), d(), e(), bb(), db(), eb(), b() (+10 more)
+
+### Community 953 - "create__createDuration"
+Cohesion: 0.12
+Nodes (19): addParseToken(), addTimeToArrayFromToken(), addWeekParseToken(), configFromObject(), create__createDuration(), Duration(), duration_as__valueOf(), getDateOffset() (+11 more)
+
+### Community 956 - ".extract"
+Cohesion: 0.13
+Nodes (3): FixedReader, LineReader, ReaderInterface
+
+### Community 958 - "PhpSpreadsheet"
+Cohesion: 0.11
+Nodes (16): 1.27.1 - 2023-02-08, 1.6.0 - 2019-01-02, Added, Changed, Fixed, Fixed, How to release, Unit Tests (+8 more)
+
+### Community 959 - "TextGrid"
+Cohesion: 0.19
+Nodes (5): TextGrid, TextGridRightAlign, floatOrInt, none, numeric
+
+### Community 960 - "ServerRequestInterface"
+Cohesion: 0.12
+Nodes (3): ServerRequestFactoryInterface, `Psr\Http\Message\ServerRequestInterface` Methods, ServerRequestInterface
+
+### Community 961 - "Accessibility Code Patterns"
+Cohesion: 0.11
+Nodes (16): Accessibility Code Patterns, ARIA tabs, Dragging movements, Error handling, Form labels, Live regions and notifications, Modal focus trap, Pointer cursor base layer (+8 more)
+
+### Community 962 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 963 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 964 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 965 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 966 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 967 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 968 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 969 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 970 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 971 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 972 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 973 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 974 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 975 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 976 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 977 - "katalogPages"
+Cohesion: 0.21
+Nodes (19): hargaMulaiOf(), katalogPages(), katalogPrint(), ktBase(), ktFilterText(), ktGroups(), ktHargaTxt(), ktItem() (+11 more)
+
+### Community 978 - "listQtn"
+Cohesion: 0.25
+Nodes (19): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+11 more)
+
+### Community 979 - "viewQtnDetail"
+Cohesion: 0.16
+Nodes (19): isAllin(), kuotaBar(), kuotaPenuh(), linkBadge(), linkBuka(), linkCopy(), linkLewat(), linkSection() (+11 more)
+
+### Community 980 - "viewQtnDetail"
+Cohesion: 0.16
+Nodes (19): isAllin(), kuotaBar(), kuotaPenuh(), linkBadge(), linkBuka(), linkCopy(), linkLewat(), linkSection() (+11 more)
+
+### Community 981 - "viewQtnDetail"
+Cohesion: 0.20
+Nodes (19): b2bHargaRows(), invTerbit(), isAllin(), pageKonfirmasi(), pageKonfirmasiB2b(), pagePenawaran(), pagesSnk(), pdfFoot() (+11 more)
+
+### Community 982 - "linkPublish"
+Cohesion: 0.16
+Nodes (19): ISIAN_KEY(), isianOf(), kolomOf(), kuotaBar(), kuotaPenuh(), LINK_KEY(), linkBadge(), linkBuka() (+11 more)
+
+### Community 983 - "linkPublish"
+Cohesion: 0.15
+Nodes (19): ISIAN_KEY(), kuotaBar(), kuotaPenuh(), LINK_KEY(), linkBadge(), linkBuka(), linkCopy(), linkLewat() (+11 more)
+
+### Community 984 - "viewQtnDetail"
+Cohesion: 0.16
+Nodes (19): isAllin(), kuotaBar(), kuotaPenuh(), linkBadge(), linkBuka(), linkCopy(), linkLewat(), linkSection() (+11 more)
+
+### Community 985 - "viewQtnDetail"
+Cohesion: 0.16
+Nodes (19): isAllin(), kuotaBar(), kuotaPenuh(), linkBadge(), linkBuka(), linkCopy(), linkLewat(), linkSection() (+11 more)
+
+### Community 986 - "Accessibility Code Patterns"
+Cohesion: 0.11
+Nodes (16): Accessibility Code Patterns, ARIA tabs, Dragging movements, Error handling, Form labels, Live regions and notifications, Modal focus trap, Pointer cursor base layer (+8 more)
+
+### Community 987 - ".strToUpper"
+Cohesion: 0.01
+Nodes (35): ynz_terbilang(), {closure#5}(), tocontents, TTFontFile_Analysis, ReadCharset(), SetDefaultBodyCSS(), CI_DB_forge, CI_DB_cubrid_forge (+27 more)
+
+### Community 988 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 989 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 990 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 991 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 992 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 993 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 994 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 995 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 996 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 997 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 998 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 999 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 1000 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 1001 - "calc"
+Cohesion: 0.15
+Nodes (19): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+11 more)
+
+### Community 1002 - "linkPublish"
+Cohesion: 0.15
+Nodes (19): ISIAN_KEY(), kuotaBar(), kuotaPenuh(), LINK_KEY(), linkBadge(), linkBuka(), linkCopy(), linkLewat() (+11 more)
+
+### Community 1003 - "listQtn"
+Cohesion: 0.25
+Nodes (19): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+11 more)
+
+### Community 1004 - "mod-refund.js"
+Cohesion: 0.19
+Nodes (16): listRefund(), listRfAppr(), QSO7, RF_BADGE, RF_SEBAB, RF_ST, rfAppr(), rfBadge() (+8 more)
+
+### Community 1007 - "adminlte/plugins/datepicker/bootstrap-datepicker.js"
+Cohesion: 0.12
+Nodes (13): opts_from_el(), UTCDate(), UTCToday(), expandFormat(), replaceLongDateFormatTokens(), format(), formatMoment(), longDateFormat() (+5 more)
+
+### Community 1009 - "devDependencies"
+Cohesion: 0.11
+Nodes (18): devDependencies, commitplease, grunt, grunt-bowercopy, grunt-cli, grunt-compare-size, grunt-contrib-concat, grunt-contrib-csslint (+10 more)
+
+### Community 1011 - "Struktur Tabel"
+Cohesion: 0.11
+Nodes (17): 1. kons_tr_spk_penawaran, 2. kons_tr_spk_aktifitas, 3. kons_tr_spk_penawaran_subcont, 4. kons_tr_spk_penawaran_payment, 5. kons_tr_spk_penawaran_history, 6. kons_tr_spk_aktifitas_history, 7. kons_tr_spk_penawaran_subcont_history, 8. kons_tr_spk_penawaran_payment_history (+9 more)
+
+### Community 1016 - "random_compat/composer.json"
+Cohesion: 0.11
+Nodes (17): authors, description, keywords, license, name, require, require-dev, phpunit/phpunit (+9 more)
+
+### Community 1018 - "http-client/composer.json"
+Cohesion: 0.11
+Nodes (17): authors, autoload, psr-4, dev-master, description, extra, branch-alias, homepage (+9 more)
+
+### Community 1019 - "Company.vue"
+Cohesion: 0.14
+Nodes (16): adding, appliedFilters, close(), columns, confirmation, editing, filter, form (+8 more)
+
+### Community 1020 - "Peserta.vue"
+Cohesion: 0.14
+Nodes (15): adding, appliedFilters, close(), columns, confirmation, editing, filter, form (+7 more)
+
+### Community 1021 - "specs/AGENTS.md"
+Cohesion: 0.11
+Nodes (16): Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Mockups use antislop, Never, Never — these destroy work, and a pointer is not enough, OpenCode Operating Procedure, Packages stay separate (+8 more)
+
+### Community 1022 - "Comments That Add Nothing"
+Cohesion: 0.11
+Nodes (17): antislop-code, Code Comment Checklist, Comments That Add Nothing, Decorative Emoji, Decorative Separators, Empty Labels, End Markers, How It Should Read (+9 more)
+
+### Community 1023 - "Group 1: Hard Gate (absolute, no exceptions)"
+Cohesion: 0.11
+Nodes (18): Group 1: Hard Gate (absolute, no exceptions), R-02 — Copywriting, R-03 — Mobile Responsiveness, R-17 — Data & Numbers, R-18 — Testimonials, R-23 — Clarification & Visual Assets, R-24 — Navigation, R-25 — Color Contrast (+10 more)
+
+### Community 1024 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1025 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1026 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1027 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1028 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1029 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1030 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1031 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1032 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1033 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1034 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1035 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1036 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1037 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1038 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1039 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1040 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1041 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1042 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1043 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.11
+Nodes (17): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan (Kasbon / Direct Payment), 4.3 Overbudget (+9 more)
+
+### Community 1044 - "Kebutuhan Fungsional & Non-Fungsional — Modul Program Penjualan Labmania"
+Cohesion: 0.11
+Nodes (17): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Program — umum, 4.2 Costing & Simulasi Program Public, 4.3 Costing Program B2B (+9 more)
+
+### Community 1045 - "listQtn"
+Cohesion: 0.27
+Nodes (18): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+10 more)
+
+### Community 1046 - "linkPublish"
+Cohesion: 0.17
+Nodes (18): ISIAN_KEY(), isianOf(), kuotaBar(), kuotaPenuh(), LINK_KEY(), linkBadge(), linkBuka(), linkLewat() (+10 more)
+
+### Community 1047 - "listQtn"
+Cohesion: 0.27
+Nodes (18): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+10 more)
+
+### Community 1048 - "listQtn"
+Cohesion: 0.27
+Nodes (18): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+10 more)
+
+### Community 1049 - "listQtn"
+Cohesion: 0.27
+Nodes (18): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+10 more)
+
+### Community 1050 - "viewQtnDetail"
+Cohesion: 0.18
+Nodes (18): b2bHargaRows(), dokList(), isAllin(), pageKonfirmasi(), pageKonfirmasiB2b(), pagePenawaran(), pagesSnk(), pdfFoot() (+10 more)
+
+### Community 1051 - "listQtn"
+Cohesion: 0.27
+Nodes (18): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+10 more)
+
+### Community 1052 - "qtnForm"
+Cohesion: 0.20
+Nodes (18): akhirTahun(), kuotaLain(), linkToken(), lmiNo(), qtnBody(), qtnChange(), qtnData(), qtnErrors() (+10 more)
+
+### Community 1053 - "listQtn"
+Cohesion: 0.27
+Nodes (18): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+10 more)
+
+### Community 1054 - "listQtn"
+Cohesion: 0.27
+Nodes (18): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+10 more)
+
+### Community 1055 - "listQtn"
+Cohesion: 0.27
+Nodes (18): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+10 more)
+
+### Community 1056 - "linkPublish"
+Cohesion: 0.17
+Nodes (18): ISIAN_KEY(), isianOf(), kuotaBar(), kuotaPenuh(), LINK_KEY(), linkBadge(), linkBuka(), linkLewat() (+10 more)
+
+### Community 1057 - "specs_internal/AGENTS.md"
+Cohesion: 0.11
+Nodes (16): Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Mockups use antislop, Never, Never — these destroy work, and a pointer is not enough, OpenCode Operating Procedure, Packages stay separate (+8 more)
+
+### Community 1058 - "Comments That Add Nothing"
+Cohesion: 0.11
+Nodes (17): antislop-code, Code Comment Checklist, Comments That Add Nothing, Decorative Emoji, Decorative Separators, Empty Labels, End Markers, How It Should Read (+9 more)
+
+### Community 1059 - "Group 1: Hard Gate (absolute, no exceptions)"
+Cohesion: 0.11
+Nodes (18): Group 1: Hard Gate (absolute, no exceptions), R-02 — Copywriting, R-03 — Mobile Responsiveness, R-17 — Data & Numbers, R-18 — Testimonials, R-23 — Clarification & Visual Assets, R-24 — Navigation, R-25 — Color Contrast (+10 more)
+
+### Community 1060 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1061 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1062 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1063 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1064 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1065 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1066 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1067 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1068 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1069 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1070 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1071 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1072 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1073 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1074 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1075 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1076 - "qtnForm"
+Cohesion: 0.16
+Nodes (18): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+10 more)
+
+### Community 1077 - "Kebutuhan Fungsional & Non-Fungsional — Modul Pengajuan Biaya Labmania"
+Cohesion: 0.11
+Nodes (17): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar & halaman program, 4.2 Form Add Pengajuan (Kasbon / Direct Payment), 4.3 Overbudget (+9 more)
+
+### Community 1078 - "Kebutuhan Fungsional & Non-Fungsional — Modul Program Penjualan Labmania"
+Cohesion: 0.11
+Nodes (17): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Program — umum, 4.2 Costing & Simulasi Program Public, 4.3 Costing Program B2B (+9 more)
+
+### Community 1079 - "listQtn"
+Cohesion: 0.27
+Nodes (18): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+10 more)
+
+### Community 1080 - "linkPublish"
+Cohesion: 0.17
+Nodes (18): ISIAN_KEY(), isianOf(), kuotaBar(), kuotaPenuh(), LINK_KEY(), linkBadge(), linkBuka(), linkLewat() (+10 more)
+
+### Community 1081 - "qtnForm"
+Cohesion: 0.20
+Nodes (18): akhirTahun(), kuotaLain(), linkToken(), lmiNo(), qtnBody(), qtnChange(), qtnData(), qtnErrors() (+10 more)
+
+### Community 1082 - "listQtn"
+Cohesion: 0.27
+Nodes (18): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), kuotaLain(), listBatchPeserta(), listQtn() (+10 more)
+
+### Community 1083 - "linkPublish"
+Cohesion: 0.17
+Nodes (18): ISIAN_KEY(), isianOf(), kuotaBar(), kuotaPenuh(), LINK_KEY(), linkBadge(), linkBuka(), linkLewat() (+10 more)
+
+### Community 1085 - "ServerDataTableScenarios"
+Cohesion: 0.16
+Nodes (3): ServerDataTableTest, ServerDataTableMysqlTest, ServerDataTableScenarios
+
+### Community 1086 - "adminlte/plugins/flot/jquery.flot.image.js"
+Cohesion: 0.18
+Nodes (13): drawSeries(), init(), drawSeries(), init(), processRawData(), processRawData(), drawSeries(), init() (+5 more)
+
+### Community 1087 - "r"
+Cohesion: 0.18
+Nodes (17): b(), d(), ee(), n(), j(), a(), E(), i() (+9 more)
+
+### Community 1088 - "ye"
+Cohesion: 0.24
+Nodes (17): i(), g(), I(), s(), w(), ye(), a(), b() (+9 more)
+
+### Community 1089 - "getLazarSoftScanner"
+Cohesion: 0.15
+Nodes (11): getLazarSoftScanner(), a(), C(), D(), E(), f(), i(), o() (+3 more)
+
+### Community 1090 - "r"
+Cohesion: 0.18
+Nodes (17): b(), d(), ee(), n(), j(), a(), E(), i() (+9 more)
+
+### Community 1091 - "ye"
+Cohesion: 0.24
+Nodes (17): i(), g(), I(), s(), w(), ye(), a(), b() (+9 more)
+
+### Community 1092 - "breadcrumbs/CHANGELOG.md"
+Cohesion: 0.12
+Nodes (16): 01/09/2015, 01/23/2015, 02/05/2015, 03/06/2015, 07/14/2016, 08/25/2015, 11/30/2014, v1.2.0 (+8 more)
+
+### Community 1093 - "error/CHANGELOG.md"
+Cohesion: 0.12
+Nodes (16): 01/06/2015, 07/14/2015, 07/18/2016, 08/25/2015, 10/19/2016, 11/21/2015, 11/30/2014, 12/11/2015 (+8 more)
+
+### Community 1098 - "http-factory/composer.json"
+Cohesion: 0.12
+Nodes (16): authors, autoload, psr-4, dev-master, description, extra, branch-alias, keywords (+8 more)
+
+### Community 1099 - "Lzw"
+Cohesion: 0.15
+Nodes (5): FilterInterface, Flate, FlateException, Lzw, LzwException
+
+### Community 1100 - "Rate.vue"
+Cohesion: 0.15
+Nodes (15): adding, appliedFilters, close(), columns, confirmation, editing, filter, form (+7 more)
+
+### Community 1101 - "specs/context/index/decisions.md"
+Cohesion: 0.12
+Nodes (12): Keputusan, Keputusan 1: Laravel memakai aplikasi dan database terpisah sampai cutover, Konsekuensi, Konteks, Keputusan 2: Laravel di root, CI3 sebagai arsip, Amending one, Architectural Decisions — index, Consequence (+4 more)
+
+### Community 1102 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (16): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+8 more)
+
+### Community 1103 - "specs/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-manage-peserta.js"
+Cohesion: 0.32
+Nodes (16): listMpst(), MP_FOOT(), mpChunks(), mpClose(), mpDone(), mpInfoTbl(), mpJudul(), mpPeserta() (+8 more)
+
+### Community 1104 - "specs/final/Master - Quotation/Mock Up Master - Quotation/mod-manage-peserta.js"
+Cohesion: 0.32
+Nodes (16): listMpst(), MP_FOOT(), mpChunks(), mpClose(), mpDone(), mpInfoTbl(), mpJudul(), mpPeserta() (+8 more)
+
+### Community 1105 - "AGENTS.md"
+Cohesion: 0.12
+Nodes (16): AGENTS.md, Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Mockups use antislop, Never, Never — these destroy work, and a pointer is not enough, OpenCode Operating Procedure (+8 more)
+
+### Community 1106 - "render"
+Cohesion: 0.14
+Nodes (17): akToggle(), auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm() (+9 more)
+
+### Community 1107 - "listBlock"
+Cohesion: 0.13
+Nodes (17): attrCell(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster(), listMprog(), listPaket() (+9 more)
+
+### Community 1108 - "calc"
+Cohesion: 0.18
+Nodes (17): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+9 more)
+
+### Community 1109 - "listBlock"
+Cohesion: 0.13
+Nodes (17): attrCell(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster(), listMprog(), listPaket() (+9 more)
+
+### Community 1110 - "calc"
+Cohesion: 0.18
+Nodes (17): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+9 more)
+
+### Community 1111 - "listBlock"
+Cohesion: 0.13
+Nodes (17): attrCell(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster(), listMprog(), listPaket() (+9 more)
+
+### Community 1112 - "listBlock"
+Cohesion: 0.13
+Nodes (17): attrCell(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster(), listMprog(), listPaket() (+9 more)
+
+### Community 1113 - "calc"
+Cohesion: 0.18
+Nodes (17): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+9 more)
+
+### Community 1114 - "calc"
+Cohesion: 0.18
+Nodes (17): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+9 more)
+
+### Community 1115 - "calc"
+Cohesion: 0.18
+Nodes (17): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+9 more)
+
+### Community 1116 - "render"
+Cohesion: 0.14
+Nodes (17): akToggle(), auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm() (+9 more)
+
+### Community 1117 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program (Quotation) Labmania"
+Cohesion: 0.12
+Nodes (16): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Quotation — umum, 4.2 Quotation Public, 4.3 Quotation B2B (+8 more)
+
+### Community 1118 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program (Quotation) Labmania"
+Cohesion: 0.12
+Nodes (16): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Quotation — umum, 4.2 Quotation Public, 4.3 Quotation B2B (+8 more)
+
+### Community 1119 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (16): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+8 more)
+
+### Community 1120 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (16): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+8 more)
+
+### Community 1121 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (16): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+8 more)
+
+### Community 1122 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (16): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+8 more)
+
+### Community 1123 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (16): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+8 more)
+
+### Community 1124 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (16): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+8 more)
+
+### Community 1125 - "katalogPages"
+Cohesion: 0.22
+Nodes (17): katalogPages(), katalogPrint(), ktBase(), ktFilterText(), ktGroups(), ktItem(), ktLingkup(), ktLingkupScreen() (+9 more)
+
+### Community 1126 - "katalogPages"
+Cohesion: 0.22
+Nodes (17): katalogPages(), katalogPrint(), ktBase(), ktFilterText(), ktGroups(), ktItem(), ktLingkup(), ktLingkupScreen() (+9 more)
+
+### Community 1127 - "katalogPages"
+Cohesion: 0.22
+Nodes (17): katalogPages(), katalogPrint(), ktBase(), ktFilterText(), ktGroups(), ktItem(), ktLingkup(), ktLingkupScreen() (+9 more)
+
+### Community 1128 - "katalogPages"
+Cohesion: 0.22
+Nodes (17): katalogPages(), katalogPrint(), ktBase(), ktFilterText(), ktGroups(), ktItem(), ktLingkup(), ktLingkupScreen() (+9 more)
+
+### Community 1129 - "katalogPages"
+Cohesion: 0.22
+Nodes (17): katalogPages(), katalogPrint(), ktBase(), ktFilterText(), ktGroups(), ktItem(), ktLingkup(), ktLingkupScreen() (+9 more)
+
+### Community 1130 - "katalogPages"
+Cohesion: 0.22
+Nodes (17): katalogPages(), katalogPrint(), ktBase(), ktFilterText(), ktGroups(), ktItem(), ktLingkup(), ktLingkupScreen() (+9 more)
+
+### Community 1131 - "katalogPages"
+Cohesion: 0.22
+Nodes (17): katalogPages(), katalogPrint(), ktBase(), ktFilterText(), ktGroups(), ktItem(), ktLingkup(), ktLingkupScreen() (+9 more)
+
+### Community 1132 - "paketOf"
+Cohesion: 0.21
+Nodes (17): companyOf(), fmtRange(), fmtTgl(), listQuot(), mpCalc(), mpFinal(), mpJadwalTxt(), mpOf() (+9 more)
+
+### Community 1133 - "qtnForm"
+Cohesion: 0.20
+Nodes (17): akhirTahun(), linkToken(), lmiNo(), qtnBody(), qtnChange(), qtnData(), qtnErrors(), qtnForm() (+9 more)
+
+### Community 1134 - "pagePenawaran"
+Cohesion: 0.22
+Nodes (17): bpPdf(), pageKonfirmasi(), pagePenawaran(), pagesSnk(), pdfFoot(), pdfMount(), pdfPage(), pdfWrap() (+9 more)
+
+### Community 1135 - "isB2bQtn"
+Cohesion: 0.26
+Nodes (17): b2bList(), bpPdf(), isB2bQtn(), kbOf(), pdfMount(), pdfWrap(), qpsPreview(), qtnConfirm() (+9 more)
+
+### Community 1136 - "psAktif"
+Cohesion: 0.18
+Nodes (17): bisaProses(), invBayar(), konfUlangSimpan(), kuotaBar(), kuotaPenuh(), linkBadge(), linkBuka(), linkLewat() (+9 more)
+
+### Community 1137 - "linkPublish"
+Cohesion: 0.17
+Nodes (17): ISIAN_KEY(), isianOf(), kolomOf(), LINK_KEY(), linkCopy(), linkPublish(), linkPublishAll(), linkSection() (+9 more)
+
+### Community 1138 - "isB2bQtn"
+Cohesion: 0.27
+Nodes (17): bpPdf(), isB2bQtn(), kbOf(), kepadaOf(), pdfMount(), pdfWrap(), qpsPreview(), qtnCancel() (+9 more)
+
+### Community 1139 - "qtnForm"
+Cohesion: 0.20
+Nodes (17): akhirTahun(), linkToken(), lmiNo(), qtnBody(), qtnChange(), qtnData(), qtnErrors(), qtnForm() (+9 more)
+
+### Community 1140 - "pagePenawaran"
+Cohesion: 0.22
+Nodes (17): bpPdf(), pageKonfirmasi(), pagePenawaran(), pagesSnk(), pdfFoot(), pdfMount(), pdfPage(), pdfWrap() (+9 more)
+
+### Community 1141 - "specs_internal/final/Invoice - Pengajuan/Mock Up Invoice - Pengajuan/mod-manage-peserta.js"
+Cohesion: 0.32
+Nodes (16): listMpst(), MP_FOOT(), mpChunks(), mpClose(), mpDone(), mpInfoTbl(), mpJudul(), mpPeserta() (+8 more)
+
+### Community 1142 - "specs_internal/final/Master - Quotation/Mock Up Master - Quotation/mod-manage-peserta.js"
+Cohesion: 0.32
+Nodes (16): listMpst(), MP_FOOT(), mpChunks(), mpClose(), mpDone(), mpInfoTbl(), mpJudul(), mpPeserta() (+8 more)
+
+### Community 1143 - "AGENTS.md"
+Cohesion: 0.12
+Nodes (16): AGENTS.md, Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Mockups use antislop, Never, Never — these destroy work, and a pointer is not enough, OpenCode Operating Procedure (+8 more)
+
+### Community 1144 - "render"
+Cohesion: 0.14
+Nodes (17): akToggle(), auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm() (+9 more)
+
+### Community 1145 - "listBlock"
+Cohesion: 0.13
+Nodes (17): attrCell(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster(), listMprog(), listPaket() (+9 more)
+
+### Community 1146 - "calc"
+Cohesion: 0.18
+Nodes (17): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+9 more)
+
+### Community 1147 - "listBlock"
+Cohesion: 0.13
+Nodes (17): attrCell(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster(), listMprog(), listPaket() (+9 more)
+
+### Community 1148 - "calc"
+Cohesion: 0.18
+Nodes (17): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+9 more)
+
+### Community 1149 - "listBlock"
+Cohesion: 0.13
+Nodes (17): attrCell(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster(), listMprog(), listPaket() (+9 more)
+
+### Community 1150 - "listBlock"
+Cohesion: 0.13
+Nodes (17): attrCell(), listBlock(), listCompany(), listKetQtn(), listKfTpl(), listMaster(), listMprog(), listPaket() (+9 more)
+
+### Community 1151 - "calc"
+Cohesion: 0.18
+Nodes (17): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+9 more)
+
+### Community 1152 - "calc"
+Cohesion: 0.18
+Nodes (17): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+9 more)
+
+### Community 1153 - "calc"
+Cohesion: 0.18
+Nodes (17): calc(), costLocked(), costTable(), costWarnings(), dashKpi(), defMeta(), onProgramInput(), refreshCalc() (+9 more)
+
+### Community 1154 - "render"
+Cohesion: 0.14
+Nodes (17): akToggle(), auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm() (+9 more)
+
+### Community 1155 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program (Quotation) Labmania"
+Cohesion: 0.12
+Nodes (16): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Quotation — umum, 4.2 Quotation Public, 4.3 Quotation B2B (+8 more)
+
+### Community 1156 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program (Quotation) Labmania"
+Cohesion: 0.12
+Nodes (16): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Quotation — umum, 4.2 Quotation Public, 4.3 Quotation B2B (+8 more)
+
+### Community 1157 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (16): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+8 more)
+
+### Community 1158 - "qtnForm"
+Cohesion: 0.20
+Nodes (17): akhirTahun(), linkToken(), lmiNo(), qtnBody(), qtnChange(), qtnData(), qtnErrors(), qtnForm() (+9 more)
+
+### Community 1159 - "pagePenawaran"
+Cohesion: 0.22
+Nodes (17): bpPdf(), pageKonfirmasi(), pagePenawaran(), pagesSnk(), pdfFoot(), pdfMount(), pdfPage(), pdfWrap() (+9 more)
+
+### Community 1160 - "isB2bQtn"
+Cohesion: 0.26
+Nodes (17): b2bList(), bpPdf(), isB2bQtn(), kbOf(), pdfMount(), pdfWrap(), qpsPreview(), qtnConfirm() (+9 more)
+
+### Community 1161 - "qtnForm"
+Cohesion: 0.20
+Nodes (17): akhirTahun(), linkToken(), lmiNo(), qtnBody(), qtnChange(), qtnData(), qtnErrors(), qtnForm() (+9 more)
+
+### Community 1167 - "pagePenawaran"
+Cohesion: 0.22
+Nodes (17): bpPdf(), pageKonfirmasi(), pagePenawaran(), pagesSnk(), pdfFoot(), pdfMount(), pdfPage(), pdfWrap() (+9 more)
+
+### Community 1168 - "specs_internal/ui-mockup/produk/Labmania/mod-manage-peserta.js"
+Cohesion: 0.32
+Nodes (16): listMpst(), MP_FOOT(), mpChunks(), mpClose(), mpDone(), mpInfoTbl(), mpJudul(), mpPeserta() (+8 more)
+
+### Community 1169 - "specs_internal/ui-mockup/produk/mod-manage-peserta.js"
+Cohesion: 0.32
+Nodes (16): listMpst(), MP_FOOT(), mpChunks(), mpClose(), mpDone(), mpInfoTbl(), mpJudul(), mpPeserta() (+8 more)
+
+### Community 1170 - "specs_internal/ui-mockup/produk-to-be/Labmania/mod-manage-peserta.js"
+Cohesion: 0.32
+Nodes (16): listMpst(), MP_FOOT(), mpChunks(), mpClose(), mpDone(), mpInfoTbl(), mpJudul(), mpPeserta() (+8 more)
+
+### Community 1171 - "specs/ui-mockup/produk/Labmania/mod-manage-peserta.js"
+Cohesion: 0.32
+Nodes (16): listMpst(), MP_FOOT(), mpChunks(), mpClose(), mpDone(), mpInfoTbl(), mpJudul(), mpPeserta() (+8 more)
+
+### Community 1172 - "specs/ui-mockup/produk/mod-manage-peserta.js"
+Cohesion: 0.32
+Nodes (16): listMpst(), MP_FOOT(), mpChunks(), mpClose(), mpDone(), mpInfoTbl(), mpJudul(), mpPeserta() (+8 more)
+
+### Community 1173 - "specs/ui-mockup/produk-to-be/Labmania/mod-manage-peserta.js"
+Cohesion: 0.32
+Nodes (16): listMpst(), MP_FOOT(), mpChunks(), mpClose(), mpDone(), mpInfoTbl(), mpJudul(), mpPeserta() (+8 more)
+
+### Community 1174 - "C. Fungsional (akun uji, di browser)"
+Cohesion: 0.12
+Nodes (17): A1. Backup dan jalur mundur, A3. Database dan data, A4. Dokumen dan font, A5. COA/GL (finance), A. Sebelum trafik dibuka, B. Lewat reverse proxy (HTTPS, URL publik), C1. Autentikasi, C2. Navigasi dan tabel (+9 more)
+
+### Community 1176 - "penjualan_program/views/form.php"
+Cohesion: 0.23
+Nodes (13): busy(), costTable(), defMeta(), numInput(), refreshCalc(), render(), reschedHistory(), save() (+5 more)
+
+### Community 1181 - ".extend"
+Cohesion: 0.15
+Nodes (6): AjaxAdapter(), Defaults(), oldMatcher(), wrappedMatcher(), Options(), Translation()
+
+### Community 1184 - "stats.js"
+Cohesion: 0.29
+Nodes (14): convertStat(), isStat(), isTemplate(), Linear_Regression(), LSbasic(), P2stats(), PSbasic(), Pstats() (+6 more)
+
+### Community 1186 - ".extend"
+Cohesion: 0.15
+Nodes (6): AjaxAdapter(), Defaults(), oldMatcher(), wrappedMatcher(), Options(), Translation()
+
+### Community 1190 - "PSR7-Usage.md"
+Cohesion: 0.12
+Nodes (15): 1. Getting the body separately, 2. Working directly on response, Adding headers to response:, Append to body, Appending values to headers, Checking if header exists:, Getting array of value from a header (also applies to request), Getting comma-separated values from a header (also applies to request) (+7 more)
+
+### Community 1191 - "Role.vue"
+Cohesion: 0.16
+Nodes (13): adding, close(), columns, confirmation, editing, form, keyword, props (+5 more)
+
+### Community 1192 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1193 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1194 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1195 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1196 - "AGENTS.md"
+Cohesion: 0.12
+Nodes (15): AGENTS.md, Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Never, Never — these destroy work, and a pointer is not enough, OpenCode Operating Procedure, Step 1: Classify the message before doing anything (+7 more)
+
+### Community 1197 - "qtnForm"
+Cohesion: 0.17
+Nodes (16): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+8 more)
+
+### Community 1198 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1199 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1200 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1201 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1202 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1203 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1204 - "qtnForm"
+Cohesion: 0.17
+Nodes (16): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+8 more)
+
+### Community 1205 - "esc"
+Cohesion: 0.12
+Nodes (16): closeModal(), confirmDelete(), countOf(), esc(), field(), invalid(), listBlock(), navSubOpen() (+8 more)
+
+### Community 1206 - "esc"
+Cohesion: 0.12
+Nodes (16): closeModal(), confirmDelete(), countOf(), esc(), field(), invalid(), listBlock(), navSubOpen() (+8 more)
+
+### Community 1207 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1208 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1209 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1210 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1211 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1212 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1213 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1214 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1215 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1216 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1217 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1218 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1219 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1220 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1221 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1222 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1223 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1224 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1225 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1226 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1227 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+7 more)
+
+### Community 1228 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+7 more)
+
+### Community 1229 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+7 more)
+
+### Community 1230 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+7 more)
+
+### Community 1231 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+7 more)
+
+### Community 1232 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1233 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1234 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1235 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1236 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1237 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1238 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1239 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1240 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1241 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1242 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1243 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (15): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+7 more)
+
+### Community 1244 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (15): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+7 more)
+
+### Community 1245 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (15): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+7 more)
+
+### Community 1246 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (15): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+7 more)
+
+### Community 1247 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (15): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+7 more)
+
+### Community 1248 - "main-to-be_sebelum-deal-ulang-so-batal_13-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1249 - "specs/input/backup/main-to-be_sebelum-format-cetak_10-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1250 - "main-to-be_sebelum-jawaban-pertanyaan-terbuka_12-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1251 - "main-to-be_sebelum-link-survey_11-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1252 - "main-to-be_sebelum-menu-gear_13-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1253 - "main-to-be_sebelum-multi-master-top-refund_13-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1254 - "main-to-be_sebelum-opsi-konfirmasi-ulang_12-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1255 - "main-to-be_sebelum-panduan-menu_12-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1256 - "main-to-be_sebelum-reschedule-refund_12-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1257 - "main-to-be_sebelum-tabel-minimalis_12-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1258 - "main-to-be_sebelum-tutorial-driverjs_12-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1259 - "main-to-be_sebelum-tutorial-semua-modul_12-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1260 - "listQtn"
+Cohesion: 0.32
+Nodes (16): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), listBatchPeserta(), listQtn(), pendOf() (+8 more)
+
+### Community 1261 - "listQtn"
+Cohesion: 0.32
+Nodes (16): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), listBatchPeserta(), listQtn(), pendOf() (+8 more)
+
+### Community 1262 - "kepadaOf"
+Cohesion: 0.24
+Nodes (16): bpMatch(), dataPesertaTab(), fmtStamp(), kepadaOf(), kuotaPenuh(), linkStatus(), listBatchDetail(), pesertaById() (+8 more)
+
+### Community 1263 - "listQtn"
+Cohesion: 0.32
+Nodes (16): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), listBatchPeserta(), listQtn(), pendOf() (+8 more)
+
+### Community 1264 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1265 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1266 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1267 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1268 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (15): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+7 more)
+
+### Community 1269 - "AGENTS.md"
+Cohesion: 0.12
+Nodes (15): AGENTS.md, Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Never, Never — these destroy work, and a pointer is not enough, OpenCode Operating Procedure, Step 1: Classify the message before doing anything (+7 more)
+
+### Community 1270 - "qtnForm"
+Cohesion: 0.17
+Nodes (16): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+8 more)
+
+### Community 1271 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1272 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1273 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1274 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1275 - "qtnForm"
+Cohesion: 0.17
+Nodes (16): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+8 more)
+
+### Community 1276 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1277 - "render"
+Cohesion: 0.15
+Nodes (16): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbBind(), pbForm(), pbItems() (+8 more)
+
+### Community 1278 - "qtnForm"
+Cohesion: 0.17
+Nodes (16): ketHtml(), ketItems(), kfAct(), kfHtml(), npHtml(), npSave(), qtnAddPeserta(), qtnBody() (+8 more)
+
+### Community 1279 - "calc"
+Cohesion: 0.19
+Nodes (16): calc(), costLocked(), costTable(), costWarnings(), defMeta(), onProgramInput(), refreshCalc(), simInputs() (+8 more)
+
+### Community 1280 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1281 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1282 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1283 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1284 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1285 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1286 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1287 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1288 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1289 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1290 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1291 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1292 - "Kebutuhan Fungsional & Non-Fungsional — Modul Master Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1293 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1294 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1295 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1296 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+7 more)
+
+### Community 1297 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+7 more)
+
+### Community 1298 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+7 more)
+
+### Community 1299 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+7 more)
+
+### Community 1300 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program — umum, 4.2 Public, 4.3 B2B (+7 more)
+
+### Community 1301 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1302 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1303 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1304 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1305 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1306 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.12
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1307 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (15): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+7 more)
+
+### Community 1308 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (15): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+7 more)
+
+### Community 1309 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (15): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+7 more)
+
+### Community 1310 - "Kebutuhan Fungsional & Non-Fungsional — Sales Order (modul Quotation) Labmania · TO BE"
+Cohesion: 0.12
+Nodes (15): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4.1 Pembentukan, 4.2 Daftar, 4.3 View & Print Out, 4.4 Siap dibuatkan invoice, 4.5 Dampak ke Invoice (dokumen Invoice tetap as is sampai to be disetujui) (+7 more)
+
+### Community 1311 - "specs_internal/input/backup/main-to-be_sebelum-format-cetak_10-11-2026.js"
+Cohesion: 0.13
+Nodes (7): ACTIONS, closeGear(), LIST, NUM_FIELDS, openGear(), TEXT_FIELDS, VIEWS
+
+### Community 1312 - "listQtn"
+Cohesion: 0.32
+Nodes (16): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), listBatchPeserta(), listQtn(), pendOf() (+8 more)
+
+### Community 1313 - "listQtn"
+Cohesion: 0.32
+Nodes (16): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), listBatchPeserta(), listQtn(), pendOf() (+8 more)
+
+### Community 1314 - "kepadaOf"
+Cohesion: 0.24
+Nodes (16): bpMatch(), dataPesertaTab(), fmtStamp(), kepadaOf(), kuotaPenuh(), linkStatus(), listBatchDetail(), pesertaById() (+8 more)
+
+### Community 1315 - "listQtn"
+Cohesion: 0.32
+Nodes (16): bepTxt(), bpRows(), canAddQtn(), dealOf(), dealRows(), listBatchPeserta(), listQtn(), pendOf() (+8 more)
+
+### Community 1317 - "Labmania_Controller"
+Cohesion: 0.15
+Nodes (3): Labmania_Controller, Activity_log_labmania, Dashboard_labmania
+
+### Community 1319 - "halaman.php"
+Cohesion: 0.23
+Nodes (9): cekB2b(), cekPublik(), clear(), digits(), hitung(), renumber(), row(), setErr() (+1 more)
+
+### Community 1321 - "adminlte/plugins/ckeditor/samples/js/sf.js"
+Cohesion: 0.30
+Nodes (11): a(), b(), d(), f(), k(), e(), k(), q() (+3 more)
+
+### Community 1322 - "adminlte/plugins/ckeditor/samples/old/htmlwriter/assets/outputforflash/swfobject.js"
+Cohesion: 0.23
+Nodes (11): A(), E(), F(), G(), H(), J(), K(), N() (+3 more)
+
+### Community 1324 - "init"
+Cohesion: 0.29
+Nodes (13): init(), clamp(), clearSelection(), extractRange(), getSelection(), onMouseDown(), onMouseMove(), onMouseUp() (+5 more)
+
+### Community 1325 - "adminlte/plugins/select2/select2.full.min.js"
+Cohesion: 0.48
+Nodes (14): a(), b(), b(), c(), c(), d(), e(), f() (+6 more)
+
+### Community 1326 - ".AddFont"
+Cohesion: 0.22
+Nodes (11): getFontBuffer(), getImageBuffer(), getObjFilename(), readDiskCache(), setBuffer(), setFontBuffer(), setFontSubBuffer(), setImageBuffer() (+3 more)
+
+### Community 1327 - "assets/plugins/ckeditor/samples/js/sf.js"
+Cohesion: 0.30
+Nodes (11): a(), b(), d(), f(), k(), e(), k(), q() (+3 more)
+
+### Community 1328 - "assets/plugins/ckeditor/samples/old/htmlwriter/assets/outputforflash/swfobject.js"
+Cohesion: 0.23
+Nodes (11): A(), E(), F(), G(), H(), J(), K(), N() (+3 more)
+
+### Community 1330 - "locale_locales__getLocale"
+Cohesion: 0.16
+Nodes (15): chooseLocale(), compareArrays(), create_utc__createUTC(), createLocalOrUTC(), defineLocale(), isDaylightSavingTimeShifted(), list(), lists__get() (+7 more)
+
+### Community 1331 - "init"
+Cohesion: 0.29
+Nodes (13): init(), clamp(), clearSelection(), extractRange(), getSelection(), onMouseDown(), onMouseMove(), onMouseUp() (+5 more)
+
+### Community 1332 - "assets/plugins/select2/select2.full.min.js"
+Cohesion: 0.48
+Nodes (14): a(), b(), b(), c(), c(), d(), e(), f() (+6 more)
+
+### Community 1336 - "require-dev"
+Cohesion: 0.13
+Nodes (15): require-dev, dealerdirect/phpcodesniffer-composer-installer, dompdf/dompdf, ext-intl, ext-openssl, friendsofphp/php-cs-fixer, mitoteam/jpgraph, mpdf/mpdf (+7 more)
+
+### Community 1337 - "http-message/composer.json"
+Cohesion: 0.13
+Nodes (14): authors, autoload, psr-4, dev-master, description, extra, branch-alias, homepage (+6 more)
+
+### Community 1338 - "log/composer.json"
+Cohesion: 0.13
+Nodes (14): authors, autoload, psr-4, dev-master, description, extra, branch-alias, homepage (+6 more)
+
+### Community 1339 - "viewCostForm"
+Cohesion: 0.17
+Nodes (15): costLocked(), costTable(), costWarnings(), defMeta(), onProgramInput(), refreshCalc(), searchSelect(), simInputs() (+7 more)
+
+### Community 1340 - "listQtn"
+Cohesion: 0.16
+Nodes (15): kfPreview(), kfValue(), listQtn(), pageKonfirmasi(), pagePenawaran(), pagesSnk(), qtnBar(), qtnConfirm() (+7 more)
+
+### Community 1341 - "qtnNilai"
+Cohesion: 0.20
+Nodes (15): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pageInvoice() (+7 more)
+
+### Community 1342 - "qtnNilai"
+Cohesion: 0.20
+Nodes (15): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pageInvoice() (+7 more)
+
+### Community 1343 - "qtnNilai"
+Cohesion: 0.20
+Nodes (15): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pageInvoice() (+7 more)
+
+### Community 1344 - "qtnNilai"
+Cohesion: 0.20
+Nodes (15): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pageInvoice() (+7 more)
+
+### Community 1345 - "qtnNilai"
+Cohesion: 0.20
+Nodes (15): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pageInvoice() (+7 more)
+
+### Community 1346 - "viewCostForm"
+Cohesion: 0.17
+Nodes (15): costLocked(), costTable(), costWarnings(), defMeta(), onProgramInput(), refreshCalc(), searchSelect(), simInputs() (+7 more)
+
+### Community 1347 - "listQtn"
+Cohesion: 0.16
+Nodes (15): kfPreview(), kfValue(), listQtn(), pageKonfirmasi(), pagePenawaran(), pagesSnk(), qtnBar(), qtnConfirm() (+7 more)
+
+### Community 1348 - "Bagian 2 — Modul Master Program Labmania"
+Cohesion: 0.13
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1349 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.13
+Nodes (14): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Catatan untuk modul berikutnya (ditunda, bukan cakupan saat ini) (+6 more)
+
+### Community 1350 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.13
+Nodes (14): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Catatan untuk modul berikutnya (ditunda, bukan cakupan saat ini) (+6 more)
+
+### Community 1351 - "qtResched"
+Cohesion: 0.21
+Nodes (15): addHari(), canResched(), mpCancel(), mprogById(), mpsEntry(), openCostForm(), pfFromRec(), pjMps() (+7 more)
+
+### Community 1352 - "listQtn"
+Cohesion: 0.31
+Nodes (15): bepTxt(), bpRows(), canAddQtn(), dealOf(), kuotaLain(), listBatchPeserta(), listQtn(), pendOf() (+7 more)
+
+### Community 1353 - "listQtn"
+Cohesion: 0.31
+Nodes (15): bepTxt(), bpRows(), canAddQtn(), dealOf(), kuotaLain(), listBatchPeserta(), listQtn(), pendOf() (+7 more)
+
+### Community 1354 - "listQtn"
+Cohesion: 0.31
+Nodes (15): bepTxt(), bpRows(), canAddQtn(), dealOf(), kuotaLain(), listBatchPeserta(), listQtn(), pendOf() (+7 more)
+
+### Community 1355 - "isB2bQtn"
+Cohesion: 0.31
+Nodes (15): bpPdf(), isB2bQtn(), kbOf(), pdfMount(), pdfWrap(), qpsPreview(), qtnConfirm(), suratBlok() (+7 more)
+
+### Community 1356 - "isB2bQtn"
+Cohesion: 0.31
+Nodes (15): bpPdf(), isB2bQtn(), kbOf(), pdfMount(), pdfWrap(), qpsPreview(), qtnConfirm(), suratBlok() (+7 more)
+
+### Community 1357 - "psAktif"
+Cohesion: 0.22
+Nodes (15): ikutUlang(), kuotaBar(), kuotaPenuh(), linkBatasH(), linkBuka(), linkLewat(), linkLewatH(), linkStatus() (+7 more)
+
+### Community 1358 - "isB2bQtn"
+Cohesion: 0.31
+Nodes (15): bpPdf(), isB2bQtn(), kbOf(), pdfMount(), pdfWrap(), qpsPreview(), qtnConfirm(), suratBlok() (+7 more)
+
+### Community 1359 - "isB2bQtn"
+Cohesion: 0.31
+Nodes (15): bpPdf(), isB2bQtn(), kbOf(), pdfMount(), pdfWrap(), qpsPreview(), qtnConfirm(), suratBlok() (+7 more)
+
+### Community 1360 - "listQtn"
+Cohesion: 0.33
+Nodes (15): bepTxt(), bpRows(), canAddQtn(), dealOf(), kuotaLain(), listBatchPeserta(), listQtn(), pendOf() (+7 more)
+
+### Community 1361 - "listQtn"
+Cohesion: 0.32
+Nodes (15): bepTxt(), bpRows(), canAddQtn(), dealOf(), listBatchPeserta(), listQtn(), pendOf(), pjSelesai() (+7 more)
+
+### Community 1362 - "pesertaById"
+Cohesion: 0.24
+Nodes (15): bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), isianOf(), kepadaOf(), listBatchDetail(), pesertaById() (+7 more)
+
+### Community 1363 - "isB2bQtn"
+Cohesion: 0.31
+Nodes (15): bpPdf(), isB2bQtn(), kbOf(), pdfMount(), pdfWrap(), qpsPreview(), qtnConfirm(), suratBlok() (+7 more)
+
+### Community 1364 - "isB2bQtn"
+Cohesion: 0.31
+Nodes (15): bpPdf(), isB2bQtn(), kbOf(), pdfMount(), pdfWrap(), qpsPreview(), qtnConfirm(), suratBlok() (+7 more)
+
+### Community 1365 - "viewCostForm"
+Cohesion: 0.17
+Nodes (15): costLocked(), costTable(), costWarnings(), defMeta(), onProgramInput(), refreshCalc(), searchSelect(), simInputs() (+7 more)
+
+### Community 1366 - "listQtn"
+Cohesion: 0.16
+Nodes (15): kfPreview(), kfValue(), listQtn(), pageKonfirmasi(), pagePenawaran(), pagesSnk(), qtnBar(), qtnConfirm() (+7 more)
+
+### Community 1367 - "qtnNilai"
+Cohesion: 0.20
+Nodes (15): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pageInvoice() (+7 more)
+
+### Community 1368 - "qtnNilai"
+Cohesion: 0.20
+Nodes (15): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pageInvoice() (+7 more)
+
+### Community 1369 - "qtnNilai"
+Cohesion: 0.20
+Nodes (15): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pageInvoice() (+7 more)
+
+### Community 1370 - "qtnNilai"
+Cohesion: 0.20
+Nodes (15): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pageInvoice() (+7 more)
+
+### Community 1371 - "qtnNilai"
+Cohesion: 0.20
+Nodes (15): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pageInvoice() (+7 more)
+
+### Community 1372 - "viewCostForm"
+Cohesion: 0.17
+Nodes (15): costLocked(), costTable(), costWarnings(), defMeta(), onProgramInput(), refreshCalc(), searchSelect(), simInputs() (+7 more)
+
+### Community 1373 - "listQtn"
+Cohesion: 0.16
+Nodes (15): kfPreview(), kfValue(), listQtn(), pageKonfirmasi(), pagePenawaran(), pagesSnk(), qtnBar(), qtnConfirm() (+7 more)
+
+### Community 1374 - "Bagian 2 — Modul Master Program Labmania"
+Cohesion: 0.13
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Data Master Program, 4.2 Costing, 4.3 Status (+7 more)
+
+### Community 1375 - "Bagian 3 — Modul Penjualan Program Labmania"
+Cohesion: 0.13
+Nodes (15): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Surat penawaran & laporan (+7 more)
+
+### Community 1376 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.13
+Nodes (14): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Catatan untuk modul berikutnya (ditunda, bukan cakupan saat ini) (+6 more)
+
+### Community 1377 - "Kebutuhan Fungsional & Non-Fungsional — Modul Penjualan Program Labmania"
+Cohesion: 0.13
+Nodes (14): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Penjualan Program, 4.2 Status, 4.3 Catatan untuk modul berikutnya (ditunda, bukan cakupan saat ini) (+6 more)
+
+### Community 1378 - "listQtn"
+Cohesion: 0.32
+Nodes (15): bepTxt(), bpRows(), canAddQtn(), dealOf(), listBatchPeserta(), listQtn(), pendOf(), pjSelesai() (+7 more)
+
+### Community 1379 - "pesertaById"
+Cohesion: 0.24
+Nodes (15): bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), isianOf(), kepadaOf(), listBatchDetail(), pesertaById() (+7 more)
+
+### Community 1381 - ".invoice"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1382 - "Base_Controller"
+Cohesion: 0.15
+Nodes (4): Admin_Controller, Base_Controller, Front_Controller, MX_Controller
+
+### Community 1384 - "init"
 Cohesion: 0.32
 Nodes (13): init(), clamp(), clearSelection(), extractRange(), getSelection(), onMouseDown(), onMouseMove(), onMouseUp() (+5 more)
 
-### Community 803 - ".extend"
+### Community 1385 - ".extend"
 Cohesion: 0.18
 Nodes (4): AjaxAdapter(), Defaults(), Options(), Translation()
 
-### Community 804 - "adminlte/plugins/select2/select2.min.js"
+### Community 1386 - "adminlte/plugins/select2/select2.min.js"
 Cohesion: 0.42
 Nodes (13): a(), b(), b(), c(), d(), e(), f(), g() (+5 more)
 
-### Community 805 - ".AddFont"
-Cohesion: 0.21
-Nodes (10): getBuffer(), getFontBuffer(), getObjFilename(), readDiskCache(), setBuffer(), setFontBuffer(), setFontSubBuffer(), setImageBuffer() (+2 more)
+### Community 1387 - "lm-costing.js"
+Cohesion: 0.24
+Nodes (10): calc(), confirmCancel(), confirmFinal(), post(), ringkasan(), simHtml(), stepSummary(), totalsFixed() (+2 more)
 
-### Community 806 - "_uncacheCell"
-Cohesion: 0.22
-Nodes (14): _cacheCell(), _cacheUpdateMtx(), _cacheUpdateTxB(), _getBorderWidths(), read_short(), _reverseTableDir(), _splitTableGetWidth(), _tableColumnWidth() (+6 more)
+### Community 1388 - "init"
+Cohesion: 0.20
+Nodes (10): alertOrLog(), consoleLog(), createModule(), fail(), getErrorDesc(), init(), isHostMethod(), api (+2 more)
 
-### Community 807 - "rgb2hwb"
+### Community 1389 - "rgb2hwb"
 Cohesion: 0.16
 Nodes (14): cmyk2hsl(), cmyk2hsv(), cmyk2hwb(), cmyk2keyword(), cmyk2rgb(), hwb2hsl(), hwb2hsv(), hwb2keyword() (+6 more)
 
-### Community 808 - "assets/plugins/slimScroll/jquery.slimscroll.js"
-Cohesion: 0.21
-Nodes (13): addFormatToken(), addWeekYearFormatToken(), meridiem(), millisecond__milliseconds(), offset(), ordinal(), zeroFill(), attachWheel() (+5 more)
-
-### Community 809 - "init"
+### Community 1390 - "init"
 Cohesion: 0.32
 Nodes (13): init(), clamp(), clearSelection(), extractRange(), getSelection(), onMouseDown(), onMouseMove(), onMouseUp() (+5 more)
 
-### Community 810 - ".extend"
+### Community 1391 - ".extend"
 Cohesion: 0.18
 Nodes (4): AjaxAdapter(), Defaults(), Options(), Translation()
 
-### Community 811 - "assets/plugins/select2/select2.min.js"
+### Community 1392 - "assets/plugins/select2/select2.min.js"
 Cohesion: 0.42
 Nodes (13): a(), b(), b(), c(), d(), e(), f(), g() (+5 more)
 
-### Community 812 - "Usage"
+### Community 1393 - "error/README.md"
+Cohesion: 0.14
+Nodes (12): CLI Usage, Commands, Custom error pages, GPM Installation (Preferred), GPM Update (Preferred), Grav Error Plugin, Installation, Manual Installation (+4 more)
+
+### Community 1394 - "Usage"
 Cohesion: 0.14
 Nodes (13): 1. Standalone Search Page, 2. Self-Controlled Search Page, Config Options, GPM Installation (Preferred), GPM Update (Preferred), Grav SimpleSearch Plugin, Ignoring accented characters, Installation (+5 more)
 
-### Community 813 - "devDependencies"
+### Community 1395 - "devDependencies"
 Cohesion: 0.14
 Nodes (14): devDependencies, almond, grunt, grunt-cli, grunt-contrib-concat, grunt-contrib-connect, grunt-contrib-jshint, grunt-contrib-qunit (+6 more)
 
-### Community 814 - "Function list by category"
+### Community 1396 - "date_helper.php"
+Cohesion: 0.20
+Nodes (10): date_range(), days_in_month(), gmt_to_local(), mdate(), nice_date(), now(), standard_date(), timespan() (+2 more)
+
+### Community 1397 - "ZipStream-PHP"
 Cohesion: 0.14
-Nodes (13): CATEGORY_CUBE, CATEGORY_DATABASE, CATEGORY_DATE_AND_TIME, CATEGORY_ENGINEERING, CATEGORY_FINANCIAL, CATEGORY_INFORMATION, CATEGORY_LOGICAL, CATEGORY_LOOKUP_AND_REFERENCE (+5 more)
+Nodes (13): About the Authors, Callback Output, Contributing, Installation, Overview, Questions, Unstable Branch, Upgrade to version 1.0.0 (+5 more)
 
-### Community 818 - "ExponentialBestFit"
-Cohesion: 0.23
-Nodes (3): {closure#1}(), ExponentialBestFit, ExponentialBestFitTest
-
-### Community 820 - "simple-cache/composer.json"
+### Community 1399 - "simple-cache/composer.json"
 Cohesion: 0.14
 Nodes (13): authors, autoload, psr-4, dev-master, description, extra, branch-alias, keywords (+5 more)
 
-### Community 821 - "MPDF574/composer.json"
+### Community 1400 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1401 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5.4 Survey Peserta (to be), 5. Kebutuhan Fungsional (+5 more)
+
+### Community 1402 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1403 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1404 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1405 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1406 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1407 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1408 - "render"
 Cohesion: 0.15
-Nodes (12): authors, autoload, classmap, description, homepage, keywords, license, name (+4 more)
+Nodes (14): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbForm(), pbSetJenis(), qtnView() (+6 more)
 
-### Community 822 - "MPDF57/composer.json"
+### Community 1409 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1410 - "esc"
+Cohesion: 0.14
+Nodes (14): countOf(), esc(), field(), guideHtml(), invalid(), listBlock(), navSubOpen(), opts() (+6 more)
+
+### Community 1411 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1412 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1413 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1414 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1415 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1416 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1417 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1418 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1419 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1420 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1421 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1422 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5.4 Survey Peserta (to be), 5. Kebutuhan Fungsional (+5 more)
+
+### Community 1423 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5.4 Survey Peserta (to be), 5. Kebutuhan Fungsional (+5 more)
+
+### Community 1424 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5.4 Survey Peserta (to be), 5. Kebutuhan Fungsional (+5 more)
+
+### Community 1425 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5.4 Survey Peserta (to be), 5. Kebutuhan Fungsional (+5 more)
+
+### Community 1426 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1427 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1428 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1429 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1430 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1431 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1432 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1433 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1434 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1435 - "psAktif"
+Cohesion: 0.24
+Nodes (14): ikutUlang(), kuotaPenuh(), linkBatasH(), linkBuka(), linkLewat(), linkLewatH(), linkStatus(), linkStatus0() (+6 more)
+
+### Community 1436 - "linkPublish"
+Cohesion: 0.24
+Nodes (14): isianOf(), kfB2bHtml(), kolomOf(), linkPublish(), linkPublishAll(), linkSection(), pageKonfirmasi(), pageKonfirmasiB2b() (+6 more)
+
+### Community 1437 - "isB2bQtn"
+Cohesion: 0.34
+Nodes (14): bpPdf(), isB2bQtn(), kbOf(), pdfMount(), pdfWrap(), qpsPreview(), suratBlok(), suratContoh() (+6 more)
+
+### Community 1438 - "pesertaById"
+Cohesion: 0.26
+Nodes (14): b2bList(), bpMatch(), dataPesertaTab(), fmtStamp(), listBatchDetail(), mpSyncDeal(), pesertaById(), pesertaCo() (+6 more)
+
+### Community 1439 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1440 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1441 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1442 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1443 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1444 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1445 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
+
+### Community 1446 - "render"
 Cohesion: 0.15
-Nodes (12): authors, autoload, classmap, description, homepage, keywords, license, name (+4 more)
+Nodes (14): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), pbForm(), pbSetJenis(), qtnView() (+6 more)
 
-### Community 829 - "Asset_model"
-Cohesion: 0.19
-Nodes (3): Asset_model, DataTables(), number_format()
+### Community 1447 - "qtnNilai"
+Cohesion: 0.22
+Nodes (14): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), ivcSplit(), listQtn(), pagePenawaran() (+6 more)
 
-### Community 830 - "history_quotation/views/create_penerimaan.php"
-Cohesion: 0.23
-Nodes (6): getNum(), number_format(), numx(), startmutasi(), startunlocated(), sumchangebayar()
+### Community 1448 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
 
-### Community 835 - "create.php"
-Cohesion: 0.27
-Nodes (10): addActionPlanGroup(), escapeHtml(), formatNumber(), loadActivities(), loadMandaysInfo(), loadPreviousActionPlans(), removeActionPlanGroup(), renderPreviousActionPlans() (+2 more)
+### Community 1449 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
 
-### Community 837 - "new_product_request/views/create_penerimaan.php"
-Cohesion: 0.23
-Nodes (6): getNum(), number_format(), numx(), startmutasi(), startunlocated(), sumchangebayar()
+### Community 1450 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
 
-### Community 838 - "penerimaan/views/create_penerimaan.php"
-Cohesion: 0.23
-Nodes (6): getNum(), number_format(), numx(), startmutasi(), startunlocated(), sumchangebayar()
+### Community 1451 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
 
-### Community 839 - "quotation/views/create_penerimaan.php"
-Cohesion: 0.23
-Nodes (6): getNum(), number_format(), numx(), startmutasi(), startunlocated(), sumchangebayar()
+### Community 1452 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
 
-### Community 840 - "request_new_product/views/create_penerimaan.php"
-Cohesion: 0.23
-Nodes (6): getNum(), number_format(), numx(), startmutasi(), startunlocated(), sumchangebayar()
+### Community 1453 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
 
-### Community 842 - "addpenawaran.php"
-Cohesion: 0.32
-Nodes (8): Freight(), getNum(), HapusItem(), HitungLoss(), hitungPpn(), HitungTotal(), number_format(), totalBalanced()
+### Community 1454 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
 
-### Community 843 - "editpenawaranapprove.php"
-Cohesion: 0.32
-Nodes (8): Freight(), getNum(), HapusItem(), HitungLoss(), hitungPpn(), HitungTotal(), number_format(), totalBalanced()
+### Community 1455 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
 
-### Community 844 - "formprosesapproval.php"
+### Community 1456 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1457 - "Kebutuhan Fungsional & Non-Fungsional — Modul Invoice Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1458 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1459 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1460 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.14
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4.4 Kuota, link Konfirmasi Kehadiran, dan Data Peserta (to be), 4. Kebutuhan Fungsional (FR) (+5 more)
+
+### Community 1461 - "linkPublish"
+Cohesion: 0.22
+Nodes (14): ISIAN_KEY(), isianOf(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSection(), linkSync() (+6 more)
+
+### Community 1462 - "company_list.php"
 Cohesion: 0.31
-Nodes (7): Freight(), getNum(), HitungLoss(), hitungPpn(), HitungTotal(), number_format(), totalBalanced()
+Nodes (12): companyReload(), delCompany(), delCompanyExec(), editCompany(), esc(), fieldHtml(), inp(), openCompanyModal() (+4 more)
 
-### Community 845 - "_convert"
+### Community 1463 - "_convert"
 Cohesion: 0.17
 Nodes (13): addStyle(), _applySelectorRules(), areMatchingAllready(), _convert(), convertToList(), _createList(), _createListItem(), getMatchingStyleRegexp() (+5 more)
 
-### Community 846 - "e"
+### Community 1464 - "e"
 Cohesion: 0.23
 Nodes (11): e(), r(), s(), P(), ga(), O(), sa(), ua() (+3 more)
 
-### Community 849 - "chosen/bower.json"
+### Community 1465 - "_fnColumnOptions"
+Cohesion: 0.17
+Nodes (13): _addNumericSort(), _fnAddColumn(), _fnApplyColumnDefs(), _fnCamelToHungarian(), _fnColumnOptions(), _fnCompatCols(), _fnCompatOpts(), _fnGetObjectDataFn() (+5 more)
+
+### Community 1466 - "_fnCalculateColumnWidths"
+Cohesion: 0.22
+Nodes (13): _fnApplyToChildren(), _fnBuildHead(), _fnCalculateColumnWidths(), _fnConvertToWidth(), _fnDetectHeader(), _fnGetColumns(), _fnGetUniqueThs(), _fnScrollDraw() (+5 more)
+
+### Community 1468 - "_convert"
+Cohesion: 0.17
+Nodes (13): addStyle(), _applySelectorRules(), areMatchingAllready(), _convert(), convertToList(), _createList(), _createListItem(), getMatchingStyleRegexp() (+5 more)
+
+### Community 1469 - "chosen/bower.json"
 Cohesion: 0.15
 Nodes (12): authors, dependencies, description, homepage, ignore, keywords, license, main (+4 more)
 
-### Community 850 - "anchors/CHANGELOG.md"
+### Community 1470 - "anchors/CHANGELOG.md"
 Cohesion: 0.15
 Nodes (12): 01/06/2016, 03/01/2015, 07/14/2016, 07/20/2015, 08/25/2015, 11/30/2014, v1.1.0, v1.2.0 (+4 more)
 
-### Community 851 - "highlight/CHANGELOG.md"
+### Community 1471 - "highlight/CHANGELOG.md"
 Cohesion: 0.15
 Nodes (12): 01/06/2016, 01/22/2016, 05/xx/2017, 07/14/2016, 07/20/2015, 11/30/2014, v1.1.0, v1.2.0 (+4 more)
 
-### Community 853 - "Frequently asked questions"
+### Community 1479 - "specs/.claude/skills/antislop-human/contrast-check.py"
+Cohesion: 0.28
+Nodes (9): contrast_ratio(), linearize(), luminance(), main(), parse_hex(), parse_pairing(), parse_reference_rows(), reference_doc_path() (+1 more)
+
+### Community 1480 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
 Cohesion: 0.15
-Nodes (8): Fatal error: Allowed memory size of xxx bytes exhausted (tried to allocate yyy bytes) in zzz on line aaa, Feature X is not working with Reader\_Y / Writer\_Z, Formulas don't seem to be calculated in Excel2003 using compatibility pack?, Frequently asked questions, I cannot serialize or json_encode my Spreadsheet, Protection on my worksheet is not working?, Setting column width is not 100% accurate, There seems to be a problem with character encoding...
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 854 - "Configuration Settings"
+### Community 1481 - "qtnNilai"
+Cohesion: 0.22
+Nodes (13): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), listQtn(), pagePenawaran(), qtnBar() (+5 more)
+
+### Community 1482 - "qtnNilai"
+Cohesion: 0.22
+Nodes (13): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), listQtn(), pagePenawaran(), qtnBar() (+5 more)
+
+### Community 1483 - "esc"
 Cohesion: 0.15
-Nodes (10): APCu, Beware of TTL, Common use cases, Memcache, Memory saving, Redis, Cell collection caching, Configuration Settings (+2 more)
+Nodes (13): countOf(), esc(), field(), invalid(), listBlock(), navSubOpen(), opts(), q() (+5 more)
 
-### Community 855 - "ColorMapTest.php"
-Cohesion: 0.19
-Nodes (4): BIFF5, BIFF8, BuiltIn, ColorMapTest
+### Community 1484 - "esc"
+Cohesion: 0.15
+Nodes (13): countOf(), esc(), field(), invalid(), listBlock(), navSubOpen(), opts(), q() (+5 more)
 
-### Community 867 - "approval_penawaran.php"
-Cohesion: 0.47
-Nodes (11): addAkomodasi(), addAOthers(), auto_num(), get_num(), hitung_all_akomodasi(), hitung_all_others(), hitung_item_akomodasi(), hitung_item_others() (+3 more)
+### Community 1485 - "esc"
+Cohesion: 0.15
+Nodes (13): closeModal(), confirmDelete(), countOf(), esc(), field(), invalid(), listBlock(), navSubOpen() (+5 more)
 
-### Community 868 - "approval_penawaran/views/view_penawaran.php"
-Cohesion: 0.47
-Nodes (11): addAkomodasi(), addAOthers(), auto_num(), get_num(), hitung_all_akomodasi(), hitung_all_others(), hitung_item_akomodasi(), hitung_item_others() (+3 more)
+### Community 1486 - "esc"
+Cohesion: 0.15
+Nodes (13): countOf(), esc(), field(), invalid(), listBlock(), navSubOpen(), opts(), q() (+5 more)
 
-### Community 870 - "form_pc.php"
-Cohesion: 0.29
-Nodes (7): add_kasbon(), cektotal(), delDetail(), delDetailKembalian(), delDetailPRPett(), refresh_list_expense_kembalian(), refresh_list_kasbon_non_pr()
+### Community 1487 - "Bagian 5 — Modul Invoice Labmania"
+Cohesion: 0.15
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
 
-### Community 871 - "list_receive.php"
-Cohesion: 0.20
-Nodes (3): cekqtymutasi(), cekqtyterima(), filterAngka()
+### Community 1488 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5. Kebutuhan Fungsional, 6. Kebutuhan Non-Fungsional (+4 more)
 
-### Community 873 - "master_customer/views/modal_Process_Customer.php"
-Cohesion: 0.23
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1489 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5. Kebutuhan Fungsional, 6. Kebutuhan Non-Fungsional (+4 more)
 
-### Community 875 - "master_supplier/views/modal_Process_Customer.php"
-Cohesion: 0.23
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1490 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5. Kebutuhan Fungsional, 6. Kebutuhan Non-Fungsional (+4 more)
 
-### Community 876 - "master_supplier/views/modal_Process_Supplier_International.php"
-Cohesion: 0.23
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1491 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 877 - "master_suppplier/views/modal_Process_Customer.php"
-Cohesion: 0.23
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1492 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 878 - "master_suppplier/views/modal_Process_Supplier.php"
-Cohesion: 0.23
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1493 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 879 - "master_suppplier/views/modal_Process_Supplier_International.php"
-Cohesion: 0.23
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1494 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 880 - "penawaran/views/view_penawaran.php"
-Cohesion: 0.47
-Nodes (11): addAkomodasi(), addAOthers(), auto_num(), get_num(), hitung_all_akomodasi(), hitung_all_others(), hitung_item_akomodasi(), hitung_item_others() (+3 more)
+### Community 1495 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 881 - "add_temp.php"
-Cohesion: 0.59
-Nodes (10): get_num(), hitung_act_final(), hitung_all(), hitung_compare(), hitung_total_akomodasi(), hitung_total_lab(), hitung_total_others(), hitung_total_subcont_perusahaan() (+2 more)
+### Community 1496 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 882 - "shift_backup/views/modal_Process_Customer.php"
-Cohesion: 0.23
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1497 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 883 - "shift_backup/views/modal_Process_Supplier_International.php"
-Cohesion: 0.23
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1498 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 884 - "editpenawaran.php"
-Cohesion: 0.36
-Nodes (8): Freight(), getNum(), HapusItem(), HitungLoss(), hitungPpn(), HitungTotal(), number_format(), totalBalanced()
+### Community 1499 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 885 - "lihatpenawaran.php"
-Cohesion: 0.35
-Nodes (7): Freight(), getNum(), HitungLoss(), hitungPpn(), HitungTotal(), number_format(), totalBalanced()
+### Community 1500 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 886 - "revisipenawaran.php"
-Cohesion: 0.35
-Nodes (7): Freight(), getNum(), HitungLoss(), hitungPpn(), HitungTotal(), number_format(), totalBalanced()
+### Community 1501 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
 
-### Community 887 - "locale_locales__getLocale"
+### Community 1502 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1503 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1504 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1505 - "pesertaForm"
+Cohesion: 0.22
+Nodes (13): bindKota(), companyForm(), kotaOptions(), listPeserta(), npwpInput(), npwpOk(), pesertaForm(), pesertaNpwp() (+5 more)
+
+### Community 1506 - "pesertaForm"
+Cohesion: 0.22
+Nodes (13): bindKota(), companyForm(), kotaOptions(), listPeserta(), npwpInput(), npwpOk(), pesertaForm(), pesertaNpwp() (+5 more)
+
+### Community 1507 - "pesertaForm"
+Cohesion: 0.22
+Nodes (13): bindKota(), companyForm(), kotaOptions(), listPeserta(), npwpInput(), npwpOk(), pesertaForm(), pesertaNpwp() (+5 more)
+
+### Community 1508 - "pesertaForm"
+Cohesion: 0.22
+Nodes (13): bindKota(), companyForm(), kotaOptions(), listPeserta(), npwpInput(), npwpOk(), pesertaForm(), pesertaNpwp() (+5 more)
+
+### Community 1509 - "pesertaForm"
+Cohesion: 0.22
+Nodes (13): bindKota(), companyForm(), kotaOptions(), listPeserta(), npwpInput(), npwpOk(), pesertaForm(), pesertaNpwp() (+5 more)
+
+### Community 1510 - "pesertaForm"
+Cohesion: 0.22
+Nodes (13): bindKota(), companyForm(), kotaOptions(), listPeserta(), npwpInput(), npwpOk(), pesertaForm(), pesertaNpwp() (+5 more)
+
+### Community 1511 - "pesertaForm"
+Cohesion: 0.22
+Nodes (13): bindKota(), companyForm(), kotaOptions(), listPeserta(), npwpInput(), npwpOk(), pesertaForm(), pesertaNpwp() (+5 more)
+
+### Community 1512 - "specs_internal/.claude/skills/antislop-human/contrast-check.py"
+Cohesion: 0.28
+Nodes (9): contrast_ratio(), linearize(), luminance(), main(), parse_hex(), parse_pairing(), parse_reference_rows(), reference_doc_path() (+1 more)
+
+### Community 1513 - "Group 2: Purpose-Gate (technique allowed, purpose required)"
+Cohesion: 0.15
+Nodes (13): Group 2: Purpose-Gate (technique allowed, purpose required), R-01 — Color & Gradients, R-04 — Icons, R-06 — Typography, R-07 — Background, R-08 — Button Arrows, R-09 — Badges, R-10 — Glassmorphism (+5 more)
+
+### Community 1514 - "Gotchas — The Learning Buffer"
+Cohesion: 0.15
+Nodes (12): BPMN: pool = aktor yang menjalankan proses; tidak ada lane "Sistem", draw.io CLI tidak terpasang di mesin ini, Entries, Entry format, Gotchas — The Learning Buffer, Master Company diusulkan memakai tabel existing `customer`, Mockup HTML bisa diuji dengan Chrome headless, Three rules (+4 more)
+
+### Community 1515 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1516 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5. Kebutuhan Fungsional, 6. Kebutuhan Non-Fungsional (+4 more)
+
+### Community 1517 - "qtnNilai"
+Cohesion: 0.22
+Nodes (13): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), listQtn(), pagePenawaran(), qtnBar() (+5 more)
+
+### Community 1518 - "qtnNilai"
+Cohesion: 0.22
+Nodes (13): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), listQtn(), pagePenawaran(), qtnBar() (+5 more)
+
+### Community 1519 - "Bagian 5 — Modul Invoice Labmania"
+Cohesion: 0.15
+Nodes (13): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar, 4.2 Form Add Invoicing, 4.3 Setelah invoice dibuat, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+5 more)
+
+### Community 1520 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5. Kebutuhan Fungsional, 6. Kebutuhan Non-Fungsional (+4 more)
+
+### Community 1521 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5.2 Sertifikat peserta (to be), 5.3 Monitoring Peserta (to be), 5. Kebutuhan Fungsional, 6. Kebutuhan Non-Fungsional (+4 more)
+
+### Community 1522 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1523 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1524 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1525 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1526 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1527 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1528 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1529 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1530 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1531 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1532 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1533 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1534 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1535 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.15
+Nodes (12): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4.1 Daftar (index), 4.2 Form, 4.3 Aksi, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR) (+4 more)
+
+### Community 1537 - "compilerOptions"
+Cohesion: 0.15
+Nodes (12): compilerOptions, allowImportingTsExtensions, esModuleInterop, lib, module, moduleResolution, noEmit, skipLibCheck (+4 more)
+
+### Community 1538 - "rate_list.php"
+Cohesion: 0.30
+Nodes (8): coaOpts(), editRate(), esc(), fieldHtml(), openRateModal(), satuanOpts(), setFieldErr(), submitRate()
+
+### Community 1539 - "master_program/views/form.php"
+Cohesion: 0.32
+Nodes (11): busy(), costTable(), defMeta(), numInput(), refreshCalc(), render(), save(), simInputs() (+3 more)
+
+### Community 1540 - "locale_locales__getLocale"
 Cohesion: 0.20
 Nodes (12): chooseLocale(), compareArrays(), defineLocale(), isDaylightSavingTimeShifted(), list(), lists__get(), loadLocale(), Locale() (+4 more)
 
-### Community 890 - ".Annotation"
-Cohesion: 0.39
-Nodes (11): _addfield(), addJavascriptObject(), Button(), CheckBox(), ComboBox(), getAnnotOptFromJSProp(), getFormDefaultProp(), _JScolor() (+3 more)
-
-### Community 891 - "assets/mpdf/composer.json"
+### Community 1543 - "assets/mpdf/composer.json"
 Cohesion: 0.17
 Nodes (11): authors, autoload, classmap, description, homepage, keywords, license, name (+3 more)
 
-### Community 892 - "rgb2cmyk"
+### Community 1544 - "rgb2cmyk"
 Cohesion: 0.18
 Nodes (12): hsl2cmyk(), hsl2hwb(), hsl2keyword(), hsl2rgb(), hsv2cmyk(), hsv2hwb(), hsv2keyword(), hsv2rgb() (+4 more)
 
-### Community 898 - "SimpleContainer"
+### Community 1548 - "SimpleContainer"
 Cohesion: 0.18
 Nodes (3): ContainerInterface, NotFoundException, SimpleContainer
 
-### Community 899 - "DeepCopy"
+### Community 1549 - "DeepCopy"
 Cohesion: 0.17
 Nodes (11): Contributing, DeepCopy, Edge cases, How?, How it works, Overriding `__clone()`, Support, Tests (+3 more)
 
-### Community 900 - "require-dev"
+### Community 1551 - "config"
 Cohesion: 0.17
-Nodes (12): require-dev, dealerdirect/phpcodesniffer-composer-installer, dompdf/dompdf, friendsofphp/php-cs-fixer, mitoteam/jpgraph, mpdf/mpdf, phpcompatibility/php-compatibility, phpstan/phpstan (+4 more)
+Nodes (11): dealerdirect/phpcodesniffer-composer-installer, config, allow-plugins, platform, process-timeout, secure-http, php, require-dev (+3 more)
 
-### Community 901 - "\PhpOffice\PhpSpreadsheet\Writer\Html"
+### Community 1553 - "specs/.claude/skills/antislop-human/contrast-mcp.py"
+Cohesion: 0.29
+Nodes (9): _channel(), check_contrast(), contrast_ratio(), _error(), main(), relative_luminance(), _reply(), _send() (+1 more)
+
+### Community 1554 - "Cross-model review with `opencode`"
 Cohesion: 0.17
-Nodes (12): Decimal and thousands separators, Editing HTML during save via a callback, Embedding generated HTML in a web page, Formula pre-calculation, HTML, \PhpOffice\PhpSpreadsheet\Reader\Html, \PhpOffice\PhpSpreadsheet\Writer\Html, Reading a spreadsheet (+4 more)
+Nodes (11): Cross-model review with `opencode`, Extracting the reply, Managing sessions, Mode 1 — Conversation (stateful, bounded rounds), Mode 2 — Critique (stateless, single shot), Principles, Prompt checklist, Setup (+3 more)
 
-### Community 906 - "tocontents"
-Cohesion: 0.20
-Nodes (6): tocontents, SetLink(), TOC(), TOC_Entry(), TOCpagebreak(), TOCpagebreakByArray()
+### Community 1555 - "Bagian 1 — Modul Master Data Labmania"
+Cohesion: 0.17
+Nodes (12): 1.1 Cakupan, 1.2 Istilah, 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 5. Kebutuhan Non-Fungsional (NFR), 6.1 Masih terbuka, 6.2 Sudah terjawab (+4 more)
 
-### Community 907 - "tocontents"
-Cohesion: 0.20
-Nodes (6): tocontents, SetLink(), TOC(), TOC_Entry(), TOCpagebreak(), TOCpagebreakByArray()
+### Community 1556 - "render"
+Cohesion: 0.18
+Nodes (12): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), qtnView(), render(), renderMe() (+4 more)
 
-### Community 908 - "_getImage"
-Cohesion: 0.24
-Nodes (11): _convImage(), file_get_contents_by_curl(), file_get_contents_by_socket(), _fourbytes2int(), _getImage(), _imageError(), _imageTypeFromString(), _jpgDataFromHeader() (+3 more)
+### Community 1557 - "qtnNilai"
+Cohesion: 0.23
+Nodes (12): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), listQtn(), pagePenawaran(), qtnBar() (+4 more)
 
-### Community 914 - "history_quotation/views/create_unlocated.php"
-Cohesion: 0.24
-Nodes (4): getNum(), num(), startmutasi2(), sumchangebayar()
+### Community 1559 - "render"
+Cohesion: 0.18
+Nodes (12): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), qtnView(), render(), renderMe() (+4 more)
 
-### Community 915 - "Timbang.php"
-Cohesion: 0.22
-Nodes (3): cariSelisih(), getNum(), number_format()
+### Community 1560 - "render"
+Cohesion: 0.18
+Nodes (12): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), qtnView(), render(), renderMe() (+4 more)
 
-### Community 919 - "master_supplier/views/modal_Process_Supplier.php"
-Cohesion: 0.24
-Nodes (5): getCity(), getCityBranch(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1561 - "ivcBind"
+Cohesion: 0.23
+Nodes (12): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), listQtn(), pagePenawaran(), qtnBar() (+4 more)
 
-### Community 920 - "new_product_request/views/create_unlocated.php"
-Cohesion: 0.24
-Nodes (4): getNum(), num(), startmutasi2(), sumchangebayar()
+### Community 1562 - "render"
+Cohesion: 0.18
+Nodes (12): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), qtnView(), render(), renderMe() (+4 more)
 
-### Community 922 - "add_penawaran_non.php"
-Cohesion: 0.31
-Nodes (9): add_detail_penawaran_non_konsultasi(), auto_num(), del_item(), hitung_disc_by_nominal(), hitung_disc_by_persen(), hitung_grand_total(), hitung_grand_total_detail(), hitung_total_detail() (+1 more)
+### Community 1563 - "ivcBind"
+Cohesion: 0.23
+Nodes (12): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), listQtn(), pagePenawaran(), qtnBar() (+4 more)
 
-### Community 923 - "edit_penawaran_non.php"
-Cohesion: 0.31
-Nodes (9): add_detail_penawaran_non_konsultasi(), auto_num(), del_item(), hitung_disc_by_nominal(), hitung_disc_by_persen(), hitung_grand_total(), hitung_grand_total_detail(), hitung_total_detail() (+1 more)
+### Community 1564 - "nextCode"
+Cohesion: 0.23
+Nodes (12): docNo(), durasiTgl(), idOf(), nextCode(), pad(), peekCode(), seedMaster(), seedMP() (+4 more)
 
-### Community 924 - "penerimaan/views/create_unlocated.php"
-Cohesion: 0.24
-Nodes (4): getNum(), num(), startmutasi2(), sumchangebayar()
+### Community 1565 - "nextCode"
+Cohesion: 0.23
+Nodes (12): docNo(), durasiTgl(), idOf(), nextCode(), pad(), peekCode(), seedMaster(), seedMP() (+4 more)
 
-### Community 926 - "project_budgeting/views/add.php"
-Cohesion: 0.62
-Nodes (9): get_num(), hitung_all(), hitung_compare(), hitung_total_akomodasi(), hitung_total_lab(), hitung_total_others(), hitung_total_subcont_perusahaan(), hitung_total_subcont_tenaga_ahli() (+1 more)
+### Community 1566 - "nextCode"
+Cohesion: 0.23
+Nodes (12): docNo(), durasiTgl(), idOf(), nextCode(), pad(), peekCode(), seedMaster(), seedMP() (+4 more)
 
-### Community 928 - "quotation/views/create_unlocated.php"
-Cohesion: 0.24
-Nodes (4): getNum(), num(), startmutasi2(), sumchangebayar()
+### Community 1567 - "nextCode"
+Cohesion: 0.23
+Nodes (12): docNo(), durasiTgl(), idOf(), nextCode(), pad(), peekCode(), seedMaster(), seedMP() (+4 more)
 
-### Community 929 - "request_new_product/views/create_unlocated.php"
-Cohesion: 0.24
-Nodes (4): getNum(), num(), startmutasi2(), sumchangebayar()
+### Community 1568 - "nextCode"
+Cohesion: 0.23
+Nodes (12): docNo(), durasiTgl(), idOf(), nextCode(), pad(), peekCode(), seedMaster(), seedMP() (+4 more)
 
-### Community 930 - "shift_backup/views/modal_Process_Supplier.php"
-Cohesion: 0.24
-Nodes (5): getCity(), getCityBranch(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1569 - "nextCode"
+Cohesion: 0.23
+Nodes (12): docNo(), durasiTgl(), idOf(), nextCode(), pad(), peekCode(), seedMaster(), seedMP() (+4 more)
 
-### Community 935 - "spk_penawaran/views/view_spk.php"
-Cohesion: 0.42
-Nodes (9): get_num(), hitung_grand_ttl_subcont(), hitung_mandays_subcont(), hitung_subcont(), hitung_subcont_af_add(), hitung_total_subcont(), hitung_ttl_payment(), number_format() (+1 more)
+### Community 1570 - "nextCode"
+Cohesion: 0.23
+Nodes (12): docNo(), durasiTgl(), idOf(), nextCode(), pad(), peekCode(), seedMaster(), seedMP() (+4 more)
 
-### Community 937 - "saveRanges"
+### Community 1571 - "nextCode"
+Cohesion: 0.23
+Nodes (12): docNo(), durasiTgl(), idOf(), nextCode(), pad(), peekCode(), seedMaster(), seedMP() (+4 more)
+
+### Community 1572 - "kfText"
+Cohesion: 0.17
+Nodes (12): kfAct(), kfDefaultFor(), kfFill(), kfHtml(), kfMark(), kfNew(), kfPreview(), kfText() (+4 more)
+
+### Community 1573 - "kfText"
+Cohesion: 0.17
+Nodes (12): kfAct(), kfDefaultFor(), kfFill(), kfHtml(), kfMark(), kfNew(), kfPreview(), kfText() (+4 more)
+
+### Community 1574 - "kfText"
+Cohesion: 0.17
+Nodes (12): kfAct(), kfDefaultFor(), kfFill(), kfHtml(), kfMark(), kfNew(), kfPreview(), kfText() (+4 more)
+
+### Community 1575 - "kfText"
+Cohesion: 0.17
+Nodes (12): kfAct(), kfDefaultFor(), kfFill(), kfHtml(), kfMark(), kfNew(), kfPreview(), kfText() (+4 more)
+
+### Community 1576 - "kfText"
+Cohesion: 0.17
+Nodes (12): kfAct(), kfDefaultFor(), kfFill(), kfHtml(), kfMark(), kfNew(), kfPreview(), kfText() (+4 more)
+
+### Community 1577 - "kfText"
+Cohesion: 0.17
+Nodes (12): kfAct(), kfDefaultFor(), kfFill(), kfHtml(), kfMark(), kfNew(), kfPreview(), kfText() (+4 more)
+
+### Community 1578 - "kfText"
+Cohesion: 0.17
+Nodes (12): kfAct(), kfDefaultFor(), kfFill(), kfHtml(), kfMark(), kfNew(), kfPreview(), kfText() (+4 more)
+
+### Community 1579 - "kfText"
+Cohesion: 0.17
+Nodes (12): kfAct(), kfDefaultFor(), kfFill(), kfHtml(), kfMark(), kfNew(), kfPreview(), kfText() (+4 more)
+
+### Community 1580 - "bpPdf"
+Cohesion: 0.26
+Nodes (12): bpPdf(), pageKonfirmasi(), pageKonfirmasiB2b(), pagesSnk(), pdfFoot(), pdfMount(), pdfPage(), pdfWrap() (+4 more)
+
+### Community 1581 - "bpPdf"
+Cohesion: 0.26
+Nodes (12): bpPdf(), pageKonfirmasi(), pageKonfirmasiB2b(), pagesSnk(), pdfFoot(), pdfMount(), pdfPage(), pdfWrap() (+4 more)
+
+### Community 1582 - "bpPdf"
+Cohesion: 0.26
+Nodes (12): bpPdf(), pageKonfirmasi(), pageKonfirmasiB2b(), pagesSnk(), pdfFoot(), pdfMount(), pdfPage(), pdfWrap() (+4 more)
+
+### Community 1583 - "specs_internal/.claude/skills/antislop-human/contrast-mcp.py"
+Cohesion: 0.29
+Nodes (9): _channel(), check_contrast(), contrast_ratio(), _error(), main(), relative_luminance(), _reply(), _send() (+1 more)
+
+### Community 1584 - "Cross-model review with `opencode`"
+Cohesion: 0.17
+Nodes (11): Cross-model review with `opencode`, Extracting the reply, Managing sessions, Mode 1 — Conversation (stateful, bounded rounds), Mode 2 — Critique (stateless, single shot), Principles, Prompt checklist, Setup (+3 more)
+
+### Community 1585 - "render"
+Cohesion: 0.18
+Nodes (12): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), qtnView(), render(), renderMe() (+4 more)
+
+### Community 1586 - "qtnNilai"
+Cohesion: 0.23
+Nodes (12): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), listQtn(), pagePenawaran(), qtnBar() (+4 more)
+
+### Community 1587 - "render"
+Cohesion: 0.18
+Nodes (12): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), qtnView(), render(), renderMe() (+4 more)
+
+### Community 1588 - "render"
+Cohesion: 0.18
+Nodes (12): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), qtnView(), render(), renderMe() (+4 more)
+
+### Community 1589 - "ivcBind"
+Cohesion: 0.23
+Nodes (12): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), listQtn(), pagePenawaran(), qtnBar() (+4 more)
+
+### Community 1590 - "render"
+Cohesion: 0.18
+Nodes (12): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), qtnView(), render(), renderMe() (+4 more)
+
+### Community 1591 - "ivcBind"
+Cohesion: 0.23
+Nodes (12): ivcBind(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), ivcParts(), listQtn(), pagePenawaran(), qtnBar() (+4 more)
+
+### Community 1592 - "template_konfirmasi_list.php"
+Cohesion: 0.29
+Nodes (6): editKf(), esc(), fieldHtml(), openKfModal(), setFieldErr(), submitKf()
+
+### Community 1594 - "saveRanges"
 Cohesion: 0.24
 Nodes (11): compareRanges(), gEBI(), removeMarkerElement(), removeMarkers(), restoreRange(), restoreRanges(), restoreSelection(), saveRanges() (+3 more)
 
-### Community 938 - "handler"
-Cohesion: 0.25
-Nodes (9): drawSeries(), init(), drawSeries(), init(), processRawData(), processRawData(), handler(), nullLowestDelta() (+1 more)
-
-### Community 940 - "fa"
+### Community 1596 - "fa"
 Cohesion: 0.25
 Nodes (11): fa(), J(), K(), oa(), Q(), qa(), s(), sa() (+3 more)
 
-### Community 941 - "menu/jquery-ui.min.js"
+### Community 1598 - "menu/jquery-ui.min.js"
 Cohesion: 0.62
 Nodes (10): a(), e(), s(), h(), i(), n(), o(), s() (+2 more)
 
-### Community 942 - "saveRanges"
+### Community 1599 - "DOMException"
+Cohesion: 0.22
+Nodes (10): assertNode(), assertNodeInSameDocument(), assertNoDocTypeNotationEntityAncestor(), assertSameDocumentOrFragment(), cloneSubtree(), DOMException(), extractSubtree(), getRangeDocument() (+2 more)
+
+### Community 1600 - "saveRanges"
 Cohesion: 0.24
 Nodes (11): compareRanges(), gEBI(), removeMarkerElement(), removeMarkers(), restoreRange(), restoreRanges(), restoreSelection(), saveRanges() (+3 more)
 
-### Community 943 - "handler"
-Cohesion: 0.25
-Nodes (9): drawSeries(), init(), drawSeries(), init(), processRawData(), processRawData(), handler(), nullLowestDelta() (+1 more)
-
-### Community 944 - "component.json"
+### Community 1601 - "component.json"
 Cohesion: 0.18
 Nodes (10): dependencies, description, development, fonts, keywords, license, name, repo (+2 more)
 
-### Community 945 - "jquery.form.js"
+### Community 1602 - "jquery.form.js"
 Cohesion: 0.33
 Nodes (8): deepSerialize(), fileUploadIframe(), cb(), doSubmit(), checkState(), getDoc(), fileUploadXhr(), log()
 
-### Community 947 - "select2/composer.json"
+### Community 1605 - "select2/composer.json"
 Cohesion: 0.18
 Nodes (10): files, scripts, styles, description, extra, component, homepage, license (+2 more)
 
-### Community 949 - "Updating"
+### Community 1606 - "Updating"
 Cohesion: 0.18
 Nodes (10): Features, GPM Installation (Preferred), GPM Update (Preferred), Installation, Learn2, Manual Installation, Manual Update, Setup (+2 more)
 
-### Community 950 - "CellMatcher_9b987be7.md"
+### Community 1607 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
-Nodes (10): Sheet: Blank Expressions, Sheet: cellIs Comparison, Sheet: cellIs Expression, Sheet: cellIs Range Comparison, Sheet: CrossSheet References, Sheet: CrossSheet Values, Sheet: Date Expressions, Sheet: Duplicates Expressions (+2 more)
+Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (+2 more)
 
-### Community 951 - "Product Requirements Document (PRD)"
+### Community 1608 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (Kendala & Asumsi) (+2 more)
 
-### Community 952 - "Product Requirements Document (PRD)"
+### Community 1609 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (Kendala & Asumsi) (+2 more)
 
-### Community 953 - "Product Requirements Document (PRD)"
+### Community 1610 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (Kendala & Asumsi) (+2 more)
 
-### Community 954 - "Product Requirements Document (PRD)"
+### Community 1611 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (+2 more)
 
-### Community 955 - "Product Requirements Document (PRD)"
+### Community 1612 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (Kendala & Asumsi) (+2 more)
 
-### Community 956 - "Product Requirements Document (PRD)"
+### Community 1613 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (+2 more)
 
-### Community 957 - "Product Requirements Document (PRD)"
+### Community 1614 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (+2 more)
 
-### Community 958 - "Product Requirements Document (PRD)"
+### Community 1615 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (Kendala & Asumsi) (+2 more)
 
-### Community 959 - "Product Requirements Document (PRD)"
+### Community 1616 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (+2 more)
 
-### Community 960 - "Product Requirements Document (PRD)"
+### Community 1617 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (+2 more)
 
-### Community 961 - "Product Requirements Document (PRD)"
+### Community 1618 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (+2 more)
 
-### Community 962 - "Product Requirements Document (PRD)"
+### Community 1619 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (+2 more)
 
-### Community 963 - "Product Requirements Document (PRD)"
+### Community 1620 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (+2 more)
 
-### Community 964 - "Product Requirements Document (PRD)"
+### Community 1621 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (Kendala & Asumsi) (+2 more)
 
-### Community 965 - "Product Requirements Document (PRD)"
+### Community 1622 - "Product Requirements Document (PRD)"
 Cohesion: 0.18
 Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (Kendala & Asumsi) (+2 more)
 
-### Community 969 - "CI_DB_odbc_result"
+### Community 1623 - "Product Requirements Document (PRD)"
+Cohesion: 0.18
+Nodes (10): 1. Metadata (Informasi Dasar), 2. Executive Summary (Latar Belakang), 3. Goals & Success Metrics, 4. User Journey & Flow, 5. Functional Requirements (Fitur Utama), 6. Non-Functional Requirements, 7. UX/UI Design & Wireframes, 8. Constraints & Assumptions (Kendala & Asumsi) (+2 more)
+
+### Community 1626 - "CI_DB_odbc_result"
 Cohesion: 0.25
 Nodes (3): CI_DB_odbc_result, odbc_fetch_array(), odbc_fetch_object()
 
-### Community 973 - "psr-http-message-shim/composer.json"
+### Community 1629 - ".decomposition"
+Cohesion: 0.18
+Nodes (8): Decomposition, Decomposition, Important BC Note, Installation, Performing Mathematical Operations, TO DO, Usage, Using functions
+
+### Community 1630 - "require"
+Cohesion: 0.18
+Nodes (11): require, ext-gd, ext-mbstring, mpdf/psr-http-message-shim, mpdf/psr-log-aware-trait, myclabs/deep-copy, paragonie/random_compat, php (+3 more)
+
+### Community 1631 - "psr-http-message-shim/composer.json"
 Cohesion: 0.18
 Nodes (10): authors, autoload, psr-4, description, license, name, Mpdf\\PsrHttpMessageShim\\, require (+2 more)
 
-### Community 974 - "psr-log-aware-trait/composer.json"
+### Community 1632 - "psr-log-aware-trait/composer.json"
 Cohesion: 0.18
 Nodes (10): authors, autoload, psr-4, description, license, name, Mpdf\\PsrLogAwareTrait\\, require (+2 more)
 
-### Community 975 - "phpspreadsheet/composer.json"
+### Community 1633 - "phpspreadsheet/composer.json"
 Cohesion: 0.18
 Nodes (10): authors, autoload, psr-4, description, homepage, keywords, license, name (+2 more)
 
-### Community 976 - "Calculation Engine"
+### Community 1637 - "Data asli pada localhost:8080"
 Cohesion: 0.18
-Nodes (11): Calculation Cache, Calculation Engine, Formulas don’t seem to be calculated in Excel2003 using compatibility pack?, Formulas involving numbers and text, Function Reference, Function that are not Supported in Xls, Known limitations, Operator precedence (+3 more)
+Nodes (11): Data asli pada localhost:8080, Indeks Master Data dan DataTables — 15-11-2026, Indeks modul lebar penuh - 15-11-2026, Input nominal - 15-11-2026, Konfirmasi perubahan Master Data - 15-11-2026, Penerimaan sebelum promosi, Pengalihan lokal, Penundaan Finance dan preview lokal (+3 more)
 
-### Community 977 - "\PhpOffice\PhpSpreadsheet\Reader\Xlsx"
+### Community 1638 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
 Cohesion: 0.18
-Nodes (11): Excel 2007 (SpreadsheetML) file format, Form Control Fields, Formula pre-calculation, Office 2003 compatibility pack, \PhpOffice\PhpSpreadsheet\Reader\Xlsx, \PhpOffice\PhpSpreadsheet\Writer\Xlsx, Read data only, Read specific cells only (+3 more)
+Nodes (10): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5. Kebutuhan Fungsional, 6. Kebutuhan Non-Fungsional, 7. Data, 8. Pertanyaan Terbuka (+2 more)
 
-### Community 978 - "Setting Printer Options for Excel files"
+### Community 1639 - "Kebutuhan Fungsional & Non-Fungsional — Refund Labmania · TO BE"
 Cohesion: 0.18
-Nodes (11): Center a page horizontally/vertically, Example, Page margins, Page Setup: Scaling options, Setting a worksheet's page orientation and size, Setting Printer Options for Excel files, Setting printing breaks on a row or column, Setting rows/columns to repeat at top/left (+3 more)
+Nodes (10): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR), 6. Status Refund, 7. Pertanyaan Terbuka, 8. Riwayat Perubahan (+2 more)
 
-### Community 979 - "PhpSpreadsheet"
-Cohesion: 0.18
-Nodes (10): Additional Installation Options, Chart Export, Documentation, Installation, License, Patreon, PDF, PHP Version Support (+2 more)
+### Community 1640 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
 
-### Community 987 - "TTFontFile_Analysis"
+### Community 1641 - "ivcForm"
+Cohesion: 0.22
+Nodes (11): ivcForm(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), listQtn(), pagePenawaran(), qtnBar(), qtnGear() (+3 more)
+
+### Community 1642 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
+
+### Community 1643 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
+
+### Community 1644 - "render"
 Cohesion: 0.20
-Nodes (3): TTFontFile_Analysis, TTFontFile_Analysis, TTFontFile_Analysis
+Nodes (11): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), render(), renderMe(), renderNav() (+3 more)
 
-### Community 989 - ".map"
+### Community 1645 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
+
+### Community 1646 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
+
+### Community 1647 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
+
+### Community 1648 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
+
+### Community 1649 - "esc"
+Cohesion: 0.18
+Nodes (11): closeModal(), confirmDelete(), esc(), field(), guideHtml(), invalid(), listBlock(), openModal() (+3 more)
+
+### Community 1650 - "Kebutuhan Fungsional & Non-Fungsional — Refund Labmania · TO BE"
+Cohesion: 0.18
+Nodes (10): 1. Ringkasan, 2. Aktor, 3. Tabel Use Case, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR), 6. Status Refund, 7. Pertanyaan Terbuka, 8. Riwayat Perubahan (+2 more)
+
+### Community 1651 - "qtnTutup"
+Cohesion: 0.25
+Nodes (11): bisaKuota(), fileBesar(), fileSalah(), pad2q(), qpsSeed(), qpsSurat(), qtnAksi(), qtnDok() (+3 more)
+
+### Community 1652 - "qtnTutup"
+Cohesion: 0.25
+Nodes (11): bisaKuota(), fileBesar(), fileSalah(), pad2q(), qpsSeed(), qpsSurat(), qtnAksi(), qtnDok() (+3 more)
+
+### Community 1653 - "qtnTutup"
+Cohesion: 0.25
+Nodes (11): bisaKuota(), fileBesar(), fileSalah(), pad2q(), qpsSeed(), qpsSurat(), qtnAksi(), qtnDok() (+3 more)
+
+### Community 1654 - "dataPesertaTab"
+Cohesion: 0.29
+Nodes (11): bpMatch(), dataPesertaTab(), dokList(), fmtStamp(), listBatchDetail(), pesertaCo(), psBadge(), psStOf() (+3 more)
+
+### Community 1655 - "Kebutuhan Fungsional & Non-Fungsional — Modul Manage Peserta Labmania"
+Cohesion: 0.18
+Nodes (10): 1. Ringkasan, 2. Cakupan, 3. Aktor, 4. Use Case (salinan baca; kanonis di workbook), 5. Kebutuhan Fungsional, 6. Kebutuhan Non-Fungsional, 7. Data, 8. Pertanyaan Terbuka (+2 more)
+
+### Community 1656 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
+
+### Community 1657 - "ivcForm"
+Cohesion: 0.22
+Nodes (11): ivcForm(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), listQtn(), pagePenawaran(), qtnBar(), qtnGear() (+3 more)
+
+### Community 1658 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
+
+### Community 1659 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
+
+### Community 1660 - "render"
 Cohesion: 0.20
-Nodes (3): PHPExcel_Reader_Excel5_Color_BIFF5, PHPExcel_Reader_Excel5_Color_BIFF8, PHPExcel_Reader_Excel5_Color_BuiltIn
+Nodes (11): auditRun(), fieldChanges(), go(), ivcForm(), openCostForm(), render(), renderMe(), renderNav() (+3 more)
 
-### Community 991 - "PHPExcelx/Writer/Excel5/Parser.php"
-Cohesion: 0.62
-Nodes (8): condition(), createTree(), expression(), fact(), func(), parenthesizedExpression(), parse(), term()
+### Community 1661 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
 
-### Community 995 - "history_quotation/views/create_lebihbayar.php"
-Cohesion: 0.24
-Nodes (3): getNum(), num(), sumchangebayar()
+### Community 1662 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
 
-### Community 1000 - "master_customer/views/modal_View_Customer.php"
-Cohesion: 0.29
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1663 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
 
-### Community 1001 - "master_supplier/views/modal_View_Customer.php"
-Cohesion: 0.29
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1664 - "qtnForm"
+Cohesion: 0.27
+Nodes (11): ketItems(), kfAct(), npSave(), qtnAddPeserta(), qtnChange(), qtnErrors(), qtnForm(), qtnGo() (+3 more)
 
-### Community 1002 - "master_supplier/views/modal_View_Supplier_International.php"
-Cohesion: 0.29
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1666 - "katalog_view.php"
+Cohesion: 0.38
+Nodes (8): ktParams(), ktReload(), ktSyncPrint(), lkDraw(), lkErr(), lkRow(), lkValues(), openLingkup()
 
-### Community 1003 - "master_suppplier/views/modal_View_Customer.php"
-Cohesion: 0.29
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
+### Community 1667 - "peserta_list.php"
+Cohesion: 0.40
+Nodes (9): delPeserta(), delPesertaExec(), editPeserta(), esc(), fieldHtml(), openPesertaModal(), pesertaReload(), setFieldErr() (+1 more)
 
-### Community 1004 - "master_suppplier/views/modal_View_Supplier_International.php"
-Cohesion: 0.29
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
-
-### Community 1005 - "new_product_request/views/create_lebihbayar.php"
-Cohesion: 0.24
-Nodes (3): getNum(), num(), sumchangebayar()
-
-### Community 1006 - "penerimaan/views/create_lebihbayar.php"
-Cohesion: 0.24
-Nodes (3): getNum(), num(), sumchangebayar()
-
-### Community 1007 - "quotation/views/create_lebihbayar.php"
-Cohesion: 0.24
-Nodes (3): getNum(), num(), sumchangebayar()
-
-### Community 1008 - "request_new_product/views/create_lebihbayar.php"
-Cohesion: 0.24
-Nodes (3): getNum(), num(), sumchangebayar()
-
-### Community 1009 - "shift_backup/views/modal_View_Customer.php"
-Cohesion: 0.29
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
-
-### Community 1010 - "shift_backup/views/modal_View_Supplier_International.php"
-Cohesion: 0.29
-Nodes (6): getCity(), getCityBranch(), getCountry(), getCountryBranch(), getProv(), getProvBranch()
-
-### Community 1011 - "bootstrap.js"
+### Community 1668 - "bootstrap.js"
 Cohesion: 0.24
 Nodes (3): clearMenus(), getParent(), getTargetFromTrigger()
 
-### Community 1012 - "create__createDuration"
+### Community 1669 - "adminlte/plugins/ckeditor/plugins/wsc/dialogs/wsc.js"
+Cohesion: 0.24
+Nodes (4): c(), e(), c(), l()
+
+### Community 1670 - "create__createDuration"
 Cohesion: 0.22
 Nodes (10): addTimeToArrayFromToken(), configFromObject(), create__createDuration(), Duration(), getParseRegexForToken(), hasOwnProp(), isDuration(), normalizeObjectUnits() (+2 more)
 
-### Community 1015 - "chosen_v1.8.7/composer.json"
+### Community 1672 - "chosen_v1.8.7/composer.json"
 Cohesion: 0.20
 Nodes (9): authors, description, homepage, keywords, license, minimum-stability, name, require (+1 more)
 
-### Community 1017 - "keyword2rgb"
+### Community 1674 - "keyword2rgb"
 Cohesion: 0.22
 Nodes (10): keyword2hsv(), keyword2lab(), keyword2rgb(), keyword2xyz(), lab2lch(), rgb2lab(), rgb2lch(), rgb2xyz() (+2 more)
 
-### Community 1018 - "add_subtract__addSubtract"
+### Community 1675 - "assets/plugins/ckeditor/plugins/wsc/dialogs/wsc.js"
+Cohesion: 0.24
+Nodes (4): c(), e(), c(), l()
+
+### Community 1676 - "add_subtract__addSubtract"
 Cohesion: 0.24
 Nodes (10): add_subtract__addSubtract(), createAdder(), deprecate(), deprecateSimple(), get_set__get(), get_set__set(), getSetMonth(), makeGetSet() (+2 more)
 
-### Community 1019 - "ionicons/bower.json"
+### Community 1677 - "ionicons/bower.json"
 Cohesion: 0.20
 Nodes (9): authors, description, homepage, ignore, keywords, license, main, name (+1 more)
 
-### Community 1023 - "DecoratorClass"
+### Community 1678 - "Configuration"
+Cohesion: 0.20
+Nodes (8): `amdBase`, `amdLanguageBase`, Configuration, The different Select2 builds, Using Select2 with AMD or CommonJS loaders, AMD-based build system, Plugin system, src()
+
+### Community 1680 - "breadcrumbs/README.md"
+Cohesion: 0.20
+Nodes (9): Configuration, GPM Installation (Preferred), GPM Update (Preferred), Grav Breadcrumbs Plugin, Installation, Manual Installation, Manual Update, Updating (+1 more)
+
+### Community 1682 - "DecoratorClass"
 Cohesion: 0.24
 Nodes (3): BaseClass(), DecoratorClass(), MiddleClass()
 
-### Community 1024 - "Guidelines"
+### Community 1683 - "Guidelines"
 Cohesion: 0.20
 Nodes (9): Branching, Compatibility, Contributing to CodeIgniter, Documentation, Guidelines, How-to Guide, Keeping your fork up-to-date, PHP Style (+1 more)
 
-### Community 1031 - "Conditional Formatting"
+### Community 1689 - "mpdf/mpdf/composer.json"
 Cohesion: 0.20
-Nodes (9): Changing the Cell Range, Conditional Formatting, Converting a Conditional to a Wizard, Example, General Notes, Introduction, Order of Evaluating Multiple Rules/Conditions, Reader/Writer Support (+1 more)
+Nodes (9): authors, config, sort-packages, description, homepage, keywords, license, name (+1 more)
 
-### Community 1032 - "File Formats"
+### Community 1692 - "aturan-alur-quotation-so-invoice-reschedule_13-11-2026_47aa8965.md"
 Cohesion: 0.20
-Nodes (9): Csv, File Formats, Gnumeric, Html, Ods, Slk, Xls, Xlsx (+1 more)
+Nodes (9): Sheet: Alur Besar, Sheet: Close Program, Sheet: Contoh Kasus, Sheet: Invoice, Sheet: Masih Ditanyakan, Sheet: Program & Pembayaran, Sheet: Quotation, Sheet: Reschedule (+1 more)
 
-### Community 1039 - "directw"
+### Community 1694 - "Group 3: Quality Locks (consistency)"
+Cohesion: 0.20
+Nodes (10): Group 3: Quality Locks (consistency), R-05 — Layout & Page Structure, R-11 — Border Radius, R-15 — CTA (Call to Action), R-16 — Copywriting & Buzzwords, R-20 — Visual Identity, R-21 — Dark Mode, R-29 — Color Palette (+2 more)
+
+### Community 1695 - "render"
 Cohesion: 0.22
-Nodes (4): directw, CircularText(), Shaded_box(), Write()
+Nodes (10): auditRun(), fieldChanges(), go(), openCostForm(), render(), renderMe(), renderNav(), saveCombine() (+2 more)
 
-### Community 1041 - "directw"
+### Community 1696 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.20
+Nodes (9): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR), 6. Status Quotation, 7. Pertanyaan Terbuka, 8. Riwayat Perubahan (+1 more)
+
+### Community 1697 - "pesertaForm"
+Cohesion: 0.31
+Nodes (10): bindKota(), companyForm(), kotaOptions(), npwpInput(), npwpOk(), pesertaForm(), pesertaNpwp(), provOptions() (+2 more)
+
+### Community 1698 - "render"
 Cohesion: 0.22
-Nodes (4): directw, CircularText(), Shaded_box(), Write()
+Nodes (10): auditRun(), fieldChanges(), go(), openCostForm(), render(), renderMe(), renderNav(), saveCombine() (+2 more)
 
-### Community 1055 - "consultation_report/views/add.php"
-Cohesion: 0.47
-Nodes (7): get_num(), hitung_grand_ttl_subcont(), hitung_mandays_subcont(), hitung_total_subcont(), hitung_ttl_payment(), number_format(), persen_komisi()
+### Community 1699 - "Kebutuhan Fungsional & Non-Fungsional — Modul Quotation Labmania"
+Cohesion: 0.20
+Nodes (9): 1. Ringkasan Kebutuhan, 2. Aktor, 3. Tabel Use Case, 4. Kebutuhan Fungsional (FR), 5. Kebutuhan Non-Fungsional (NFR), 6. Status Quotation, 7. Pertanyaan Terbuka, 8. Riwayat Perubahan (+1 more)
 
-### Community 1063 - "mtr_customer/views/modal_Process_Customer.php"
-Cohesion: 0.28
-Nodes (3): getCity(), getCountry(), getProv()
+### Community 1700 - "template_keterangan_list.php"
+Cohesion: 0.36
+Nodes (6): editKet(), esc(), fieldHtml(), openKetModal(), setFieldErr(), submitKet()
 
-### Community 1076 - "handleSelectionMousedown"
+### Community 1702 - "handleSelectionMousedown"
 Cohesion: 0.36
 Nodes (9): addClass(), addSelections(), bindSideclick(), handleMouseMove(), handleMouseUp(), handleSelectionMousedown(), removeCellSelections(), removeClass() (+1 more)
 
-### Community 1077 - "bootstrap-datepicker.min.js"
+### Community 1703 - "bootstrap-datepicker.min.js"
 Cohesion: 0.28
 Nodes (4): c(), d(), h(), d()
 
-### Community 1078 - "add_subtract__addSubtract"
+### Community 1704 - "add_subtract__addSubtract"
 Cohesion: 0.28
 Nodes (9): add_subtract__addSubtract(), createAdder(), deprecateSimple(), get_set__get(), get_set__set(), getSetMonth(), makeGetSet(), setMonth() (+1 more)
 
-### Community 1079 - "configFromArray"
+### Community 1705 - "configFromArray"
 Cohesion: 0.31
 Nodes (9): configFromArray(), createUTCDate(), currentDateArray(), dayOfYearFromWeekInfo(), dayOfYearFromWeeks(), daysInYear(), defaults(), getIsLeapYear() (+1 more)
 
-### Community 1080 - "adminlte/plugins/flot/jquery.flot.categories.js"
+### Community 1706 - "adminlte/plugins/flot/jquery.flot.categories.js"
 Cohesion: 0.36
 Nodes (6): getNextIndex(), init(), processDatapoints(), processRawData(), setupCategoriesForAxis(), transformPointsOnAxis()
 
-### Community 1082 - "ja"
+### Community 1708 - "ja"
 Cohesion: 0.28
 Nodes (9): $a(), B(), Ea(), ja(), ka(), na(), oa(), p() (+1 more)
 
-### Community 1083 - ".endPage"
-Cohesion: 0.25
-Nodes (4): copyPage(), deletePage(), movePage(), setVisibility()
-
-### Community 1085 - "handleSelectionMousedown"
+### Community 1710 - "handleSelectionMousedown"
 Cohesion: 0.36
 Nodes (9): addClass(), addSelections(), bindSideclick(), handleMouseMove(), handleMouseUp(), handleSelectionMousedown(), removeCellSelections(), removeClass() (+1 more)
 
-### Community 1086 - "drawShapes"
+### Community 1711 - "drawShapes"
 Cohesion: 0.36
 Nodes (6): drawShapes(), calculateOffset(), CapValue(), drawShapeSetValue(), setXYpos(), shapeLoadImages()
 
-### Community 1087 - "assets/plugins/flot/jquery.flot.categories.js"
+### Community 1712 - "assets/plugins/flot/jquery.flot.categories.js"
 Cohesion: 0.36
 Nodes (6): getNextIndex(), init(), processDatapoints(), processRawData(), setupCategoriesForAxis(), transformPointsOnAxis()
 
-### Community 1089 - "11.searching/docs.md"
-Cohesion: 0.22
-Nodes (8): Customizing how results are matched, Hiding the search box, Limiting display of the search box to large result sets, Matching grouped options, Maximum search term length, Minimum search term length, Multi-select, Single select
-
-### Community 1090 - "highlight/README.md"
+### Community 1714 - "highlight/README.md"
 Cohesion: 0.22
 Nodes (8): GPM Installation (Preferred), GPM Update (Preferred), Grav Highlight Plugin, Installation, Manual Installation, Manual Update, Updating, Usage
 
-### Community 1091 - "problems/README.md"
+### Community 1715 - "problems/README.md"
 Cohesion: 0.22
 Nodes (8): GPM Installation (Preferred), GPM Update (Preferred), Grav Problems Plugin, Installation, Manual Installation, Manual Update, Updating, Usage
 
-### Community 1092 - "simplesearch/CHANGELOG.md"
+### Community 1724 - "psr-4"
 Cohesion: 0.22
-Nodes (8): 01/23/2017, 11/11/2015, 11/30/2014, 12/21/2014, v1.10.0, v1.2.1, v1.2.2, v1.6.1
+Nodes (9): autoload, autoload-dev, files, psr-4, files, psr-4, Issues\\, Mpdf\\ (+1 more)
 
-### Community 1105 - "Changelog"
+### Community 1726 - "Changelog"
 Cohesion: 0.22
 Nodes (8): 0.1.0, 0.2.0, 0.3.0, 1.0.0, 1.0.1, 1.0.2, 1.0.3, Changelog
 
-### Community 1108 - "image_details.php"
-Cohesion: 0.32
-Nodes (3): _jpgDataFromHeader(), _jpgHeaderFromString(), _twobytes2int()
+### Community 1727 - "specs/.claude/agents/coder.md"
+Cohesion: 0.22
+Nodes (8): Data Safety, Documentation, Implementation, Inputs, Preflight, Report, Rules that hold in every runtime, Verification
 
-### Community 1118 - "expense_report_project/views/add_expense_subcont.php"
-Cohesion: 0.57
-Nodes (7): formatBytes(), get_num(), hitung_kelebihan_dan_control(), hitung_total(), number_format(), renderSelectedBuktiItem(), set_jurnal()
+### Community 1728 - "Multi-Agent Setup"
+Cohesion: 0.22
+Nodes (8): Agent definitions, Context each agent loads, Delegating to a subagent, Flow, Guardrails, Multi-Agent Setup, Roles, Setting up a machine
 
-### Community 1119 - "expense_report_project/views/edit_expense_subcont.php"
-Cohesion: 0.61
-Nodes (7): formatBytes(), get_num(), hitung_kelebihan_dan_control(), hitung_total(), number_format(), renderSelectedBuktiItem(), set_jurnal()
+### Community 1729 - "OpenCode Operating Procedure"
+Cohesion: 0.22
+Nodes (8): Never, OpenCode Operating Procedure, Step 1: Classify the message before doing anything, Step 2: Load context in this order, Step 3: Before you change anything, Step 4: How to answer, Step 5: Before you finish, Trigger words → shape note (generated from the Areas table in `context/shape/README.md`)
 
-### Community 1126 - "konsultasi_new.php"
-Cohesion: 0.36
-Nodes (5): AppendBaris(), auto_num(), get_num(), hitung_all(), number_format()
+### Community 1730 - "Shape Notes"
+Cohesion: 0.22
+Nodes (8): Areas, Coverage, Evidence: every claim carries one of two, File layout, Rules, Shape Notes, What goes here, and what does not, Why this exists
 
-### Community 1129 - "view_penawaran_non.php"
+### Community 1731 - "render"
+Cohesion: 0.25
+Nodes (9): go(), ivcForm(), openCostForm(), render(), renderMe(), renderNav(), saveCombine(), saveCost() (+1 more)
+
+### Community 1732 - "package.json"
+Cohesion: 0.06
+Nodes (35): dependencies, datatables.net-dt, datatables.net-vue3, driver.js, @inertiajs/vue3, sweetalert2, vue, devDependencies (+27 more)
+
+### Community 1733 - "render"
+Cohesion: 0.25
+Nodes (9): go(), ivcForm(), openCostForm(), render(), renderMe(), renderNav(), saveCombine(), saveCost() (+1 more)
+
+### Community 1734 - "CLAUDE.md"
+Cohesion: 0.22
+Nodes (8): CLAUDE.md, Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Mockups use antislop, Never — these destroy work, and a pointer is not enough, When you do touch a `.drawio` file, Working the workbook, if the project keeps one
+
+### Community 1735 - "attrSelect"
+Cohesion: 0.25
+Nodes (9): attrOptions(), attrSelect(), comboKey(), paketForm(), saveCombine(), searchSelect(), trainerById(), trainerField() (+1 more)
+
+### Community 1736 - "attrSelect"
+Cohesion: 0.25
+Nodes (9): attrOptions(), attrSelect(), comboKey(), paketForm(), saveCombine(), searchSelect(), trainerById(), trainerField() (+1 more)
+
+### Community 1737 - "attrSelect"
+Cohesion: 0.25
+Nodes (9): attrOptions(), attrSelect(), comboKey(), paketForm(), saveCombine(), searchSelect(), trainerById(), trainerField() (+1 more)
+
+### Community 1738 - "attrSelect"
+Cohesion: 0.25
+Nodes (9): attrOptions(), attrSelect(), comboKey(), paketForm(), saveCombine(), searchSelect(), trainerById(), trainerField() (+1 more)
+
+### Community 1739 - "attrSelect"
+Cohesion: 0.25
+Nodes (9): attrOptions(), attrSelect(), comboKey(), paketForm(), saveCombine(), searchSelect(), trainerById(), trainerField() (+1 more)
+
+### Community 1740 - "attrSelect"
+Cohesion: 0.25
+Nodes (9): attrOptions(), attrSelect(), comboKey(), paketForm(), saveCombine(), searchSelect(), trainerById(), trainerField() (+1 more)
+
+### Community 1741 - "attrSelect"
+Cohesion: 0.25
+Nodes (9): attrOptions(), attrSelect(), comboKey(), paketForm(), saveCombine(), searchSelect(), trainerById(), trainerField() (+1 more)
+
+### Community 1742 - "attrSelect"
+Cohesion: 0.25
+Nodes (9): attrOptions(), attrSelect(), comboKey(), paketForm(), saveCombine(), searchSelect(), trainerById(), trainerField() (+1 more)
+
+### Community 1743 - "psAktif"
+Cohesion: 0.42
+Nodes (9): kuotaBar(), kuotaPenuh(), linkBatasH(), linkBuka(), linkLewat(), linkLewatH(), linkStatus0(), psAktif() (+1 more)
+
+### Community 1744 - "psAktif"
+Cohesion: 0.42
+Nodes (9): kuotaBar(), kuotaPenuh(), linkBatasH(), linkBuka(), linkLewat(), linkLewatH(), linkStatus0(), psAktif() (+1 more)
+
+### Community 1745 - "psAktif"
+Cohesion: 0.42
+Nodes (9): kuotaBar(), kuotaPenuh(), linkBatasH(), linkBuka(), linkLewat(), linkLewatH(), linkStatus0(), psAktif() (+1 more)
+
+### Community 1746 - "dataPesertaTab"
+Cohesion: 0.31
+Nodes (9): bisaProses(), bpMatch(), bpTabOk(), dataPesertaTab(), listBatchDetail(), pesertaCo(), psBadge(), psStOf() (+1 more)
+
+### Community 1747 - "psAktif"
+Cohesion: 0.33
+Nodes (9): kuotaPenuh(), linkBuka(), linkLewat(), linkStatus(), linkStatus0(), psAktif(), revNotice(), ulangJawab() (+1 more)
+
+### Community 1748 - "specs_internal/.claude/agents/coder.md"
+Cohesion: 0.22
+Nodes (8): Data Safety, Documentation, Implementation, Inputs, Preflight, Report, Rules that hold in every runtime, Verification
+
+### Community 1749 - "Multi-Agent Setup"
+Cohesion: 0.22
+Nodes (8): Agent definitions, Context each agent loads, Delegating to a subagent, Flow, Guardrails, Multi-Agent Setup, Roles, Setting up a machine
+
+### Community 1750 - "DECISION-NN: {The claim, as a sentence someone could disagree with}"
+Cohesion: 0.22
+Nodes (7): Amending one, Architectural Decisions — index, Consequence, Context, Decision, DECISION-NN: {The claim, as a sentence someone could disagree with}, What belongs here, and what does not
+
+### Community 1751 - "OpenCode Operating Procedure"
+Cohesion: 0.22
+Nodes (8): Never, OpenCode Operating Procedure, Step 1: Classify the message before doing anything, Step 2: Load context in this order, Step 3: Before you change anything, Step 4: How to answer, Step 5: Before you finish, Trigger words → shape note (generated from the Areas table in `context/shape/README.md`)
+
+### Community 1752 - "Shape Notes"
+Cohesion: 0.22
+Nodes (8): Areas, Coverage, Evidence: every claim carries one of two, File layout, Rules, Shape Notes, What goes here, and what does not, Why this exists
+
+### Community 1753 - "render"
+Cohesion: 0.25
+Nodes (9): go(), ivcForm(), openCostForm(), render(), renderMe(), renderNav(), saveCombine(), saveCost() (+1 more)
+
+### Community 1754 - "render"
+Cohesion: 0.25
+Nodes (9): go(), ivcForm(), openCostForm(), render(), renderMe(), renderNav(), saveCombine(), saveCost() (+1 more)
+
+### Community 1755 - "CLAUDE.md"
+Cohesion: 0.22
+Nodes (8): CLAUDE.md, Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Mockups use antislop, Never — these destroy work, and a pointer is not enough, When you do touch a `.drawio` file, Working the workbook, if the project keeps one
+
+### Community 1756 - "linkStatus0"
+Cohesion: 0.44
+Nodes (9): kuotaPenuh(), linkBatasH(), linkBuka(), linkH(), linkLewat(), linkLewatH(), linkStatus0(), psAktif() (+1 more)
+
+### Community 1757 - "combine_form.php"
+Cohesion: 0.46
+Nodes (7): addRow(), delRow(), refreshRows(), renderSelect(), saveCombine(), setSaving(), showErrors()
+
+### Community 1759 - "menu_labmania/views/index.php"
 Cohesion: 0.39
-Nodes (6): add_detail_penawaran_non_konsultasi(), auto_num(), del_item(), hitung_grand_total(), hitung_total_detail(), number_format()
+Nodes (6): esc(), moveMenu(), openMenuModal(), postAct(), toggleMenu(), toggleTipe()
 
-### Community 1132 - "pr_form.php"
-Cohesion: 0.32
-Nodes (4): cancel(), get_aset(), get_budget(), savepp()
-
-### Community 1137 - "spk_penawaran/views/add_spk.php"
-Cohesion: 0.54
-Nodes (6): get_num(), hitung_grand_ttl_subcont(), hitung_total_subcont(), hitung_ttl_payment(), number_format(), persen_komisi()
-
-### Community 1138 - "spk_penawaran/views/edit_spk.php"
-Cohesion: 0.54
-Nodes (6): get_num(), hitung_grand_ttl_subcont(), hitung_total_subcont(), hitung_ttl_payment(), number_format(), persen_komisi()
-
-### Community 1139 - "d"
+### Community 1760 - "d"
 Cohesion: 0.25
 Nodes (8): a(), b(), c(), d(), e(), g(), h(), i()
 
-### Community 1140 - "as"
+### Community 1761 - "as"
 Cohesion: 0.29
 Nodes (8): absFloor(), as(), bubble(), daysToYears(), duration_humanize__relativeTime(), makeAs(), weeks(), yearsToDays()
 
-### Community 1141 - "weekOfYear"
+### Community 1762 - "weekOfYear"
 Cohesion: 0.25
 Nodes (8): getISOWeeksInYear(), getSetISOWeek(), getSetISOWeekYear(), getSetWeekYear(), getWeeksInYear(), localeWeek(), weekOfYear(), weeksInYear()
 
-### Community 1142 - "adminlte/plugins/flot/jquery.flot.categories.min.js"
+### Community 1763 - "adminlte/plugins/flot/jquery.flot.categories.min.js"
 Cohesion: 0.43
 Nodes (6): getNextIndex(), init(), processDatapoints(), processRawData(), setupCategoriesForAxis(), transformPointsOnAxis()
 
-### Community 1143 - "adminlte/plugins/flot/jquery.flot.errorbars.js"
+### Community 1764 - "adminlte/plugins/flot/jquery.flot.errorbars.js"
 Cohesion: 0.46
 Nodes (7): draw(), drawError(), drawPath(), drawSeriesErrors(), init(), parseErrors(), processRawData()
 
-### Community 1144 - "adminlte/plugins/flot/jquery.flot.errorbars.min.js"
+### Community 1765 - "adminlte/plugins/flot/jquery.flot.errorbars.min.js"
 Cohesion: 0.46
 Nodes (7): draw(), drawError(), drawPath(), drawSeriesErrors(), init(), parseErrors(), processRawData()
 
-### Community 1145 - "adminlte/plugins/iCheck/icheck.js"
+### Community 1766 - "adminlte/plugins/iCheck/icheck.js"
 Cohesion: 0.64
 Nodes (7): callbacks(), capitalize(), off(), on(), operate(), option(), tidy()
 
-### Community 1146 - "adminlte/plugins/iCheck/icheck.min.js"
+### Community 1767 - "adminlte/plugins/iCheck/icheck.min.js"
 Cohesion: 0.61
 Nodes (6): D(), F(), k(), L(), t(), x()
 
-### Community 1148 - "g"
+### Community 1769 - "g"
 Cohesion: 0.25
 Nodes (8): ra(), Ub(), g(), Wb(), Xb(), y(), ta(), w()
 
-### Community 1149 - "The `Spreadsheet` class"
+### Community 1770 - "d"
 Cohesion: 0.25
-Nodes (6): unset(), Clearing a Workbook from memory, Creating a new workbook, Creating a spreadsheet, Loading a Workbook from a file, The `Spreadsheet` class
+Nodes (8): a(), b(), c(), d(), e(), g(), h(), i()
 
-### Community 1152 - "assets/plugins/flot/jquery.flot.categories.min.js"
+### Community 1771 - "assets/plugins/flot/jquery.flot.categories.min.js"
 Cohesion: 0.43
 Nodes (6): getNextIndex(), init(), processDatapoints(), processRawData(), setupCategoriesForAxis(), transformPointsOnAxis()
 
-### Community 1153 - "assets/plugins/flot/jquery.flot.errorbars.js"
+### Community 1772 - "assets/plugins/flot/jquery.flot.errorbars.js"
 Cohesion: 0.46
 Nodes (7): draw(), drawError(), drawPath(), drawSeriesErrors(), init(), parseErrors(), processRawData()
 
-### Community 1154 - "assets/plugins/flot/jquery.flot.errorbars.min.js"
+### Community 1773 - "assets/plugins/flot/jquery.flot.errorbars.min.js"
 Cohesion: 0.46
 Nodes (7): draw(), drawError(), drawPath(), drawSeriesErrors(), init(), parseErrors(), processRawData()
 
-### Community 1155 - "assets/plugins/iCheck/icheck.js"
+### Community 1774 - "assets/plugins/iCheck/icheck.js"
 Cohesion: 0.64
 Nodes (7): callbacks(), capitalize(), off(), on(), operate(), option(), tidy()
 
-### Community 1156 - "assets/plugins/iCheck/icheck.min.js"
+### Community 1775 - "assets/plugins/iCheck/icheck.min.js"
 Cohesion: 0.61
 Nodes (6): D(), F(), k(), L(), t(), x()
 
-### Community 1157 - "ionicons/composer.json"
+### Community 1776 - "ionicons/composer.json"
 Cohesion: 0.25
 Nodes (7): authors, description, extra, homepage, keywords, license, name
 
-### Community 1159 - "select2/bower.json"
+### Community 1778 - "select2/bower.json"
 Cohesion: 0.25
 Nodes (7): description, license, main, name, repository, type, url
 
-### Community 1160 - "10.placeholders/docs.md"
+### Community 1779 - "10.placeholders/docs.md"
 Cohesion: 0.25
 Nodes (7): Customizing placeholder appearance, Default selection placeholders, Multi-select placeholders, Placeholders in legacy Internet Explorer versions, Single select placeholders, Text placeholders, Using placeholders with AJAX
 
-### Community 1161 - "Decorators"
+### Community 1780 - "Decorators"
 Cohesion: 0.25
 Nodes (7): Decorators, `InitSelection`, `InputData`, `MaximumInputLength`, `MinimumInputLength`, `Query`, `Tags`
 
-### Community 1167 - "System Design Document: Modul Master Divisions"
+### Community 1783 - "System Design Document: Modul Approval Kasbon Project"
 Cohesion: 0.25
-Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Divisions
+Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Approval Kasbon Project
 
-### Community 1168 - "System Design Document: Modul Master Employee"
-Cohesion: 0.25
-Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Employee
-
-### Community 1169 - "System Design Document: Modul Expense Report Project"
+### Community 1784 - "System Design Document: Modul Expense Report Project"
 Cohesion: 0.25
 Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Expense Report Project
 
-### Community 1170 - "System Design Document: Modul Kasbon Project"
+### Community 1785 - "System Design Document: Modul Kasbon Project"
 Cohesion: 0.25
 Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Kasbon Project
 
-### Community 1171 - "System Design Document: Modul Master Aktifitas"
+### Community 1786 - "System Design Document: Modul Laporan Kunjungan"
 Cohesion: 0.25
-Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Aktifitas
+Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Laporan Kunjungan
 
-### Community 1172 - "System Design Document: Modul Master Biaya"
+### Community 1787 - "System Design Document: Modul Master Biaya"
 Cohesion: 0.25
 Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Biaya
 
-### Community 1173 - "System Design Document: Modul Master Customer"
+### Community 1788 - "System Design Document: Modul Master Customer"
 Cohesion: 0.25
 Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Customer
 
-### Community 1174 - "System Design Document: Modul Master Kategori"
+### Community 1789 - "System Design Document: Modul Master Kategori"
 Cohesion: 0.25
 Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Kategori
 
-### Community 1175 - "System Design Document: Modul Master Konsultasi (Paket)"
+### Community 1790 - "System Design Document: Modul Master Konsultasi (Paket)"
 Cohesion: 0.25
 Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Konsultasi (Paket)
 
-### Community 1176 - "System Design Document: Modul Master Lab"
+### Community 1791 - "System Design Document: Modul Master Lab"
 Cohesion: 0.25
 Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Lab
 
-### Community 1177 - "System Design Document: Modul Master Subcont Perusahaan"
+### Community 1792 - "System Design Document: Modul Master Subcont Perusahaan"
 Cohesion: 0.25
 Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Subcont Perusahaan
 
-### Community 1178 - "System Design Document: Modul Project Budgeting"
+### Community 1793 - "System Design Document: Modul Master Tenaga Ahli"
+Cohesion: 0.25
+Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Master Tenaga Ahli
+
+### Community 1794 - "System Design Document: Modul Project Budgeting"
 Cohesion: 0.25
 Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul Project Budgeting
 
-### Community 1179 - "System Design Document: Modul SPK Penawaran"
+### Community 1795 - "System Design Document: Modul SPK Penawaran"
 Cohesion: 0.25
 Nodes (7): 1. Context & Goals, 2. Proposed Architecture, 3. Data Model & Storage, 4. Interface Definitions (API Contract), 5. Non-Functional Requirements & Trade-offs, 6. Infrastructure & Deployment Impact, System Design Document: Modul SPK Penawaran
 
-### Community 1184 - "\PhpOffice\PhpSpreadsheet\Reader\Xls"
-Cohesion: 0.25
-Nodes (8): Excel 5 (BIFF) file format, \PhpOffice\PhpSpreadsheet\Reader\Xls, \PhpOffice\PhpSpreadsheet\Writer\Xls, Read data only, Read specific cells only, Read specific sheets only, Reading a spreadsheet, Writing a spreadsheet
+### Community 1801 - "SplDoublyLinkedListFilter"
+Cohesion: 0.36
+Nodes (3): SplDoublyLinkedList, {closure#1}(), SplDoublyLinkedListFilter
 
-### Community 1191 - "1.0.1 - 2016-08-06"
+### Community 1802 - "PHP Enum implementation inspired from SplEnum"
+Cohesion: 0.25
+Nodes (7): Declaration, Installation, Native enums and migration, PHP Enum implementation inspired from SplEnum, Related projects, Usage, Why?
+
+### Community 1806 - "1.0.1 - 2016-08-06"
 Cohesion: 0.25
 Nodes (7): 1.0.0 - 2016-05-18, 1.0.1 - 2016-08-06, Added, Changelog, Deprecated, Fixed, Removed
 
-### Community 1197 - "approval_spk_penawaran/views/add_spk.php"
-Cohesion: 0.62
-Nodes (6): get_num(), hitung_mandays_subcont(), hitung_total_subcont(), hitung_ttl_payment(), number_format(), persen_komisi()
+### Community 1807 - "Rehearsal data asli di localhost:8081"
+Cohesion: 0.25
+Nodes (7): 1. Input wajib dan capture, 2. Folder privat dan environment, 3. Restore sumber, profil dan pemetaan, 4. Dua impor dan verifikasi, 5. Backup, restore dan pembukaan preview, Rehearsal data asli di localhost:8081, Status selesai
 
-### Community 1198 - "approval_spk_penawaran/views/edit_spk.php"
-Cohesion: 0.62
-Nodes (6): get_num(), hitung_mandays_subcont(), hitung_total_subcont(), hitung_ttl_payment(), number_format(), persen_komisi()
+### Community 1808 - "preflight-production.sh"
+Cohesion: 0.46
+Nodes (7): fail(), is_placeholder(), pass(), preflight-production.sh script, val(), ver_ge(), warn()
 
-### Community 1203 - "expense/views/form.php"
+### Community 1809 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1810 - "logAct"
+Cohesion: 0.25
+Nodes (8): auditRun(), fieldChanges(), kfPreview(), kfValue(), logAct(), pageKonfirmasi(), qtnConfirm(), qtPrint()
+
+### Community 1811 - "logAct"
+Cohesion: 0.25
+Nodes (8): auditRun(), fieldChanges(), kfPreview(), kfValue(), logAct(), pageKonfirmasi(), qtnConfirm(), qtPrint()
+
+### Community 1812 - "render"
+Cohesion: 0.29
+Nodes (8): go(), openCostForm(), render(), renderMe(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1813 - "logAct"
+Cohesion: 0.25
+Nodes (8): auditRun(), fieldChanges(), kfPreview(), kfValue(), logAct(), pageKonfirmasi(), qtnConfirm(), qtPrint()
+
+### Community 1814 - "render"
+Cohesion: 0.29
+Nodes (8): go(), openCostForm(), render(), renderMe(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1815 - "CLAUDE.md"
+Cohesion: 0.25
+Nodes (7): CLAUDE.md, Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Never — these destroy work, and a pointer is not enough, When you do touch a `.drawio` file, Working the workbook, if the project keeps one
+
+### Community 1816 - "linkPublish"
+Cohesion: 0.36
+Nodes (8): isianOf(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSection(), suratTemplate(), suratTemplateB2b()
+
+### Community 1817 - "linkPublish"
+Cohesion: 0.36
+Nodes (8): isianOf(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSection(), suratTemplate(), suratTemplateB2b()
+
+### Community 1818 - "linkPublish"
+Cohesion: 0.36
+Nodes (8): isianOf(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSection(), suratTemplate(), suratTemplateB2b()
+
+### Community 1819 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1820 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1821 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1822 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1823 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1824 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1825 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1826 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1827 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1828 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1829 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1830 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1831 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1832 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1833 - "logAct"
+Cohesion: 0.25
+Nodes (8): auditRun(), fieldChanges(), kfPreview(), kfValue(), logAct(), pageKonfirmasi(), qtnConfirm(), qtPrint()
+
+### Community 1834 - "logAct"
+Cohesion: 0.25
+Nodes (8): auditRun(), fieldChanges(), kfPreview(), kfValue(), logAct(), pageKonfirmasi(), qtnConfirm(), qtPrint()
+
+### Community 1835 - "render"
+Cohesion: 0.29
+Nodes (8): go(), openCostForm(), render(), renderMe(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1836 - "logAct"
+Cohesion: 0.25
+Nodes (8): auditRun(), fieldChanges(), kfPreview(), kfValue(), logAct(), pageKonfirmasi(), qtnConfirm(), qtPrint()
+
+### Community 1837 - "render"
+Cohesion: 0.29
+Nodes (8): go(), openCostForm(), render(), renderMe(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1838 - "CLAUDE.md"
+Cohesion: 0.25
+Nodes (7): CLAUDE.md, Context — read only when relevant, not up front, Demo versus real work, Diagrams are optional. The ERD is not., Never — these destroy work, and a pointer is not enough, When you do touch a `.drawio` file, Working the workbook, if the project keeps one
+
+### Community 1839 - "linkPublish"
+Cohesion: 0.36
+Nodes (8): isianOf(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSection(), suratTemplate(), suratTemplateB2b()
+
+### Community 1840 - "linkPublish"
+Cohesion: 0.36
+Nodes (8): isianOf(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSection(), suratTemplate(), suratTemplateB2b()
+
+### Community 1841 - "linkPublish"
+Cohesion: 0.36
+Nodes (8): isianOf(), kolomOf(), LINK_KEY(), linkPublish(), linkPublishAll(), linkSection(), suratTemplate(), suratTemplateB2b()
+
+### Community 1842 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1843 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1844 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1845 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1846 - "Dokumen TO BE — Labmania"
+Cohesion: 0.25
+Nodes (7): Bila to be disetujui, Dampak ke modul yang dokumennya tetap as is, Dokumen TO BE — Labmania, Isi folder, Penomoran, Pertanyaan terbuka to be, Ringkasan perubahan
+
+### Community 1849 - "master_trainer/views/form.php"
 Cohesion: 0.38
-Nodes (3): add_kasbon(), cektotal(), delDetail()
+Nodes (3): addRow(), cell(), refresh()
 
-### Community 1208 - "karyawan_form.php"
-Cohesion: 0.38
-Nodes (3): get_divisi(), ListDV(), save_divisi()
-
-### Community 1209 - "add_kasbon_akomodasi.php"
-Cohesion: 0.43
-Nodes (5): formatBytes(), get_num(), hitung_all_pengajuan(), number_format(), renderSelectedBukti()
-
-### Community 1210 - "add_kasbon_lab.php"
-Cohesion: 0.43
-Nodes (5): formatBytes(), get_num(), hitung_all_pengajuan(), number_format(), renderSelectedBukti()
-
-### Community 1211 - "add_kasbon_others.php"
-Cohesion: 0.43
-Nodes (5): formatBytes(), get_num(), hitung_all_pengajuan(), number_format(), renderSelectedBukti()
-
-### Community 1212 - "add_kasbon_subcont_perusahaan.php"
-Cohesion: 0.43
-Nodes (5): formatBytes(), get_num(), hitung_all_pengajuan(), number_format(), renderSelectedBukti()
-
-### Community 1213 - "add_kasbon_subcont_tenaga_ahli.php"
-Cohesion: 0.43
-Nodes (5): formatBytes(), get_num(), hitung_all_pengajuan(), number_format(), renderSelectedBukti()
-
-### Community 1214 - "edit_kasbon_akomodasi.php"
-Cohesion: 0.43
-Nodes (5): formatBytes(), get_num(), hitung_all_pengajuan(), number_format(), renderSelectedBukti()
-
-### Community 1215 - "edit_kasbon_lab.php"
-Cohesion: 0.43
-Nodes (5): formatBytes(), get_num(), hitung_all_pengajuan(), number_format(), renderSelectedBukti()
-
-### Community 1216 - "edit_kasbon_others.php"
-Cohesion: 0.43
-Nodes (5): formatBytes(), get_num(), hitung_all_pengajuan(), number_format(), renderSelectedBukti()
-
-### Community 1217 - "edit_kasbon_subcont_perusahaan.php"
-Cohesion: 0.43
-Nodes (5): formatBytes(), get_num(), hitung_all_pengajuan(), number_format(), renderSelectedBukti()
-
-### Community 1218 - "edit_kasbon_subcont_tenaga_ahli.php"
-Cohesion: 0.43
-Nodes (5): formatBytes(), get_num(), hitung_all_pengajuan(), number_format(), renderSelectedBukti()
-
-### Community 1220 - "add_customer.php"
-Cohesion: 0.38
-Nodes (3): getCityBranch(), getCountryBranch(), getProvBranch()
-
-### Community 1223 - "form_top.php"
-Cohesion: 0.67
-Nodes (6): change_kurs(), change_kurs2(), getNum(), number_format(), sum_total(), term_process()
-
-### Community 1224 - "modal_edit_purchase_order.php"
-Cohesion: 0.67
-Nodes (6): change_kurs(), change_kurs2(), getNum(), number_format(), sum_total(), term_process()
-
-### Community 1229 - "pr_form_approval.php"
-Cohesion: 0.38
-Nodes (4): cancel(), get_aset(), get_budget(), savereject()
-
-### Community 1235 - "adminlte/plugins/flot/jquery.flot.time.js"
+### Community 1851 - "adminlte/plugins/flot/jquery.flot.time.js"
 Cohesion: 0.48
 Nodes (5): dateGenerator(), floorInBase(), formatDate(), init(), makeUtcWrapper()
 
-### Community 1236 - "adminlte/plugins/flot/jquery.flot.time.min.js"
+### Community 1852 - "adminlte/plugins/flot/jquery.flot.time.min.js"
 Cohesion: 0.48
 Nodes (5): dateGenerator(), floorInBase(), formatDate(), init(), makeUtcWrapper()
 
-### Community 1239 - "adminlte/plugins/slimScroll/jquery.slimscroll.js"
+### Community 1855 - "adminlte/plugins/slimScroll/jquery.slimscroll.js"
 Cohesion: 0.52
 Nodes (6): attachWheel(), getBarHeight(), hideBar(), _onWheel(), scrollContent(), showBar()
 
-### Community 1243 - "getAlpha"
+### Community 1859 - "getAlpha"
 Cohesion: 0.38
 Nodes (7): getAlpha(), getHsl(), getHsla(), getHwb(), getRgb(), getRgba(), scale()
 
-### Community 1245 - "assets/plugins/flot/jquery.flot.time.js"
+### Community 1861 - "assets/plugins/flot/jquery.flot.time.js"
 Cohesion: 0.48
 Nodes (5): dateGenerator(), floorInBase(), formatDate(), init(), makeUtcWrapper()
 
-### Community 1246 - "assets/plugins/flot/jquery.flot.time.min.js"
+### Community 1862 - "assets/plugins/flot/jquery.flot.time.min.js"
 Cohesion: 0.48
 Nodes (5): dateGenerator(), floorInBase(), formatDate(), init(), makeUtcWrapper()
 
-### Community 1249 - "01.formats/docs.md"
+### Community 1865 - "01.formats/docs.md"
 Cohesion: 0.29
 Nodes (6): Automatic string casting, Generating `id` properties, Generating `text` properties, Grouped data, Selected and disabled options, Transforming data into the required format
 
-### Community 1250 - "09.tagging/docs.md"
+### Community 1866 - "09.tagging/docs.md"
 Cohesion: 0.29
 Nodes (6): Automatic tokenization into tags, Constraining tag creation, Customizing tag creation, Customizing tag placement in the dropdown, Tag properties, Tagging with multi-value select boxes
 
-### Community 1251 - "03.methods/docs.md"
+### Community 1867 - "03.methods/docs.md"
 Cohesion: 0.29
 Nodes (6): Checking if the plugin is initialized, Closing the dropdown, Destroying the Select2 control, Event unbinding, Examples, Opening the dropdown
 
-### Community 1252 - "Adapter interfaces"
+### Community 1868 - "Adapter interfaces"
 Cohesion: 0.29
 Nodes (6): `Adapter`, Adapter interfaces, AMD Compatibility, `DataAdapter`, Decorators, `SelectionAdapter`
 
-### Community 1253 - "Decorators"
+### Community 1869 - "Decorators"
 Cohesion: 0.29
 Nodes (6): `AttachBody`, `AttachContainer`, `CloseOnSelect`, Decorators, `DropdownSearch`, `MinimumResultsForSearch`
 
-### Community 1254 - "anchors/README.md"
+### Community 1870 - "anchors/README.md"
 Cohesion: 0.29
 Nodes (6): Configuration:, GPM Installation (Preferred), Grav Anchors Plugin, Installation, Manual Installation, Usage
 
-### Community 1255 - "Local installation"
-Cohesion: 0.29
-Nodes (6): Credits, Local installation, select2.org, Step 1 - Install Grav, Step 2, Step 3
-
-### Community 1256 - "o"
+### Community 1872 - "o"
 Cohesion: 0.71
 Nodes (6): a(), e(), i(), o(), r(), t()
 
-### Community 1258 - "openOnKeyDown-tests.js"
+### Community 1874 - "openOnKeyDown-tests.js"
 Cohesion: 0.43
 Nodes (4): buildKeyDownEvent(), testAbled(), testDisabled(), testEnabled()
 
-### Community 1259 - "Pemulihan jurnal expense approved"
+### Community 1875 - "Pemulihan jurnal expense approved"
 Cohesion: 0.29
 Nodes (6): Apply, Aturan pemulihan yang disepakati, Audit dan backup, Mengembalikan jurnal asli, Pemeriksaan dan TODO, Pemulihan jurnal expense approved
 
-### Community 1263 - "1.15.0 - 2020-10-11"
+### Community 1878 - "TBD - 5.11.0"
 Cohesion: 0.29
-Nodes (6): 1.15.0 - 2020-10-11, Added, Changed, Deprecated, Fixed, Removed
+Nodes (7): Added, Changed, Deprecated, Fixed, Moved, Removed, TBD - 5.11.0
 
-### Community 1264 - "1.16.0 - 2020-12-31"
+### Community 1879 - "config"
 Cohesion: 0.29
-Nodes (7): 1.16.0 - 2020-12-31, Added, Changed, Deprecated, Fixed, Removed, Security Fix (CVE-2020-7776)
+Nodes (7): dealerdirect/phpcodesniffer-composer-installer, config, allow-plugins, platform, process-timeout, sort-packages, php
 
-### Community 1265 - "Styles"
+### Community 1880 - "suggest"
 Cohesion: 0.29
-Nodes (7): Alignment and wrap text, Formatting cells, Number formats, Setting the default style of a workbook, Styles, Styling cell borders, Valid array keys for style `applyFromArray()`
+Nodes (7): suggest, dompdf/dompdf, ext-intl, ext-openssl, mitoteam/jpgraph, mpdf/mpdf, tecnickcom/tcpdf
 
-### Community 1266 - "phpspreadsheet/.github/ISSUE_TEMPLATE.md"
+### Community 1883 - "laravel-local.ps1"
+Cohesion: 0.52
+Nodes (4): Compose-Args(), Docker-Path(), Invoke-Docker(), Restore-Ci3()
+
+### Community 1884 - "specs/.claude/agents/bpmn-drawio-author.md"
 Cohesion: 0.29
-Nodes (6): Does an issue affect all spreadsheet file formats? If not, which formats are affected?, What are the steps to reproduce?, What features do you think are causing the issue, What is the current behavior?, What is the expected behavior?, Which versions of PhpSpreadsheet and PHP are affected?
+Nodes (6): Before writing any XML, Level structure (when building a multi-page hierarchy, not a single simple diagram), Report back, Required workflow — every time, no exceptions, Rules that have caused real, repeated bugs — do not relearn these the hard way, When something in the conventions doc seems wrong or incomplete
 
-### Community 1295 - "konsultasi_edit.php"
+### Community 1885 - "The Distill Pass"
+Cohesion: 0.29
+Nodes (6): It opens a PR, and it does not open an issue, Procedure, Scope limits, The Distill Pass, Three dispositions, all first-class, When it runs
+
+### Community 1886 - "Building the layers"
+Cohesion: 0.29
+Nodes (6): Building the layers, `coder-only/`: before you write `testing.md`, and if you add CI, If the project adds CI, `index/map.md`: why it is not machine-parsed, `index/`: the inventory generator contract, What `testing.md` will need to say
+
+### Community 1887 - "Session Entry Point"
+Cohesion: 0.29
+Nodes (6): Deliberately not in the startup set, Finding things, Session Entry Point, Startup, Then, per task type, What this repository is
+
+### Community 1888 - "render"
+Cohesion: 0.33
+Nodes (7): go(), openCostForm(), render(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1889 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1890 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1891 - "render"
+Cohesion: 0.33
+Nodes (7): go(), openCostForm(), render(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1892 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1893 - "render"
+Cohesion: 0.33
+Nodes (7): go(), openCostForm(), render(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1894 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1895 - "render"
+Cohesion: 0.33
+Nodes (7): go(), openCostForm(), render(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1896 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1897 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1898 - "ivcForm"
+Cohesion: 0.33
+Nodes (7): ivcForm(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), listIvc(), pagePenawaran(), qtnNilai()
+
+### Community 1899 - "logAct"
+Cohesion: 0.29
+Nodes (7): auditRun(), fieldChanges(), kfPreview(), kfValue(), logAct(), pageKonfirmasi(), qtnConfirm()
+
+### Community 1900 - "ivcForm"
+Cohesion: 0.33
+Nodes (7): ivcForm(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), listIvc(), pagePenawaran(), qtnNilai()
+
+### Community 1901 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1902 - "Modul Manage Peserta — permintaan + jawaban usulan; perbaikan pemilih user mockup"
+Cohesion: 0.29
+Nodes (6): Catatan penafsiran, Extracted, Modul Manage Peserta — permintaan + jawaban usulan; perbaikan pemilih user mockup, Usulan analis yang dijawab (ringkas), Verbatim — jawaban, Verbatim — permintaan
+
+### Community 1903 - "Requirements Product rev (1) dan Requirements Program"
+Cohesion: 0.29
+Nodes (6): Extracted, Isi, Product - Labmania rev (1).xlsx — sheet *Requirements Product*, Program - Labmania.xlsx, Requirements Product rev (1) dan Requirements Program, Temuan saat membaca
+
+### Community 1904 - "Diskusi lanjutan: kombinasi Product Combine per acara bersifat acak (BELUM DIPUTUSKAN)"
+Cohesion: 0.29
+Nodes (6): Catatan penafsiran, Diskusi lanjutan: kombinasi Product Combine per acara bersifat acak (BELUM DIPUTUSKAN), Extracted, Opsi yang tersisa (usulan analis), Pertanyaan penentu (belum dijawab), Verbatim
+
+### Community 1905 - "specs_internal/.claude/agents/bpmn-drawio-author.md"
+Cohesion: 0.29
+Nodes (6): Before writing any XML, Level structure (when building a multi-page hierarchy, not a single simple diagram), Report back, Required workflow — every time, no exceptions, Rules that have caused real, repeated bugs — do not relearn these the hard way, When something in the conventions doc seems wrong or incomplete
+
+### Community 1906 - "The Distill Pass"
+Cohesion: 0.29
+Nodes (6): It opens a PR, and it does not open an issue, Procedure, Scope limits, The Distill Pass, Three dispositions, all first-class, When it runs
+
+### Community 1907 - "Building the layers"
+Cohesion: 0.29
+Nodes (6): Building the layers, `coder-only/`: before you write `testing.md`, and if you add CI, If the project adds CI, `index/map.md`: why it is not machine-parsed, `index/`: the inventory generator contract, What `testing.md` will need to say
+
+### Community 1908 - "Session Entry Point"
+Cohesion: 0.29
+Nodes (6): Deliberately not in the startup set, Finding things, Session Entry Point, Startup, Then, per task type, What this repository is
+
+### Community 1909 - "render"
+Cohesion: 0.33
+Nodes (7): go(), openCostForm(), render(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1910 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1911 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1912 - "render"
+Cohesion: 0.33
+Nodes (7): go(), openCostForm(), render(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1913 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1914 - "render"
+Cohesion: 0.33
+Nodes (7): go(), openCostForm(), render(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1915 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1916 - "render"
+Cohesion: 0.33
+Nodes (7): go(), openCostForm(), render(), renderNav(), saveCombine(), saveCost(), validateCost()
+
+### Community 1917 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1918 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1919 - "ivcForm"
+Cohesion: 0.33
+Nodes (7): ivcForm(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), listIvc(), pagePenawaran(), qtnNilai()
+
+### Community 1920 - "logAct"
+Cohesion: 0.29
+Nodes (7): auditRun(), fieldChanges(), kfPreview(), kfValue(), logAct(), pageKonfirmasi(), qtnConfirm()
+
+### Community 1921 - "ivcForm"
+Cohesion: 0.33
+Nodes (7): ivcForm(), ivcHitung(), ivcJurnal(), ivcNilaiUnit(), listIvc(), pagePenawaran(), qtnNilai()
+
+### Community 1922 - "listQtn"
+Cohesion: 0.33
+Nodes (7): listQtn(), pagePenawaran(), qtnBar(), qtnGear(), qtnNilai(), qtnPipe(), viewQtn()
+
+### Community 1923 - "Modul Manage Peserta — permintaan + jawaban usulan; perbaikan pemilih user mockup"
+Cohesion: 0.29
+Nodes (6): Catatan penafsiran, Extracted, Modul Manage Peserta — permintaan + jawaban usulan; perbaikan pemilih user mockup, Usulan analis yang dijawab (ringkas), Verbatim — jawaban, Verbatim — permintaan
+
+### Community 1924 - "Requirements Product rev (1) dan Requirements Program"
+Cohesion: 0.29
+Nodes (6): Extracted, Isi, Product - Labmania rev (1).xlsx — sheet *Requirements Product*, Program - Labmania.xlsx, Requirements Product rev (1) dan Requirements Program, Temuan saat membaca
+
+### Community 1925 - "Diskusi lanjutan: kombinasi Product Combine per acara bersifat acak (BELUM DIPUTUSKAN)"
+Cohesion: 0.29
+Nodes (6): Catatan penafsiran, Diskusi lanjutan: kombinasi Product Combine per acara bersifat acak (BELUM DIPUTUSKAN), Extracted, Opsi yang tersisa (usulan analis), Pertanyaan penentu (belum dijawab), Verbatim
+
+### Community 1928 - "penjualan_program/views/index.php"
+Cohesion: 0.53
+Nodes (4): afterStatus(), pjCancel(), pjFinal(), pjResched()
+
+### Community 1929 - "permission_group/views/index.php"
 Cohesion: 0.47
-Nodes (3): get_num(), hitung_all(), number_format()
+Nodes (4): delGroup(), delGroupExec(), esc(), openGroupModal()
 
-### Community 1310 - "penawaran/views/index.php"
-Cohesion: 0.47
-Nodes (4): DataTables(), DataTablesNon(), tab_konsultasi(), tab_non_konsultasi()
-
-### Community 1322 - "project_budgeting/views/edit_spk.php"
-Cohesion: 0.60
-Nodes (4): get_num(), hitung_ttl_payment(), number_format(), persen_komisi()
-
-### Community 1327 - "spk_penawaran/views/index.php"
-Cohesion: 0.47
-Nodes (4): DataTables(), DataTablesNonKons(), tab_konsultasi(), tab_non_konsultasi()
-
-### Community 1336 - "_parseNode"
+### Community 1932 - "_parseNode"
 Cohesion: 0.33
 Nodes (6): autoLink(), _convertUrlsToLinks(), _getTempElement(), _hasParentThatShouldBeIgnored(), _parseNode(), _wrapMatchesInNode()
 
-### Community 1337 - "adminlte/plugins/datatables/extensions/ColReorder/Readme.md"
+### Community 1933 - "g"
 Cohesion: 0.33
-Nodes (5): Basic usage, ColReorder, Documentation / support, GitHub, Installation
+Nodes (6): f(), f(), m(), p(), g(), N()
 
-### Community 1338 - "adminlte/plugins/datatables/extensions/ColVis/Readme.md"
-Cohesion: 0.33
-Nodes (5): Basic usage, ColVis, Documentation / support, GitHub, Installation
-
-### Community 1339 - "adminlte/plugins/datatables/extensions/FixedColumns/Readme.md"
-Cohesion: 0.33
-Nodes (5): Basic usage, Documentation / support, FixedColumns, GitHub, Installation
-
-### Community 1340 - "adminlte/plugins/datatables/extensions/TableTools/Readme.md"
-Cohesion: 0.33
-Nodes (5): Basic usage, Documentation / support, GitHub, Installation, TableTools
-
-### Community 1342 - "adminlte/plugins/slimScroll/jquery.slimscroll.min.js"
+### Community 1935 - "adminlte/plugins/slimScroll/jquery.slimscroll.min.js"
 Cohesion: 0.60
 Nodes (5): n(), p(), v(), w(), x()
 
-### Community 1345 - "lab2rgb"
+### Community 1938 - "_parseNode"
+Cohesion: 0.33
+Nodes (6): autoLink(), _convertUrlsToLinks(), _getTempElement(), _hasParentThatShouldBeIgnored(), _parseNode(), _wrapMatchesInNode()
+
+### Community 1939 - "lab2rgb"
 Cohesion: 0.40
 Nodes (6): lab2rgb(), lab2xyz(), lch2lab(), lch2rgb(), lch2xyz(), xyz2rgb()
 
-### Community 1346 - "assets/plugins/datatables/extensions/ColReorder/Readme.md"
+### Community 1940 - "g"
 Cohesion: 0.33
-Nodes (5): Basic usage, ColReorder, Documentation / support, GitHub, Installation
+Nodes (6): f(), f(), m(), p(), g(), N()
 
-### Community 1347 - "assets/plugins/datatables/extensions/ColVis/Readme.md"
-Cohesion: 0.33
-Nodes (5): Basic usage, ColVis, Documentation / support, GitHub, Installation
-
-### Community 1348 - "assets/plugins/datatables/extensions/FixedColumns/Readme.md"
-Cohesion: 0.33
-Nodes (5): Basic usage, Documentation / support, FixedColumns, GitHub, Installation
-
-### Community 1349 - "assets/plugins/datatables/extensions/TableTools/Readme.md"
-Cohesion: 0.33
-Nodes (5): Basic usage, Documentation / support, GitHub, Installation, TableTools
-
-### Community 1350 - "builder/manifest.json"
+### Community 1941 - "builder/manifest.json"
 Cohesion: 0.33
 Nodes (5): build_hash, icons, name, prefix, version
 
-### Community 1351 - "Ionicons"
+### Community 1942 - "Ionicons"
 Cohesion: 0.33
 Nodes (5): Build Instructions, Getting Started, HTML Example, Ionicons, License
 
-### Community 1353 - "assets/plugins/slimScroll/jquery.slimscroll.min.js"
+### Community 1944 - "assets/plugins/slimScroll/jquery.slimscroll.min.js"
 Cohesion: 0.60
 Nodes (5): n(), p(), v(), w(), x()
 
-### Community 1354 - "Configuration"
-Cohesion: 0.33
-Nodes (5): `amdBase`, `amdLanguageBase`, Configuration, The different Select2 builds, Using Select2 with AMD or CommonJS loaders
-
-### Community 1355 - "07.dropdown/docs.md"
-Cohesion: 0.33
-Nodes (5): Automatic selection, Built-in escaping, Dropdown placement, Forcing the dropdown to remain open after selection, Templating
-
-### Community 1356 - "13.i18n/docs.md"
+### Community 1945 - "13.i18n/docs.md"
 Cohesion: 0.33
 Nodes (5): Language files, Message translations, RTL support, Translation objects, Transliteration support (diacritics)
 
-### Community 1360 - "security_helper.php"
+### Community 1948 - "security_helper.php"
 Cohesion: 0.33
 Nodes (4): do_hash(), sanitize_filename(), strip_image_tags(), xss_clean()
 
-### Community 1363 - "complex/README.md"
+### Community 1949 - "require-dev"
 Cohesion: 0.33
-Nodes (5): Important BC Note, Installation, Performing Mathematical Operations, Usage, Using functions
+Nodes (6): require-dev, mockery/mockery, mpdf/qrcode, squizlabs/php_codesniffer, tracy/tracy, yoast/phpunit-polyfills
 
-### Community 1365 - "1.0.0-beta - 2017-08-17"
+### Community 1950 - "scripts"
+Cohesion: 0.33
+Nodes (6): scripts, coverage, cs, cs:fix, post-install-cmd, test
+
+### Community 1951 - "2025-10-25 - 5.2.0"
+Cohesion: 0.33
+Nodes (4): 2025-10-25 - 5.2.0, Added, Deprecated, Fixed
+
+### Community 1952 - "1.0.0-beta - 2017-08-17"
 Cohesion: 0.33
 Nodes (6): 1.0.0-beta - 2017-08-17, Added, BREAKING CHANGE, Changed, Fixed, General
 
-### Community 1366 - "1.18.0 - 2021-05-31"
+### Community 1953 - "1.16.0 - 2020-12-31"
+Cohesion: 0.33
+Nodes (6): 1.16.0 - 2020-12-31, Added, Changed, Deprecated, Fixed, Security Fix (CVE-2020-7776)
+
+### Community 1954 - "1.18.0 - 2021-05-31"
 Cohesion: 0.33
 Nodes (6): 1.18.0 - 2021-05-31, Added, Changed, Deprecated, Fixed, Removed
 
-### Community 1367 - "1.19.0 - 2021-10-31"
+### Community 1955 - "2024-09-29 - 3.3.0 (no 3.0.\*, 3.1.\*, 3.2.\*)"
 Cohesion: 0.33
-Nodes (6): 1.19.0 - 2021-10-31, Added, Changed, Deprecated, Fixed, Removed
+Nodes (6): 2024-09-29 - 3.3.0 (no 3.0.\*, 3.1.\*, 3.2.\*), Added, Changed, Dynamic Arrays, Fixed, Removed
 
-### Community 1368 - "1.20.0 - 2021-11-23"
+### Community 1956 - "2024-11-10 - 3.4.0"
 Cohesion: 0.33
-Nodes (6): 1.20.0 - 2021-11-23, Added, Changed, Deprecated, Fixed, Removed
+Nodes (6): 2024-11-10 - 3.4.0, Added, Changed, Deprecated, Fixed, Security Fix
 
-### Community 1369 - "1.21.0 - 2022-01-06"
+### Community 1957 - "2026-01-10 - 5.4.0"
 Cohesion: 0.33
-Nodes (6): 1.21.0 - 2022-01-06, Added, Changed, Deprecated, Fixed, Removed
+Nodes (6): 2026-01-10 - 5.4.0, Added, Changed, Deprecated, Fixed, Moved
 
-### Community 1370 - "1.22.0 - 2022-02-18"
+### Community 1960 - "phpstan/composer.json"
 Cohesion: 0.33
-Nodes (6): 1.22.0 - 2022-02-18, Added, Changed, Deprecated, Fixed, Removed
+Nodes (5): config, platform, php, require-dev, phpstan/phpstan
 
-### Community 1371 - "1.24.1 - 2022-07-18"
+### Community 1961 - "Data Peserta In House Training, Public Training, Training dan Sertifikasi 2026_7235dfe3.md"
 Cohesion: 0.33
-Nodes (6): 1.24.1 - 2022-07-18, Added, Changed, Deprecated, Fixed, Removed
+Nodes (5): Sheet: Data Peserta TS Februari, Sheet: RECAP DATA RESERTIFIKASI 2026, Sheet: RECAP DATA SERTIFIKASI 2026, Sheet: RECAP IHT 2026, Sheet: RECAP Pendampingan 2026
 
-### Community 1372 - "1.25.0 - 2022-09-25"
+### Community 1962 - "Data Peserta In House Training, Public Training, Training dan Sertifikasi 2026_8243df00.md"
 Cohesion: 0.33
-Nodes (6): 1.25.0 - 2022-09-25, Added, Changed, Deprecated, Fixed, Removed
+Nodes (5): Sheet: Data Peserta TS Februari, Sheet: RECAP DATA RESERTIFIKASI 2026, Sheet: RECAP DATA SERTIFIKASI 2026, Sheet: RECAP IHT 2026, Sheet: RECAP Pendampingan 2026
 
-### Community 1373 - "1.25.2 - 2022-09-25"
+### Community 1963 - "Invoice Consulting_39e81f2b.md"
 Cohesion: 0.33
-Nodes (6): 1.25.2 - 2022-09-25, Added, Changed, Deprecated, Fixed, Removed
+Nodes (5): Sheet: Business Process, Sheet: Definisi, Sheet: Konsep, Sheet: Requirements, Sheet: Test Case
 
-### Community 1374 - "1.26.0 - 2022-12-21"
+### Community 1964 - "Invoice Consulting_839df9cd.md"
 Cohesion: 0.33
-Nodes (6): 1.26.0 - 2022-12-21, Added, Changed, Deprecated, Fixed, Removed
+Nodes (5): Sheet: Business Process, Sheet: Definisi, Sheet: Konsep, Sheet: Requirements, Sheet: Test Case
 
-### Community 1375 - "1.27.0 - 2023-01-24"
+### Community 1965 - "Master Trainer Ivan Sarifudin_5f5ac5c4.md"
 Cohesion: 0.33
-Nodes (6): 1.27.0 - 2023-01-24, Added, Changed, Deprecated, Fixed, Removed
+Nodes (5): Sheet: Identitas Trainer, Sheet: Lampiran Dokumen, Sheet: Pelatihan dan Seminar, Sheet: Pengalaman Kerja, Sheet: Pengalaman Mengajar
 
-### Community 1376 - "1.27.1 - 2023-02-08"
+### Community 1966 - "Master Trainer Ivan Sarifudin_e67ac3ca.md"
 Cohesion: 0.33
-Nodes (6): 1.27.1 - 2023-02-08, Added, Changed, Deprecated, Fixed, Removed
+Nodes (5): Sheet: Identitas Trainer, Sheet: Lampiran Dokumen, Sheet: Pelatihan dan Seminar, Sheet: Pengalaman Kerja, Sheet: Pengalaman Mengajar
 
-### Community 1377 - "suggest"
+### Community 1967 - "ringkasan-modul-dan-flow-user_11-11-2026_3ec42b2d.md"
 Cohesion: 0.33
-Nodes (6): suggest, dompdf/dompdf, ext-intl, mitoteam/jpgraph, mpdf/mpdf, tecnickcom/tcpdf
+Nodes (5): Sheet: Alur Besar, Sheet: Modul, Sheet: Petunjuk, Sheet: Public vs B2B, Sheet: Status
 
-### Community 1378 - "DMAX"
+### Community 1968 - "ringkasan-modul-dan-flow-user_11-11-2026_b06fd888.md"
 Cohesion: 0.33
-Nodes (6): DMAX, Examples, Notes, Parameters, Return Value, Syntax
+Nodes (5): Sheet: Alur Besar, Sheet: Modul, Sheet: Petunjuk, Sheet: Public vs B2B, Sheet: Status
 
-### Community 1379 - "DMIN"
+### Community 1969 - "backup-production.sh"
+Cohesion: 0.67
+Nodes (5): die(), backup-production.sh script, sql(), val(), verify()
+
+### Community 1970 - "provision-db.sh"
+Cohesion: 0.73
+Nodes (5): die(), dotted(), ident(), secret(), provision-db.sh script
+
+### Community 1971 - "Harvest"
 Cohesion: 0.33
-Nodes (6): DMIN, Examples, Notes, Parameters, Return Value, Syntax
+Nodes (5): 1. Get the evidence, 2. Keep only shape, 3. Draft, then ask, Harvest, Never
 
-### Community 1380 - "DPRODUCT"
+### Community 1972 - "Coder Context"
 Cohesion: 0.33
-Nodes (6): DPRODUCT, Examples, Notes, Parameters, Return Value, Syntax
+Nodes (5): Boundaries, Coder Context, Creating this layer, Load Order, Maintenance Workflow
 
-### Community 1381 - "DSTDEVP"
+### Community 1973 - "Jawaban Q-35 (sebagian) dan Q-PB-14 sementara — Role & Permission"
 Cohesion: 0.33
-Nodes (6): DSTDEVP, Examples, Notes, Parameters, Return Value, Syntax
+Nodes (5): Catatan penafsiran, Extracted, Jawaban Q-35 (sebagian) dan Q-PB-14 sementara — Role & Permission, Pertanyaan yang dijawab (dari draf 11t), Verbatim
 
-### Community 1382 - "DSUM"
+### Community 1974 - "Modul Pengajuan Biaya — acuan menu Pengajuan sistem lain (As Is)"
 Cohesion: 0.33
-Nodes (6): DSUM, Examples, Notes, Parameters, Return Value, Syntax
+Nodes (5): Catatan penafsiran, Extracted, Isi video (dibaca dari frame, bukan transkrip suara), Modul Pengajuan Biaya — acuan menu Pengajuan sistem lain (As Is), Verbatim
 
-### Community 1469 - "approval_penawaran/views/index.php"
+### Community 1975 - "Role & Permission — role dari Division + Jabatan; Department dihapus dari Master User"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Isi video (diamati dari frame), Role & Permission — role dari Division + Jabatan; Department dihapus dari Master User, Verbatim
+
+### Community 1976 - "Monitoring Peserta di modul Manage Peserta (to be)"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Isi file acuan (ringkas), Monitoring Peserta di modul Manage Peserta (to be), Verbatim
+
+### Community 1977 - "Arah modul Penjualan Program: Final → Quotation (Public) / Sales Order (B2B)"
+Cohesion: 0.33
+Nodes (5): Arah modul Penjualan Program: Final → Quotation (Public) / Sales Order (B2B), Butir yang ditanyakan (ringkas, oleh analis), Catatan penafsiran, Extracted, Verbatim
+
+### Community 1978 - "Klarifikasi konflik Product rev (1) & Program"
+Cohesion: 0.33
+Nodes (5): Butir yang ditanyakan (ringkas, oleh analis), Catatan penafsiran, Extracted, Klarifikasi konflik Product rev (1) & Program, Verbatim
+
+### Community 1979 - "Konfirmasi 6 pertanyaan setelah requirements 3 modul"
+Cohesion: 0.33
+Nodes (5): Butir yang ditanyakan (ringkas, oleh analis), Catatan penafsiran, Extracted, Konfirmasi 6 pertanyaan setelah requirements 3 modul, Verbatim
+
+### Community 1980 - "Acuan tampilan Simulasi Hasil dari simulasi_hasil.html"
+Cohesion: 0.33
+Nodes (5): Acuan tampilan Simulasi Hasil dari simulasi_hasil.html, Catatan penafsiran, Extracted, Isi file (ringkas), Verbatim
+
+### Community 1981 - "Surat penawaran dari Penjualan Program Final; laporan Rencana vs Aktual"
+Cohesion: 0.33
+Nodes (5): Butir yang ditanyakan (ringkas, oleh analis), Catatan penafsiran, Extracted, Surat penawaran dari Penjualan Program Final; laporan Rencana vs Aktual, Verbatim
+
+### Community 1982 - "Jawaban 15 pertanyaan terbuka Master Program & Penjualan Program"
+Cohesion: 0.33
+Nodes (5): Butir yang ditanyakan (ringkas, oleh analis), Catatan penafsiran, Extracted, Jawaban 15 pertanyaan terbuka Master Program & Penjualan Program, Verbatim
+
+### Community 1983 - "Tiga template Formulir Konfirmasi — dibuat seperti Keterangan (master + default + dapat diubah + preview)"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Perbandingan, Tiga template Formulir Konfirmasi — dibuat seperti Keterangan (master + default + dapat diubah + preview), Verbatim
+
+### Community 1984 - "All-in hanya B2B; tabel lama tr_penawaran tidak dipakai"
+Cohesion: 0.33
+Nodes (5): All-in hanya B2B; tabel lama tr_penawaran tidak dipakai, Catatan penafsiran, Extracted, Pertanyaan analis (konteks), Verbatim
+
+### Community 1985 - "B2B: all-in boleh diskon, invoice dipecah = all-in ÷ peserta, tanpa Confirmation Letter, minimal 10 saat Deal"
+Cohesion: 0.33
+Nodes (5): B2B: all-in boleh diskon, invoice dipecah = all-in ÷ peserta, tanpa Confirmation Letter, minimal 10 saat Deal, Catatan penafsiran, Extracted, Pertanyaan analis (konteks), Verbatim
+
+### Community 1986 - "B2B di Quotation: harga per peserta / all-in, minimal 10 peserta, tanpa Sales Order, tanpa Formulir Konfirmasi, satu quotation"
+Cohesion: 0.33
+Nodes (5): B2B di Quotation: harga per peserta / all-in, minimal 10 peserta, tanpa Sales Order, tanpa Formulir Konfirmasi, satu quotation, Catatan penafsiran, Extracted, Pertanyaan analis (konteks), Verbatim
+
+### Community 1987 - "Jawaban reschedule Penjualan Program (to be)"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Jawaban reschedule Penjualan Program (to be), Pertanyaan yang dijawab (diajukan analis di chat), Verbatim
+
+### Community 1988 - "Format resmi: Surat Kerja Trainer (Surat Tugas), Name Table, Daftar Hadir; tanggal = tanggal print (to be)"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Format resmi: Surat Kerja Trainer (Surat Tugas), Name Table, Daftar Hadir; tanggal = tanggal print (to be), Isi format (dibaca dari berkas), Verbatim
+
+### Community 1989 - "Reschedule: penanda, Deal ulang, SO Batal, penanda invoice (13-11-2026)"
+Cohesion: 0.33
+Nodes (5): Belum ditanyakan ke Labmania, Interpretasi yang disetujui, Keputusan BA atas poin diskusi (verbatim), Permintaan BA (verbatim), Reschedule: penanda, Deal ulang, SO Batal, penanda invoice (13-11-2026)
+
+### Community 1990 - "Harvest"
+Cohesion: 0.33
+Nodes (5): 1. Get the evidence, 2. Keep only shape, 3. Draft, then ask, Harvest, Never
+
+### Community 1991 - "Coder Context"
+Cohesion: 0.33
+Nodes (5): Boundaries, Coder Context, Creating this layer, Load Order, Maintenance Workflow
+
+### Community 1992 - "Jawaban Q-35 (sebagian) dan Q-PB-14 sementara — Role & Permission"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Jawaban Q-35 (sebagian) dan Q-PB-14 sementara — Role & Permission, Pertanyaan yang dijawab (dari draf 11t), Verbatim
+
+### Community 1993 - "Modul Pengajuan Biaya — acuan menu Pengajuan sistem lain (As Is)"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Isi video (dibaca dari frame, bukan transkrip suara), Modul Pengajuan Biaya — acuan menu Pengajuan sistem lain (As Is), Verbatim
+
+### Community 1994 - "Role & Permission — role dari Division + Jabatan; Department dihapus dari Master User"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Isi video (diamati dari frame), Role & Permission — role dari Division + Jabatan; Department dihapus dari Master User, Verbatim
+
+### Community 1995 - "Monitoring Peserta di modul Manage Peserta (to be)"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Isi file acuan (ringkas), Monitoring Peserta di modul Manage Peserta (to be), Verbatim
+
+### Community 1996 - "Arah modul Penjualan Program: Final → Quotation (Public) / Sales Order (B2B)"
+Cohesion: 0.33
+Nodes (5): Arah modul Penjualan Program: Final → Quotation (Public) / Sales Order (B2B), Butir yang ditanyakan (ringkas, oleh analis), Catatan penafsiran, Extracted, Verbatim
+
+### Community 1997 - "Klarifikasi konflik Product rev (1) & Program"
+Cohesion: 0.33
+Nodes (5): Butir yang ditanyakan (ringkas, oleh analis), Catatan penafsiran, Extracted, Klarifikasi konflik Product rev (1) & Program, Verbatim
+
+### Community 1998 - "Konfirmasi 6 pertanyaan setelah requirements 3 modul"
+Cohesion: 0.33
+Nodes (5): Butir yang ditanyakan (ringkas, oleh analis), Catatan penafsiran, Extracted, Konfirmasi 6 pertanyaan setelah requirements 3 modul, Verbatim
+
+### Community 1999 - "Acuan tampilan Simulasi Hasil dari simulasi_hasil.html"
+Cohesion: 0.33
+Nodes (5): Acuan tampilan Simulasi Hasil dari simulasi_hasil.html, Catatan penafsiran, Extracted, Isi file (ringkas), Verbatim
+
+### Community 2000 - "Surat penawaran dari Penjualan Program Final; laporan Rencana vs Aktual"
+Cohesion: 0.33
+Nodes (5): Butir yang ditanyakan (ringkas, oleh analis), Catatan penafsiran, Extracted, Surat penawaran dari Penjualan Program Final; laporan Rencana vs Aktual, Verbatim
+
+### Community 2001 - "Jawaban 15 pertanyaan terbuka Master Program & Penjualan Program"
+Cohesion: 0.33
+Nodes (5): Butir yang ditanyakan (ringkas, oleh analis), Catatan penafsiran, Extracted, Jawaban 15 pertanyaan terbuka Master Program & Penjualan Program, Verbatim
+
+### Community 2002 - "Tiga template Formulir Konfirmasi — dibuat seperti Keterangan (master + default + dapat diubah + preview)"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Perbandingan, Tiga template Formulir Konfirmasi — dibuat seperti Keterangan (master + default + dapat diubah + preview), Verbatim
+
+### Community 2003 - "All-in hanya B2B; tabel lama tr_penawaran tidak dipakai"
+Cohesion: 0.33
+Nodes (5): All-in hanya B2B; tabel lama tr_penawaran tidak dipakai, Catatan penafsiran, Extracted, Pertanyaan analis (konteks), Verbatim
+
+### Community 2005 - "B2B: all-in boleh diskon, invoice dipecah = all-in ÷ peserta, tanpa Confirmation Letter, minimal 10 saat Deal"
+Cohesion: 0.33
+Nodes (5): B2B: all-in boleh diskon, invoice dipecah = all-in ÷ peserta, tanpa Confirmation Letter, minimal 10 saat Deal, Catatan penafsiran, Extracted, Pertanyaan analis (konteks), Verbatim
+
+### Community 2007 - "B2B di Quotation: harga per peserta / all-in, minimal 10 peserta, tanpa Sales Order, tanpa Formulir Konfirmasi, satu quotation"
+Cohesion: 0.33
+Nodes (5): B2B di Quotation: harga per peserta / all-in, minimal 10 peserta, tanpa Sales Order, tanpa Formulir Konfirmasi, satu quotation, Catatan penafsiran, Extracted, Pertanyaan analis (konteks), Verbatim
+
+### Community 2008 - "Jawaban reschedule Penjualan Program (to be)"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Jawaban reschedule Penjualan Program (to be), Pertanyaan yang dijawab (diajukan analis di chat), Verbatim
+
+### Community 2009 - "Format resmi: Surat Kerja Trainer (Surat Tugas), Name Table, Daftar Hadir; tanggal = tanggal print (to be)"
+Cohesion: 0.33
+Nodes (5): Catatan penafsiran, Extracted, Format resmi: Surat Kerja Trainer (Surat Tugas), Name Table, Daftar Hadir; tanggal = tanggal print (to be), Isi format (dibaca dari berkas), Verbatim
+
+### Community 2011 - "attr_list.php"
 Cohesion: 0.60
-Nodes (4): DataTables(), DataTablesNon(), tab_konsultasi(), tab_non_konsultasi()
+Nodes (3): attrReload(), saveAttr(), toggleAttr()
 
-### Community 1482 - "expense_report_project/views/view_expense_subcont.php"
-Cohesion: 0.80
-Nodes (4): get_num(), hitung_total(), number_format(), set_jurnal()
-
-### Community 1495 - "add_request_budget_akomodasi.php"
-Cohesion: 0.60
-Nodes (3): get_num(), hitung_all(), number_format()
-
-### Community 1496 - "add_request_budget_lab.php"
-Cohesion: 0.60
-Nodes (3): get_num(), hitung_all(), number_format()
-
-### Community 1497 - "add_request_budget_others.php"
-Cohesion: 0.60
-Nodes (3): get_num(), hitung_all(), number_format()
-
-### Community 1498 - "add_request_budget_subcont_perusahaan.php"
-Cohesion: 0.60
-Nodes (3): get_num(), hitung_all(), number_format()
-
-### Community 1499 - "add_request_budget_subcont_tenaga_ahli.php"
-Cohesion: 0.60
-Nodes (3): get_num(), hitung_all(), number_format()
-
-### Community 1535 - "add_spk_non_kons.php"
-Cohesion: 0.60
-Nodes (3): get_num(), hitung_ttl_payment(), number_format()
-
-### Community 1536 - "view_spk_non_kons.php"
-Cohesion: 0.60
-Nodes (3): get_num(), hitung_ttl_payment(), number_format()
-
-### Community 1538 - "adminlte/bootstrap/js/bootstrap.min.js"
+### Community 2014 - "bootstrap/js/bootstrap.min.js"
 Cohesion: 0.80
 Nodes (4): b(), c(), d(), f()
 
-### Community 1539 - "q"
+### Community 2015 - "q"
 Cohesion: 0.60
 Nodes (3): q(), r(), v()
 
-### Community 1540 - "adminlte/plugins/fastclick/fastclick.min.js"
+### Community 2016 - "adminlte/plugins/fastclick/fastclick.min.js"
 Cohesion: 0.60
 Nodes (3): e(), i(), i()
 
-### Community 1541 - "init"
+### Community 2017 - "init"
 Cohesion: 0.50
 Nodes (3): init(), processThresholds(), thresholdData()
 
-### Community 1542 - "adminlte/plugins/morris/morris.min.js"
+### Community 2018 - "adminlte/plugins/morris/morris.min.js"
 Cohesion: 0.70
 Nodes (4): a(), b(), c(), d()
 
-### Community 1546 - "bootstrap_ChartNew.js"
+### Community 2022 - "bootstrap_ChartNew.js"
 Cohesion: 0.70
 Nodes (4): setCanvas(), setRefreshCanvas(), tab_disp_canvas(), tab_disp_graph()
 
-### Community 1548 - "q"
+### Community 2024 - "q"
 Cohesion: 0.60
 Nodes (3): q(), r(), v()
 
-### Community 1549 - "assets/plugins/fastclick/fastclick.min.js"
+### Community 2025 - "assets/plugins/fastclick/fastclick.min.js"
 Cohesion: 0.60
 Nodes (3): e(), i(), i()
 
-### Community 1550 - "init"
+### Community 2026 - "init"
 Cohesion: 0.50
 Nodes (3): init(), processThresholds(), thresholdData()
 
-### Community 1551 - "assets/plugins/morris/morris.min.js"
+### Community 2027 - "assets/plugins/morris/morris.min.js"
 Cohesion: 0.70
 Nodes (4): a(), b(), c(), d()
 
-### Community 1552 - "SweetAlert for Bootstrap"
+### Community 2029 - "SweetAlert for Bootstrap"
 Cohesion: 0.40
 Nodes (4): Development, Run tests, SweetAlert for Bootstrap, Usage
 
-### Community 1553 - "Decorators"
+### Community 2030 - "Decorators"
 Cohesion: 0.40
 Nodes (4): `AllowClear`, Decorators, `EventRelay`, `Placeholder` and `HidePlaceholder`
 
-### Community 1554 - "highlightjs-line-numbers.min.js"
+### Community 2033 - "highlightjs-line-numbers.min.js"
 Cohesion: 0.70
 Nodes (4): n(), o(), r(), t()
 
-### Community 1559 - "autofilter2_63d8a5a9.md"
-Cohesion: 0.40
-Nodes (4): Sheet: colbreak, Sheet: daterange, Sheet: dynamic, Sheet: top10
-
-### Community 1560 - "formscomments_6378160c.md"
-Cohesion: 0.40
-Nodes (4): Sheet: Forms, Sheet: FormsComments, Sheet: M2M Work Request Form, Sheet: NoFormNoComment
-
-### Community 1561 - "PageSetup_142196a4.md"
-Cohesion: 0.40
-Nodes (4): Sheet: Sheet1, Sheet: Sheet2, Sheet: Sheet3, Sheet: Sheet4
-
-### Community 1563 - "smiley_helper.php"
+### Community 2038 - "smiley_helper.php"
 Cohesion: 0.60
 Nodes (3): get_clickable_smileys(), _get_smiley_array(), parse_smileys()
 
-### Community 1565 - "BUG.md"
+### Community 2041 - "suggest"
 Cohesion: 0.40
-Nodes (4): Current behavior, Expected behavior, How to reproduce, Summary
+Nodes (5): suggest, ext-bcmath, ext-imagick, ext-xml, ext-zlib
 
-### Community 1594 - "1.0.0-beta2 - 2017-11-26"
+### Community 2042 - "1.0.0-beta2 - 2017-11-26"
 Cohesion: 0.40
 Nodes (5): 1.0.0-beta2 - 2017-11-26, Added, BREAKING CHANGE, Changed, Fixed
 
-### Community 1595 - "[1.8.0] - 2014-03-02"
+### Community 2043 - "1.15.0 - 2020-10-11"
 Cohesion: 0.40
-Nodes (5): [1.8.0] - 2014-03-02, Bugfixes, Features, General, Security
+Nodes (5): 1.15.0 - 2020-10-11, Added, Changed, Deprecated, Fixed
 
-### Community 1596 - "[1.8.1] - 2015-04-30"
+### Community 2044 - "1.22.0 - 2022-02-18"
 Cohesion: 0.40
-Nodes (5): [1.8.1] - 2015-04-30, Bugfixes, Features, General, Security
+Nodes (4): 1.22.0 - 2022-02-18, Added, Changed, Fixed
 
-### Community 1617 - "cashflow_project/views/view.php"
+### Community 2045 - "1.25.0 - 2022-09-25"
+Cohesion: 0.40
+Nodes (5): 1.25.0 - 2022-09-25, Added, Changed, Deprecated, Fixed
+
+### Community 2046 - "2024-05-11 - 2.1.0"
+Cohesion: 0.40
+Nodes (5): 2024-05-11 - 2.1.0, Added, Deprecated, Fixed, MINOR BREAKING CHANGE
+
+### Community 2047 - "2024-07-24 - 2.2.0"
+Cohesion: 0.40
+Nodes (5): 2024-07-24 - 2.2.0, Added, Changed, Deprecated, Fixed
+
+### Community 2048 - "2025-02-08 - 4.0.0"
+Cohesion: 0.40
+Nodes (5): 2025-02-08 - 4.0.0, Added, BREAKING CHANGES, Fixed, Removed
+
+### Community 2049 - "2026-06-06 - 5.8.0"
+Cohesion: 0.40
+Nodes (5): 2026-06-06 - 5.8.0, Added, Changed, Fixed, Security Note
+
+### Community 2050 - "2.0.0 - 2024-01-04"
+Cohesion: 0.40
+Nodes (5): 2.0.0 - 2024-01-04, Added, BREAKING CHANGE, Deprecated, Fixed
+
+### Community 2051 - "psr-4"
+Cohesion: 0.40
+Nodes (5): autoload-dev, psr-4, PhpOffice\\PhpSpreadsheetBenchmarks\\, PhpOffice\\PhpSpreadsheetInfra\\, PhpOffice\\PhpSpreadsheetTests\\
+
+### Community 2052 - "scripts"
+Cohesion: 0.40
+Nodes (5): scripts, check, fix, style, versions
+
+### Community 2058 - "Master Data - Labmania_7df90b25.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Data Mentah Master Rate, Sheet: Data Mentah Struktur Product, Sheet: Master Data, Sheet: Requirements Master Data
+
+### Community 2059 - "Master Data - Labmania_cd1200c9.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Data Mentah Master Rate, Sheet: Data Mentah Struktur Product, Sheet: Master Data, Sheet: Requirements Master Data
+
+### Community 2060 - "movie-booking-workbook_a9b58ee4.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2061 - "movie-booking-workbook_e71aabf4.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2062 - "restaurant-workbook_11750886.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2063 - "restaurant-workbook_a3416c5a.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2064 - "test_case_master_program_sampai_invoice_30-10-2026_a5c5036a.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Data Uji, Sheet: Hitungan Invoice, Sheet: Petunjuk, Sheet: Skenario
+
+### Community 2065 - "test_case_master_program_sampai_invoice_30-10-2026_cbd6f7f0.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Data Uji, Sheet: Hitungan Invoice, Sheet: Petunjuk, Sheet: Skenario
+
+### Community 2066 - "test_case_master_program_sampai_invoice_v2_30-10-2026_6c76859c.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Data Uji, Sheet: Hitungan Invoice, Sheet: Petunjuk, Sheet: Skenario
+
+### Community 2067 - "test_case_master_program_sampai_invoice_v2_30-10-2026_f9d96b6e.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Data Uji, Sheet: Hitungan Invoice, Sheet: Petunjuk, Sheet: Skenario
+
+### Community 2068 - "test-case-mockup-labmania_13-11-2026_4944d1e1.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Data Siap Pakai, Sheet: Petunjuk, Sheet: Ringkasan, Sheet: Test Case
+
+### Community 2069 - "Use Case Invoice - Pengajuan_c5140692.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2070 - "Use Case Invoice - Pengajuan_ef689957.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2071 - "Use Case Master - Quotation_057fff7f.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2072 - "Use Case Master - Quotation_3f09b9f2.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2073 - "Use Case Master - Quotation_959e169c.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2074 - "Use Case Master - Quotation_97305cbe.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2075 - "Use Case Master - Quotation_a1e9c038.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2076 - "Use Case Master - Quotation_fe27d53d.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2077 - "workbook_22104aa6.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2078 - "workbook_6818ad54.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2079 - "workbook_draf10_25-10-2026_174b4ea3.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2080 - "workbook_draf10_25-10-2026_336d8598.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2081 - "workbook_draf1_22-10-2026_0e3bef39.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2082 - "workbook_draf1_22-10-2026_8921aefc.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2083 - "workbook_draf2_23-10-2026_7b58c02a.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2084 - "workbook_draf2_23-10-2026_b7a7fd22.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2085 - "workbook_draf3_23-10-2026_a6f0760a.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2086 - "workbook_draf3_23-10-2026_aa922b74.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2087 - "workbook_draf4_23-10-2026_3b2b29f1.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2088 - "workbook_draf4_23-10-2026_574e611e.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2089 - "workbook_draf5_23-10-2026_54f1ac9c.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2090 - "workbook_draf5_23-10-2026_5bae94a9.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2091 - "workbook_draf6_23-10-2026_aa658090.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2092 - "workbook_draf6_23-10-2026_d9a1d6ea.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2093 - "workbook_draf7_23-10-2026_231e567e.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2094 - "workbook_draf7_23-10-2026_ee55e82f.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2095 - "workbook_draf8_23-10-2026_151f70ba.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2096 - "workbook_draf8_23-10-2026_22a442f5.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2097 - "workbook_draf9_25-10-2026_43b256bb.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2098 - "workbook_draf9_25-10-2026_b221fe4f.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2099 - "workbook_sebelum-activity-log_30-10-2026_bbf71759.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2100 - "workbook_sebelum-activity-log_30-10-2026_f989fa9b.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2101 - "workbook_sebelum-akses-log_30-10-2026_57d46fec.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2102 - "workbook_sebelum-akses-log_30-10-2026_c08f5499.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2103 - "workbook_sebelum-draf1_22-10-2026_0a6e1471.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2104 - "workbook_sebelum-draf1_22-10-2026_7f6977b3.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2105 - "workbook_sebelum-fixed-cost-otomatis_30-10-2026_389dd556.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2106 - "workbook_sebelum-fixed-cost-otomatis_30-10-2026_ef11a1b6.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2107 - "workbook_sebelum-katalog-produk_05-11-2026_707c7204.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2108 - "workbook_sebelum-katalog-produk_05-11-2026_bf826e9e.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2109 - "workbook_sebelum-manage-peserta_04-11-2026_2ecd5ae7.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2110 - "workbook_sebelum-manage-peserta_04-11-2026_caf25c80.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2111 - "workbook_sebelum-master-role_05-11-2026_32d950ae.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2112 - "workbook_sebelum-master-role_05-11-2026_a056a1ba.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2113 - "workbook_sebelum-pengajuan-biaya_04-11-2026_2bc8ee1f.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2114 - "workbook_sebelum-pengajuan-biaya_04-11-2026_dc36c728.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2115 - "workbook_sebelum-role-permission_04-11-2026_1895f982.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2116 - "workbook_sebelum-role-permission_04-11-2026_bb6da5b0.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2117 - "workbook_sebelum-tab-pengajuan_05-11-2026_77d3d9ef.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2118 - "workbook_sebelum-tab-pengajuan_05-11-2026_f8a03681.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2119 - "workbook_sebelum-uc-quotation_30-10-2026_889781f0.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2120 - "workbook_sebelum-uc-quotation_30-10-2026_a971d7d2.md"
+Cohesion: 0.40
+Nodes (4): Sheet: Entities, Sheet: Modules, Sheet: UC BPMN, Sheet: UC Non-BPMN
+
+### Community 2121 - "specs/.claude/agents/distill.md"
+Cohesion: 0.40
+Nodes (4): Before anything, Never, Report, What you produce
+
+### Community 2122 - "Vocabulary — business language to our names"
+Cohesion: 0.40
+Nodes (4): By area, {Module}, Traps — where the obvious guess is wrong, Vocabulary — business language to our names
+
+### Community 2123 - "ketDefault"
+Cohesion: 0.40
+Nodes (5): ketBerlaku(), ketDefault(), ketFromItems(), ketHtml(), ketItems()
+
+### Community 2124 - "roleUsers"
+Cohesion: 0.40
+Nodes (5): listRole(), roleDel(), roleForm(), roleUsers(), viewRole()
+
+### Community 2125 - "listUser"
+Cohesion: 0.40
+Nodes (5): listUser(), roleById(), roleLabel(), roleOf(), viewUser()
+
+### Community 2126 - "ketDefault"
+Cohesion: 0.40
+Nodes (5): ketBerlaku(), ketDefault(), ketFromItems(), ketHtml(), ketItems()
+
+### Community 2127 - "roleUsers"
+Cohesion: 0.40
+Nodes (5): listRole(), roleDel(), roleForm(), roleUsers(), viewRole()
+
+### Community 2128 - "listUser"
+Cohesion: 0.40
+Nodes (5): listUser(), roleById(), roleLabel(), roleOf(), viewUser()
+
+### Community 2129 - "ketDefault"
+Cohesion: 0.40
+Nodes (5): ketBerlaku(), ketDefault(), ketFromItems(), ketHtml(), ketItems()
+
+### Community 2130 - "roleUsers"
+Cohesion: 0.40
+Nodes (5): listRole(), roleDel(), roleForm(), roleUsers(), viewRole()
+
+### Community 2131 - "listUser"
+Cohesion: 0.40
+Nodes (5): listUser(), roleById(), roleLabel(), roleOf(), viewUser()
+
+### Community 2132 - "ketDefault"
+Cohesion: 0.40
+Nodes (5): ketBerlaku(), ketDefault(), ketFromItems(), ketHtml(), ketItems()
+
+### Community 2133 - "roleUsers"
+Cohesion: 0.40
+Nodes (5): listRole(), roleDel(), roleForm(), roleUsers(), viewRole()
+
+### Community 2134 - "listUser"
+Cohesion: 0.40
+Nodes (5): listUser(), roleById(), roleLabel(), roleOf(), viewUser()
+
+### Community 2135 - "ketDefault"
+Cohesion: 0.40
+Nodes (5): ketBerlaku(), ketDefault(), ketFromItems(), ketHtml(), ketItems()
+
+### Community 2136 - "roleUsers"
+Cohesion: 0.40
+Nodes (5): listRole(), roleDel(), roleForm(), roleUsers(), viewRole()
+
+### Community 2137 - "listUser"
+Cohesion: 0.40
+Nodes (5): listUser(), roleById(), roleLabel(), roleOf(), viewUser()
+
+### Community 2138 - "ketDefault"
+Cohesion: 0.40
+Nodes (5): ketBerlaku(), ketDefault(), ketFromItems(), ketHtml(), ketItems()
+
+### Community 2139 - "roleUsers"
+Cohesion: 0.40
+Nodes (5): listRole(), roleDel(), roleForm(), roleUsers(), viewRole()
+
+### Community 2140 - "listUser"
+Cohesion: 0.40
+Nodes (5): listUser(), roleById(), roleLabel(), roleOf(), viewUser()
+
+### Community 2141 - "ketDefault"
+Cohesion: 0.40
+Nodes (5): ketBerlaku(), ketDefault(), ketFromItems(), ketHtml(), ketItems()
+
+### Community 2142 - "roleUsers"
+Cohesion: 0.40
+Nodes (5): listRole(), roleDel(), roleForm(), roleUsers(), viewRole()
+
+### Community 2143 - "listUser"
+Cohesion: 0.40
+Nodes (5): listUser(), roleById(), roleLabel(), roleOf(), viewUser()
+
+### Community 2144 - "ketDefault"
+Cohesion: 0.40
+Nodes (5): ketBerlaku(), ketDefault(), ketFromItems(), ketHtml(), ketItems()
+
+### Community 2145 - "roleUsers"
+Cohesion: 0.40
+Nodes (5): listRole(), roleDel(), roleForm(), roleUsers(), viewRole()
+
+### Community 2146 - "listUser"
+Cohesion: 0.40
+Nodes (5): listUser(), roleById(), roleLabel(), roleOf(), viewUser()
+
+### Community 2147 - "canBatalPj"
+Cohesion: 0.50
+Nodes (5): canBatalPj(), pjBatal(), pjDampakBatal(), qtCancel(), qtGear()
+
+### Community 2148 - "Third-party material"
+Cohesion: 0.40
+Nodes (4): Not vendored, Recommended skills, Third-party material, Vendored
+
+### Community 2149 - "Add Invoice sebagai halaman penuh, bukan pop up"
+Cohesion: 0.40
+Nodes (4): Add Invoice sebagai halaman penuh, bukan pop up, Catatan penafsiran, Extracted, Verbatim
+
+### Community 2150 - "Invoice B2B mengikuti skema quotation (all-in ke company / per peserta)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Invoice B2B mengikuti skema quotation (all-in ke company / per peserta), Verbatim
+
+### Community 2151 - "Acuan konsep Invoicing (dari sistem SENDIGS SS, modul konsultasi)"
+Cohesion: 0.40
+Nodes (4): Acuan konsep Invoicing (dari sistem SENDIGS SS, modul konsultasi), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2152 - "Invoice per quotation Deal, tab Public / B2B, kolom nomor program"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Invoice per quotation Deal, tab Public / B2B, kolom nomor program, Verbatim
+
+### Community 2153 - "Fitur Print Invoice, template dibuatkan analis"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Fitur Print Invoice, template dibuatkan analis, Verbatim
+
+### Community 2154 - "Status hanya Uninvoiced / Invoiced; tab Invoiced; Public / B2B lewat filter"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Status hanya Uninvoiced / Invoiced; tab Invoiced; Public / B2B lewat filter, Verbatim
+
+### Community 2155 - "Menu Report Jurnal Invoice dan Report Uninvoiced & Piutang ditunda"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Menu Report Jurnal Invoice dan Report Uninvoiced & Piutang ditunda, Verbatim
+
+### Community 2156 - "Invoice B2B per peserta dipecah otomatis, nomor invoice berbeda per peserta"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Invoice B2B per peserta dipecah otomatis, nomor invoice berbeda per peserta, Verbatim
+
+### Community 2157 - "Invoice tanpa Nomor PO; Nomor Faktur per invoice; COA Penjualan tetap"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Invoice tanpa Nomor PO; Nomor Faktur per invoice; COA Penjualan tetap, Verbatim
+
+### Community 2158 - "Jawaban Q-PB-13 – Q-PB-16, Q-33, Q-34 (Pengajuan Biaya draf 2 / Matrix Akses Menu)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban Q-PB-13 – Q-PB-16, Q-33, Q-34 (Pengajuan Biaya draf 2 / Matrix Akses Menu), Verbatim
+
+### Community 2159 - "Pengajuan Biaya — 2 tab (Ajukan / Sudah Diajukan), nomor per jenis, progres sampai Paid"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Pengajuan Biaya — 2 tab (Ajukan / Sudah Diajukan), nomor per jenis, progres sampai Paid, Verbatim
+
+### Community 2160 - "Sertifikat pelatihan dibuat langsung di sistem, format menyusul (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Sertifikat pelatihan dibuat langsung di sistem, format menyusul (to be), Verbatim
+
+### Community 2161 - "Monitoring Peserta satu daftar tanpa tab, filter Tipe (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Monitoring Peserta satu daftar tanpa tab, filter Tipe (to be), Verbatim
+
+### Community 2162 - "Monitoring Peserta disesuaikan dengan data sistem; tab Sertifikat di Manage Peserta (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Monitoring Peserta disesuaikan dengan data sistem; tab Sertifikat di Manage Peserta (to be), Verbatim
+
+### Community 2163 - "Link survey peserta per program di Manage Peserta (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Link survey peserta per program di Manage Peserta (to be), Verbatim
+
+### Community 2164 - "Acuan layout form Program Public dari labmania.html"
+Cohesion: 0.40
+Nodes (4): Acuan layout form Program Public dari labmania.html, Catatan penafsiran, Extracted, Verbatim
+
+### Community 2165 - "Opsi menu Master Program berstatus Draft"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Opsi menu Master Program berstatus Draft, Verbatim
+
+### Community 2166 - "Opsi menu Master Program per status (revisi)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Opsi menu Master Program per status (revisi), Verbatim
+
+### Community 2167 - "Requirements 3 modul: Master Data, Master Program, Penjualan Program"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Requirements 3 modul: Master Data, Master Program, Penjualan Program, Verbatim (penjelasan user)
+
+### Community 2168 - "Review mockup Modul Produk → Master Data"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Review mockup Modul Produk → Master Data, Verbatim
+
+### Community 2169 - "Revisi: Master Rate tanpa mode harga, skema harga B2B, hapus As Is vs Aktual, simulasi lebih mudah dibaca"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Revisi: Master Rate tanpa mode harga, skema harga B2B, hapus As Is vs Aktual, simulasi lebih mudah dibaca, Verbatim
+
+### Community 2170 - "Simulasi: tambah data BEP"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Simulasi: tambah data BEP, Verbatim
+
+### Community 2171 - "Penjualan Program tanpa diskon (sementara)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Penjualan Program tanpa diskon (sementara), Verbatim
+
+### Community 2172 - "Jalur Public vs B2B: program sama, beda setelah Final"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jalur Public vs B2B: program sama, beda setelah Final, Verbatim
+
+### Community 2173 - "Quotation & Sales Order = persiapan invoice, peserta sudah fix"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Quotation & Sales Order = persiapan invoice, peserta sudah fix, Verbatim
+
+### Community 2174 - "Fixed & Variable Cost: hanya item yang dipakai yang ditampilkan"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Fixed & Variable Cost: hanya item yang dipakai yang ditampilkan, Verbatim
+
+### Community 2175 - "Dashboard halaman depan"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Dashboard halaman depan, Extracted, Verbatim
+
+### Community 2176 - "Dashboard: jadwal hanya Final; KPI total"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Dashboard: jadwal hanya Final; KPI total, Extracted, Verbatim
+
+### Community 2177 - "Dashboard: kartu KPI dapat diklik untuk melihat rincian"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Dashboard: kartu KPI dapat diklik untuk melihat rincian, Extracted, Verbatim
+
+### Community 2178 - "Dashboard dirampingkan"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Dashboard dirampingkan, Extracted, Verbatim
+
+### Community 2179 - "Menu Master Program & Penjualan Program digabung jadi satu modul"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Menu Master Program & Penjualan Program digabung jadi satu modul, Verbatim
+
+### Community 2180 - "Input simulasi tampil ganda (bagian 1 & 4); pilih Company di Penjualan Program B2B"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Input simulasi tampil ganda (bagian 1 & 4); pilih Company di Penjualan Program B2B, Verbatim
+
+### Community 2181 - "Konfirmasi: input simulasi ganda satu nilai; Company wajib untuk B2B"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Konfirmasi: input simulasi ganda satu nilai; Company wajib untuk B2B, Verbatim
+
+### Community 2182 - "Master User: data Division, Department, Jabatan menyusul"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Master User: data Division, Department, Jabatan menyusul, Verbatim
+
+### Community 2183 - "Quotation untuk Public & B2B, tujuan Company atau Personal"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Quotation untuk Public & B2B, tujuan Company atau Personal, Verbatim
+
+### Community 2184 - "Sidebar tanpa label sub modul"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Sidebar tanpa label sub modul, Verbatim
+
+### Community 2185 - "Cetak Quotation = PDF Penawaran + Syarat & Ketentuan + Formulir Konfirmasi"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Cetak Quotation = PDF Penawaran + Syarat & Ketentuan + Formulir Konfirmasi, Extracted, Verbatim
+
+### Community 2186 - "Detail batch Quotation tanpa kartu, ada tombol Create Quotation"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Detail batch Quotation tanpa kartu, ada tombol Create Quotation, Extracted, Verbatim
+
+### Community 2187 - "Edit di semua master, "Jenis Sertifikat", dropdown dapat dicari di Product Combine"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Edit di semua master, "Jenis Sertifikat", dropdown dapat dicari di Product Combine, Extracted, Verbatim
+
+### Community 2188 - "Keterangan quotation: teks default yang dapat diedit (master + salin ke quotation)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Keterangan quotation: teks default yang dapat diedit (master + salin ke quotation), Verbatim
+
+### Community 2189 - "Keterangan quotation dibuat lebih rapi + preview sebelum cetak"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Keterangan quotation dibuat lebih rapi + preview sebelum cetak, Verbatim
+
+### Community 2190 - "Master Trainer (format CV trainer), dipilih di Penjualan Program"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Master Trainer (format CV trainer), dipilih di Penjualan Program, Verbatim
+
+### Community 2191 - "NPWP Instansi di Master Peserta & Master Company; master Varian dihapus"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, NPWP Instansi di Master Peserta & Master Company; master Varian dihapus, Verbatim
+
+### Community 2192 - "Quotation: tujuan Company/Personal, peserta baru, diskon Rupiah, banyak quotation Public, 4 aksi"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Quotation: tujuan Company/Personal, peserta baru, diskon Rupiah, banyak quotation Public, 4 aksi, Verbatim
+
+### Community 2193 - "Quotation tanpa pilihan cara pembayaran"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Quotation tanpa pilihan cara pembayaran, Verbatim
+
+### Community 2194 - "Activity Log: tanpa login/logout, simpan 60 hari, akses Manajemen & Admin Developer, tampil di daftar + modul khusus"
+Cohesion: 0.40
+Nodes (4): Activity Log: tanpa login/logout, simpan 60 hari, akses Manajemen & Admin Developer, tampil di daftar + modul khusus, Catatan penafsiran, Extracted, Verbatim
+
+### Community 2195 - "Master Program: Fixed Cost langsung muncul semua, hapus dengan ikon ×"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Master Program: Fixed Cost langsung muncul semua, hapus dengan ikon ×, Verbatim
+
+### Community 2196 - "Semua isian harga/biaya memakai pemisah ribuan titik"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Semua isian harga/biaya memakai pemisah ribuan titik, Verbatim
+
+### Community 2197 - "Jejak "dibuat oleh / tanggal & jam" di semua data + modul Activity Log"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jejak "dibuat oleh / tanggal & jam" di semua data + modul Activity Log, Verbatim
+
+### Community 2198 - "Format penomoran Penawaran (Quotation) dan Invoice"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Format penomoran Penawaran (Quotation) dan Invoice, Verbatim
+
+### Community 2199 - "Sidebar: tombol hide"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Sidebar: tombol hide, Verbatim
+
+### Community 2200 - "To be: Varian kembali, kuota peserta, link Konfirmasi Kehadiran, Data Peserta quotation"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran (dipakai di mockup to be, perlu konfirmasi), Extracted, To be: Varian kembali, kuota peserta, link Konfirmasi Kehadiran, Data Peserta quotation, Verbatim
+
+### Community 2201 - "Dokumen to be (ERD, flow process, FR & NFR) di folder terpisah dari as is"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Dokumen to be (ERD, flow process, FR & NFR) di folder terpisah dari as is, Extracted, Verbatim
+
+### Community 2202 - "Filter tahun dan bulan di Penjualan Program, Quotation, dan Sales Order"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Filter tahun dan bulan di Penjualan Program, Quotation, dan Sales Order, Verbatim
+
+### Community 2203 - "Jawaban Sales Order: nomor SO sendiri (format menyusul), permission menyusul, SO tidak bisa batal"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban Sales Order: nomor SO sendiri (format menyusul), permission menyusul, SO tidak bisa batal, Verbatim
+
+### Community 2204 - "Jawaban Surat Kerja Trainer: nomor menyusul, 1 Penjualan Program = 1 surat, tanpa honor/rundown, ttd atas nama LabMania"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban Surat Kerja Trainer: nomor menyusul, 1 Penjualan Program = 1 surat, tanpa honor/rundown, ttd atas nama LabMania, Verbatim
+
+### Community 2205 - "Katalog Produk (to be): input Lingkup per produk, banyak item, tampil di PDF"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Katalog Produk (to be): input Lingkup per produk, banyak item, tampil di PDF, Verbatim
+
+### Community 2206 - "Sales Order (to be): 1 quotation Deal = 1 SO, daftar per program, View, Print, Siap dibuatkan invoice"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Sales Order (to be): 1 quotation Deal = 1 SO, daftar per program, View, Print, Siap dibuatkan invoice, Verbatim
+
+### Community 2207 - "Sub menu Master Data: Product, User, Peserta & Trainer"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Sub menu Master Data: Product, User, Peserta & Trainer, Verbatim
+
+### Community 2208 - "SO = surat konfirmasi ke customer; Surat Kerja Trainer di modul SO (tab); trainer wajib di Penjualan Program"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, SO = surat konfirmasi ke customer; Surat Kerja Trainer di modul SO (tab); trainer wajib di Penjualan Program, Verbatim
+
+### Community 2209 - "Jawaban lanjutan reschedule: Q-PJ-22 s.d. Q-PJ-24 (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban lanjutan reschedule: Q-PJ-22 s.d. Q-PJ-24 (to be), Verbatim
+
+### Community 2210 - "Lingkup di PDF katalog, acuan filter Tahun/Bulan, pertanyaan reschedule Penjualan Program (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Lingkup di PDF katalog, acuan filter Tahun/Bulan, pertanyaan reschedule Penjualan Program (to be), Verbatim
+
+### Community 2211 - "Aksi quotation tanpa "Lihat Sales Order" dan "Confirmation Letter" (to be)"
+Cohesion: 0.40
+Nodes (4): Aksi quotation tanpa "Lihat Sales Order" dan "Confirmation Letter" (to be), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2212 - "B2B tetap punya Confirmation Letter (jawaban Q-TB-03, to be)"
+Cohesion: 0.40
+Nodes (4): B2B tetap punya Confirmation Letter (jawaban Q-TB-03, to be), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2213 - "Action peserta di detail batch Data Peserta memakai ikon gear (to be)"
+Cohesion: 0.40
+Nodes (4): Action peserta di detail batch Data Peserta memakai ikon gear (to be), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2214 - "Detail batch Data Peserta: Confirmation Letter per peserta, Export PDF menggantikan Export Excel (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Detail batch Data Peserta: Confirmation Letter per peserta, Export PDF menggantikan Export Excel (to be), Extracted, Verbatim
+
+### Community 2215 - "Unggah dokumen dari customer saat Deal, tampil di Sales Order (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Unggah dokumen dari customer saat Deal, tampil di Sales Order (to be), Verbatim
+
+### Community 2216 - "Jam Pembelajaran (JP) di Penjualan Program, default Berlaku sampai quotation 31 Desember (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jam Pembelajaran (JP) di Penjualan Program, default Berlaku sampai quotation 31 Desember (to be), Verbatim
+
+### Community 2217 - "Link Konfirmasi Kehadiran berlaku sampai tanggal Berlaku sampai quotation (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Link Konfirmasi Kehadiran berlaku sampai tanggal Berlaku sampai quotation (to be), Verbatim
+
+### Community 2218 - "Peserta quotation hanya lewat link, tanpa tambah manual (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Peserta quotation hanya lewat link, tanpa tambah manual (to be), Verbatim
+
+### Community 2219 - "Tab Data Peserta: daftar batch seperti On going, peserta dan Export Excel di detail (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Tab Data Peserta: daftar batch seperti On going, peserta dan Export Excel di detail (to be), Verbatim
+
+### Community 2220 - "Tab Data Peserta per batch Penjualan Program di Daftar Quotation, dengan Export Excel (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Tab Data Peserta per batch Penjualan Program di Daftar Quotation, dengan Export Excel (to be), Verbatim
+
+### Community 2221 - "Tanggal print out dokumen = hari dicetak; Confirmation Letter = tanggal peserta mengisi link (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Tanggal print out dokumen = hari dicetak; Confirmation Letter = tanggal peserta mengisi link (to be), Verbatim
+
+### Community 2222 - "B2B: all-in paket s.d. 25 peserta, tambahan Rp300.000/orang, konfirmasi atas nama company (to be)"
+Cohesion: 0.40
+Nodes (4): B2B: all-in paket s.d. 25 peserta, tambahan Rp300.000/orang, konfirmasi atas nama company (to be), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2223 - "Daftar Hadir: Hari/Tanggal = tanggal program (satu set per hari pelaksanaan)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Daftar Hadir: Hari/Tanggal = tanggal program (satu set per hari pelaksanaan), Extracted, Verbatim
+
+### Community 2224 - "Jawaban konfirmasi format cetak: tanggal Surat Tugas, NIK/penanda tangan, Jenis Kegiatan"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban konfirmasi format cetak: tanggal Surat Tugas, NIK/penanda tangan, Jenis Kegiatan, Verbatim
+
+### Community 2225 - "Link Konfirmasi Kehadiran: template surat konfirmasi untuk dicetak dan ditandatangani basah, unggahan wajib (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Link Konfirmasi Kehadiran: template surat konfirmasi untuk dicetak dan ditandatangani basah, unggahan wajib (to be), Verbatim
+
+### Community 2226 - "Daftar Hadir: kalimat "Keterangan" di bawah tabel dihapus (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Daftar Hadir: kalimat "Keterangan" di bawah tabel dihapus (to be), Extracted, Verbatim
+
+### Community 2227 - "Peserta Deal dari link konfirmasi disimpan ke Master Peserta (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Peserta Deal dari link konfirmasi disimpan ke Master Peserta (to be), Verbatim
+
+### Community 2228 - "Reschedule setelah Deal: Sales Order tetap, nomor SO direvisi (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Reschedule setelah Deal: Sales Order tetap, nomor SO direvisi (to be), Verbatim
+
+### Community 2229 - "Aksi Lihat/Unduh jadi menu gear; aksi cetak Manage Peserta pindah ke kolom Aksi; case uji reschedule (to be)"
+Cohesion: 0.40
+Nodes (4): Aksi Lihat/Unduh jadi menu gear; aksi cetak Manage Peserta pindah ke kolom Aksi; case uji reschedule (to be), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2230 - "Jawaban Labmania: reschedule, refund, asisten trainer, nomor SO & revisi, konfirmasi nama sertifikat (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban Labmania: reschedule, refund, asisten trainer, nomor SO & revisi, konfirmasi nama sertifikat (to be), Verbatim
+
+### Community 2231 - "Nomor Penjualan Program ikut rev; opsi konfirmasi ulang = ikut jadwal baru / batal ikut / refund (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Nomor Penjualan Program ikut rev; opsi konfirmasi ulang = ikut jadwal baru / batal ikut / refund (to be), Verbatim
+
+### Community 2232 - "Opsi konfirmasi ulang menurut status bayar; invoice belum dibayar dibatalkan (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Opsi konfirmasi ulang menurut status bayar; invoice belum dibayar dibatalkan (to be), Verbatim
+
+### Community 2233 - "Jawaban pertanyaan kritis: multi Master Program, batal & refund, TOP, reschedule (13-11-2026)"
+Cohesion: 0.40
+Nodes (4): Interpretasi analis, Jawaban pertanyaan kritis: multi Master Program, batal & refund, TOP, reschedule (13-11-2026), Pertanyaan analis (ringkas), Verbatim jawaban
+
+### Community 2234 - "Jawaban atas 3 usulan analis: multi Master Program (13-11-2026)"
+Cohesion: 0.40
+Nodes (4): Interpretasi analis, Jawaban atas 3 usulan analis: multi Master Program (13-11-2026), Usulan analis (ringkas), Verbatim jawaban
+
+### Community 2235 - "specs_internal/.claude/agents/distill.md"
+Cohesion: 0.40
+Nodes (4): Before anything, Never, Report, What you produce
+
+### Community 2236 - "Map — what owns what"
+Cohesion: 0.40
+Nodes (4): Diagrams → what they own, Entities → where the rules live, Map — what owns what, Use cases → artifacts
+
+### Community 2237 - "Vocabulary — business language to our names"
+Cohesion: 0.40
+Nodes (4): By area, {Module}, Traps — where the obvious guess is wrong, Vocabulary — business language to our names
+
+### Community 2238 - "Third-party material"
+Cohesion: 0.40
+Nodes (4): Not vendored, Recommended skills, Third-party material, Vendored
+
+### Community 2239 - "Add Invoice sebagai halaman penuh, bukan pop up"
+Cohesion: 0.40
+Nodes (4): Add Invoice sebagai halaman penuh, bukan pop up, Catatan penafsiran, Extracted, Verbatim
+
+### Community 2240 - "Invoice B2B mengikuti skema quotation (all-in ke company / per peserta)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Invoice B2B mengikuti skema quotation (all-in ke company / per peserta), Verbatim
+
+### Community 2241 - "Acuan konsep Invoicing (dari sistem SENDIGS SS, modul konsultasi)"
+Cohesion: 0.40
+Nodes (4): Acuan konsep Invoicing (dari sistem SENDIGS SS, modul konsultasi), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2242 - "Invoice per quotation Deal, tab Public / B2B, kolom nomor program"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Invoice per quotation Deal, tab Public / B2B, kolom nomor program, Verbatim
+
+### Community 2243 - "Fitur Print Invoice, template dibuatkan analis"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Fitur Print Invoice, template dibuatkan analis, Verbatim
+
+### Community 2244 - "Status hanya Uninvoiced / Invoiced; tab Invoiced; Public / B2B lewat filter"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Status hanya Uninvoiced / Invoiced; tab Invoiced; Public / B2B lewat filter, Verbatim
+
+### Community 2245 - "Menu Report Jurnal Invoice dan Report Uninvoiced & Piutang ditunda"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Menu Report Jurnal Invoice dan Report Uninvoiced & Piutang ditunda, Verbatim
+
+### Community 2246 - "Invoice B2B per peserta dipecah otomatis, nomor invoice berbeda per peserta"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Invoice B2B per peserta dipecah otomatis, nomor invoice berbeda per peserta, Verbatim
+
+### Community 2247 - "Invoice tanpa Nomor PO; Nomor Faktur per invoice; COA Penjualan tetap"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Invoice tanpa Nomor PO; Nomor Faktur per invoice; COA Penjualan tetap, Verbatim
+
+### Community 2248 - "Jawaban Q-PB-13 – Q-PB-16, Q-33, Q-34 (Pengajuan Biaya draf 2 / Matrix Akses Menu)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban Q-PB-13 – Q-PB-16, Q-33, Q-34 (Pengajuan Biaya draf 2 / Matrix Akses Menu), Verbatim
+
+### Community 2249 - "Pengajuan Biaya — 2 tab (Ajukan / Sudah Diajukan), nomor per jenis, progres sampai Paid"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Pengajuan Biaya — 2 tab (Ajukan / Sudah Diajukan), nomor per jenis, progres sampai Paid, Verbatim
+
+### Community 2250 - "Sertifikat pelatihan dibuat langsung di sistem, format menyusul (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Sertifikat pelatihan dibuat langsung di sistem, format menyusul (to be), Verbatim
+
+### Community 2251 - "Monitoring Peserta satu daftar tanpa tab, filter Tipe (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Monitoring Peserta satu daftar tanpa tab, filter Tipe (to be), Verbatim
+
+### Community 2252 - "Monitoring Peserta disesuaikan dengan data sistem; tab Sertifikat di Manage Peserta (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Monitoring Peserta disesuaikan dengan data sistem; tab Sertifikat di Manage Peserta (to be), Verbatim
+
+### Community 2253 - "Acuan layout form Program Public dari labmania.html"
+Cohesion: 0.40
+Nodes (4): Acuan layout form Program Public dari labmania.html, Catatan penafsiran, Extracted, Verbatim
+
+### Community 2254 - "Opsi menu Master Program berstatus Draft"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Opsi menu Master Program berstatus Draft, Verbatim
+
+### Community 2255 - "Opsi menu Master Program per status (revisi)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Opsi menu Master Program per status (revisi), Verbatim
+
+### Community 2256 - "Requirements 3 modul: Master Data, Master Program, Penjualan Program"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Requirements 3 modul: Master Data, Master Program, Penjualan Program, Verbatim (penjelasan user)
+
+### Community 2257 - "Review mockup Modul Produk → Master Data"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Review mockup Modul Produk → Master Data, Verbatim
+
+### Community 2258 - "Revisi: Master Rate tanpa mode harga, skema harga B2B, hapus As Is vs Aktual, simulasi lebih mudah dibaca"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Revisi: Master Rate tanpa mode harga, skema harga B2B, hapus As Is vs Aktual, simulasi lebih mudah dibaca, Verbatim
+
+### Community 2259 - "Simulasi: tambah data BEP"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Simulasi: tambah data BEP, Verbatim
+
+### Community 2260 - "Penjualan Program tanpa diskon (sementara)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Penjualan Program tanpa diskon (sementara), Verbatim
+
+### Community 2261 - "Jalur Public vs B2B: program sama, beda setelah Final"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jalur Public vs B2B: program sama, beda setelah Final, Verbatim
+
+### Community 2262 - "Quotation & Sales Order = persiapan invoice, peserta sudah fix"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Quotation & Sales Order = persiapan invoice, peserta sudah fix, Verbatim
+
+### Community 2263 - "Fixed & Variable Cost: hanya item yang dipakai yang ditampilkan"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Fixed & Variable Cost: hanya item yang dipakai yang ditampilkan, Verbatim
+
+### Community 2264 - "Dashboard halaman depan"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Dashboard halaman depan, Extracted, Verbatim
+
+### Community 2265 - "Dashboard: jadwal hanya Final; KPI total"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Dashboard: jadwal hanya Final; KPI total, Extracted, Verbatim
+
+### Community 2266 - "Dashboard: kartu KPI dapat diklik untuk melihat rincian"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Dashboard: kartu KPI dapat diklik untuk melihat rincian, Extracted, Verbatim
+
+### Community 2267 - "Dashboard dirampingkan"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Dashboard dirampingkan, Extracted, Verbatim
+
+### Community 2268 - "Menu Master Program & Penjualan Program digabung jadi satu modul"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Menu Master Program & Penjualan Program digabung jadi satu modul, Verbatim
+
+### Community 2269 - "Input simulasi tampil ganda (bagian 1 & 4); pilih Company di Penjualan Program B2B"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Input simulasi tampil ganda (bagian 1 & 4); pilih Company di Penjualan Program B2B, Verbatim
+
+### Community 2270 - "Konfirmasi: input simulasi ganda satu nilai; Company wajib untuk B2B"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Konfirmasi: input simulasi ganda satu nilai; Company wajib untuk B2B, Verbatim
+
+### Community 2271 - "Master User: data Division, Department, Jabatan menyusul"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Master User: data Division, Department, Jabatan menyusul, Verbatim
+
+### Community 2272 - "Quotation untuk Public & B2B, tujuan Company atau Personal"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Quotation untuk Public & B2B, tujuan Company atau Personal, Verbatim
+
+### Community 2273 - "Sidebar tanpa label sub modul"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Sidebar tanpa label sub modul, Verbatim
+
+### Community 2274 - "Cetak Quotation = PDF Penawaran + Syarat & Ketentuan + Formulir Konfirmasi"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Cetak Quotation = PDF Penawaran + Syarat & Ketentuan + Formulir Konfirmasi, Extracted, Verbatim
+
+### Community 2275 - "Detail batch Quotation tanpa kartu, ada tombol Create Quotation"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Detail batch Quotation tanpa kartu, ada tombol Create Quotation, Extracted, Verbatim
+
+### Community 2276 - "Edit di semua master, "Jenis Sertifikat", dropdown dapat dicari di Product Combine"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Edit di semua master, "Jenis Sertifikat", dropdown dapat dicari di Product Combine, Extracted, Verbatim
+
+### Community 2277 - "Keterangan quotation: teks default yang dapat diedit (master + salin ke quotation)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Keterangan quotation: teks default yang dapat diedit (master + salin ke quotation), Verbatim
+
+### Community 2278 - "Keterangan quotation dibuat lebih rapi + preview sebelum cetak"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Keterangan quotation dibuat lebih rapi + preview sebelum cetak, Verbatim
+
+### Community 2279 - "Master Trainer (format CV trainer), dipilih di Penjualan Program"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Master Trainer (format CV trainer), dipilih di Penjualan Program, Verbatim
+
+### Community 2280 - "NPWP Instansi di Master Peserta & Master Company; master Varian dihapus"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, NPWP Instansi di Master Peserta & Master Company; master Varian dihapus, Verbatim
+
+### Community 2281 - "Quotation: tujuan Company/Personal, peserta baru, diskon Rupiah, banyak quotation Public, 4 aksi"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Quotation: tujuan Company/Personal, peserta baru, diskon Rupiah, banyak quotation Public, 4 aksi, Verbatim
+
+### Community 2282 - "Quotation tanpa pilihan cara pembayaran"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Quotation tanpa pilihan cara pembayaran, Verbatim
+
+### Community 2283 - "Activity Log: tanpa login/logout, simpan 60 hari, akses Manajemen & Admin Developer, tampil di daftar + modul khusus"
+Cohesion: 0.40
+Nodes (4): Activity Log: tanpa login/logout, simpan 60 hari, akses Manajemen & Admin Developer, tampil di daftar + modul khusus, Catatan penafsiran, Extracted, Verbatim
+
+### Community 2284 - "Master Program: Fixed Cost langsung muncul semua, hapus dengan ikon ×"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Master Program: Fixed Cost langsung muncul semua, hapus dengan ikon ×, Verbatim
+
+### Community 2285 - "Semua isian harga/biaya memakai pemisah ribuan titik"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Semua isian harga/biaya memakai pemisah ribuan titik, Verbatim
+
+### Community 2286 - "Jejak "dibuat oleh / tanggal & jam" di semua data + modul Activity Log"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jejak "dibuat oleh / tanggal & jam" di semua data + modul Activity Log, Verbatim
+
+### Community 2287 - "Format penomoran Penawaran (Quotation) dan Invoice"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Format penomoran Penawaran (Quotation) dan Invoice, Verbatim
+
+### Community 2288 - "Sidebar: tombol hide"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Sidebar: tombol hide, Verbatim
+
+### Community 2289 - "To be: Varian kembali, kuota peserta, link Konfirmasi Kehadiran, Data Peserta quotation"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran (dipakai di mockup to be, perlu konfirmasi), Extracted, To be: Varian kembali, kuota peserta, link Konfirmasi Kehadiran, Data Peserta quotation, Verbatim
+
+### Community 2290 - "Dokumen to be (ERD, flow process, FR & NFR) di folder terpisah dari as is"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Dokumen to be (ERD, flow process, FR & NFR) di folder terpisah dari as is, Extracted, Verbatim
+
+### Community 2291 - "Filter tahun dan bulan di Penjualan Program, Quotation, dan Sales Order"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Filter tahun dan bulan di Penjualan Program, Quotation, dan Sales Order, Verbatim
+
+### Community 2292 - "Jawaban Sales Order: nomor SO sendiri (format menyusul), permission menyusul, SO tidak bisa batal"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban Sales Order: nomor SO sendiri (format menyusul), permission menyusul, SO tidak bisa batal, Verbatim
+
+### Community 2293 - "Jawaban Surat Kerja Trainer: nomor menyusul, 1 Penjualan Program = 1 surat, tanpa honor/rundown, ttd atas nama LabMania"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban Surat Kerja Trainer: nomor menyusul, 1 Penjualan Program = 1 surat, tanpa honor/rundown, ttd atas nama LabMania, Verbatim
+
+### Community 2294 - "Katalog Produk (to be): input Lingkup per produk, banyak item, tampil di PDF"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Katalog Produk (to be): input Lingkup per produk, banyak item, tampil di PDF, Verbatim
+
+### Community 2295 - "Sales Order (to be): 1 quotation Deal = 1 SO, daftar per program, View, Print, Siap dibuatkan invoice"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Sales Order (to be): 1 quotation Deal = 1 SO, daftar per program, View, Print, Siap dibuatkan invoice, Verbatim
+
+### Community 2296 - "Sub menu Master Data: Product, User, Peserta & Trainer"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Sub menu Master Data: Product, User, Peserta & Trainer, Verbatim
+
+### Community 2297 - "SO = surat konfirmasi ke customer; Surat Kerja Trainer di modul SO (tab); trainer wajib di Penjualan Program"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, SO = surat konfirmasi ke customer; Surat Kerja Trainer di modul SO (tab); trainer wajib di Penjualan Program, Verbatim
+
+### Community 2298 - "Jawaban lanjutan reschedule: Q-PJ-22 s.d. Q-PJ-24 (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban lanjutan reschedule: Q-PJ-22 s.d. Q-PJ-24 (to be), Verbatim
+
+### Community 2299 - "Lingkup di PDF katalog, acuan filter Tahun/Bulan, pertanyaan reschedule Penjualan Program (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Lingkup di PDF katalog, acuan filter Tahun/Bulan, pertanyaan reschedule Penjualan Program (to be), Verbatim
+
+### Community 2300 - "Aksi quotation tanpa "Lihat Sales Order" dan "Confirmation Letter" (to be)"
+Cohesion: 0.40
+Nodes (4): Aksi quotation tanpa "Lihat Sales Order" dan "Confirmation Letter" (to be), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2301 - "B2B tetap punya Confirmation Letter (jawaban Q-TB-03, to be)"
+Cohesion: 0.40
+Nodes (4): B2B tetap punya Confirmation Letter (jawaban Q-TB-03, to be), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2302 - "Action peserta di detail batch Data Peserta memakai ikon gear (to be)"
+Cohesion: 0.40
+Nodes (4): Action peserta di detail batch Data Peserta memakai ikon gear (to be), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2303 - "Detail batch Data Peserta: Confirmation Letter per peserta, Export PDF menggantikan Export Excel (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Detail batch Data Peserta: Confirmation Letter per peserta, Export PDF menggantikan Export Excel (to be), Extracted, Verbatim
+
+### Community 2304 - "Unggah dokumen dari customer saat Deal, tampil di Sales Order (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Unggah dokumen dari customer saat Deal, tampil di Sales Order (to be), Verbatim
+
+### Community 2305 - "Jam Pembelajaran (JP) di Penjualan Program, default Berlaku sampai quotation 31 Desember (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jam Pembelajaran (JP) di Penjualan Program, default Berlaku sampai quotation 31 Desember (to be), Verbatim
+
+### Community 2306 - "Link Konfirmasi Kehadiran berlaku sampai tanggal Berlaku sampai quotation (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Link Konfirmasi Kehadiran berlaku sampai tanggal Berlaku sampai quotation (to be), Verbatim
+
+### Community 2307 - "Peserta quotation hanya lewat link, tanpa tambah manual (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Peserta quotation hanya lewat link, tanpa tambah manual (to be), Verbatim
+
+### Community 2308 - "Tab Data Peserta: daftar batch seperti On going, peserta dan Export Excel di detail (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Tab Data Peserta: daftar batch seperti On going, peserta dan Export Excel di detail (to be), Verbatim
+
+### Community 2309 - "Tab Data Peserta per batch Penjualan Program di Daftar Quotation, dengan Export Excel (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Tab Data Peserta per batch Penjualan Program di Daftar Quotation, dengan Export Excel (to be), Verbatim
+
+### Community 2310 - "Tanggal print out dokumen = hari dicetak; Confirmation Letter = tanggal peserta mengisi link (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Tanggal print out dokumen = hari dicetak; Confirmation Letter = tanggal peserta mengisi link (to be), Verbatim
+
+### Community 2311 - "B2B: all-in paket s.d. 25 peserta, tambahan Rp300.000/orang, konfirmasi atas nama company (to be)"
+Cohesion: 0.40
+Nodes (4): B2B: all-in paket s.d. 25 peserta, tambahan Rp300.000/orang, konfirmasi atas nama company (to be), Catatan penafsiran, Extracted, Verbatim
+
+### Community 2312 - "Daftar Hadir: Hari/Tanggal = tanggal program (satu set per hari pelaksanaan)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Daftar Hadir: Hari/Tanggal = tanggal program (satu set per hari pelaksanaan), Extracted, Verbatim
+
+### Community 2313 - "Jawaban konfirmasi format cetak: tanggal Surat Tugas, NIK/penanda tangan, Jenis Kegiatan"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Jawaban konfirmasi format cetak: tanggal Surat Tugas, NIK/penanda tangan, Jenis Kegiatan, Verbatim
+
+### Community 2314 - "Link Konfirmasi Kehadiran: template surat konfirmasi untuk dicetak dan ditandatangani basah, unggahan wajib (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Link Konfirmasi Kehadiran: template surat konfirmasi untuk dicetak dan ditandatangani basah, unggahan wajib (to be), Verbatim
+
+### Community 2315 - "Daftar Hadir: kalimat "Keterangan" di bawah tabel dihapus (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Daftar Hadir: kalimat "Keterangan" di bawah tabel dihapus (to be), Extracted, Verbatim
+
+### Community 2316 - "Peserta Deal dari link konfirmasi disimpan ke Master Peserta (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Peserta Deal dari link konfirmasi disimpan ke Master Peserta (to be), Verbatim
+
+### Community 2317 - "Reschedule setelah Deal: Sales Order tetap, nomor SO direvisi (to be)"
+Cohesion: 0.40
+Nodes (4): Catatan penafsiran, Extracted, Reschedule setelah Deal: Sales Order tetap, nomor SO direvisi (to be), Verbatim
+
+### Community 2318 - "specs_internal/opencode.json"
+Cohesion: 0.40
+Nodes (4): instructions, $schema, skills, paths
+
+### Community 2319 - "specs_internal/pm/issues/plan-template.md"
+Cohesion: 0.40
+Nodes (4): Context, Current State, Scope, Verification
+
+### Community 2320 - "Todo — Inbox"
+Cohesion: 0.40
+Nodes (4): Backlog, How this differs from the other intake files, Rules, Todo — Inbox
+
+### Community 2321 - "Third-party material"
+Cohesion: 0.40
+Nodes (4): Not vendored, Recommended skills, Third-party material, Vendored
+
+### Community 2322 - "specs/opencode.json"
+Cohesion: 0.40
+Nodes (4): instructions, $schema, skills, paths
+
+### Community 2323 - "specs/pm/issues/plan-template.md"
+Cohesion: 0.40
+Nodes (4): Context, Current State, Scope, Verification
+
+### Community 2324 - "Todo — Inbox"
+Cohesion: 0.40
+Nodes (4): Backlog, How this differs from the other intake files, Rules, Todo — Inbox
+
+### Community 2325 - "Third-party material"
+Cohesion: 0.40
+Nodes (4): Not vendored, Recommended skills, Third-party material, Vendored
+
+### Community 2327 - "master_program/views/index.php"
 Cohesion: 0.83
-Nodes (3): formatRupiah(), formatTanggal(), initTipeTable()
+Nodes (3): afterStatus(), mpCancel(), mpFinal()
 
-### Community 1631 - "view_kasbon_akomodasi.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_all_pengajuan(), number_format()
-
-### Community 1632 - "view_kasbon_lab.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_all_pengajuan(), number_format()
-
-### Community 1633 - "view_kasbon_others.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_all_pengajuan(), number_format()
-
-### Community 1634 - "view_kasbon_subcont_perusahaan.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_all_pengajuan(), number_format()
-
-### Community 1635 - "view_kasbon_subcont_tenaga_ahli.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_all_pengajuan(), number_format()
-
-### Community 1636 - "view_request_budget_akomodasi.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_all(), number_format()
-
-### Community 1637 - "view_request_budget_lab.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_all(), number_format()
-
-### Community 1638 - "view_request_budget_others.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_all(), number_format()
-
-### Community 1639 - "view_request_budget_subcont_perusahaan.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_all(), number_format()
-
-### Community 1640 - "view_request_budget_subcont_tenaga_ahli.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_all(), number_format()
-
-### Community 1657 - "expense_non_po.php"
-Cohesion: 0.83
-Nodes (3): number_format(), sum_total(), sum_total2()
-
-### Community 1659 - "monitoring_expense/views/add_expense_subcont.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_total(), number_format()
-
-### Community 1660 - "monitoring_expense/views/edit_expense_subcont.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_total(), number_format()
-
-### Community 1661 - "monitoring_expense/views/view_expense_subcont.php"
-Cohesion: 0.83
-Nodes (3): get_num(), hitung_total(), number_format()
-
-### Community 1668 - "pembayaran_material/views/form_jurnal.php"
-Cohesion: 0.83
-Nodes (3): cekbutton(), cektotaldebet(), cektotalkredit()
-
-### Community 1691 - "adminlte/plugins/ckeditor/README.md"
+### Community 2332 - "adminlte/plugins/ckeditor/README.md"
 Cohesion: 0.50
 Nodes (3): Checking Your Installation, Documentation, Installation
 
-### Community 1695 - "init"
+### Community 2336 - "init"
 Cohesion: 0.67
 Nodes (3): init(), computeFillBottoms(), findBottomSeries()
 
-### Community 1696 - "init"
+### Community 2337 - "init"
 Cohesion: 0.67
 Nodes (3): init(), computeFillBottoms(), findBottomSeries()
 
-### Community 1697 - "init"
+### Community 2338 - "init"
 Cohesion: 0.67
 Nodes (3): init(), findMatchingSeries(), stackData()
 
-### Community 1698 - "init"
+### Community 2339 - "init"
 Cohesion: 0.67
 Nodes (3): init(), findMatchingSeries(), stackData()
 
-### Community 1699 - "init"
+### Community 2340 - "init"
 Cohesion: 0.67
 Nodes (3): init(), processThresholds(), thresholdData()
 
-### Community 1700 - "adminlte/plugins/input-mask/jquery.inputmask.regex.extensions.js"
+### Community 2341 - "adminlte/plugins/input-mask/jquery.inputmask.regex.extensions.js"
 Cohesion: 0.67
 Nodes (3): analyseRegex(), regexToken(), validateRegexToken()
 
-### Community 1707 - "getIntersectItems"
+### Community 2346 - "lm-reschedule.js"
+Cohesion: 0.83
+Nodes (3): draw(), open(), setErr()
+
+### Community 2348 - "getIntersectItems"
 Cohesion: 0.67
 Nodes (4): getIntersectItems(), getNearestItems(), indexMode(), parseVisibleItems()
 
-### Community 1710 - "assets/plugins/ckeditor/README.md"
+### Community 2351 - "assets/plugins/ckeditor/README.md"
 Cohesion: 0.50
 Nodes (3): Checking Your Installation, Documentation, Installation
 
-### Community 1714 - "init"
+### Community 2355 - "init"
 Cohesion: 0.67
 Nodes (3): init(), computeFillBottoms(), findBottomSeries()
 
-### Community 1715 - "init"
+### Community 2356 - "init"
 Cohesion: 0.67
 Nodes (3): init(), computeFillBottoms(), findBottomSeries()
 
-### Community 1716 - "init"
+### Community 2357 - "init"
 Cohesion: 0.67
 Nodes (3): init(), findMatchingSeries(), stackData()
 
-### Community 1717 - "init"
+### Community 2358 - "init"
 Cohesion: 0.67
 Nodes (3): init(), findMatchingSeries(), stackData()
 
-### Community 1718 - "init"
+### Community 2359 - "init"
 Cohesion: 0.67
 Nodes (3): init(), processThresholds(), thresholdData()
 
-### Community 1719 - "assets/plugins/input-mask/jquery.inputmask.regex.extensions.js"
+### Community 2360 - "assets/plugins/input-mask/jquery.inputmask.regex.extensions.js"
 Cohesion: 0.67
 Nodes (3): analyseRegex(), regexToken(), validateRegexToken()
 
-### Community 1721 - "01.installation/docs.md"
+### Community 2362 - "01.installation/docs.md"
 Cohesion: 0.50
 Nodes (3): Installing with Bower, Manual installation, Using Select2 from a CDN
 
-### Community 1722 - "01.getting-help/docs.md"
+### Community 2363 - "01.getting-help/docs.md"
 Cohesion: 0.50
 Nodes (3): General support, Reporting bugs, Requesting new features
 
-### Community 1723 - "05.options/docs.md"
+### Community 2364 - "05.options/docs.md"
 Cohesion: 0.50
 Nodes (3): Disabling options, Dropdown option groups, Hierarchical options
 
-### Community 1724 - "jspm"
+### Community 2365 - "jspm"
 Cohesion: 0.50
 Nodes (4): lib, jspm, directories, main
 
-### Community 1728 - "6a8b4ff821309f1c11dad856fa961d7f_a5d8a1be.md"
-Cohesion: 0.50
-Nodes (3): Sheet:  PTC Desember 2024, Sheet: PTC Juni 2024, Sheet: PTC September 2024
-
-### Community 1729 - "double_attr_drawing_fa48e11a.md"
-Cohesion: 0.50
-Nodes (3): Sheet: TOSHIBA_HITACHI_SKYWORTH, Sheet: WiZ_Performance, Sheet: Кондиционеры Toshiba
-
-### Community 1730 - "issue.1767_07d258d7.md"
-Cohesion: 0.50
-Nodes (3): Sheet: TS GK Mustermann Hans 2, Sheet: W PS Mustermann Beat, Sheet: W PS Mustermann Hans
-
-### Community 1731 - "namespaces.openpyxl35_03d159a8.md"
-Cohesion: 0.50
-Nodes (3): Sheet: Shofar 5781, Sheet: Shofar 5782, Sheet: Shofar 5783
-
-### Community 1732 - "package.json"
+### Community 2369 - "ci3/package.json"
 Cohesion: 0.50
 Nodes (3): dependencies, sweetalert2, sweetalert2
 
-### Community 1734 - "typography_helper.php"
+### Community 2371 - "typography_helper.php"
 Cohesion: 0.50
 Nodes (3): auto_typography(), entity_decode(), nl2br_except_pre()
 
-### Community 1741 - "Security Policy"
+### Community 2374 - "support"
+Cohesion: 0.50
+Nodes (4): support, docs, issues, source
+
+### Community 2375 - "Security Policy"
 Cohesion: 0.50
 Nodes (3): Reporting a Vulnerability, Security Policy, Supported Versions
 
-### Community 1742 - "1.0.0 - 2017-12-25"
+### Community 2376 - "1.0.0 - 2017-12-25"
 Cohesion: 0.50
 Nodes (4): 1.0.0 - 2017-12-25, Added, BREAKING CHANGE, Fixed
 
-### Community 1743 - "1.14.1 - 2020-07-19"
+### Community 2377 - "1.10.0 - 2019-11-18"
 Cohesion: 0.50
-Nodes (4): 1.14.1 - 2020-07-19, Added, Changed, Fixed
+Nodes (4): 1.10.0 - 2019-11-18, Added, Changed, Fixed
 
-### Community 1744 - "1.5.1 - 2018-11-20"
+### Community 2378 - "1.13.0 - 2020-05-31"
 Cohesion: 0.50
-Nodes (4): 1.5.1 - 2018-11-20, Added, Fixed, Security
+Nodes (4): 1.13.0 - 2020-05-31, Added, Changed, Fixed
 
-### Community 1745 - "1.8.0 - 2019-07-01"
+### Community 2379 - "1.19.0 - 2021-10-31"
+Cohesion: 0.50
+Nodes (4): 1.19.0 - 2021-10-31, Added, Deprecated, Fixed
+
+### Community 2380 - "1.21.0 - 2022-01-06"
+Cohesion: 0.50
+Nodes (4): 1.21.0 - 2022-01-06, Added, Changed, Fixed
+
+### Community 2381 - "1.26.0 - 2022-12-21"
+Cohesion: 0.50
+Nodes (4): 1.26.0 - 2022-12-21, Added, Deprecated, Fixed
+
+### Community 2382 - "1.27.0 - 2023-01-24"
+Cohesion: 0.50
+Nodes (4): 1.27.0 - 2023-01-24, Added, Fixed, Removed
+
+### Community 2383 - "1.28.0 - 2023-02-25"
+Cohesion: 0.50
+Nodes (4): 1.28.0 - 2023-02-25, Added, Deprecated, Fixed
+
+### Community 2384 - "1.8.0 - 2019-07-01"
 Cohesion: 0.50
 Nodes (4): 1.8.0 - 2019-07-01, Added, Fixed, Security Fix (CVE-2019-12331)
 
-### Community 1746 - "[1.0.0] - 2007-02-22"
+### Community 2385 - "1.9.0 - 2019-08-17"
 Cohesion: 0.50
-Nodes (4): [1.0.0] - 2007-02-22, Bugfixes, Features, General
+Nodes (4): 1.9.0 - 2019-08-17, Added, Changed, Fixed
 
-### Community 1747 - "[1.1.0] - 2007-03-22"
+### Community 2386 - "2024-11-22 - 3.5.0"
 Cohesion: 0.50
-Nodes (4): [1.1.0] - 2007-03-22, Bugfixes, Features, General
+Nodes (4): 2024-11-22 - 3.5.0, Changed, Deprecated, Fixed
 
-### Community 1748 - "[1.2.0] - 2007-04-26"
+### Community 2387 - "2025-03-02 - 4.1.0"
 Cohesion: 0.50
-Nodes (4): [1.2.0] - 2007-04-26, Bugfixes, Features, General
+Nodes (4): 2025-03-02 - 4.1.0, Added, Changed, Fixed
 
-### Community 1749 - "[1.3.0] - 2007-06-05"
+### Community 2388 - "2025-04-16 - 4.2.0"
 Cohesion: 0.50
-Nodes (4): [1.3.0] - 2007-06-05, Bugfixes, Features, General
+Nodes (4): 2025-04-16 - 4.2.0, Added, Changed, Fixed
 
-### Community 1750 - "[1.4.0] - 2007-07-23"
+### Community 2389 - "2025-05-25 - 4.3.0"
 Cohesion: 0.50
-Nodes (4): [1.4.0] - 2007-07-23, Bugfixes, Features, General
+Nodes (4): 2025-05-25 - 4.3.0, Added, Changed, Fixed
 
-### Community 1751 - "[1.4.5] - 2007-08-23"
+### Community 2390 - "2025-06-22 - 4.4.0"
 Cohesion: 0.50
-Nodes (4): [1.4.5] - 2007-08-23, Bugfixes, Features, General
+Nodes (4): 2025-06-22 - 4.4.0, Added, Deprecated, Fixed
 
-### Community 1752 - "[1.5.5] - 2007-12-24"
+### Community 2391 - "2025-08-10 - 5.0.0"
 Cohesion: 0.50
-Nodes (4): [1.5.5] - 2007-12-24, Bugfixes, Features, General
+Nodes (4): 2025-08-10 - 5.0.0, Breaking Changes, Fixed, Removed
 
-### Community 1753 - "[1.6.3] - 2008-08-25"
+### Community 2392 - "2025-11-24 - 5.3.0"
 Cohesion: 0.50
-Nodes (4): [1.6.3] - 2008-08-25, Bugfixes, Features, General
+Nodes (4): 2025-11-24 - 5.3.0, Added, Deprecated, Fixed
 
-### Community 1754 - "[1.6.5] - 2009-01-05"
+### Community 2393 - "2026-04-09 - 5.6.0"
 Cohesion: 0.50
-Nodes (4): [1.6.5] - 2009-01-05, Bugfixes, Features, General
+Nodes (4): 2026-04-09 - 5.6.0, Added, Deprecated, Fixed
 
-### Community 1755 - "[1.7.0] - 2009-08-10"
-Cohesion: 0.50
-Nodes (4): [1.7.0] - 2009-08-10, Bugfixes, Features, General
-
-### Community 1756 - "[1.7.1] - 2009-11-02"
-Cohesion: 0.50
-Nodes (4): [1.7.1] - 2009-11-02, Bugfixes, Features, General
-
-### Community 1757 - "[1.7.3] - 2010-05-17"
-Cohesion: 0.50
-Nodes (4): [1.7.3] - 2010-05-17, Bugfixes, Features, General
-
-### Community 1758 - "[1.7.4] - 2010-08-26"
-Cohesion: 0.50
-Nodes (4): [1.7.4] - 2010-08-26, Bugfixes, Features, General
-
-### Community 1759 - "[1.7.6] - 2011-02-27"
-Cohesion: 0.50
-Nodes (4): [1.7.6] - 2011-02-27, Bugfixes, Features, General
-
-### Community 1760 - "[1.7.7] - 2012-05-19"
-Cohesion: 0.50
-Nodes (4): [1.7.7] - 2012-05-19, Bugfixes, Features, General
-
-### Community 1761 - "[1.7.8] - 2012-10-12"
-Cohesion: 0.50
-Nodes (4): [1.7.8] - 2012-10-12, Bugfixes, Features, General
-
-### Community 1762 - "config"
-Cohesion: 0.50
-Nodes (4): dealerdirect/phpcodesniffer-composer-installer, config, allow-plugins, sort-packages
-
-### Community 1763 - "psr-4"
-Cohesion: 0.50
-Nodes (4): autoload-dev, psr-4, PhpOffice\\PhpSpreadsheetInfra\\, PhpOffice\\PhpSpreadsheetTests\\
-
-### Community 1764 - "scripts"
-Cohesion: 0.50
-Nodes (4): scripts, check, fix, versions
-
-### Community 1765 - "Setting security on a spreadsheet"
-Cohesion: 0.50
-Nodes (4): Cell, Document, Setting security on a spreadsheet, Worksheet
-
-### Community 1814 - "autoload"
+### Community 2396 - "autoload"
 Cohesion: 0.50
 Nodes (4): autoload, files, psr-4, Symfony\\Polyfill\\Mbstring\\
 
-### Community 1986 - "author"
+### Community 2397 - "6a8b4ff821309f1c11dad856fa961d7f_93e75530.md"
+Cohesion: 0.50
+Nodes (3): Sheet:  PTC Desember 2024, Sheet: PTC Juni 2024, Sheet: PTC September 2024
+
+### Community 2398 - "Daftar Konfirmasi TO BE Labmania 09-11-2026_42856377.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Daftar Konfirmasi, Sheet: Petunjuk, Sheet: Ringkasan
+
+### Community 2399 - "Daftar Konfirmasi TO BE Labmania 09-11-2026_7c1c0818.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Daftar Konfirmasi, Sheet: Petunjuk, Sheet: Ringkasan
+
+### Community 2400 - "Master Program - Labmania_b9451743.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Cost Master, Sheet: Requirements Program, Sheet: Simulasi Costing
+
+### Community 2401 - "Master Program - Labmania_f4a8213d.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Cost Master, Sheet: Requirements Program, Sheet: Simulasi Costing
+
+### Community 2402 - "Product - Labmania_b96cccfa.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Data Mentah Struktur Product, Sheet: Master Data, Sheet: Requirements Product
+
+### Community 2403 - "Product - Labmania_dcc5816b.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Data Mentah Struktur Product, Sheet: Master Data, Sheet: Requirements Product
+
+### Community 2404 - "Product - Labmania rev (1)_73213e01.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Data Mentah Struktur Product, Sheet: Master Data, Sheet: Requirements Product
+
+### Community 2405 - "Product - Labmania rev (1)_d8389e15.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Data Mentah Struktur Product, Sheet: Master Data, Sheet: Requirements Product
+
+### Community 2406 - "Program - Labmania_77e770f8.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Cost Master, Sheet: Product Costing, Sheet: Requirements Costing
+
+### Community 2407 - "Program - Labmania_b5a429ed.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Cost Master, Sheet: Product Costing, Sheet: Requirements Costing
+
+### Community 2408 - "template_import_master_user_ac7a55b3.md"
+Cohesion: 0.50
+Nodes (3): Sheet: Daftar, Sheet: Data, Sheet: Petunjuk
+
+### Community 2409 - "Paket final"
+Cohesion: 0.50
+Nodes (3): Catatan, Membangun ulang, Paket final
+
+### Community 2410 - "qtnConfirm"
+Cohesion: 0.50
+Nodes (4): kfPreview(), kfValue(), pageKonfirmasi(), qtnConfirm()
+
+### Community 2411 - "biayaFromRate"
+Cohesion: 0.50
+Nodes (4): allFixed(), biayaFromRate(), fromRate(), rateByItem()
+
+### Community 2412 - "biayaFromRate"
+Cohesion: 0.50
+Nodes (4): allFixed(), biayaFromRate(), fromRate(), rateByItem()
+
+### Community 2413 - "biayaFromRate"
+Cohesion: 0.50
+Nodes (4): allFixed(), biayaFromRate(), fromRate(), rateByItem()
+
+### Community 2414 - "biayaFromRate"
+Cohesion: 0.50
+Nodes (4): allFixed(), biayaFromRate(), fromRate(), rateByItem()
+
+### Community 2415 - "biayaFromRate"
+Cohesion: 0.50
+Nodes (4): allFixed(), biayaFromRate(), fromRate(), rateByItem()
+
+### Community 2416 - "biayaFromRate"
+Cohesion: 0.50
+Nodes (4): allFixed(), biayaFromRate(), fromRate(), rateByItem()
+
+### Community 2417 - "biayaFromRate"
+Cohesion: 0.50
+Nodes (4): allFixed(), biayaFromRate(), fromRate(), rateByItem()
+
+### Community 2418 - "biayaFromRate"
+Cohesion: 0.50
+Nodes (4): allFixed(), biayaFromRate(), fromRate(), rateByItem()
+
+### Community 2420 - "ssClose"
+Cohesion: 0.50
+Nodes (4): ssClose(), ssFilter(), ssOpen(), ssPick()
+
+### Community 2421 - "ssClose"
+Cohesion: 0.50
+Nodes (4): ssClose(), ssFilter(), ssOpen(), ssPick()
+
+### Community 2422 - "ssClose"
+Cohesion: 0.50
+Nodes (4): ssClose(), ssFilter(), ssOpen(), ssPick()
+
+### Community 2423 - "ssClose"
+Cohesion: 0.50
+Nodes (4): ssClose(), ssFilter(), ssOpen(), ssPick()
+
+### Community 2424 - "ssClose"
+Cohesion: 0.50
+Nodes (4): ssClose(), ssFilter(), ssOpen(), ssPick()
+
+### Community 2425 - "ssClose"
+Cohesion: 0.50
+Nodes (4): ssClose(), ssFilter(), ssOpen(), ssPick()
+
+### Community 2426 - "ssClose"
+Cohesion: 0.50
+Nodes (4): ssClose(), ssFilter(), ssOpen(), ssPick()
+
+### Community 2427 - "ssClose"
+Cohesion: 0.50
+Nodes (4): ssClose(), ssFilter(), ssOpen(), ssPick()
+
+### Community 2428 - "qtnConfirm"
+Cohesion: 0.50
+Nodes (4): kbOf(), qtnConfirm(), suratBlok(), suratMeta()
+
+### Community 2429 - "qtnConfirm"
+Cohesion: 0.50
+Nodes (4): kbOf(), qtnConfirm(), suratBlok(), suratMeta()
+
+### Community 2430 - "Klarifikasi requirement Produk (jawaban pertanyaan terbuka Q-01 – Q-13)"
+Cohesion: 0.50
+Nodes (3): Extracted, Klarifikasi requirement Produk (jawaban pertanyaan terbuka Q-01 – Q-13), Verbatim
+
+### Community 2431 - "Jawaban Labmania: harga mengikuti peserta aktual, quotation direvisi (to be)"
+Cohesion: 0.50
+Nodes (3): Catatan penafsiran, Jawaban Labmania: harga mengikuti peserta aktual, quotation direvisi (to be), Verbatim
+
+### Community 2432 - "Jawaban pertanyaan terbuka ERP Labmania (12-11-2026)"
+Cohesion: 0.50
+Nodes (3): Interpretasi analis (diterapkan di spec dan mockup), Jawaban pertanyaan terbuka ERP Labmania (12-11-2026), Jawaban (verbatim kolom Jawaban)
+
+### Community 2433 - "Tutorial highlight driver.js di modul Penjualan Program (mockup to be)"
+Cohesion: 0.50
+Nodes (3): Catatan penafsiran, Tutorial highlight driver.js di modul Penjualan Program (mockup to be), Verbatim
+
+### Community 2434 - "Multi Master Program, batal program, invoice B2B, TOP, harga katalog, modul Refund (13-11-2026)"
+Cohesion: 0.50
+Nodes (3): Interpretasi analis, Multi Master Program, batal program, invoice B2B, TOP, harga katalog, modul Refund (13-11-2026), Verbatim
+
+### Community 2435 - "Paket final"
+Cohesion: 0.50
+Nodes (3): Catatan, Membangun ulang, Paket final
+
+### Community 2436 - "qtnConfirm"
+Cohesion: 0.50
+Nodes (4): kbOf(), qtnConfirm(), suratBlok(), suratMeta()
+
+### Community 2437 - "qtnConfirm"
+Cohesion: 0.50
+Nodes (4): kbOf(), qtnConfirm(), suratBlok(), suratMeta()
+
+### Community 2438 - "Klarifikasi requirement Produk (jawaban pertanyaan terbuka Q-01 – Q-13)"
+Cohesion: 0.50
+Nodes (3): Extracted, Klarifikasi requirement Produk (jawaban pertanyaan terbuka Q-01 – Q-13), Verbatim
+
+### Community 2439 - "Jawaban Labmania: harga mengikuti peserta aktual, quotation direvisi (to be)"
+Cohesion: 0.50
+Nodes (3): Catatan penafsiran, Jawaban Labmania: harga mengikuti peserta aktual, quotation direvisi (to be), Verbatim
+
+### Community 2453 - "q"
+Cohesion: 0.67
+Nodes (3): q(), q(), u()
+
+### Community 2455 - "author"
 Cohesion: 0.67
 Nodes (3): author, name, url
 
-### Community 1987 - "repository"
+### Community 2456 - "repository"
 Cohesion: 0.67
 Nodes (3): repository, type, url
 
-### Community 1990 - "getConstraintDimension"
+### Community 2459 - "getConstraintDimension"
 Cohesion: 0.67
 Nodes (3): getConstraintDimension(), isConstrainedValue(), parseMaxStyle()
 
-### Community 2007 - "author"
+### Community 2465 - "q"
+Cohesion: 0.67
+Nodes (3): q(), q(), u()
+
+### Community 2473 - "author"
 Cohesion: 0.67
 Nodes (3): author, name, url
 
-### Community 2008 - "repository"
+### Community 2474 - "repository"
 Cohesion: 0.67
 Nodes (3): repository, type, url
 
-### Community 2040 - "1.1.0 - 2018-01-28"
+### Community 2485 - "1.11.0 - 2020-03-02"
 Cohesion: 0.67
-Nodes (3): 1.1.0 - 2018-01-28, Added, Fixed
+Nodes (3): 1.11.0 - 2020-03-02, Added, Fixed
 
-### Community 2041 - "1.3.0 - 2018-06-10"
+### Community 2486 - "1.14.1 - 2020-07-19"
+Cohesion: 0.67
+Nodes (3): 1.14.1 - 2020-07-19, Changed, Fixed
+
+### Community 2487 - "1.2.0 - 2018-03-04"
+Cohesion: 0.67
+Nodes (3): 1.2.0 - 2018-03-04, Added, Fixed
+
+### Community 2488 - "1.3.0 - 2018-06-10"
 Cohesion: 0.67
 Nodes (3): 1.3.0 - 2018-06-10, Added, Fixed
 
-### Community 2042 - "1.5.0 - 2018-10-21"
+### Community 2489 - "1.4.0 - 2018-08-06"
+Cohesion: 0.67
+Nodes (3): 1.4.0 - 2018-08-06, Added, Fixed
+
+### Community 2490 - "1.5.0 - 2018-10-21"
 Cohesion: 0.67
 Nodes (3): 1.5.0 - 2018-10-21, Added, Fixed
 
+### Community 2491 - "2024-07-29 - 2.2.1"
+Cohesion: 0.67
+Nodes (3): 2024-07-29 - 2.2.1, Fixed, Security Fix
+
+### Community 2492 - "2024-12-26 - 3.7.0"
+Cohesion: 0.67
+Nodes (3): 2024-12-26 - 3.7.0, Deprecated, Fixed
+
+### Community 2505 - "katalogPrint"
+Cohesion: 0.67
+Nodes (3): katalogPages(), katalogPrint(), ktPaginate()
+
+### Community 2506 - "calc"
+Cohesion: 0.67
+Nodes (3): calc(), nPeserta(), perUnit()
+
+### Community 2507 - "calc"
+Cohesion: 0.67
+Nodes (3): calc(), nPeserta(), perUnit()
+
+### Community 2508 - "clone"
+Cohesion: 1.00
+Nodes (3): clone(), fromMP(), fromMPs()
+
+### Community 2509 - "confirmDelete"
+Cohesion: 0.67
+Nodes (3): closeModal(), confirmDelete(), openModal()
+
+### Community 2510 - "calc"
+Cohesion: 0.67
+Nodes (3): calc(), nPeserta(), perUnit()
+
+### Community 2511 - "confirmDelete"
+Cohesion: 0.67
+Nodes (3): closeModal(), confirmDelete(), openModal()
+
+### Community 2512 - "calc"
+Cohesion: 0.67
+Nodes (3): calc(), nPeserta(), perUnit()
+
+### Community 2513 - "calc"
+Cohesion: 0.67
+Nodes (3): calc(), nPeserta(), perUnit()
+
+### Community 2514 - "selectFilter"
+Cohesion: 0.67
+Nodes (3): selectFilter(), toolbar(), ymFilter()
+
+### Community 2515 - "calc"
+Cohesion: 0.67
+Nodes (3): calc(), nPeserta(), perUnit()
+
+### Community 2516 - "confirmDelete"
+Cohesion: 0.67
+Nodes (3): closeModal(), confirmDelete(), openModal()
+
+### Community 2517 - "calc"
+Cohesion: 0.67
+Nodes (3): calc(), nPeserta(), perUnit()
+
+### Community 2518 - "confirmDelete"
+Cohesion: 0.67
+Nodes (3): closeModal(), confirmDelete(), openModal()
+
+### Community 2519 - "calc"
+Cohesion: 0.67
+Nodes (3): calc(), nPeserta(), perUnit()
+
+### Community 2520 - "renderNav"
+Cohesion: 0.67
+Nodes (3): countOf(), navSubOpen(), renderNav()
+
+### Community 2521 - "selectFilter"
+Cohesion: 0.67
+Nodes (3): selectFilter(), toolbar(), ymFilter()
+
+### Community 2523 - "katalogPrint"
+Cohesion: 0.67
+Nodes (3): katalogPages(), katalogPrint(), ktPaginate()
+
+### Community 2590 - "Labmania Laravel"
+Cohesion: 0.06
+Nodes (25): Laravel Labmania, Batas hasil, Docker Laravel lokal (UAT), Login dan akun uji, Penggunaan berikutnya, Rollback dan kembali Laravel, Setup pertama, Fase 6 — Peserta, sertifikat, survei, biaya dan Close (+17 more)
+
 ## Knowledge Gaps
-- **2306 isolated node(s):** `name`, `type`, `description`, `keywords`, `homepage` (+2301 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 22753 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **4734 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **11458 isolated node(s):** `PHPExcel_Style_Alignment`, `PHPExcel_Style_Border`, `PHPExcel_Style_Fill`, `PHPExcel_Style_NumberFormat`, `PHPExcel_Cell_DataType` (+11453 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 21807 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **1770 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TextValue Wizard` connect `prototype-1.7.0.0.js` to `Conditional`?**
-  _High betweenness centrality (0.084) - this node is a cross-community bridge._
-- **Are the 15 inferred relationships involving `Spreadsheet` (e.g. with `.export_excel()` and `Readers and writers`) actually correct?**
-  _`Spreadsheet` has 15 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `name`, `type`, `description` to the rest of the system?**
-  _2306 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Spreadsheet` be split into smaller, more focused modules?**
-  _Cohesion score 0.00498569322812798 - nodes in this community are weakly interconnected._
-- **Why does `Spreadsheet` connect `Spreadsheet` to `TrendLine`, `PHPUnit\Framework\TestCase`, `.date`, `Worksheet`, `Properties`, `XMLWriter`, `Conditional`, `ExcelError`, `Functions`, `.strToLower`, `Coordinate`, `Reader/Xls.php`, `index.md`, `Exception`, `.buildChartSpreadsheet`, `BaseDrawing`, `Styles`, `NamedRange`, `AllSetupTeardown`, `Xlsx`, `AllSetupTeardown`, `DateTime`, `Gnumeric`, `ChartColor`, `IReadFilter`, `Table`, `Settings`, `DateTest`, `Html`, `PageMargins`, `NumberFormat`, `AllSetupTeardown`, `Recipes`, `Xml`, `Xls`, `Exception`, `Fill`, `Workbook`, `RequestInterface`, `Calculation`, `Security`, `Csv`, `RichText`, `DataSeries`, `AllSetupTeardown`, `AllSetupTeardown`, `Stream`, `Column`, `Dimension`, `Helpers`, `AllSetupTeardown`, `DataValidation`, `.log`, `PageSetup`, `Properties`, `Axis`, `DataSeriesValues`, `RowCellIterator`, `Layout`, `ByColumnAndRowUndeprecatedTest`, `Configuration Settings`, `Parser`, `AllSetupTeardown`, `PreCalcTest`, `SimpleXMLElement`, `ColumnIterator`, `BranchPruner`, `Ods`, `ConditionalDataBar`, `ReflectionClass`, `FormulaErrTest`, `\PhpOffice\PhpSpreadsheet\Writer\Csv`, `Alignment`, `The `Spreadsheet` class`, `Writer/Xls.php`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
-- **Are the 3 inferred relationships involving `Calculation` (e.g. with `.compare()` and `.ifCondition()`) actually correct?**
-  _`Calculation` has 3 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `link()` connect `.height` to `ConfirmDialog.vue`, `assets/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.js`, `adminlte/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.all.js`, `appUrl`?**
+  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+- **Are the 6 inferred relationships involving `ExcelError` (e.g. with `Unit Tests` and `.isNa()`) actually correct?**
+  _`ExcelError` has 6 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `PHPExcel_Style_Alignment`, `PHPExcel_Style_Border`, `PHPExcel_Style_Fill` to the rest of the system?**
+  _11458 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `XMLWriter` be split into smaller, more focused modules?**
+  _Cohesion score 0.013486513486513486 - nodes in this community are weakly interconnected._
+- **Why does `draw.io shape mapping` connect `.height` to `User`, `CI_Trackback`, `ArrayEnabled`, `General Rules`, `str_starts_with`, `.end`?**
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+- **Are the 19 inferred relationships involving `Coordinate` (e.g. with `.convertToA1()` and `.convertToR1C1()`) actually correct?**
+  _`Coordinate` has 19 INFERRED edges - model-reasoned connections that need verification._
 - **Should `PHPUnit\Framework\TestCase` be split into smaller, more focused modules?**
-  _Cohesion score 0.005459239092101736 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05376972530683811 - nodes in this community are weakly interconnected._
