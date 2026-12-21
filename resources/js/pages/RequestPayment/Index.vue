@@ -19,7 +19,9 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 watch(f, () => { clearTimeout(timer); timer = setTimeout(() => router.get(appUrl('/request-payment'), { ...f }, { preserveState: true, preserveScroll: true, replace: true }), 300); });
 onBeforeUnmount(() => clearTimeout(timer));
 
-const columns = ['Pilih', '#', 'Nomor Dokumen', 'Program', 'Kategori', 'Pemohon', 'Tanggal', 'Deskripsi', 'Total (DPP)', 'PPN 11%', 'PPh 23 2%', 'PPh 21 2,5%', 'Dibayarkan', 'Disetujui', 'Penolakan Terakhir', 'Action'].map(title => ({ title, orderable: false }));
+// Tabel ringkas mengikuti daftar Request Payment Sendigs: kolom yang berkaitan digabung dalam satu sel.
+const columns = ['Pilih', '#', 'No. Dokumen / Kategori', 'Pemohon', 'Tanggal', 'Keperluan', 'DPP', 'PPN 11%', 'PPh 23', 'PPh 21', 'Dibayarkan']
+    .map((title, i) => ({ title, orderable: false, className: i === 6 || i === 10 ? 'dt-body-right rp-money' : i >= 7 && i <= 9 ? 'rp-center' : i === 5 ? 'rp-desc' : i === 2 ? 'rp-doc' : '' }));
 const exportUrl = computed(() => appUrl(`/request-payment/export?${new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v))).toString()}`));
 const hasFilter = computed(() => !!(f.q || f.jenis || f.dari || f.sampai));
 function resetFilter() { f.q = ''; f.jenis = ''; f.dari = ''; f.sampai = ''; }
@@ -135,20 +137,15 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
             <ServerTable :url="appUrl('/request-payment/data')" label="Dokumen siap bayar" :keyword="filters.q || ''" :filters="filters" :columns="columns" refresh-on-visit @loaded="loaded">
                 <template #cell-0="{ row }"><input v-if="canAdd" class="rp-pick" type="checkbox" :data-id="row.id" :checked="!!selected[row.id]" :aria-label="`Pilih ${row.nomor}`" @change="onPick(row, $event)" /></template>
                 <template #cell-1="{ number }">{{ number }}</template>
-                <template #cell-2="{ row }"><span class="rp-docnum"><PrintButton :url="row.print_url" :label="row.nomor" /><span class="code"><b>{{ row.nomor }}</b></span></span></template>
-                <template #cell-3="{ row }">{{ row.program }}</template>
-                <template #cell-4="{ row }"><span class="badge st-final">{{ row.kategori }}</span></template>
-                <template #cell-5="{ row }">{{ row.pemohon || '—' }}</template>
-                <template #cell-6="{ row }">{{ tanggal(row.tanggal) }}</template>
-                <template #cell-7="{ row }">{{ row.deskripsi }}</template>
-                <template #cell-8="{ row }"><span class="num">{{ rupiah(Number(row.total)) }}</span></template>
-                <template #cell-9="{ row }"><input v-if="canAdd && row.taxable && row.ppn_allowed !== false" class="rp-tax" type="checkbox" :data-id="row.id" data-k="ppn" :checked="flags(row.id).ppn" :aria-label="`PPN ${row.nomor}`" @change="setTax(row, 'ppn', $event)" /></template>
-                <template #cell-10="{ row }"><input v-if="canAdd && row.taxable" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph23" :checked="flags(row.id).pph23" :aria-label="`PPh 23 ${row.nomor}`" @change="setTax(row, 'pph23', $event)" /></template>
-                <template #cell-11="{ row }"><input v-if="canAdd && row.taxable" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph21" :checked="flags(row.id).pph21" :aria-label="`PPh 21 ${row.nomor}`" @change="setTax(row, 'pph21', $event)" /></template>
-                <template #cell-12="{ row }"><b class="num rp-net" :data-id="row.id">{{ rupiah(net(row).dibayarkan) }}</b></template>
-                <template #cell-13="{ row }">{{ tanggal(row.approved_date) }}</template>
-                <template #cell-14="{ row }"><span v-if="row.alasan_tolak_terakhir" class="rp-reject">{{ row.alasan_tolak_terakhir }}</span><span v-else class="muted">—</span></template>
-                <template #cell-15="{ row }"><div class="rp-act"><button type="button" class="btn btn-outline sm" @click="openHistory(row)">Riwayat</button></div></template>
+                <template #cell-2="{ row }"><span class="rp-kat">{{ row.kategori }}</span><span class="rp-docnum"><PrintButton :url="row.print_url" :label="row.nomor" /><span class="code"><b>{{ row.nomor }}</b></span></span></template>
+                <template #cell-3="{ row }">{{ row.pemohon || '—' }}<small v-if="row.program">{{ row.program }}</small></template>
+                <template #cell-4="{ row }"><dl class="rp-dates"><dt>Diajukan</dt><dd>{{ tanggal(row.tanggal) }}</dd><dt>Disetujui</dt><dd>{{ tanggal(row.approved_date) }}</dd></dl></template>
+                <template #cell-5="{ row }">{{ row.deskripsi }}<div v-if="row.alasan_tolak_terakhir" class="rp-reject">Ditolak: {{ row.alasan_tolak_terakhir }} <button type="button" class="rp-link" @click="openHistory(row)">(histori)</button></div></template>
+                <template #cell-6="{ row }"><span class="num">{{ rupiah(Number(row.total)) }}</span></template>
+                <template #cell-7="{ row }"><input v-if="canAdd && row.taxable && row.ppn_allowed !== false" class="rp-tax" type="checkbox" :data-id="row.id" data-k="ppn" :checked="flags(row.id).ppn" :aria-label="`PPN ${row.nomor}`" @change="setTax(row, 'ppn', $event)" /></template>
+                <template #cell-8="{ row }"><input v-if="canAdd && row.taxable" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph23" :checked="flags(row.id).pph23" :aria-label="`PPh 23 ${row.nomor}`" @change="setTax(row, 'pph23', $event)" /></template>
+                <template #cell-9="{ row }"><input v-if="canAdd && row.taxable" class="rp-tax" type="checkbox" :data-id="row.id" data-k="pph21" :checked="flags(row.id).pph21" :aria-label="`PPh 21 ${row.nomor}`" @change="setTax(row, 'pph21', $event)" /></template>
+                <template #cell-10="{ row }"><b class="num rp-net" :data-id="row.id">{{ rupiah(net(row).dibayarkan) }}</b></template>
             </ServerTable>
             <p v-if="summary && !summary.jumlah" class="rp-empty">{{ hasFilter ? 'Tidak ada pengajuan yang cocok dengan filter ini.' : 'Belum ada dokumen yang menunggu pembayaran. Dokumen muncul di sini setelah disetujui di modul sumbernya (status Waiting Payment).' }}</p>
         </div>
@@ -175,8 +172,19 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
 .rp-empty { margin: 0; padding: 18px 16px 22px; text-align: center; color: var(--ink-70); }
 .rp-tax, .rp-pick { width: 18px; height: 18px; cursor: pointer; }
 .rp-net { white-space: nowrap; }
-.rp-reject { color: #9C2636; }
-.rp-act { display: flex; gap: 6px; flex-wrap: wrap; }
+.rp-reject { margin-top: 4px; padding: 3px 7px; border-left: 2px solid #9C2636; background: #FBEBE9; color: #9C2636; font-size: 11px; }
+.rp-link { padding: 0; min-height: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.batch-card :deep(table.dataTable th) { padding: 8px; font-size: 11.5px; white-space: nowrap; }
+.batch-card :deep(table.dataTable td) { padding: 7px 8px; font-size: 12.5px; vertical-align: middle; }
+.batch-card :deep(td.rp-doc) { white-space: nowrap; }
+.batch-card :deep(td.rp-desc) { min-width: 180px; }
+.batch-card :deep(td.rp-money) { white-space: nowrap; }
+.batch-card :deep(td.rp-center) { text-align: center; }
+.rp-kat { display: inline-block; margin-bottom: 3px; padding: 2px 9px; border-radius: 999px; background: var(--navy); color: #fff; font-size: 10.5px; font-weight: 600; }
+.rp-docnum { display: flex; align-items: center; gap: 6px; }
+.rp-dates { display: grid; grid-template-columns: auto auto; gap: 1px 8px; margin: 0; white-space: nowrap; }
+.rp-dates dt, .rp-dates dd { margin: 0; padding: 0; border: 0; }
+.rp-dates dt { color: var(--ink-70); font-size: 11px; }
 .rp-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .rp-history p { margin: 4px 0 0; }
 .num { font-variant-numeric: tabular-nums; }
