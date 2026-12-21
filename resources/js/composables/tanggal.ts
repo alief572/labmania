@@ -16,6 +16,13 @@ export const rangePanjang = (a?: string | null, b?: string | null) => {
     return y1 === y2 ? `${+d1} ${BULAN[+m1 - 1]} – ${tglPanjang(b)}` : `${tglPanjang(a)} – ${tglPanjang(b)}`;
 };
 
+/** Rentang tanggal tabel Pengajuan Biaya: "17 Nov 2026 – 19 Nov 2026" (mockup fmtRange). */
+export const rangeSingkat = (a?: string | null, b?: string | null) => {
+    const satu = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    if (!a) return '—';
+    return !b || a.slice(0, 10) === b.slice(0, 10) ? satu(a) : `${satu(a)} – ${satu(b)}`;
+};
+
 /** "2026-10-03 09:00:00" → "3 Okt 2026, 09.00" */
 export const tglWaktu = (stamp?: string | null) => {
     if (!stamp) return '';

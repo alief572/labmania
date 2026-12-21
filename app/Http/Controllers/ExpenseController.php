@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\ExpensePdf;
+use App\Support\ExpenseReports;
 use App\Support\Expenses;
 use App\Support\Permissions;
 use App\Support\QuotationFiles;
@@ -52,12 +53,13 @@ class ExpenseController extends Controller
             });
         }
         $rows = $base->select($done ? ['h.id', 'h.nomor', 'h.id_penjualan', 'h.request_by', 'er.id as id_expense_report', 'er.status as status_expense_report', 'h.jenis', 'h.tipe_biaya', 'h.deskripsi', 'h.total', 'h.nominal_overbudget', 'h.status', 'h.tanggal', 'u.nm_lengkap as pengaju', 'p.id_master_program', 'p.nomor as program_nomor'] : ['p.*'])
-            ->orderByDesc($done ? 'h.id' : 'p.id')->pipe(fn ($builder) => ServerDataTable::page($r, $builder, ($done ? [null, 'h.nomor', 'p.nomor', 'h.deskripsi', 'h.total', 'u.nm_lengkap', 'h.status', null] : [null, 'p.nomor', null, null, null, null]), $done ? 'h.id' : 'p.id'));
+            ->when($done, fn ($q) => $q->orderByDesc('h.id'), fn ($q) => $q->orderBy('p.tgl_mulai'))->pipe(fn ($builder) => ServerDataTable::page($r, $builder, ($done ? [null, 'h.nomor', 'p.nomor', 'h.deskripsi', 'h.total', 'u.nm_lengkap', 'h.status', null] : [null, 'p.nomor', null, null, null, null]), $done ? 'h.id' : 'p.id'));
         $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
         $budgets = $done ? [] : Expenses::budgets($rows->pluck('id')->all());
         $rows->through(function ($x) use ($done, $titles, $budgets) {
             $x->judul = $titles[$x->id_master_program] ?? '';
             if ($done) {
+                $x->label_expense_report = ExpenseReports::LABEL[$x->status_expense_report] ?? null;
                 $x->own = (int) $x->request_by === (int) Auth::id();
                 $x->canCancel = $x->own && $x->status === 'menunggu' && Gate::allows('menu', ['pengajuan_biaya', 'Add']);
             }
@@ -65,7 +67,7 @@ class ExpenseController extends Controller
                 $x->nomor = Sales::display($x);
                 $x->budget = $budgets[$x->id];
                 $x->waiting = DB::table('pengajuan_biaya')->where('id_penjualan', $x->id)->where('status', 'menunggu')->count();
-                $x->pengajuan_count = DB::table('pengajuan_biaya')->where('id_penjualan', $x->id)->count();
+                $x->pengajuan_count = DB::table('pengajuan_biaya')->where('id_penjualan', $x->id)->where('status', '!=', 'batal')->count();
                 $x->tim = $this->team($x);
             }
 

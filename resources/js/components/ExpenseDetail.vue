@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import FileLink from './FileLink.vue';
 import { appUrl } from '../composables/appUrl';
 import { rupiah as money } from '../composables/costing';
+import { tglPanjang } from '../composables/tanggal';
 import { progress, type OpsProgram, type ExpenseRow, type Budget } from '../types/operations';
 
 export type ExpenseDetailProps = {
@@ -33,7 +34,7 @@ function histNote(r: ExpenseDetailProps['history'][number]) {
     const at = r.description.indexOf(h.value.nomor);
     let note = (at >= 0 ? r.description.slice(at + h.value.nomor.length) : r.description).trim().replace(/^[:·-]\s*/, '').replace(/^\((.*)\)$/, '$1');
     if (r.action === 'Tolak' && !note && h.value.alasan_tolak) note = `alasan: ${h.value.alasan_tolak}`;
-    if (r.action === 'Tandai Paid' && !note && h.value.paid_date) note = `tanggal bayar ${h.value.paid_date}${h.value.paid_keterangan ? ` · ${h.value.paid_keterangan}` : ''}`;
+    if (r.action === 'Tandai Paid' && !note && h.value.paid_date) note = `tanggal bayar ${tglPanjang(h.value.paid_date)}${h.value.paid_keterangan ? ` · ${h.value.paid_keterangan}` : ''}`;
     return note;
 }
 const qty = (n: string) => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
@@ -44,7 +45,7 @@ const qty = (n: string) => Number(n).toLocaleString('id-ID', { maximumFractionDi
     <div class="pbd">
         <div class="pbd-sum">
             <div><span>No. Program</span><b><span class="tag">{{ detail.program.jenis === 'b2b' ? 'B2B' : 'Public' }}</span> <span class="code">{{ detail.program.nomor }}</span> · {{ detail.program.judul }}</b></div>
-            <div><span>No. Pengajuan</span><b><span class="code">{{ h.nomor }}</span> <span class="tag">{{ h.jenis === 'direct_payment' ? 'Direct Payment' : 'Kasbon' }}</span><span v-if="overbudget > 0" class="tag tag-ob">Overbudget</span> · {{ kategori }}</b></div>
+            <div><span>No. Pengajuan</span><b><span class="code">{{ h.nomor }}</span> <span class="tag" :class="`tag-pb-${h.jenis}`">{{ h.jenis === 'direct_payment' ? 'Direct Payment' : 'Kasbon' }}</span><span v-if="overbudget > 0" class="tag tag-ob">Overbudget</span> · {{ kategori }}</b></div>
             <div><span>Status</span><b><span class="badge" :class="`st-${h.status}`">{{ progress[h.status] }}</span></b></div>
             <div><span>Progres</span><b><ol class="pb-prog" :class="{ stop: stopped }" aria-label="Progres pengajuan">
                 <li v-for="(s, i) in steps" :key="s" :class="stepClass(s, i)" :aria-current="s === h.status ? 'step' : undefined"><i></i><span>{{ i === 0 && stopped ? progress[h.status] : progress[s] }}</span></li>
@@ -55,7 +56,7 @@ const qty = (n: string) => Number(n).toLocaleString('id-ID', { maximumFractionDi
             <div v-if="h.bank"><span>Rekening tujuan</span><b>{{ h.bank }} · {{ h.no_rekening }} · a.n. {{ h.nama_rekening }}</b></div>
             <div><span>Bukti</span><b><template v-if="detail.files.length"><FileLink v-for="f in detail.files" :key="f.id" :href="`/documents/expense/${f.id}`" :name="f.nama_file" /></template><template v-else>—</template></b></div>
             <div><span>Posisi budget {{ kategori }}</span><b>Budget {{ money(detail.budget.budget) }}<template v-if="Number(detail.budget.overbudget_disetujui) > 0"> (termasuk overbudget disetujui {{ money(detail.budget.overbudget_disetujui) }})</template> · Aktual {{ money(detail.budget.aktual) }} · Sisa {{ money(detail.budget.sisa) }}</b></div>
-            <div v-if="h.paid_date"><span>Paid</span><b>{{ h.paid_date }}<template v-if="h.paid_keterangan"> · {{ h.paid_keterangan }}</template></b></div>
+            <div v-if="h.paid_date"><span>Paid</span><b>{{ tglPanjang(h.paid_date) }}<template v-if="h.paid_keterangan"> · {{ h.paid_keterangan }}</template></b></div>
             <div v-if="h.alasan_tolak"><span>Alasan ditolak</span><b>{{ h.alasan_tolak }}</b></div>
         </div>
         <p v-if="detail.program.closed_date" class="notice">Program Closed; pengajuan existing ini tetap dapat diselesaikan.</p>

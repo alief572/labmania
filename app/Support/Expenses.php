@@ -102,7 +102,7 @@ class Expenses
                 'Peserta/Day' => $p->target_peserta * $days, default => 1,
             };
             $items['c'.$b['id']] = ['key' => 'c'.$b['id'], 'id_penjualan_biaya' => $b['id'], 'di_luar_costing' => false,
-                'item' => $b['item'], 'qty' => self::money($qty), 'harga' => self::money($b['harga']),
+                'item' => $b['item'], 'satuan' => $b['nama_satuan'], 'qty' => self::money($qty), 'harga' => self::money($b['harga']),
                 'estimasi' => self::money(BigDecimal::of((string) $b['harga'])->multipliedBy($qty)), 'overbudget' => '0.00', 'terpakai' => '0.00', 'qty_terpakai' => '0.00'];
         }
         $pending = BigDecimal::zero();
