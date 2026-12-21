@@ -28,7 +28,7 @@ function stepClass(step: string, i: number) {
     return i === at ? (stopped.value ? 'x' : 'on') : '';
 }
 // Riwayat seperti mockup pbRiwayat: "Diajukan <b>Nama</b> · tanggal · keterangan"; nomor pengajuan di deskripsi log tidak diulang.
-const histLabel: Record<string, string> = { Ajukan: 'Diajukan', Setujui: 'Disetujui', Tolak: 'Ditolak', Batal: 'Dibatalkan', 'Tandai Paid': 'Paid, ditandai', Cetak: 'Dicetak' };
+const histLabel: Record<string, string> = { Ajukan: 'Diajukan', 'Ajukan Ulang': 'Diajukan ulang', Setujui: 'Disetujui', Tolak: 'Ditolak', Batal: 'Dibatalkan', 'Tandai Paid': 'Paid, ditandai', Cetak: 'Dicetak' };
 const histDate = (v: string) => { const d = new Date(v.replace(' ', 'T')); return Number.isNaN(d.getTime()) ? v : d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 function histNote(r: ExpenseDetailProps['history'][number]) {
     const at = r.description.indexOf(h.value.nomor);

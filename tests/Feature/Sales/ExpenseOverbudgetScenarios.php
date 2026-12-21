@@ -120,4 +120,47 @@ trait ExpenseOverbudgetScenarios
         $this->assertSame(['150000.00', '150000.00', '0.00', '50000.00'], [$budget['budget'], $budget['aktual'], $budget['sisa'], $budget['overbudget_disetujui']], 'Terpakai tetap 150.000; budget menutup yang terpakai');
         $this->assertSame(2, DB::table('pengajuan_biaya_detail')->where('nominal_overbudget', '>', 0)->count());
     }
+
+    public function test_rejected_pengajuan_can_be_edited_resubmitted_and_approved(): void
+    {
+        $this->grant6($this->root6, 'pengajuan_biaya', 'lihat', 'tambah');
+        $url = '/pengajuan-biaya/program/'.$this->program6;
+        $this->post($url.'/pengajuan', $this->input6(['jenis' => 'direct_payment', 'bukti' => [UploadedFile::fake()->image('lama.png')]]))->assertSessionHasNoErrors();
+        $first = DB::table('pengajuan_biaya')->first();
+        $resubmit = '/pengajuan-biaya/pengajuan/'.$first->id.'/ajukan-ulang';
+        $lampiran = (int) DB::table('pengajuan_biaya_lampiran')->value('id');
+
+        // Masih Waiting Approval: belum boleh diedit.
+        $this->post($resubmit, $this->input6())->assertSessionHasErrors('pengajuan');
+
+        $approver = $this->approver6();
+        $this->login6($approver);
+        $this->post('/pengajuan-biaya/pengajuan/'.$first->id.'/tolak', ['alasan_tolak' => 'Nominal salah'])->assertSessionHasNoErrors();
+
+        $outsider = $this->user6('outsider_revisi');
+        $this->grant6($outsider, 'pengajuan_biaya', 'lihat', 'tambah');
+        $this->login6($outsider);
+        $this->post($resubmit, $this->input6())->assertForbidden();
+
+        $this->login6($this->root6);
+        $this->get($url.'?buat=pengajuan&revisi='.$first->id)->assertOk();
+        // Direct Payment tidak boleh kehilangan seluruh bukti.
+        $this->post($resubmit, $this->input6(['hapus_lampiran' => [$lampiran]]))->assertSessionHasErrors('bukti');
+        $this->assertSame(1, DB::table('pengajuan_biaya_lampiran')->count());
+
+        // Jenis dan kategori kiriman klien diabaikan.
+        $this->post($resubmit, $this->input6(['jenis' => 'kasbon', 'tipe_biaya' => 'variable', 'hapus_lampiran' => [$lampiran], 'bukti' => [UploadedFile::fake()->image('baru.png')],
+            'items' => [['key' => 'c'.$this->cost6, 'qty' => '0.25', 'harga' => '100000']]]))->assertSessionHasNoErrors();
+        $this->assertSame(1, DB::table('pengajuan_biaya')->count());
+        $this->assertDatabaseHas('pengajuan_biaya', ['id' => $first->id, 'nomor' => $first->nomor, 'jenis' => 'direct_payment', 'tipe_biaya' => 'fixed', 'status' => 'menunggu', 'total' => 25000,
+            'alasan_tolak' => null, 'approved_by' => null, 'request_by' => $first->request_by]);
+        $this->assertSame([25000.0], DB::table('pengajuan_biaya_detail')->pluck('total')->map(fn ($v) => (float) $v)->all());
+        $this->assertSame(['baru.png'], DB::table('pengajuan_biaya_lampiran')->pluck('nama_file')->all());
+        $this->assertSame('75000.00', Expenses::budget($this->program6, 'fixed')['sisa']);
+        $this->assertStringContainsString('Nominal salah', DB::table('logs')->where('action', 'Ajukan Ulang')->value('description'));
+
+        $this->login6($approver);
+        $this->post('/pengajuan-biaya/pengajuan/'.$first->id.'/setujui')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('pengajuan_biaya', ['id' => $first->id, 'status' => 'disetujui']);
+    }
 }

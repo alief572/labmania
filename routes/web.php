@@ -607,6 +607,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/program/{id}/pengajuan', [ExpenseController::class, 'store'])->whereNumber('id');
         Route::get('/pengajuan/{id}', [ExpenseController::class, 'show'])->whereNumber('id');
         Route::get('/pengajuan/{id}/print', [ExpenseController::class, 'print'])->whereNumber('id');
+        Route::post('/pengajuan/{id}/ajukan-ulang', [ExpenseController::class, 'resubmit'])->whereNumber('id');
         Route::post('/pengajuan/{id}/{action}', [ExpenseController::class, 'process'])->whereNumber('id')->where('action', 'setujui|tolak|batal|paid');
     });
     Route::get('/', [DashboardController::class, 'index'])->name('home');

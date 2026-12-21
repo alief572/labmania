@@ -7,6 +7,7 @@ use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class Expenses
@@ -199,12 +200,30 @@ class Expenses
         return ['rows' => array_map(fn ($x) => self::money($x), $assigned), 'total' => self::money($excess->plus($outside)), 'melebihi_sisa' => self::money($excess), 'di_luar_costing' => self::money($outside)];
     }
 
-    public static function save(int $program, array $input, array $files = []): int
+    /** Pengajuan Ditolak boleh diedit dan diajukan ulang oleh pengajunya atau Superadmin (permintaan user 21-12-2026). */
+    public static function mayRevise(object $h): bool
     {
-        return Sales::transaction(function () use ($program, $input, $files) {
+        return $h->status === 'ditolak' && ((int) $h->request_by === (int) Auth::id() || Permissions::superadmin(Auth::user()))
+            && Gate::allows('menu', ['pengajuan_biaya', 'Add']);
+    }
+
+    /** $revise = id pengajuan Ditolak yang diajukan ulang: nomor, jenis, kategori, dan pengaju tetap; status kembali Waiting Approval. */
+    public static function save(int $program, array $input, array $files = [], ?int $revise = null): int
+    {
+        return Sales::transaction(function () use ($program, $input, $files, $revise) {
             $p = Sales::program($program, true);
             self::access($program, 'Add');
             Sales::open($p);
+            $old = null;
+            if ($revise) {
+                $old = DB::table('pengajuan_biaya')->where('id', $revise)->where('id_penjualan', $program)->lockForUpdate()->first() ?? abort(404);
+                if ($old->status !== 'ditolak') {
+                    throw ValidationException::withMessages(['pengajuan' => 'Hanya pengajuan Ditolak yang dapat diedit dan diajukan ulang.']);
+                }
+                abort_unless(self::mayRevise($old), 403);
+                $input['jenis'] = $old->jenis;
+                $input['tipe_biaya'] = $old->tipe_biaya;
+            }
             $budget = self::budget($program, $input['tipe_biaya']);
             $available = collect($budget['items'])->filter(fn ($i) => $i['id_penjualan_biaya'])->keyBy('key');
             $details = [];
@@ -247,11 +266,32 @@ class Expenses
                 $details[$n]['nominal_overbudget'] = $over['rows'][$n];
             }
             $code = $input['jenis'] === 'kasbon' ? 'KS' : 'DP';
-            $data = ['nomor' => Sales::number('pengajuan_biaya', 'LMI/'.$code.'/'.now()->format('m/y')), 'id_penjualan' => $program,
+            $data = ['nomor' => $old?->nomor ?? Sales::number('pengajuan_biaya', 'LMI/'.$code.'/'.now()->format('m/y')), 'id_penjualan' => $program,
                 'tipe_biaya' => $input['tipe_biaya'], 'tanggal' => today()->toDateString(), 'total' => (string) $sum, 'nominal_overbudget' => $over['total'], 'alasan_overbudget' => $reason !== '' ? $reason : null,
                 'status' => 'menunggu', 'request_by' => Auth::id(), 'deskripsi' => $input['deskripsi'], ...Invoice::audit()]
                 + array_intersect_key($input, array_flip(['jenis', 'bank', 'no_rekening', 'nama_rekening']));
-            $id = DB::table('pengajuan_biaya')->insertGetId($data);
+            $oldDetails = [];
+            if ($old) {
+                $id = (int) $old->id;
+                $removed = DB::table('pengajuan_biaya_lampiran')->where('id_pengajuan', $id)->whereIn('id', $input['hapus_lampiran'] ?? []);
+                $removedNames = (clone $removed)->pluck('nama_file')->all();
+                // File fisik dibiarkan sebagai jejak audit; hanya tautannya yang dilepas.
+                $removed->delete();
+                $count = DB::table('pengajuan_biaya_lampiran')->where('id_pengajuan', $id)->count() + count($files);
+                if ($input['jenis'] === 'direct_payment' && $count === 0) {
+                    throw ValidationException::withMessages(['bukti' => 'Bukti tagihan wajib diunggah untuk Direct Payment.']);
+                }
+                if ($count > 10) {
+                    throw ValidationException::withMessages(['bukti' => 'Maksimal 10 file bukti per pengajuan.']);
+                }
+                $oldDetails = DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $id)->get(['id_penjualan_biaya', 'item', 'qty', 'harga', 'total'])->map(fn ($d) => (array) $d)->all();
+                DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $id)->delete();
+                // Pengaju dan jejak pembuatan tidak berubah; keputusan penolakan dibersihkan dan tetap ada di Activity Log.
+                unset($data['request_by'], $data['created_by'], $data['created_date']);
+                DB::table('pengajuan_biaya')->where('id', $id)->update($data + ['approved_by' => null, 'approved_date' => null, 'alasan_tolak' => null, 'updated_by' => Auth::id(), 'updated_date' => now()]);
+            } else {
+                $id = DB::table('pengajuan_biaya')->insertGetId($data);
+            }
             foreach ($details as $d) {
                 DB::table('pengajuan_biaya_detail')->insert(['id_pengajuan' => $id, ...$d, ...Invoice::audit()]);
             }
@@ -259,7 +299,17 @@ class Expenses
                 DB::table('pengajuan_biaya_lampiran')->insert(['id_pengajuan' => $id, 'nama_file' => $f['name'], 'file_path' => $f['path'], ...Invoice::audit()]);
             }
             unset($data['no_rekening']);
-            write_log('Pengajuan Biaya', 'Ajukan', 'Ajukan '.$data['nomor'], ['sub_module' => 'Pengajuan', 'new' => $data, 'detail_changes' => ['Item' => ['old' => [], 'new' => $details]]], 'pengajuan_biaya', $id, $data['nomor']);
+            $action = $old ? 'Ajukan Ulang' : 'Ajukan';
+            $log = ['sub_module' => 'Pengajuan', 'new' => $data, 'detail_changes' => ['Item' => ['old' => $oldDetails, 'new' => $details]]];
+            $note = '';
+            if ($old) {
+                $safe = (array) $old;
+                unset($safe['no_rekening']);
+                $log['old'] = $safe;
+                $log['new'] += ['lampiran_dihapus' => $removedNames];
+                $note = ' · alasan ditolak sebelumnya: '.Str::limit((string) $old->alasan_tolak, 150);
+            }
+            write_log('Pengajuan Biaya', $action, $action.' '.$data['nomor'].$note, $log, 'pengajuan_biaya', $id, $data['nomor']);
 
             return $id;
         });

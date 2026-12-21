@@ -2,6 +2,7 @@
 import { appUrl } from '../../composables/appUrl';
 import ExpenseBudget from '../../components/ExpenseBudget.vue';
 import ServerTable from "../../components/ServerTable.vue";
+import FileLink from '../../components/FileLink.vue';
 import MoneyInput from "../../components/MoneyInput.vue";
 import ActionMenu from "../../components/ActionMenu.vue";
 import ExpenseDetailDialog from '../../components/ExpenseDetailDialog.vue';
@@ -14,12 +15,19 @@ import {rupiah as money} from '../../composables/costing';
 import {progress,type OpsProgram,type Budget} from '../../types/operations';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import { rangeSingkat, tglPanjang } from '../../composables/tanggal';
+type Revision={header:{id:number;nomor:string;jenis:string;deskripsi:string;alasan_overbudget:string|null;alasan_tolak:string|null;bank:string|null;no_rekening:string|null;nama_rekening:string|null};details:{id_penjualan_biaya:number|null;item:string;qty:string;harga:string}[];files:{id:number;nama_file:string}[]};
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 const { viewing, mode, open, canLog, historyUrl, cancel, cancelling } = useExpenseRowActions();
-const props=defineProps<{program:OpsProgram;category:string;budget:Budget;budgets:Record<string,Budget>;canAdd:boolean;notTeam:boolean;lastAccount:{bank:string;no_rekening:string;nama_rekening:string}|null;creating:string|null;requestBy:string;today:string}>();
+const props=defineProps<{program:OpsProgram;category:string;budget:Budget;budgets:Record<string,Budget>;canAdd:boolean;notTeam:boolean;lastAccount:{bank:string;no_rekening:string;nama_rekening:string}|null;creating:string|null;revision?:Revision|null;requestBy:string;today:string}>();
 // Overbudget ada di dalam pengajuan (OBM): semua item costing selalu dapat diisi; item di luar costing diinput ulang tiap kali (ILU).
-const form=useForm({tipe_biaya:props.category,jenis:'',deskripsi:'',alasan_overbudget:'',bank:'',no_rekening:'',nama_rekening:'',bukti:[] as File[],items:props.budget.items.filter(i=>i.id_penjualan_biaya).map(i=>({key:i.key,item:i.item,qty:'0',harga:i.harga}))});
+// Edit pengajuan Ditolak: isian lama dipakai; item lama yang sudah tidak ada di costing tampil sebagai item di luar costing.
+const lama=props.revision?.header;
+const costing=props.budget.items.filter(i=>i.id_penjualan_biaya);
+const items=costing.map(i=>{const d=props.revision?.details.find(x=>x.id_penjualan_biaya===i.id_penjualan_biaya);return {key:i.key,item:i.item,qty:d?.qty??'0',harga:d?.harga??i.harga};});
+items.push(...(props.revision?.details??[]).filter(d=>!costing.some(i=>i.id_penjualan_biaya===d.id_penjualan_biaya)).map(d=>({key:'',item:d.item,qty:d.qty,harga:d.harga})));
+const form=useForm({tipe_biaya:props.category,jenis:lama?.jenis??'',deskripsi:lama?.deskripsi??'',alasan_overbudget:lama?.alasan_overbudget??'',bank:lama?.bank??'',no_rekening:lama?.no_rekening??'',nama_rekening:lama?.nama_rekening??'',bukti:[] as File[],hapus_lampiran:[] as number[],items});
+const sisaBukti=computed(()=>(props.revision?.files.length??0)-form.hapus_lampiran.length);
 // Jenis belum terpilih saat form dibuka (PB-FR-05); rekening baru diisi setelah jenis dipilih (mockup pbSetJenis).
 const pilihJenis=(jenis:'kasbon'|'direct_payment')=>{const akun=jenis==='kasbon'?props.lastAccount:null;form.bank=akun?.bank || '';form.no_rekening=akun?.no_rekening || '';form.nama_rekening=akun?.nama_rekening || (jenis==='kasbon'?props.requestBy:'');};
 const sisaQty=(key:string)=>{const b=props.budget.items.find(x=>x.key===key);return b?`${b.satuan} · sisa qty ${Math.max(0,Number(b.qty)-Number(b.qty_terpakai)).toLocaleString('id-ID',{maximumFractionDigits:2})}`:'';};
@@ -29,13 +37,13 @@ const outsideTotal=computed(()=>form.items.filter(i=>!i.key).reduce((n,i)=>n+lin
 // Tampilan saja; nominal overbudget dihitung ulang di server: max(0, total costing - sisa kategori) + total item di luar costing.
 const overExcess=computed(()=>Math.max(0,total.value-outsideTotal.value-Math.max(0,Number(props.budget.sisa))));
 const overTotal=computed(()=>overExcess.value+outsideTotal.value);
-const submit=()=>confirmation.form(form,'post',`/pengajuan-biaya/program/${props.program.id}/pengajuan`,{title:'Ajukan biaya program?',text:`${props.program.nomor}: ${money(total.value)}.${overTotal.value>0?` Termasuk overbudget ${money(overTotal.value)} yang ikut disetujui Manajemen.`:''} Pengajuan dikirim untuk approval.`,confirmLabel:'Ya, ajukan'},{forceFormData:true});
+const submit=()=>confirmation.form(form,'post',lama?`/pengajuan-biaya/pengajuan/${lama.id}/ajukan-ulang`:`/pengajuan-biaya/program/${props.program.id}/pengajuan`,{title:lama?`Ajukan ulang ${lama.nomor}?`:'Ajukan biaya program?',text:`${props.program.nomor}: ${money(total.value)}.${overTotal.value>0?` Termasuk overbudget ${money(overTotal.value)} yang ikut disetujui Manajemen.`:''} Pengajuan dikirim untuk approval.`,confirmLabel:'Ya, ajukan'},{forceFormData:true});
 const exceeded=(i:{key:string;qty:string;harga:string})=>!!i.key&&Number(i.qty)*Number(i.harga)>Number(props.budget.items.find(b=>b.key===i.key)?.sisa || 0);
 const sisaItem=(key:string)=>key?money(props.budget.items.find(b=>b.key===key)?.sisa || 0):'—';
 </script>
 <template>
     <Head :title="program.nomor" /><AppLayout title="Pengajuan Biaya" full-width>
-        <div v-if="creating" class="pf-formbar"><Link class="btn btn-ghost sm" :href="appUrl(`/pengajuan-biaya/program/${program.id}`)">← Kembali</Link><h1>Add Pengajuan — {{category==='fixed'?'Fixed Cost':'Variable Cost'}}</h1><TutorialButton /></div>
+        <div v-if="creating" class="pf-formbar"><Link class="btn btn-ghost sm" :href="appUrl(`/pengajuan-biaya/program/${program.id}`)">← Kembali</Link><h1>{{ revision ? `Edit Pengajuan ${revision.header.nomor}` : 'Add Pengajuan' }} — {{category==='fixed'?'Fixed Cost':'Variable Cost'}}</h1><TutorialButton /></div>
         <div v-else class="pf-formbar"><Link :href="appUrl('/pengajuan-biaya')">← Kembali</Link><h1>Pengajuan {{ program.nomor }}</h1><TutorialButton /></div>
         <section class="panel pb-head">
             <dl class="pb-kvs">
@@ -58,17 +66,18 @@ const sisaItem=(key:string)=>key?money(props.budget.items.find(b=>b.key===key)?.
                 </div>
                 <div class="pb-btns"><template v-if="canAdd"><Link class="btn btn-accent sm" data-tour-next="pbForm" :href="appUrl(`/pengajuan-biaya/program/${program.id}?kategori=${cat}&buat=pengajuan`)">+ Add Pengajuan</Link><span class="hint">Jenis Kasbon / Direct Payment dipilih di form</span></template><span v-else class="hint">{{ program.closed_date ? 'Program sudah Closed — tidak dapat diajukan lagi.' : 'Anda tidak punya hak Add Pengajuan Biaya (Role & Permission).' }}</span></div>
                 <ServerTable :url="appUrl(`/pengajuan-biaya/program/${program.id}/data`)" :label="`${cat} pengajuan`" :filters="{kategori:cat}" keyword="" :columns="[{title:'No',orderable:false},{title:'No. Pengajuan',orderable:true},{title:'Deskripsi',orderable:true},{title:'Total',orderable:true,className:'dt-body-right'},{title:'Jenis',orderable:true},{title:'Request By',orderable:true},{title:'Status',orderable:true},{title:'Tanggal',orderable:true},{title:'Option',orderable:false}]" refresh-on-visit>
-                    <template #cell-0="{number}">{{number}}</template><template #cell-1="{row:h}"><span class="code pb-nomor" :class="{'is-off':['batal','ditolak'].includes(h.status)}">{{h.nomor}}</span><span v-if="Number(h.nominal_overbudget)>0" class="tag tag-ob">Overbudget</span></template><template #cell-2="{row:h}">{{h.deskripsi}}</template><template #cell-3="{row:h}">{{money(h.total)}}<small v-if="Number(h.nominal_overbudget)>0">overbudget {{money(h.nominal_overbudget)}}</small></template><template #cell-4="{row:h}"><span class="tag" :class="`tag-pb-${h.jenis}`">{{h.jenis==='direct_payment'?'Direct Payment':'Kasbon'}}</span></template><template #cell-5="{row:h}">{{h.pengaju}}</template><template #cell-6="{row:h}"><span class="badge" :class="`st-${h.status}`">{{progress[h.status]}}</span></template><template #cell-7="{row:h}">{{tglPanjang(h.tanggal)}}</template><template #cell-8="{row:h}"><ActionMenu><button type="button" @click="open(h.id)">Lihat</button><a v-if="['disetujui','paid'].includes(h.status)" :href="appUrl(`/pengajuan-biaya/pengajuan/${h.id}/print`)" target="_blank" rel="noopener">Print Pengajuan</a><template v-if="h.canCancel"><div class="menu-sep" role="separator"></div><button type="button" class="danger" :disabled="cancelling" @click="cancel(h)">Batalkan</button></template><template v-if="canLog"><div class="menu-sep" role="separator"></div><Link :href="historyUrl(h.id)">Lihat Riwayat</Link></template></ActionMenu></template>
+                    <template #cell-0="{number}">{{number}}</template><template #cell-1="{row:h}"><span class="code pb-nomor" :class="{'is-off':['batal','ditolak'].includes(h.status)}">{{h.nomor}}</span><span v-if="Number(h.nominal_overbudget)>0" class="tag tag-ob">Overbudget</span></template><template #cell-2="{row:h}">{{h.deskripsi}}</template><template #cell-3="{row:h}">{{money(h.total)}}<small v-if="Number(h.nominal_overbudget)>0">overbudget {{money(h.nominal_overbudget)}}</small></template><template #cell-4="{row:h}"><span class="tag" :class="`tag-pb-${h.jenis}`">{{h.jenis==='direct_payment'?'Direct Payment':'Kasbon'}}</span></template><template #cell-5="{row:h}">{{h.pengaju}}</template><template #cell-6="{row:h}"><span class="badge" :class="`st-${h.status}`">{{progress[h.status]}}</span></template><template #cell-7="{row:h}">{{tglPanjang(h.tanggal)}}</template><template #cell-8="{row:h}"><ActionMenu><button type="button" @click="open(h.id)">Lihat</button><a v-if="['disetujui','paid'].includes(h.status)" :href="appUrl(`/pengajuan-biaya/pengajuan/${h.id}/print`)" target="_blank" rel="noopener">Print Pengajuan</a><Link v-if="h.canRevise && !program.closed_date" :href="appUrl(`/pengajuan-biaya/program/${program.id}?buat=pengajuan&revisi=${h.id}`)">Edit &amp; Ajukan Ulang</Link><template v-if="h.canCancel"><div class="menu-sep" role="separator"></div><button type="button" class="danger" :disabled="cancelling" @click="cancel(h)">Batalkan</button></template><template v-if="canLog"><div class="menu-sep" role="separator"></div><Link :href="historyUrl(h.id)">Lihat Riwayat</Link></template></ActionMenu></template>
                 </ServerTable>
             </section>
         </template>
         <section v-else>
             <form class="stack pb-form" @submit.prevent="submit">
+                <p v-if="revision?.header.alasan_tolak" class="notice"><b>Alasan ditolak:</b> {{ revision.header.alasan_tolak }}</p>
                 <section class="panel"><h2><span class="section-number">1</span> Data Pengajuan</h2>
                     <div class="pb-data-grid">
                         <fieldset class="pb-jenis"><legend>Jenis Pengajuan *</legend><div class="pb-radios">
-                            <label class="pb-radio" :class="{on:form.jenis==='kasbon'}"><input v-model="form.jenis" type="radio" name="jenis" value="kasbon" required @change="pilihJenis('kasbon')" /><span><b>Kasbon</b><small>uang muka ke rekening pengaju</small></span></label>
-                            <label class="pb-radio" :class="{on:form.jenis==='direct_payment'}"><input v-model="form.jenis" type="radio" name="jenis" value="direct_payment" required @change="pilihJenis('direct_payment')" /><span><b>Direct Payment</b><small>bayar langsung ke rekening vendor / penerima</small></span></label>
+                            <label class="pb-radio" :class="{on:form.jenis==='kasbon'}"><input v-model="form.jenis" type="radio" name="jenis" value="kasbon" required :disabled="!!revision" @change="pilihJenis('kasbon')" /><span><b>Kasbon</b><small>uang muka ke rekening pengaju</small></span></label>
+                            <label class="pb-radio" :class="{on:form.jenis==='direct_payment'}"><input v-model="form.jenis" type="radio" name="jenis" value="direct_payment" required :disabled="!!revision" @change="pilihJenis('direct_payment')" /><span><b>Direct Payment</b><small>bayar langsung ke rekening vendor / penerima</small></span></label>
                         </div></fieldset>
                         <div><span class="field-label">Kategori</span><div class="static">{{category==='fixed'?'Fixed Cost':'Variable Cost'}}</div></div>
                         <div><span class="field-label">Request By</span><div class="static">{{requestBy}}</div><small v-if="notTeam" class="pb-team-warning">Anda bukan tim program ini. Akses mengikuti role dan izin yang diberikan.</small></div>
@@ -87,9 +96,9 @@ const sisaItem=(key:string)=>key?money(props.budget.items.find(b=>b.key===key)?.
                     </div></section>
                 <section class="panel"><h2><span class="section-number">4</span> {{form.jenis==='direct_payment'?'Rekening Penerima & Bukti Tagihan':'Rekening Tujuan & Bukti'}}</h2><p v-if="!form.jenis" class="hint">Pilih jenis pengajuan dahulu.</p><div class="pb-account-grid">
                     <div class="pb-account"><label>Bank *<input v-model="form.bank" maxlength="50" required /></label><label>No. Rekening *<input v-model="form.no_rekening" maxlength="30" required /></label><label>Nama Rekening *<input v-model="form.nama_rekening" maxlength="100" required /></label></div>
-                    <div><span class="field-label">{{form.jenis==='direct_payment'?'Bukti Tagihan *':'Bukti Penggunaan (opsional untuk Kasbon)'}}</span><label class="pb-drop"><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" :required="form.jenis==='direct_payment'" :aria-label="form.jenis==='direct_payment'?'Unggah bukti tagihan':'Unggah bukti penggunaan'" aria-describedby="pb-file-help" @change="form.bukti=Array.from(($event.target as HTMLInputElement).files || [])" /><span><b>Tarik &amp; letakkan file di sini</b> atau klik untuk memilih file<small id="pb-file-help">PDF, JPG, PNG · maks. 5 MB per file</small></span></label><p class="hint" aria-live="polite">{{form.bukti.length?form.bukti.map(f=>f.name).join(', '):'Belum ada file'}}</p></div>
+                    <div><span class="field-label">{{form.jenis==='direct_payment'?'Bukti Tagihan *':'Bukti Penggunaan (opsional untuk Kasbon)'}}</span><ul v-if="revision?.files.length" class="pb-old-files"><li v-for="f in revision.files" :key="f.id"><FileLink :href="`/documents/expense/${f.id}`" :name="f.nama_file" /><label><input v-model="form.hapus_lampiran" type="checkbox" :value="f.id" /> Hapus</label></li></ul><label class="pb-drop"><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" :required="form.jenis==='direct_payment' && sisaBukti<=0" :aria-label="form.jenis==='direct_payment'?'Unggah bukti tagihan':'Unggah bukti penggunaan'" aria-describedby="pb-file-help" @change="form.bukti=Array.from(($event.target as HTMLInputElement).files || [])" /><span><b>Tarik &amp; letakkan file di sini</b> atau klik untuk memilih file<small id="pb-file-help">PDF, JPG, PNG · maks. 5 MB per file</small></span></label><p class="hint" aria-live="polite">{{form.bukti.length?form.bukti.map(f=>f.name).join(', '):'Belum ada file'}}</p></div>
                 </div></section>
-                <p v-for="e in form.errors" :key="e" class="error" role="alert">{{e}}</p><div class="form-actions" data-tour="form-actions"><Link class="btn btn-outline" :href="appUrl(`/pengajuan-biaya/program/${program.id}`)">Back</Link><button class="primary" :disabled="form.processing || confirming || total<=0">Save</button></div>
+                <p v-for="e in form.errors" :key="e" class="error" role="alert">{{e}}</p><div class="form-actions" data-tour="form-actions"><Link class="btn btn-outline" :href="appUrl(`/pengajuan-biaya/program/${program.id}`)">Back</Link><button class="primary" :disabled="form.processing || confirming || total<=0">{{ revision ? 'Ajukan Ulang' : 'Save' }}</button></div>
             </form>
         </section>
         <ExpenseDetailDialog :id="viewing" :mode="mode" @close="viewing=null" />
@@ -111,6 +120,10 @@ const sisaItem=(key:string)=>key?money(props.budget.items.find(b=>b.key===key)?.
 .pb-kpis .kpi:hover { transform: none; box-shadow: none; }
 .pb-kpis .kpi-v { overflow-wrap: anywhere; }
 .pb-btns { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.pb-old-files { display: grid; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }
+.pb-old-files li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pb-old-files label { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.pb-old-files input { width: 18px; min-height: 18px; margin: 0; }
 .pb-lebih { color: var(--orange-600); font-weight: 600; }
 .tag-ob { margin-left: 6px; background: var(--orange-50); color: var(--orange-600); }
 .pb-over { display: grid; gap: 8px; margin-top: 12px; }

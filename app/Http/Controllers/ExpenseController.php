@@ -52,7 +52,7 @@ class ExpenseController extends Controller
                 }
             });
         }
-        $rows = $base->select($done ? ['h.id', 'h.nomor', 'h.id_penjualan', 'h.request_by', 'er.id as id_expense_report', 'er.status as status_expense_report', 'h.jenis', 'h.tipe_biaya', 'h.deskripsi', 'h.total', 'h.nominal_overbudget', 'h.status', 'h.tanggal', 'u.nm_lengkap as pengaju', 'p.id_master_program', 'p.nomor as program_nomor'] : ['p.*'])
+        $rows = $base->select($done ? ['h.id', 'h.nomor', 'h.id_penjualan', 'h.request_by', 'er.id as id_expense_report', 'er.status as status_expense_report', 'h.jenis', 'h.tipe_biaya', 'h.deskripsi', 'h.total', 'h.nominal_overbudget', 'h.status', 'h.tanggal', 'u.nm_lengkap as pengaju', 'p.closed_date', 'p.id_master_program', 'p.nomor as program_nomor'] : ['p.*'])
             ->when($done, fn ($q) => $q->orderByDesc('h.id'), fn ($q) => $q->orderBy('p.tgl_mulai'))->pipe(fn ($builder) => ServerDataTable::page($r, $builder, ($done ? [null, 'h.nomor', 'p.nomor', 'h.deskripsi', 'h.total', 'u.nm_lengkap', 'h.status', null] : [null, 'p.nomor', null, null, null, null]), $done ? 'h.id' : 'p.id'));
         $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
         $budgets = $done ? [] : Expenses::budgets($rows->pluck('id')->all());
@@ -62,6 +62,7 @@ class ExpenseController extends Controller
                 $x->label_expense_report = ExpenseReports::LABEL[$x->status_expense_report] ?? null;
                 $x->own = (int) $x->request_by === (int) Auth::id();
                 $x->canCancel = $x->own && $x->status === 'menunggu' && Gate::allows('menu', ['pengajuan_biaya', 'Add']);
+                $x->canRevise = ! $x->closed_date && Expenses::mayRevise($x);
             }
             if (! $done) {
                 $x->nomor = Sales::display($x);
@@ -107,6 +108,7 @@ class ExpenseController extends Controller
             $rows = ServerDataTable::page($r, $query, [null, 'h.nomor', 'h.deskripsi', 'h.total', 'h.jenis', 'u.nm_lengkap', 'h.status', 'h.tanggal', null], 'h.id');
             $rows->through(function ($x) use ($canAdd) {
                 $x->canCancel = $canAdd && $x->status === 'menunggu' && (int) $x->request_by === (int) Auth::id();
+                $x->canRevise = Expenses::mayRevise($x);
                 unset($x->request_by);
 
                 return $x;
@@ -123,30 +125,60 @@ class ExpenseController extends Controller
             Expenses::access($id, 'Add');
             Sales::open($p);
         }
+        $revision = null;
+        $revisionId = $creating ? ($r->validate(['revisi' => 'nullable|integer'])['revisi'] ?? null) : null;
+        if ($revisionId) {
+            $h = DB::table('pengajuan_biaya')->where('id', $revisionId)->where('id_penjualan', $id)->first() ?? abort(404);
+            abort_unless(Expenses::mayRevise($h), 403);
+            $category = $h->tipe_biaya;
+            $revision = ['header' => $h, 'details' => DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $h->id)->orderBy('id')->get(['id_penjualan_biaya', 'item', 'qty', 'harga']),
+                'files' => DB::table('pengajuan_biaya_lampiran')->where('id_pengajuan', $h->id)->get(['id', 'nama_file'])];
+        }
         $query = DB::table('penjualan_program as p')->where('p.id', $id);
         Expenses::team($query);
         $inTeam = Expenses::role('Direktur') || $query->exists();
         $lastAccount = DB::table('pengajuan_biaya')->where('request_by', Auth::id())->where('jenis', 'kasbon')->orderByDesc('id')->first(['bank', 'no_rekening', 'nama_rekening']);
 
         return Inertia::render('Expenses/Program', ['program' => $p, 'category' => $category, 'budget' => Expenses::budget($id, $category), 'budgets' => Expenses::budgets([$id])[$id],
-            'canAdd' => ! $p->closed_date && Gate::allows('menu', ['pengajuan_biaya', 'Add']), 'notTeam' => ! $inTeam, 'lastAccount' => $lastAccount, 'creating' => $creating, 'requestBy' => Auth::user()->nm_lengkap, 'today' => today()->toDateString()]);
+            'canAdd' => ! $p->closed_date && Gate::allows('menu', ['pengajuan_biaya', 'Add']), 'notTeam' => ! $inTeam, 'lastAccount' => $lastAccount, 'creating' => $creating, 'revision' => $revision,
+            'requestBy' => $revision ? DB::table('users')->where('id_user', $revision['header']->request_by)->value('nm_lengkap') : Auth::user()->nm_lengkap, 'today' => today()->toDateString()]);
     }
 
     public function store(Request $r, int $id)
     {
         Expenses::access($id, 'Add');
+
+        return $this->submit($r, $id);
+    }
+
+    /** Edit pengajuan Ditolak lalu ajukan ulang untuk approval. */
+    public function resubmit(Request $r, int $id)
+    {
+        $h = DB::table('pengajuan_biaya')->where('id', $id)->first() ?? abort(404);
+        Expenses::access($h->id_penjualan, 'Add');
+
+        return $this->submit($r, $h->id_penjualan, $h);
+    }
+
+    private function submit(Request $r, int $program, ?object $old = null)
+    {
+        if ($old) {
+            // Jenis dan kategori tidak dapat diganti saat diajukan ulang (nomor tetap).
+            $r->merge(['jenis' => $old->jenis, 'tipe_biaya' => $old->tipe_biaya]);
+        }
         // Nominal overbudget dihitung server; klien hanya mengirim alasan, yang wajib bila kelebihan ada (PB-FR-12, maks. 300 karakter).
         $data = $r->validate(['tipe_biaya' => 'required|in:fixed,variable', 'items' => 'required|array|min:1|max:100', 'items.*.key' => 'nullable|string|max:30', 'items.*.item' => 'nullable|string|max:150',
             'items.*.qty' => ['required', 'regex:/^[0-9]{1,8}(\.[0-9]{1,2})?$/'], 'items.*.harga' => ['required', 'regex:/^[0-9]{1,13}(\.[0-9]{1,2})?$/'],
             'alasan_overbudget' => 'nullable|string|max:300', 'jenis' => 'required|in:kasbon,direct_payment', 'deskripsi' => 'required|string|max:2000', 'bank' => 'required|string|max:50',
-            'no_rekening' => ['required', 'regex:/^[0-9 -]{3,30}$/'], 'nama_rekening' => 'required|string|max:100', 'bukti' => 'required_if:jenis,direct_payment|array|max:10', 'bukti.*' => 'file|max:5120|mimes:pdf,jpg,jpeg,png']);
+            'no_rekening' => ['required', 'regex:/^[0-9 -]{3,30}$/'], 'nama_rekening' => 'required|string|max:100', 'bukti' => [$old ? 'nullable' : 'required_if:jenis,direct_payment', 'array', 'max:10'], 'bukti.*' => 'file|max:5120|mimes:pdf,jpg,jpeg,png',
+            'hapus_lampiran' => 'nullable|array|max:10', 'hapus_lampiran.*' => 'integer']);
         unset($data['bukti']);
         $files = [];
         try {
             foreach ($r->file('bukti') ?? [] as $file) {
                 $files[] = QuotationFiles::store($file, false, 'uploads/pengajuan_biaya/');
             }
-            $newId = Expenses::save($id, $data, $files);
+            $newId = Expenses::save($program, $data, $files, $old?->id);
         } catch (\Throwable $e) {
             QuotationFiles::discard($files);
             throw $e;
@@ -155,7 +187,7 @@ class ExpenseController extends Controller
         // Kembali ke biaya program pada kategori yang diajukan (mockup: go('pbProg') setelah Ajukan).
         $nomor = DB::table('pengajuan_biaya')->where('id', $newId)->value('nomor');
 
-        return redirect('/pengajuan-biaya/program/'.$id.'?kategori='.$data['tipe_biaya'])->with('success', 'Pengajuan '.$nomor.' tersimpan, menunggu approval.');
+        return redirect('/pengajuan-biaya/program/'.$program.'?kategori='.$data['tipe_biaya'])->with('success', 'Pengajuan '.$nomor.($old ? ' diajukan ulang' : ' tersimpan').', menunggu approval.');
     }
 
     /** Lihat pengajuan: modal di daftar (?modal=1, JSON) seperti mockup pbView; halaman penuh tetap untuk tautan langsung. */
