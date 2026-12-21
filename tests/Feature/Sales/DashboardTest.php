@@ -109,11 +109,11 @@ class DashboardTest extends MasterTestCase
         $this->get('/')->assertOk()->assertInertia(function ($p) use ($b2bFinal, $loss) {
             $p->where('kpi.final', 4)->where('kpi.public', 3)->where('kpi.b2b', 1)->where('kpi.peserta', 40)
                 ->where('kpi.pendapatan', 10000000 + 20000000 + 1000000 + 10000000)->where('kpi.draft', 2)
-                ->has('jadwal', 3)->where('jadwal.0.id', $b2bFinal)->where('jadwal.0.company', 'Company Uji');
+                ->has('jadwal', 4)->where('jadwal.3.lewat', true)->where('jadwal.0.id', $b2bFinal)->where('jadwal.0.company', 'Company Uji');
             $todo = $p->toArray()['props']['todo'];
             $this->assertContains($loss, array_column(array_filter($todo, fn ($t) => $t['warn']), 'id'));
         });
-        $this->assertNotContains($past, array_column($this->get('/')->viewData('page')['props']['jadwal'], 'id'));
+        $this->assertSame($past, $this->get('/')->viewData('page')['props']['jadwal'][3]['id']);
     }
 
     public function test_datatable_pages_searches_and_keeps_full_totals(): void
@@ -174,9 +174,11 @@ class DashboardTest extends MasterTestCase
             ->where('kpi.so.total', 1)->where('jadwal.0.id', $jan)->where('jadwalTotal', 1)->where('todo', fn ($todo) => collect($todo)->where('type', 'mp')->isEmpty()));
         // Master Draft memakai tanggal dibuat.
         $this->get('/?tahun=2026&bulan=11')->assertInertia(fn ($p) => $p->where('kpi.final', 0)->where('kpi.draft', 1)->where('todoTotal', 1)->where('years', [2026, 2027]));
-        // Jadwal dengan filter menampilkan acara yang sudah lewat juga.
+        // Jadwal: tanpa filter yang akan datang dulu, lalu yang sudah lewat; dengan filter yang sudah lewat tetap tampil.
+        $this->travelTo(now()->setDate(2026, 12, 21));
+        $this->get('/')->assertInertia(fn ($p) => $p->where('jadwal.0.id', $jan)->where('jadwal.0.lewat', false)->where('jadwal.1.id', $des)->where('jadwal.1.lewat', true));
         $this->travelTo(now()->setDate(2027, 3, 1));
-        $this->get('/')->assertInertia(fn ($p) => $p->where('jadwalTotal', 0));
+        $this->get('/')->assertInertia(fn ($p) => $p->where('jadwalTotal', 2)->where('jadwal.0.id', $jan));
         $this->get('/?tahun=2026')->assertInertia(fn ($p) => $p->where('jadwal.0.id', $des));
 
         // Keempat tabel rincian dan rincian Sales Order ikut periode yang sama.

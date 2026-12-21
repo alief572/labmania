@@ -112,9 +112,13 @@ class DashboardController extends Controller
         $profit = array_sum(array_map(fn ($f) => $f->c['profit'], $finals));
         $public = count(array_filter($finals, fn ($f) => $f->jenis === 'public'));
 
-        // Jadwal (FR-42), maksimal 5 urut tanggal mulai: tanpa filter hanya yang belum selesai; dengan filter semua Final di periode itu.
+        // Jadwal (FR-42), maksimal 5: dengan filter semua Final di periode itu urut tanggal mulai; tanpa filter yang belum selesai dulu, lalu yang terbaru lewat.
         $today = now()->format('Y-m-d');
-        $jadwal = $filtered ? $finals : array_values(array_filter($finals, fn ($f) => $f->tgl_selesai !== null && $f->tgl_selesai >= $today));
+        $lewat = fn ($f) => $f->tgl_selesai !== null && $f->tgl_selesai < $today;
+        $jadwal = $finals;
+        if (! $filtered) {
+            $jadwal = [...array_filter($finals, fn ($f) => ! $lewat($f)), ...array_reverse(array_filter($finals, $lewat))];
+        }
 
         $todo = [];
         foreach ($masters as $m) {
@@ -143,7 +147,7 @@ class DashboardController extends Controller
             ],
             'periode' => $periode,
             'years' => $this->years(),
-            'jadwal' => array_map(fn ($f) => $this->pj($f), array_slice($jadwal, 0, 5)), 'jadwalTotal' => count($jadwal),
+            'jadwal' => array_map(fn ($f) => $this->pj($f) + ['lewat' => $lewat($f)], array_slice($jadwal, 0, 5)), 'jadwalTotal' => count($jadwal),
             'todo' => array_slice($todo, 0, 8), 'todoTotal' => count($todo),
             'can' => ['master' => Gate::allows('menu', ['master_program', 'View']), 'sales' => Gate::allows('menu', ['penjualan_program', 'View']), 'so' => Gate::allows('menu', ['sales_order', 'View'])],
         ]);

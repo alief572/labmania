@@ -13,7 +13,7 @@ type Pj = { id: number; nomor: string; judul: string; jenis: string; lokasi: str
 type Todo = { type: 'mp' | 'pj'; id: number; nomor: string; judul: string; msg: string; warn: boolean };
 const props = defineProps<{
     kpi: { final: number; public: number; b2b: number; pendapatan: number; peserta: number; profit: number; margin: number; draft: number; so: { total: number; open: number; siap: number; invoiced: number } };
-    periode: { tahun: number | null; bulan: number | null }; years: number[]; jadwal: Pj[]; jadwalTotal: number; todo: Todo[]; todoTotal: number; can: { master: boolean; sales: boolean; so: boolean };
+    periode: { tahun: number | null; bulan: number | null }; years: number[]; jadwal: (Pj & { lewat: boolean })[]; jadwalTotal: number; todo: Todo[]; todoTotal: number; can: { master: boolean; sales: boolean; so: boolean };
 }>();
 
 const key = ref<'final' | 'pend' | 'prof' | 'draft' | 'so' | null>(null);
@@ -84,18 +84,18 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
         </div>
 
         <div class="dash-grid">
-            <section class="panel dash-card" aria-labelledby="jadwal"><h2 id="jadwal">{{ filtered ? `Jadwal pelaksanaan · ${periodeLabel}` : 'Jadwal pelaksanaan terdekat' }} <small class="muted">Penjualan Program Final · klik baris untuk membuka</small></h2>
+            <section class="panel dash-card" aria-labelledby="jadwal"><h2 id="jadwal">{{ filtered ? `Jadwal pelaksanaan · ${periodeLabel}` : 'Jadwal pelaksanaan' }} <small class="muted">Penjualan Program Final · klik baris untuk membuka</small></h2>
                 <div v-if="jadwal.length" class="table-wrap"><table>
                     <caption class="sr-only">Lima jadwal pelaksanaan</caption>
                     <thead><tr><th scope="col">Tanggal</th><th scope="col">Program</th><th scope="col">Jenis</th><th scope="col" class="money">Peserta</th></tr></thead>
                     <tbody><tr v-for="p in jadwal" :key="p.id" :class="{ 'dash-link': can.sales }" @click="can.sales && router.visit(appUrl(`/sales/${p.id}`))">
-                        <td class="nowrap">{{ range(p.tgl_mulai, p.tgl_selesai) }}</td>
+                        <td class="nowrap">{{ range(p.tgl_mulai, p.tgl_selesai) }}<small v-if="p.lewat" class="dash-lewat muted">Sudah lewat</small></td>
                         <td class="title"><Link v-if="can.sales" :href="appUrl(`/sales/${p.id}`)" @click.stop>{{ p.judul }}</Link><template v-else>{{ p.judul }}</template><small>{{ p.nomor }} · {{ where(p) }}</small></td>
                         <td><span class="tag" :class="`tag-${p.jenis}`">{{ p.jenis === 'b2b' ? 'B2B' : 'Public' }}</span></td><td class="money">{{ p.target }}</td>
                     </tr></tbody>
                 </table></div>
-                <p v-else class="empty">{{ filtered ? 'Tidak ada Penjualan Program Final pada periode ini.' : 'Belum ada Penjualan Program Final yang akan dilaksanakan.' }}</p>
-                <p v-if="filtered && jadwalTotal > jadwal.length" class="dash-empty">+{{ jadwalTotal - jadwal.length }} lainnya</p>
+                <p v-else class="empty">{{ filtered ? 'Tidak ada Penjualan Program Final pada periode ini.' : 'Belum ada Penjualan Program Final.' }}</p>
+                <p v-if="jadwalTotal > jadwal.length" class="dash-empty">+{{ jadwalTotal - jadwal.length }} lainnya</p>
             </section>
             <section class="panel dash-card" aria-labelledby="tindakan"><h2 id="tindakan">Perlu tindakan</h2>
                 <ul v-if="todo.length" class="dash-list">
@@ -165,6 +165,7 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
 </template>
 
 <style scoped>
+.dash-lewat { display: block; }
 .dash-periode { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .dash-periode label { flex: 0 1 200px; margin: 0; }
 </style>
