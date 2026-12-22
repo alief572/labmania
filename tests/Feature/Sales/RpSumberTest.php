@@ -6,6 +6,8 @@ use App\Support\Coa;
 use App\Support\RequestPayments;
 use App\Support\RpSources;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Schema\Blueprint;
 
 /**
  * Request Payment dan Payment untuk semua sumber (fr-nfr-request-payment.md, RP-SRC): Kasbon PR, Expense (direct dan reimburse), Transportasi, Periodik, dan Pengajuan Biaya
@@ -28,7 +30,7 @@ class RpSumberTest extends PaymentTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        foreach (['2026_12_06_090000_pr_departemen', '2026_12_24_090000_kasbon_pr', '2026_12_25_090000_expense_lap', '2026_12_26_090000_transport', '2026_12_20_090000_budget_periodik', '2026_12_27_090000_pengajuan_periodik'] as $m) {
+        foreach (['2026_12_06_090000_pr_departemen', '2026_12_24_090000_kasbon_pr', '2026_12_25_090000_expense_lap', '2027_01_22_090000_expense_lap_item_kasbon', '2027_01_23_090000_expense_lap_pajak', '2026_12_26_090000_transport', '2026_12_20_090000_budget_periodik', '2026_12_27_090000_pengajuan_periodik'] as $m) {
             (require base_path("database/migrations/{$m}.php"))->up();
         }
         foreach (['1103-01-14' => 'Piutang Kasbon', '9999-99-99' => 'Hutang Reimburse', '6201-01-01' => 'Biaya Konsumsi', '6202-01-01' => 'Biaya Transport', '6203-01-01' => 'Biaya Sewa'] as $no => $nama) {
@@ -100,10 +102,12 @@ class RpSumberTest extends PaymentTestCase
 
     public function test_campur_sumber_satu_batch_pajak_per_item_dan_kunci(): void
     {
-        $this->submitDocs([['kasbon_pr', $this->kasbon], ['expense_direct', $this->direct], ['transport', $this->transport], ['periodik', $this->periodik]], ['kasbon_pr' => ['ppn' => true], 'transport' => ['pph23' => true]])->assertSessionHasNoErrors();
+        $this->submitDocs([['kasbon_pr', $this->kasbon], ['expense_direct', $this->direct], ['transport', $this->transport], ['periodik', $this->periodik]], ['kasbon_pr' => ['ppn' => true], 'expense_direct' => ['pph23' => true], 'transport' => ['pph23' => true]])->assertSessionHasNoErrors();
         $d = DB::table('rp_pengajuan_detail')->orderBy('id')->get();
         $this->assertSame(['kasbon_pr', 'expense_direct', 'transport', 'periodik'], $d->pluck('sumber')->all());
-        $this->assertSame([2000000.0, 220000.0, 2220000.0], [(float) $d[0]->dpp, (float) $d[0]->nilai_ppn, (float) $d[0]->dibayarkan]);
+        // Pajak pembayaran dikunci untuk Kasbon PR dan Direct Expense: PPN/PPh-nya dijurnal dari Expense Report.
+        $this->assertSame([2000000.0, 0.0, 2000000.0], [(float) $d[0]->dpp, (float) $d[0]->nilai_ppn, (float) $d[0]->dibayarkan]);
+        $this->assertSame([0.0, 0], [(float) $d[1]->nilai_pph, (int) $d[1]->flag_pph23]);
         $this->assertSame([150000.0, 3000.0, 147000.0, 1], [(float) $d[2]->dpp, (float) $d[2]->nilai_pph, (float) $d[2]->dibayarkan, (int) $d[2]->flag_pph23]);
         $this->assertSame(4, DB::table('rp_transfer')->count()); // satu dokumen satu transfer, rekening dari sumber
         $this->assertSame(['BCA', '111222', 'Staf Satu'], [DB::table('rp_transfer')->orderBy('id')->value('bank'), DB::table('rp_transfer')->orderBy('id')->value('no_rek'), DB::table('rp_transfer')->orderBy('id')->value('nama')]);
@@ -347,6 +351,78 @@ class RpSumberTest extends PaymentTestCase
         $data = \App\Support\RpDocPdf::dataInvoicePo($inv);
         $this->assertSame('INV-2026-00001', $data['nomor']);
         $this->assertStringStartsWith('%PDF', \App\Support\RpDocPdf::make($data));
+    }
+
+    /** Tanggal Dibutuhkan per nomor dokumen pada daftar Request Payment. */
+    private function dibutuhkan(): array
+    {
+        return array_column($this->listing()->json('data'), 'tgl_dibutuhkan', 'jenis');
+    }
+
+    public function test_tanggal_dibutuhkan_diambil_dari_pr_asal_dan_sumber_lain_kosong(): void
+    {
+        Schema::disableForeignKeyConstraints();
+        // Kasbon PR Departemen: tanggal per item, dipakai yang paling awal.
+        foreach (['2026-12-30', '2026-12-18'] as $tgl) {
+            DB::table('pr_departemen_detail')->insert(['id_pr_departemen' => 1, 'nm_barang' => 'Kertas', 'qty' => 1, 'id_satuan' => 1, 'id_coa' => 1, 'harga' => 1000, 'tanggal' => $tgl]);
+        }
+        $this->assertEquals(['kasbon_pr' => '2026-12-18', 'expense_direct' => null, 'expense_reimburse' => null, 'transport' => null, 'periodik' => null], $this->dibutuhkan());
+
+        // PR Stok menyimpan tanggal di header, PR Asset per item.
+        Schema::create('pr_stok_header', function (Blueprint $t) {
+            $t->integer('id');
+            $t->date('tgl_dibutuhkan');
+        });
+        Schema::create('pr_asset_detail', function (Blueprint $t) {
+            $t->increments('id');
+            $t->integer('id_pr_asset');
+            $t->date('tgl_dibutuhkan');
+        });
+        DB::table('pr_stok_header')->insert(['id' => 1, 'tgl_dibutuhkan' => '2026-12-21']);
+        DB::table('pr_asset_detail')->insert([['id_pr_asset' => 1, 'tgl_dibutuhkan' => '2026-12-27'], ['id_pr_asset' => 1, 'tgl_dibutuhkan' => '2026-12-23']]);
+        DB::table('kasbon_pr')->where('id', $this->kasbon)->update(['jenis_pr' => 'stok']);
+        $this->assertSame('2026-12-21', $this->dibutuhkan()['kasbon_pr']);
+        DB::table('kasbon_pr')->where('id', $this->kasbon)->update(['jenis_pr' => 'asset']);
+        $this->assertSame('2026-12-23', $this->dibutuhkan()['kasbon_pr']);
+
+        // Invoice PO: hanya item PR yang masuk PO itu, tanggal paling awal.
+        Schema::create('tr_purchase_order', function (Blueprint $t) {
+            $t->integer('id');
+            $t->string('jenis');
+            $t->string('supplier_nama');
+        });
+        Schema::create('tr_purchase_order_detail', function (Blueprint $t) {
+            $t->integer('id_po');
+            $t->integer('id_pr_header');
+            $t->integer('id_pr_detail');
+        });
+        Schema::create('tr_po_invoice', function (Blueprint $t) {
+            $t->integer('id');
+            $t->integer('id_po');
+            foreach (['no_invoice', 'tgl_terima', 'total', 'created_by', 'bank', 'no_rekening', 'nama_rekening', 'created_date', 'status'] as $c) {
+                $t->string($c)->nullable();
+            }
+        });
+        DB::table('tr_purchase_order')->insert(['id' => 1, 'jenis' => 'asset', 'supplier_nama' => 'PT Pemasok']);
+        DB::table('tr_purchase_order_detail')->insert(['id_po' => 1, 'id_pr_header' => 1, 'id_pr_detail' => 1]);
+        DB::table('tr_po_invoice')->insert(['id' => 1, 'id_po' => 1, 'no_invoice' => 'INV-PO-1', 'tgl_terima' => '2026-12-12', 'total' => 1000, 'status' => 'aktif']);
+        $this->assertSame('2026-12-27', $this->dibutuhkan()['po_invoice']);
+    }
+
+    public function test_tanggal_dibutuhkan_ikut_ke_atur_approval_record_dan_ekspor(): void
+    {
+        Schema::disableForeignKeyConstraints();
+        DB::table('pr_departemen_detail')->insert(['id_pr_departemen' => 1, 'nm_barang' => 'Kertas', 'qty' => 1, 'id_satuan' => 1, 'id_coa' => 1, 'harga' => 1000, 'tanggal' => '2026-12-18']);
+        $this->login($this->finance)->get('/request-payment/atur?ids='.$this->ref('kasbon_pr', $this->kasbon))->assertOk()->assertInertia(fn ($p) => $p->where('documents.0.tgl_dibutuhkan', '2026-12-18'));
+        $this->submitDocs([['kasbon_pr', $this->kasbon]])->assertSessionHasNoErrors();
+        $batch = (int) DB::table('rp_pengajuan')->value('id');
+        $this->login($this->approver)->get('/approval/request-payment/'.$batch)->assertOk()->assertInertia(fn ($p) => $p->where('items.0.tgl_dibutuhkan', '2026-12-18')->where('items.0.dibayar', false));
+        DB::table('rp_pengajuan')->where('id', $batch)->update(['status' => 'selesai', 'decided_date' => now()]);
+        DB::table('rp_pengajuan_detail')->where('id_rp_pengajuan', $batch)->update(['keputusan' => 'disetujui']);
+        (require base_path('database/migrations/2026_12_14_110000_menu_record_request_payment.php'))->up();
+        $this->grant($this->finance, 'record_request_payment', 'lihat');
+        $this->assertSame('2026-12-18', $this->login($this->finance)->getJson('/record-request-payment/data?tab=pengajuan')->assertOk()->json('data.0.tgl_dibutuhkan'));
+        $this->get('/request-payment/export')->assertOk();
     }
 
     public function test_tab_lebih_expense_mengikuti_tahap_request_payment(): void

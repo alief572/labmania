@@ -46,6 +46,8 @@ export const tutorials = {
     pbAppr: [intro('Approval Pengajuan', 'Persetujuan pengajuan biaya oleh pihak berwenang, bukan pengaju sendiri.'), step('table', 'Menunggu approval', 'Periksa pengajuan yang menunggu keputusan.'), filters(), actions('Baca rincian sebelum Setujui atau Tolak. Alasan penolakan wajib; tutorial tidak mengambil keputusan.')],
     obAppr: [intro('Approval Over Budget', 'Keputusan atas permintaan tambahan budget program.'), step('table', 'Menunggu approval', 'Buka request untuk melihat item, nilai, dan alasannya.'), filters(), actions('Setujui menambah budget kategori; Tolak memerlukan alasan. Tutorial tidak mengambil keputusan.')],
     er: [intro('Expense Report', 'Laporan dan pertanggungjawaban Kasbon yang sudah Paid. Direct Payment tidak memakai Expense Report.'), step('tabs', 'Tab', 'Laporan Expense: semua laporan. Pengembalian Kasbon: piutang lebih kasbon. Lebih Expense: reimburse ke pemohon.'), step('actions', '+ Tambah Expense Report', 'Pilih program, lalu kasbon berstatus New, lalu isi realisasi per item dengan bukti nota.')],
+    xl: [intro('Input Expense', 'Tempat membuat Direct Expense dan Expense Report, baik dari Kasbon PR maupun kasbon Pengajuan Biaya.'), step('actions', '+ Tambah Expense Report', 'Pilih tab Kasbon PR atau Pengajuan Biaya, lalu klik Proses Report pada kasbon yang akan dilaporkan. + Tambah Expense untuk pengeluaran tanpa kasbon.'), step('tabs', 'Tab', 'Laporan Expense: dokumen Anda. Pengembalian Kasbon: bila kasbon tersisa, transfer kembali lalu unggah buktinya. Lebih Expense: pantau pembayaran bila pengeluaran lebih besar dari kasbon.'), filters(), step('column:Status', 'Status', 'Status approval mengikuti asal laporan. Di bawahnya tampil selisih kasbon yang belum selesai.'), actions('Lihat membuka rincian, cetak, dan pembatalan. Revisi muncul pada dokumen yang ditolak.')],
+    xlAll: [intro('Expense List', 'Direct Expense dan Expense Report dari semua pengaju.'), step('tabs', 'Tab', 'Laporan Expense, Pengembalian Kasbon, dan Lebih Expense.'), filters(), step('column:Status', 'Status', 'Status approval mengikuti asal laporan. Di bawahnya tampil selisih kasbon yang belum selesai.'), actions('Lihat membuka rincian dokumen beserta jurnalnya.')],
     erAppr: [intro('Approval Expense Report', 'Laporan kasbon yang menunggu persetujuan Finance. Klik Review untuk memeriksa rincian, bukti nota, dan jurnal.'), step('table', 'Laporan menunggu Finance', 'Kolom Selisih menunjukkan Lebih Kasbon, Lebih Expense, atau Balance. Keputusan diambil di halaman Review; tutorial tidak memutuskan laporan.')],
     erVerif: [intro('Verifikasi Pengembalian Kasbon', 'Bukti transfer pengembalian lebih kasbon dari pemohon. Cocokkan dengan mutasi rekening, centang checklist, lalu verifikasi.'), step('table', 'Bukti pengembalian', 'Buka bukti dari pemohon, cocokkan dengan mutasi rekening, lalu verifikasi atau tolak dengan catatan. Tutorial tidak memverifikasi.')],
     mb: [intro('Monitoring Budget', 'Pengajuan vs laporan: budget, diajukan, dibayar, realisasi, dan sisa per program.'), step('tabs', 'Tab', 'Per Program: ringkasan, termasuk overbudget. Per Kasbon: kasbon vs realisasi Expense Report, termasuk yang terlambat dilaporkan. Riwayat Overbudget: kapan diajukan, oleh siapa, alasan, dan keputusannya.'), step('actions', 'Export Excel', 'Mengunduh semua tab dalam satu file Excel, sesuai filter.')],
@@ -67,7 +69,7 @@ const pages: Record<string, TutorialKey> = {
     'Invoice/Index': 'ivc', 'Invoice/Form': 'ivcForm', 'Refund/Index': 'refund',
     'Participants/Index': 'mpst', 'Participants/Show': 'mpstDetail', 'Participants/Monitoring': 'mon',
     'Expenses/Index': 'pb', 'Expenses/Program': 'pbProg', 'Expenses/Approval': 'pbAppr', 'Overbudget/Approval': 'obAppr', ActivityLog: 'actlog',
-    'ExpenseReport/Index': 'er', 'ExpenseReport/Approval': 'erAppr', 'ExpenseReport/Verifikasi': 'erVerif', 'MonitoringBudget/Index': 'mb', 'Dashboard/Index': 'dashboard', 'Report/ProfitLoss': 'pl',
+    'ExpenseLap/Index': 'xl', 'ExpenseReport/Index': 'er', 'ExpenseReport/Approval': 'erAppr', 'ExpenseReport/Verifikasi': 'erVerif', 'MonitoringBudget/Index': 'mb', 'Dashboard/Index': 'dashboard', 'Report/ProfitLoss': 'pl',
 };
 
 export function tutorialKey(component: string, props: Record<string, unknown>): TutorialKey | undefined {
@@ -75,5 +77,6 @@ export function tutorialKey(component: string, props: Record<string, unknown>): 
     if (component === 'SalesOrder/Index' && props.tab === 'surat') return 'skt';
     if (component === 'Refund/Index' && props.mode === 'approval') return 'rfAppr';
     if (component === 'Expenses/Program' && props.creating) return props.creating === 'overbudget' ? 'obForm' : 'pbForm';
+    if (component === 'ExpenseLap/Index' && props.mode === 'all') return 'xlAll';
     return pages[component];
 }

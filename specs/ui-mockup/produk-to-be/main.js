@@ -17,6 +17,7 @@
     renderMe();
     const v = state.view;
     const navKey = navOf(v);
+    $('#view').classList.toggle('xl-lebar', v.startsWith('xl'));
     if (!can(navKey)) { $('#view').innerHTML = `${pageHead('Tidak ada akses', `Role <b>${esc(meRole() || '—')}</b> tidak punya hak View untuk menu ini. Atur di Master Data › Role & Permission, atau beri hak khusus user ini lewat Override Permission di Master User.`, 'FR-57 · FR-65')}`; return; }
     $('#view').innerHTML = MASTERS[v] ? viewMaster(v) : VIEWS[v]();
     tourBtn(); // tombol Tutorial driver.js di judul halaman (Dashboard: pengenalan menu sidebar)

@@ -10,13 +10,13 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import { rupiah as money } from '../../composables/costing';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import type { OpsProgram } from '../../types/operations';
-type Detail = { id: number; item: string; qty_kasbon: string; harga_kasbon: string; total_kasbon: string; qty: string; harga: string; keterangan: string; nota: { id: number; nama_file: string }[] };
+type Detail = { id: number; item: string; qty_kasbon: string; harga_kasbon: string; total_kasbon: string; qty: string; harga: string; keterangan: string; coa: string; akun: string; nota: { id: number; nama_file: string }[] };
 type Coa = { coa: string; akun: string };
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 const props = defineProps<{ program: OpsProgram & { alamat_customer?: string | null }; kasbon: { id: number; nomor: string; tipe_biaya: string; pengaju: string; deskripsi: string };
     details: Detail[]; report: { nomor: string; keterangan: string; alasan_selisih: string | null; alasan_tolak: string | null } | null; today: string;
-    coa: Record<'biaya_fixed' | 'biaya_variable' | 'piutang_kasbon' | 'uang_muka_kasbon' | 'hutang_reimburse', Coa> & { company: string } }>();
+    coa: Record<'piutang_kasbon' | 'uang_muka_kasbon' | 'hutang_reimburse', Coa> & { company: string } }>();
 const form = useForm({ keterangan: props.report?.keterangan ?? '', alasan_selisih: props.report?.alasan_selisih ?? '',
     items: props.details.map(d => ({ id: d.id, qty: String(Number(d.qty)), harga: String(Math.round(Number(d.harga))), keterangan: d.keterangan ?? '' })), bukti: {} as Record<number, File[]> });
 const kategori = props.kasbon.tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost';
@@ -36,9 +36,18 @@ const notaText = (n: number) => picked(n).map(f => f.name).join(', ') || (props.
 
 // Preview jurnal (mockup erJrows / erJtable).
 const journal = computed(() => {
-    const cost = props.kasbon.tipe_biaya === 'fixed' ? props.coa.biaya_fixed : props.coa.biaya_variable, d = diff.value, nomor = props.kasbon.nomor;
+    const d = diff.value, nomor = props.kasbon.nomor;
     const out: { coa: string; akun: string; desc: string; d: number; k: number; cls?: string }[] = [];
-    if (totalReal.value > 0) out.push({ ...cost, desc: `${cost.akun} (${nomor})`, d: totalReal.value, k: 0 });
+    // Satu baris debit per akun, seperti di server.
+    const biaya = new Map<string, { coa: string; akun: string; items: string[]; d: number }>();
+    props.details.forEach((x, i) => {
+        if (!(line(i) > 0)) return;
+        const g = biaya.get(x.coa) ?? { coa: x.coa, akun: x.akun, items: [], d: 0 };
+        g.items.push(x.item);
+        g.d += line(i);
+        biaya.set(x.coa, g);
+    });
+    out.push(...[...biaya.values()].map(g => ({ coa: g.coa, akun: g.akun, desc: `${g.items.join(', ')} (${nomor})`, d: g.d, k: 0 })));
     if (d > 0) out.push({ ...props.coa.piutang_kasbon, desc: 'Piutang kelebihan kasbon (menunggu pengembalian)', d, k: 0, cls: 'g' });
     out.push({ ...props.coa.uang_muka_kasbon, desc: `Penutupan uang muka ${nomor}`, d: 0, k: totalKasbon.value });
     if (d < 0) out.push({ ...props.coa.hutang_reimburse, desc: 'Lebih expense (reimburse ke pemohon)', d: 0, k: -d, cls: 'r' });
@@ -133,7 +142,7 @@ const back = appUrl(`/expense-report/program/${props.program.id}`);
                         <tbody><tr v-for="(j, n) in journal" :key="n" :class="j.cls ? `er-j-${j.cls}` : ''"><td class="nowrap">{{ tgl(today) }}</td><td class="code">{{ j.coa }}</td><td>{{ coa.company }}</td><td>{{ j.akun }}</td><td>{{ j.desc }}</td><td class="money">{{ money(j.d) }}</td><td class="money">{{ money(j.k) }}</td></tr></tbody>
                         <tfoot><tr><td colspan="5"><b>Total Balancing Jurnal</b></td><td class="money"><b>{{ money(jSum('d')) }}</b></td><td class="money"><b>{{ money(jSum('k')) }}</b></td></tr></tfoot>
                     </table></div>
-                    <p class="hint">Nomor COA masih placeholder.</p>
+                    <p class="hint">Akun biaya mengikuti COA di Master Rate.</p>
                 </div>
             </section>
 

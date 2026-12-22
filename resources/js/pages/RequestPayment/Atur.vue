@@ -5,6 +5,7 @@ import { rupiah } from '../../composables/costing';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import PageHead from '../../components/PageHead.vue';
 import PrintButton from '../../components/PrintButton.vue';
+import TglDibutuhkan from '../../components/TglDibutuhkan.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import AppLayout from '../../layouts/AppLayout.vue';
@@ -125,7 +126,7 @@ const money = (v: number) => (v ? rupiah(v) : '-');
                             <tbody>
                                 <tr v-for="id in g.docs" :key="id">
                                     <td class="c"><input v-model="picked" type="checkbox" :value="id" :aria-label="`Pilih ${byId[id].nomor}`" /></td>
-                                    <td><span class="rp-tag">{{ byId[id].kategori }}</span><b class="block rp-docnum"><PrintButton :url="byId[id].print_url" :label="byId[id].nomor" />{{ byId[id].nomor }}</b><small class="muted">{{ byId[id].program }}</small></td>
+                                    <td><span class="rp-tag">{{ byId[id].kategori }}</span><b class="block rp-docnum"><PrintButton :url="byId[id].print_url" :label="byId[id].nomor" />{{ byId[id].nomor }}</b><small class="muted">{{ byId[id].program }}</small><TglDibutuhkan :value="byId[id].tgl_dibutuhkan" tandai /></td>
                                     <td>{{ byId[id].pemohon || '—' }}</td>
                                     <td class="note"><textarea v-model="byId[id].note" rows="3" maxlength="500" :aria-label="`Keperluan ${byId[id].nomor}`" /><small class="muted">Bisa dilengkapi. Dokumen sumber tetap memakai keterangan asli.</small></td>
                                     <td class="r">{{ rupiah(Number(byId[id].total)) }}</td>

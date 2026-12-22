@@ -96,7 +96,7 @@ function proses(r: Row) {
 .pk-tabs button { min-height: 44px; margin: 0; padding: 8px 16px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--ink-70); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .pk-tabs button.on { border-bottom-color: var(--orange); color: var(--navy); }
 .pk-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--navy-50); color: var(--navy); font-size: 12px; }
-.pk-bar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.pk-bar { display: flex; justify-content: flex-start; margin-bottom: 10px; }
 .pk-bar input { width: 320px; max-width: 100%; margin: 0; }
 .pk-info { padding: 28px 12px; text-align: center; }
 .pk-info p { margin: 6px 0 12px; color: var(--ink-70); }

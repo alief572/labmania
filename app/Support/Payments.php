@@ -225,7 +225,8 @@ class Payments
             if ($fixed !== null) {
                 // COA pokok ditentukan dokumen sumber (kasbon, expense, transport, periodik, reimburse, refill): tanpa pilihan akun beban; PPN/PPh dari batch tetap dijurnal.
                 foreach ($fixed as $line) {
-                    $add($line['coa'], $line['label'], $line['amount'], $zero);
+                    // Baris negatif (PPh yang dipotong pada Direct Expense) dijurnal di kredit.
+                    $add($line['coa'], $line['label'], $line['amount']->isNegative() ? $zero : $line['amount'], $line['amount']->isNegative() ? $line['amount']->negated() : $zero);
                 }
                 $add($config['ppn'], 'PPN - '.$doc->nomor, BigDecimal::of((string) $doc->nilai_ppn), $zero);
                 $add($doc->flag_pph21 ? $config['pph21'] : $config['pph23'], 'PPh '.($doc->flag_pph21 ? '21' : '23').' - '.$doc->nomor, $zero, BigDecimal::of((string) $doc->nilai_pph));

@@ -179,8 +179,60 @@ class ExpenseLap
 
         return ['id' => (int) $k->id, 'no_doc' => $k->no_doc, 'no_pr' => $k->no_pr, 'keperluan' => $k->keperluan, 'nominal' => self::plain($k->nominal), 'tgl_doc' => $k->tgl_doc,
             'bank' => $k->bank, 'no_rekening' => $k->no_rekening, 'nama_rekening' => $k->nama_rekening, 'coa' => trim((string) $k->coa), 'nm_coa' => (string) $k->nm_coa,
-            'lines' => DB::table('kasbon_pr_detail')->where('id_kasbon', $id)->orderBy('id')->get(['nm_barang', 'qty', 'harga'])
-                ->map(fn ($l) => ['deskripsi' => $l->nm_barang, 'qty' => self::plain($l->qty), 'harga' => self::plain($l->harga)])->all()];
+            'terkunci' => self::terkunciSiap(),
+            'lines' => array_map(fn ($l) => ['id_kasbon_detail' => $l['id'], 'deskripsi' => $l['deskripsi'], 'spesifikasi' => $l['spesifikasi'], 'qty' => self::plain($l['qty']), 'harga' => self::plain($l['harga']),
+                'coa' => $l['coa'], 'nm_coa' => $l['nm_coa']], self::kasbonLines($id))];
+    }
+
+    /** Kolom item kasbon terkunci sudah dimigrasi; sebelum itu form tetap memakai baris bebas. */
+    public static function terkunciSiap(): bool
+    {
+        return Schema::hasColumn('expense_lap_detail', 'id_kasbon_detail');
+    }
+
+    /**
+     * Item kasbon sebagai baris Expense Report (ESP-FR-28). COA mengikuti Sendigs: COA item PR, lalu COA kasbon, lalu COA cadangan.
+     *
+     * @return list<array{id:int,deskripsi:string,spesifikasi:?string,qty:string,harga:string,coa:string,nm_coa:string}>
+     */
+    private static function kasbonLines(int $id): array
+    {
+        $k = DB::table('kasbon_pr')->where('id', $id)->first(['jenis_pr', 'coa']) ?? abort(404);
+        $rows = DB::table('kasbon_pr_detail')->where('id_kasbon', $id)->orderBy('id')->get(['id', 'ref_detail_id', 'nm_barang', 'spec', 'qty', 'harga']);
+        $item = self::itemCoa((string) $k->jenis_pr, $rows->pluck('ref_detail_id')->all());
+        $cadangan = [trim((string) $k->coa), (string) config('labmania.expense_coa_cadangan', '1304-01-01')];
+        $names = PettyCash::coaNames([...array_values($item), ...$cadangan]);
+
+        return $rows->map(function ($l) use ($item, $cadangan, $names) {
+            $pilihan = [$item[(int) $l->ref_detail_id] ?? '', ...$cadangan];
+            $coa = collect($pilihan)->first(fn ($c) => $c !== '' && isset($names[$c])) ?? $cadangan[1];
+
+            return ['id' => (int) $l->id, 'deskripsi' => (string) $l->nm_barang, 'spesifikasi' => $l->spec, 'qty' => (string) $l->qty, 'harga' => (string) $l->harga, 'coa' => $coa, 'nm_coa' => (string) ($names[$coa] ?? '')];
+        })->all();
+    }
+
+    /** @param list<mixed> $refs  id baris PR sumber  @return array<int,string> id baris PR => nomor COA */
+    private static function itemCoa(string $jenisPr, array $refs): array
+    {
+        if ($jenisPr === 'departemen' && Schema::hasTable('pr_departemen_detail')) {
+            $ids = DB::table('pr_departemen_detail')->whereIn('id', $refs)->pluck('id_coa', 'id')->all();
+            try {
+                $numbers = Coa::query()->whereIn('id', array_values($ids))->pluck('no_perkiraan', 'id')->all();
+            } catch (QueryException $e) {
+                report($e);
+                self::fail('lines', PettyCash::COA_DOWN);
+            }
+
+            return array_map(fn ($i) => trim((string) ($numbers[$i] ?? '')), $ids);
+        }
+        if ($jenisPr === 'stok' && Schema::hasTable('pr_stok_detail')) {
+            return DB::table('pr_stok_detail as d')->join('accessories as a', 'a.id', '=', 'd.id_barang')->whereIn('d.id', $refs)->pluck('a.no_coa', 'd.id')->map(fn ($c) => trim((string) $c))->all();
+        }
+        if ($jenisPr === 'asset' && Schema::hasTable('pr_asset_detail')) {
+            return DB::table('pr_asset_detail')->whereIn('id', $refs)->pluck('no_coa', 'id')->map(fn ($c) => trim((string) $c))->all();
+        }
+
+        return [];
     }
 
     // ---- COA --------------------------------------------------------------------------------------------------------------------------
@@ -256,16 +308,20 @@ class ExpenseLap
     }
 
     /**
-     * Baris realisasi dari isian pengaju; total baris dan total expense dihitung server. COA wajib dari Master COA jenis Expense.
+     * Baris realisasi dari isian pengaju; total baris dan total expense dihitung server. Baris bebas: COA wajib dari Master COA jenis Expense.
+     * $kasbon diisi (hasil kasbonLines) untuk Expense Report yang terkunci: deskripsi, spesifikasi, COA, dan kasbon awal diambil dari server; qty atau harga boleh 0.
      *
      * @return array{lines:list<array<string,mixed>>,total:BigDecimal}
      */
-    private static function lines(mixed $raw): array
+    private static function lines(mixed $raw, ?array $kasbon = null): array
     {
         if (! is_array($raw) || $raw === []) {
             self::fail('lines', 'Minimal satu baris realisasi wajib diisi.');
         }
-        if (count($raw) > self::MAX_LINES) {
+        if ($kasbon !== null && array_map(fn ($l) => is_array($l) ? (int) ($l['id_kasbon_detail'] ?? 0) : 0, array_values($raw)) !== array_column($kasbon, 'id')) {
+            self::fail('lines', 'Baris Expense Report harus mengikuti item kasbon. Muat ulang halaman.');
+        }
+        if ($kasbon === null && count($raw) > self::MAX_LINES) {
             self::fail('lines', 'Maksimal '.self::MAX_LINES.' baris realisasi.');
         }
         $out = [];
@@ -275,19 +331,24 @@ class ExpenseLap
             $n = $i + 1;
             $l = is_array($l) ? $l : [];
             $tgl = self::validDate($l['tanggal'] ?? null) ?? self::fail('lines', "Baris {$n}: tanggal wajib diisi dengan tanggal yang valid.");
-            $desc = is_string($l['deskripsi'] ?? null) ? trim($l['deskripsi']) : '';
+            $item = $kasbon[$i] ?? null;
+            $desc = $item['deskripsi'] ?? (is_string($l['deskripsi'] ?? null) ? trim($l['deskripsi']) : '');
             if ($desc === '' || mb_strlen($desc) > 500) {
                 self::fail('lines', "Baris {$n}: deskripsi wajib diisi (maksimal 500 karakter).");
+            }
+            $spek = $item ? $item['spesifikasi'] : (is_string($l['spesifikasi'] ?? null) ? trim($l['spesifikasi']) : null);
+            if (! $item && mb_strlen((string) $spek) > 200) {
+                self::fail('lines', "Baris {$n}: spesifikasi maksimal 200 karakter.");
             }
             $ket = is_string($l['keterangan'] ?? null) ? trim($l['keterangan']) : '';
             if (mb_strlen($ket) > 300) {
                 self::fail('lines', "Baris {$n}: keterangan maksimal 300 karakter.");
             }
-            $num = function (string $key, string $label) use ($l, $n): BigDecimal {
+            $num = function (string $key, string $label) use ($l, $n, $item): BigDecimal {
                 $v = $l[$key] ?? null;
                 $v = is_scalar($v) ? trim(str_replace(',', '', (string) $v)) : '';
-                if (preg_match('/^\d{1,13}(\.\d{1,2})?$/', $v) !== 1 || ! self::dec($v)->isPositive()) {
-                    self::fail('lines', "Baris {$n}: {$label} harus angka lebih besar dari 0 (maksimal 13 digit, 2 desimal).");
+                if (preg_match('/^\d{1,13}(\.\d{1,2})?$/', $v) !== 1 || (! $item && ! self::dec($v)->isPositive())) {
+                    self::fail('lines', "Baris {$n}: {$label} harus angka ".($item ? '0 atau lebih' : 'lebih besar dari 0').' (maksimal 13 digit, 2 desimal).');
                 }
 
                 return self::dec($v)->toScale(2, RoundingMode::HalfUp);
@@ -295,15 +356,24 @@ class ExpenseLap
             $qty = $num('qty', 'qty');
             $harga = $num('harga', 'harga');
             $sum = $qty->multipliedBy($harga)->toScale(2, RoundingMode::HalfUp);
-            $coa = is_string($l['coa'] ?? null) ? trim($l['coa']) : '';
-            if ($coa === '') {
-                self::fail('lines', "Baris {$n}: COA wajib dipilih.");
+            if ($item) {
+                $coa = $item['coa'];
+                $names[$coa] = $item['nm_coa'];
+            } else {
+                $coa = is_string($l['coa'] ?? null) ? trim($l['coa']) : '';
+                if ($coa === '') {
+                    self::fail('lines', "Baris {$n}: COA wajib dipilih.");
+                }
+                $names[$coa] ??= self::coaName($coa);
             }
-            $names[$coa] ??= self::coaName($coa);
             $total = $total->plus($sum);
             $keep = is_array($l['keep'] ?? null) ? array_values(array_unique(array_map('intval', array_filter($l['keep'], 'is_scalar')))) : [];
             $out[] = ['tanggal' => $tgl, 'deskripsi' => $desc, 'qty' => (string) $qty, 'harga' => (string) $harga, 'total' => (string) $sum, 'coa' => $coa, 'nm_coa' => $names[$coa],
-                'keterangan' => $ket === '' ? null : $ket, 'keep' => $keep];
+                'keterangan' => $ket === '' ? null : $ket, 'keep' => $keep, 'spesifikasi' => (string) $spek === '' ? null : $spek,
+                'id_kasbon_detail' => $item['id'] ?? null, 'kasbon_qty' => $item['qty'] ?? null, 'kasbon_harga' => $item['harga'] ?? null, 'kena_pph' => filter_var($l['kena_pph'] ?? false, FILTER_VALIDATE_BOOLEAN)];
+        }
+        if (! $total->isPositive()) {
+            self::fail('lines', 'Total realisasi harus lebih dari 0.');
         }
         if ($total->isGreaterThan(BigDecimal::of('9999999999999999.99'))) {
             self::fail('lines', 'Total expense terlalu besar.');
@@ -472,16 +542,24 @@ class ExpenseLap
         $files = DB::table('expense_lap_lampiran')->where('id_expense', $id)->orderBy('id')->get(['id', 'id_detail', 'nama_file'])->groupBy('id_detail');
         $lines = DB::table('expense_lap_detail')->where('id_expense', $id)->orderBy('id')->get()->map(fn ($l) => ['id' => (int) $l->id, 'tanggal' => $l->tanggal, 'deskripsi' => $l->deskripsi,
             'qty' => self::plain($l->qty), 'harga' => self::plain($l->harga), 'total' => self::plain($l->total), 'coa' => $l->coa, 'nm_coa' => $l->nm_coa, 'keterangan' => $l->keterangan,
+            'kena_pph' => (bool) ($l->kena_pph ?? false), 'nilai_pph' => self::plain($l->nilai_pph ?? 0), 'spesifikasi' => $l->spesifikasi ?? null, 'id_kasbon_detail' => isset($l->id_kasbon_detail) ? (int) $l->id_kasbon_detail : null,
+            'kasbon_qty' => isset($l->kasbon_qty) ? self::plain($l->kasbon_qty) : null, 'kasbon_harga' => isset($l->kasbon_harga) ? self::plain($l->kasbon_harga) : null,
             'bukti' => ($files[$l->id] ?? collect())->map(fn ($f) => ['id' => (int) $f->id, 'name' => $f->nama_file, 'href' => '/documents/expense_lap/'.$f->id])->values()->all()])->all();
 
         return ['id' => (int) $e->id, 'no_doc' => $e->no_doc, 'jenis' => $e->jenis, 'jenis_label' => self::JENIS_LABEL[$e->jenis] ?? $e->jenis, 'id_kasbon' => $e->id_kasbon ? (int) $e->id_kasbon : null,
             'no_kasbon' => $e->no_kasbon, 'tgl_doc' => $e->tgl_doc, 'informasi' => $e->informasi, 'bank' => $e->bank, 'no_rekening' => $e->no_rekening, 'nama_rekening' => $e->nama_rekening,
-            'total_kasbon' => self::plain($e->total_kasbon), 'total_expense' => self::plain($e->total_expense), 'selisih' => self::plain($e->selisih), 'keterangan_selisih' => $e->keterangan_selisih,
+            'ppn' => self::plain($e->ppn ?? 0), 'pph' => self::plain($e->pph ?? 0), 'pph_jenis' => (string) ($e->pph_jenis ?? '23'), 'total_kasbon' => self::plain($e->total_kasbon), 'total_expense' => self::plain($e->total_expense), 'selisih' => self::plain($e->selisih), 'keterangan_selisih' => $e->keterangan_selisih,
             'selisih_note' => self::selisihNote($e->phase, $e->selisih, $e->kembali_status ?? null), 'rp' => self::rpState($e->phase, $e->jenis, (int) $e->id, $e->selisih), 'phase' => $e->phase, 'phase_label' => self::PHASE_LABEL[$e->phase] ?? $e->phase, 'nama' => $e->nama,
             'created_by' => (int) $e->created_by, 'created_date' => $e->created_date, 'app_finance_by' => $e->app_finance_by, 'app_finance_date' => $e->app_finance_date,
             'catatan_finance' => $e->catatan_finance, 'app_management_by' => $e->app_management_by, 'app_management_date' => $e->app_management_date, 'catatan_management' => $e->catatan_management,
             'tolak_by' => $e->tolak_by, 'tolak_date' => $e->tolak_date, 'tolak_alasan' => $e->tolak_alasan, 'closed_by' => $e->closed_by, 'closed_date' => $e->closed_date,
             'alasan_close' => $e->alasan_close, 'lines' => $lines, 'log' => $log, 'people' => DB::table('users')->whereIn('id_user', $ids)->pluck('nm_lengkap', 'id_user')->all()];
+    }
+
+    /** @param array{ppn:BigDecimal,pph:BigDecimal,jenis:string} $p */
+    private static function kolomPajak(array $p): array
+    {
+        return self::pajakSiap() ? ['ppn' => self::money($p['ppn']), 'pph' => self::money($p['pph']), 'pph_jenis' => $p['jenis']] : [];
     }
 
     private static function log(int $id, string $aksi, ?string $note = null): void
@@ -492,6 +570,32 @@ class ExpenseLap
     private static function lockedRow(int $id): object
     {
         return DB::table('expense_lap')->where('id', $id)->lockForUpdate()->first() ?? self::fail('id', 'Dokumen expense tidak ditemukan.');
+    }
+
+    /** Kolom pajak sudah dimigrasi; sebelum itu isian PPN/PPh ditolak, bukan dibuang diam-diam. */
+    public static function pajakSiap(): bool
+    {
+        return Schema::hasColumn('expense_lap', 'ppn');
+    }
+
+    /**
+     * Pajak dan pembagian PPh ke baris. $lines dilengkapi kena_pph dan nilai_pph.
+     *
+     * @param  list<array<string,mixed>>  $lines
+     * @return array{0:array{ppn:BigDecimal,pph:BigDecimal,jenis:string},1:list<array<string,mixed>>}
+     */
+    private static function pajak(array $in, array $lines, BigDecimal $total): array
+    {
+        $p = ExpensePajak::baca($in);
+        if (($p['ppn']->isPositive() || $p['pph']->isPositive()) && ! self::pajakSiap()) {
+            self::fail('ppn', 'PPN dan PPh belum bisa disimpan: migrasi database belum dijalankan.');
+        }
+        if ($p['pph']->isGreaterThan($total)) {
+            self::fail('pph', 'PPh tidak boleh lebih besar dari total realisasi.');
+        }
+        $bagi = ExpensePajak::alokasi(array_column($lines, 'total'), array_column($lines, 'kena_pph'), $p['pph']);
+
+        return [$p, array_map(fn ($l, $pph) => $l + ['nilai_pph' => $pph], $lines, $bagi)];
     }
 
     /** Selisih (kasbon dikurangi expense) dan keterangannya; keterangan wajib bila ada selisih pada Expense Report. */
@@ -521,7 +625,7 @@ class ExpenseLap
             if ($count > self::MAX_FILES) {
                 self::fail('lines', 'Baris '.($i + 1).': maksimal '.self::MAX_FILES.' bukti.');
             }
-            if ($jenis === 'kasbon' && $count === 0) {
+            if ($jenis === 'kasbon' && $count === 0 && self::dec($l['total'])->isPositive()) {
                 self::fail('lines', 'Baris '.($i + 1).': bukti wajib dilampirkan pada Expense Report.');
             }
         }
@@ -546,12 +650,19 @@ class ExpenseLap
             self::fail('id_kasbon', 'No. Kasbon wajib dipilih terlebih dahulu.');
         }
         $head = self::head($in);
-        $calc = self::lines($in['lines'] ?? null);
+        $item = null;
+        if ($jenis === 'kasbon' && self::terkunciSiap()) {
+            // Kelayakan kasbon tetap diperiksa di dalam transaksi; di sini hanya isi barisnya.
+            // Kasbon tanpa rincian item tidak punya baris untuk dikunci, jadi barisnya bebas.
+            $item = (DB::table('kasbon_pr')->where('id', $idKasbon)->exists() ? self::kasbonLines($idKasbon) : self::fail('id_kasbon', 'Kasbon tidak ditemukan.')) ?: null;
+        }
+        $calc = self::lines($in['lines'] ?? null, $item);
+        [$pajak, $calc['lines']] = self::pajak($in, $calc['lines'], $calc['total']);
         $stored = self::storeFiles($files, count($calc['lines']));
         try {
             self::checkProof($jenis, $calc['lines'], $stored);
 
-            return DB::transaction(function () use ($jenis, $idKasbon, $head, $calc, $stored) {
+            return DB::transaction(function () use ($jenis, $idKasbon, $head, $calc, $stored, $pajak) {
                 $kasbon = null;
                 if ($jenis === 'kasbon') {
                     $kasbon = DB::table('kasbon_pr')->where('id', $idKasbon)->lockForUpdate()->first() ?? self::fail('id_kasbon', 'Kasbon tidak ditemukan.');
@@ -569,13 +680,13 @@ class ExpenseLap
                     }
                 }
                 $totalKasbon = $kasbon ? self::dec($kasbon->nominal) : BigDecimal::zero();
-                [$selisih, $ket] = self::selisihOf($jenis, $totalKasbon, $calc['total'], $head['ket_selisih']);
+                [$selisih, $ket] = self::selisihOf($jenis, $totalKasbon, $calc['total']->plus($pajak['ppn']), $head['ket_selisih']);
                 $no = self::nextNumber();
                 $now = now();
                 $id = DB::table('expense_lap')->insertGetId(['no_doc' => $no, 'jenis' => $jenis, 'id_kasbon' => $idKasbon, 'no_kasbon' => $kasbon?->no_doc, 'tgl_doc' => $head['tgl'], 'informasi' => $head['informasi'],
                     'bank' => $head['bank'], 'no_rekening' => $head['no_rekening'], 'nama_rekening' => $head['nama_rekening'], 'total_kasbon' => self::money($totalKasbon),
                     'total_expense' => self::money($calc['total']), 'selisih' => self::money($selisih), 'keterangan_selisih' => $ket, 'phase' => 'menunggu_finance',
-                    'aktif_key' => $jenis === 'kasbon' ? 'kasbon:'.$idKasbon : null, 'created_by' => Auth::id(), 'created_date' => $now]);
+                    'aktif_key' => $jenis === 'kasbon' ? 'kasbon:'.$idKasbon : null, 'created_by' => Auth::id(), 'created_date' => $now] + self::kolomPajak($pajak));
                 self::insertLines($id, $calc['lines'], $stored, [], $now);
                 self::log($id, 'ajukan');
                 write_log('Expense', 'Tambah', 'Ajukan '.strtolower(self::JENIS_LABEL[$jenis]).' '.$no, ['new' => (array) DB::table('expense_lap')->where('id', $id)->first()], 'expense_lap', $id, $no);
@@ -597,7 +708,9 @@ class ExpenseLap
     {
         foreach ($lines as $i => $l) {
             $lineId = DB::table('expense_lap_detail')->insertGetId(['id_expense' => $id, 'tanggal' => $l['tanggal'], 'deskripsi' => $l['deskripsi'], 'qty' => $l['qty'], 'harga' => $l['harga'],
-                'total' => $l['total'], 'coa' => $l['coa'], 'nm_coa' => $l['nm_coa'], 'keterangan' => $l['keterangan']]);
+                'total' => $l['total'], 'coa' => $l['coa'], 'nm_coa' => $l['nm_coa'], 'keterangan' => $l['keterangan']]
+                + (self::terkunciSiap() ? ['spesifikasi' => $l['spesifikasi'], 'id_kasbon_detail' => $l['id_kasbon_detail'], 'kasbon_qty' => $l['kasbon_qty'], 'kasbon_harga' => $l['kasbon_harga']] : [])
+                + (self::pajakSiap() ? ['kena_pph' => $l['kena_pph'], 'nilai_pph' => $l['nilai_pph']] : []));
             foreach ($stored[$i] ?? [] as $f) {
                 DB::table('expense_lap_lampiran')->insert(['id_expense' => $id, 'id_detail' => $lineId, 'nama_file' => $f['name'], 'file_path' => $f['path'], 'created_by' => Auth::id(), 'created_date' => $now]);
             }
@@ -618,10 +731,13 @@ class ExpenseLap
     public static function update(int $id, array $in, array $files): object
     {
         $head = self::head($in);
-        $calc = self::lines($in['lines'] ?? null);
+        // Dokumen yang sudah terkunci tetap terkunci; dokumen lama (baris tanpa item kasbon) tetap diedit dengan baris bebas.
+        $idKasbon = self::terkunciSiap() ? (int) DB::table('expense_lap as e')->join('expense_lap_detail as d', 'd.id_expense', '=', 'e.id')->where('e.id', $id)->whereNotNull('d.id_kasbon_detail')->value('e.id_kasbon') : 0;
+        $calc = self::lines($in['lines'] ?? null, $idKasbon ? self::kasbonLines($idKasbon) : null);
+        [$pajak, $calc['lines']] = self::pajak($in, $calc['lines'], $calc['total']);
         $stored = self::storeFiles($files, count($calc['lines']));
         try {
-            $result = DB::transaction(function () use ($id, $head, $calc, $stored) {
+            $result = DB::transaction(function () use ($id, $head, $calc, $stored, $pajak) {
                 $old = self::lockedRow($id);
                 if (! (self::own($old) || self::superadmin())) {
                     self::fail('id', 'Hanya pembuat dokumen (atau Superadmin) yang dapat mengubahnya.');
@@ -642,11 +758,11 @@ class ExpenseLap
                 }
                 self::checkProof($old->jenis, $calc['lines'], $stored);
                 $totalKasbon = self::dec($old->total_kasbon);
-                [$selisih, $ket] = self::selisihOf($old->jenis, $totalKasbon, $calc['total'], $head['ket_selisih']);
+                [$selisih, $ket] = self::selisihOf($old->jenis, $totalKasbon, $calc['total']->plus($pajak['ppn']), $head['ket_selisih']);
                 $now = now();
                 $resubmit = $old->phase !== 'menunggu_finance';
                 $set = ['tgl_doc' => $head['tgl'], 'informasi' => $head['informasi'], 'bank' => $head['bank'], 'no_rekening' => $head['no_rekening'], 'nama_rekening' => $head['nama_rekening'],
-                    'total_expense' => self::money($calc['total']), 'selisih' => self::money($selisih), 'keterangan_selisih' => $ket, 'updated_by' => Auth::id(), 'updated_date' => $now];
+                    'total_expense' => self::money($calc['total']), 'selisih' => self::money($selisih), 'keterangan_selisih' => $ket, 'updated_by' => Auth::id(), 'updated_date' => $now] + self::kolomPajak($pajak);
                 if ($resubmit) {
                     $set += ['phase' => 'menunggu_finance', 'app_finance_by' => null, 'app_finance_date' => null, 'catatan_finance' => null, 'app_management_by' => null,
                         'app_management_date' => null, 'catatan_management' => null, 'tolak_by' => null, 'tolak_date' => null, 'tolak_alasan' => null];
@@ -760,22 +876,33 @@ class ExpenseLap
             self::fail('id', 'Kasbon '.$e->no_kasbon.' belum punya COA; Finance harus mengisinya sebelum Expense Report disetujui.');
         }
         $hutang = (string) config('labmania.payment.coa.hutang_reimburse', '9999-99-99');
-        $lines = DB::table('expense_lap_detail')->where('id_expense', $e->id)->orderBy('id')->get(['coa', 'deskripsi', 'total']);
-        $names = PettyCash::coaNames(array_values(array_unique(array_merge($lines->pluck('coa')->all(), [$coaKasbon, $hutang]))));
-        foreach ([...$lines->pluck('coa')->all(), $coaKasbon, $hutang] as $c) {
+        $lines = DB::table('expense_lap_detail')->where('id_expense', $e->id)->orderBy('id')->get();
+        $ppn = self::dec($e->ppn ?? 0);
+        $pph = self::dec($e->pph ?? 0);
+        $pajak = array_values(array_filter([$ppn->isPositive() ? ExpensePajak::coaPpn() : null, $pph->isPositive() ? ExpensePajak::coaPph((string) $e->pph_jenis) : null]));
+        $pakai = [...$lines->pluck('coa')->all(), ...$pajak, $coaKasbon, $hutang];
+        $names = PettyCash::coaNames(array_values(array_unique($pakai)));
+        foreach ($pakai as $c) {
             if (! isset($names[$c])) {
                 self::fail('coa', 'COA '.$c.' belum tersedia di Master COA GL, jurnal Expense Report tidak dapat dibentuk.');
             }
         }
-        $expense = self::dec($e->total_expense);
+        // Yang keluar dari kasbon adalah yang dibayar ke vendor: realisasi + PPN.
+        $expense = self::dec($e->total_expense)->plus($ppn);
         $kasbon = self::dec($e->total_kasbon);
         $used = $expense->isLessThan($kasbon) ? $expense : $kasbon;
         $short = $expense->minus($used);
         $row = fn (string $coa, string $ket, BigDecimal $dr, BigDecimal $cr) => ['tgl_jurnal' => $now->toDateString(), 'coa' => $coa, 'nm_coa' => mb_substr((string) $names[$coa], 0, 150), 'keterangan' => mb_substr($ket, 0, 255),
             'debit' => self::money($dr), 'kredit' => self::money($cr), 'sts' => '0', 'no_transaksi' => $e->no_doc, 'jenis_transaksi' => 'Expense Report', 'created_by' => (string) Auth::id(), 'created_date' => $now];
         $zero = BigDecimal::zero();
-        foreach ($lines as $l) {
-            DB::table('tr_jurnal')->insert($row($l->coa, $e->no_doc.' - '.$l->deskripsi, self::dec($l->total), $zero));
+        foreach ($lines->filter(fn ($l) => self::dec($l->total)->isPositive()) as $l) {
+            DB::table('tr_jurnal')->insert($row($l->coa, $e->no_doc.' - '.$l->deskripsi, self::dec($l->total)->plus((string) ($l->nilai_pph ?? 0)), $zero));
+        }
+        if ($ppn->isPositive()) {
+            DB::table('tr_jurnal')->insert($row(ExpensePajak::coaPpn(), $e->no_doc.' - PPN', $ppn, $zero));
+        }
+        if ($pph->isPositive()) {
+            DB::table('tr_jurnal')->insert($row(ExpensePajak::coaPph((string) $e->pph_jenis), $e->no_doc.' - PPh '.$e->pph_jenis.' (dipotong)', $zero, $pph));
         }
         if ($used->isPositive()) {
             DB::table('tr_jurnal')->insert($row($coaKasbon, $e->no_doc.' - Pelunasan kasbon '.$e->no_kasbon, $zero, $used));

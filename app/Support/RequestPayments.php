@@ -428,6 +428,7 @@ class RequestPayments
             ->get(['d.id', 'd.sumber', 'd.id_sumber', 'd.id_pengajuan_biaya', 'd.id_refill', 'd.id_rp_transfer', 'd.dpp', 'd.flag_ppn', 'd.flag_pph21', 'd.flag_pph23', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan',
                 'd.keterangan_finance', 'd.keputusan', 'd.alasan_tolak']);
         $files = DB::table('rp_pengajuan_lampiran')->whereIn('id_rp_pengajuan_detail', $rows->pluck('id'))->orderBy('id')->get(['id', 'id_rp_pengajuan_detail', 'nama_file'])->groupBy('id_rp_pengajuan_detail');
+        $bayar = \Illuminate\Support\Facades\Schema::hasTable('rp_payment_dokumen');
         foreach ($rows as $row) {
             [$sumber, $idSumber] = RpSources::of($row);
             $doc = RpSources::row($sumber, $idSumber);
@@ -438,6 +439,8 @@ class RequestPayments
             $row->jenis = $doc->jenis ?? $sumber;
             $row->kategori = RpSources::kategori($row->jenis);
             $row->tanggal = $doc->tanggal ?? null;
+            $row->tgl_dibutuhkan = $doc->tgl_dibutuhkan ?? null;
+            $row->dibayar = $bayar && DB::table('rp_payment_dokumen')->where('id_rp_pengajuan_detail', $row->id)->exists();
             $row->deskripsi = $doc->deskripsi ?? '';
             $row->status_pengajuan = ($doc->siap ?? false) ? 'disetujui' : 'lain';
             $row->bank = $doc->bank ?? null;

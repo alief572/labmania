@@ -38,7 +38,7 @@ class RequestPaymentController extends Controller
                 $last = RequestPayments::history($ref)[0] ?? null;
 
                 return (object) ['id' => $ref, 'sumber' => $row->sumber, 'source_id' => (int) $row->id, 'nomor' => $row->nomor, 'jenis' => $row->jenis, 'kategori' => RpSources::kategori($row->jenis), 'tanggal' => $row->tanggal,
-                    'deskripsi' => $row->deskripsi, 'total' => $row->total, 'approved_date' => $row->tgl_disetujui, 'bank' => $row->bank, 'no_rekening' => $row->no_rekening, 'nama_rekening' => $row->nama_rekening,
+                    'deskripsi' => $row->deskripsi, 'total' => $row->total, 'approved_date' => $row->tgl_disetujui, 'tgl_dibutuhkan' => $row->tgl_dibutuhkan, 'bank' => $row->bank, 'no_rekening' => $row->no_rekening, 'nama_rekening' => $row->nama_rekening,
                     'program' => $row->program_nomor === null ? ($row->sumber === RpSources::REFILL ? RequestPayments::REFILL_LABEL : '') : Sales::display(['nomor' => $row->program_nomor, 'revisi' => $row->program_revisi]),
                     'pemohon' => $row->pemohon, 'taxable' => RpSources::taxable($row->sumber), 'ppn_allowed' => RpSources::taxable($row->sumber) && ! RpSources::ppnIncluded($row->sumber), 'pph_base' => RpSources::pphBase($row->sumber, (int) $row->id, (string) $row->total), 'print_url' => RpSources::printUrl($row->sumber, (int) $row->id), 'alasan_tolak_terakhir' => $last->alasan ?? null];
             });
@@ -58,10 +58,10 @@ class RequestPaymentController extends Controller
         RequestPayments::filter($q, $f);
         $q->orderByDesc('u.tanggal')->orderByDesc('u.sumber')->orderByDesc('u.id');
         $rows = (function () use ($q) {
-            yield ['#', 'Kategori', 'No. Dokumen', 'Pemohon', 'Tanggal', 'Disetujui', 'Keperluan', 'DPP (Rp)', 'Bank', 'No. Rekening', 'Nama Rekening'];
+            yield ['#', 'Kategori', 'No. Dokumen', 'Pemohon', 'Tanggal', 'Disetujui', 'Tanggal Dibutuhkan', 'Keperluan', 'DPP (Rp)', 'Bank', 'No. Rekening', 'Nama Rekening'];
             $n = 0;
             foreach ($q->cursor() as $row) {
-                yield [++$n, RpSources::kategori($row->jenis), $row->nomor, $row->pemohon, $row->tanggal, $row->tgl_disetujui, $row->deskripsi, (float) $row->total, $row->bank, $row->no_rekening, $row->nama_rekening];
+                yield [++$n, RpSources::kategori($row->jenis), $row->nomor, $row->pemohon, $row->tanggal, $row->tgl_disetujui, $row->tgl_dibutuhkan, $row->deskripsi, (float) $row->total, $row->bank, $row->no_rekening, $row->nama_rekening];
             }
         })();
         write_log('Request Payment', 'Export', 'Export daftar Request Payment', ['filters' => $f], 'rp_pengajuan', 0, '');

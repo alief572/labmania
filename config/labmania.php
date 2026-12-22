@@ -92,15 +92,15 @@ return [
     'lingkup' => ['max_items' => 20, 'max_length' => 200],
     // Pilihan Master User: daftar contoh (Q-25 belum final); isi final menyusul dari data Labmania.
     'user_options' => ['gender' => ['Laki-laki', 'Perempuan'], 'agama' => ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'], 'tipe' => ['Tetap', 'Kontrak', 'Magang', 'Freelance']],
-    // Jurnal Expense Report (ER-FR-12) hanya tampilan; nomor COA PLACEHOLDER sampai daftar COA Labmania ada (Q-ER-06, [ERS]).
+    // Jurnal Expense Report (ER-FR-12) hanya tampilan. Akun biaya dari Master Rate (ExpenseReports::accounts); rekening bank masih PLACEHOLDER (Q-ER-06).
     // Receive Invoice PO: akun jurnal (USULAN pemetaan, menunggu BA).
     'po_invoice' => ['coa' => ['uang_muka' => '1105-01-07', 'persediaan' => '1104-01-01', 'ppn' => '1106-01-06', 'hutang' => '2101-01-01', 'belum_tagih' => '2103-01-01']],
     // Purchase Order: PPN per baris bila ditandai Y.
     'po' => ['ppn_persen' => 11],
+    // Expense Report Kasbon PR: COA item bila item PR dan kasbon tidak punya COA (sama dengan Sendigs, ESP-FR-28).
+    'expense_coa_cadangan' => '1304-01-01',
     'expense_coa' => ['company' => 'PT LabMania Indonesia Jaya',
-        'biaya_fixed' => ['coa' => 'COA-PLACEHOLDER-01', 'akun' => 'Biaya Program (Fixed Cost)'], 'biaya_variable' => ['coa' => 'COA-PLACEHOLDER-02', 'akun' => 'Biaya Program (Variable Cost)'],
-        'piutang_kasbon' => ['coa' => 'COA-PLACEHOLDER-03', 'akun' => 'Piutang Kelebihan Kasbon'], 'uang_muka_kasbon' => ['coa' => 'COA-PLACEHOLDER-04', 'akun' => 'Uang Muka Kasbon'],
-        'hutang_reimburse' => ['coa' => 'COA-PLACEHOLDER-05', 'akun' => 'Hutang Reimburse Expense'], 'bank' => ['coa' => 'COA-PLACEHOLDER-06', 'akun' => 'Bank']],
+        'bank' => ['coa' => 'COA-PLACEHOLDER-06', 'akun' => 'Bank']],
     // Rekening perusahaan tujuan pengembalian kasbon (mockup ER_BANK, Q-ER-03): contoh BCA/Mandiri sampai daftar rekening Labmania tersedia.
     'expense_bank' => [['coa' => 'COA-PLACEHOLDER-06', 'akun' => 'Bank BCA PT LabMania'], ['coa' => 'COA-PLACEHOLDER-07', 'akun' => 'Bank Mandiri PT LabMania']],
     'jenis_instansi' => ['Swasta', 'BUMN/BUMD', 'Pemerintah', 'Pendidikan', 'Lainnya'],

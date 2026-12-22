@@ -5,6 +5,7 @@ import { rupiah } from '../../composables/costing';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import PageHead from '../../components/PageHead.vue';
 import PrintButton from '../../components/PrintButton.vue';
+import TglDibutuhkan from '../../components/TglDibutuhkan.vue';
 import ServerTable from '../../components/ServerTable.vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
@@ -139,7 +140,7 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
                 <template #cell-1="{ number }">{{ number }}</template>
                 <template #cell-2="{ row }"><span class="rp-kat">{{ row.kategori }}</span><span class="rp-docnum"><PrintButton :url="row.print_url" :label="row.nomor" /><span class="code"><b>{{ row.nomor }}</b></span></span></template>
                 <template #cell-3="{ row }">{{ row.pemohon || '—' }}<small v-if="row.program">{{ row.program }}</small></template>
-                <template #cell-4="{ row }"><dl class="rp-dates"><dt>Diajukan</dt><dd>{{ tanggal(row.tanggal) }}</dd><dt>Disetujui</dt><dd>{{ tanggal(row.approved_date) }}</dd></dl></template>
+                <template #cell-4="{ row }"><dl class="rp-dates"><dt>Diajukan</dt><dd>{{ tanggal(row.tanggal) }}</dd><dt>Disetujui</dt><dd>{{ tanggal(row.approved_date) }}</dd><TglDibutuhkan :value="row.tgl_dibutuhkan" tandai baris /></dl></template>
                 <template #cell-5="{ row }">{{ row.deskripsi }}<div v-if="row.alasan_tolak_terakhir" class="rp-reject">Ditolak: {{ row.alasan_tolak_terakhir }} <button type="button" class="rp-link" @click="openHistory(row)">(histori)</button></div></template>
                 <template #cell-6="{ row }"><span class="num">{{ rupiah(Number(row.total)) }}</span></template>
                 <template #cell-7="{ row }"><input v-if="canAdd && row.taxable && row.ppn_allowed !== false" class="rp-tax" type="checkbox" :data-id="row.id" data-k="ppn" :checked="flags(row.id).ppn" :aria-label="`PPN ${row.nomor}`" @change="setTax(row, 'ppn', $event)" /></template>
@@ -182,9 +183,9 @@ const dateTime = (value: string) => `${tanggal(value)} ${value.slice(11, 16)}`;
 .batch-card :deep(td.rp-center) { text-align: center; }
 .rp-kat { display: inline-block; margin-bottom: 3px; padding: 2px 9px; border-radius: 999px; background: var(--navy); color: #fff; font-size: 10.5px; font-weight: 600; }
 .rp-docnum { display: flex; align-items: center; gap: 6px; }
-.rp-dates { display: grid; grid-template-columns: auto auto; gap: 1px 8px; margin: 0; white-space: nowrap; }
-.rp-dates dt, .rp-dates dd { margin: 0; padding: 0; border: 0; }
-.rp-dates dt { color: var(--ink-70); font-size: 11px; }
+.rp-dates { display: grid; grid-template-columns: 68px auto; gap: 1px 8px; margin: 0; white-space: nowrap; }
+.rp-dates :deep(dt), .rp-dates :deep(dd) { margin: 0; padding: 0; border: 0; background: none; }
+.rp-dates :deep(dt) { color: var(--ink-70); font-size: 11px; font-weight: 600; }
 .rp-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .rp-history p { margin: 4px 0 0; }
 .num { font-variant-numeric: tabular-nums; }

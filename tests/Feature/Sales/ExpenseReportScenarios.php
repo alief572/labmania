@@ -105,6 +105,29 @@ trailer<<>>
             ->assertSessionHas('success', 'Disetujui Finance. Jurnal disimpan. Piutang Rp 20.000 masuk tab Pengembalian Kasbon pemohon.');
     }
 
+    public function test_pajak_laporan_program_ikut_selisih_dan_aktual_tetap_realisasi(): void
+    {
+        $kasbon = $this->kasbonPaid6();
+        $detail = (int) DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $kasbon)->value('id');
+        $input = fn (bool $kena) => ['keterangan' => 'Pajak', 'ppn' => '4400', 'pph' => '800', 'pph_jenis' => '23', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '40000', 'kena_pph' => $kena, 'tanggal' => '2026-11-14']]];
+        try {
+            ExpenseReports::save($kasbon, $input(false), [$detail => [$this->nota6()]]);
+            $this->fail('PPh tanpa item Kena PPh harus ditolak');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('pph', $e->errors());
+        }
+        $id = ExpenseReports::save($kasbon, $input(true), [$detail => [$this->nota6()]])['id'];
+        $r = DB::table('expense_report')->where('id', $id)->first();
+        // Kasbon 50.000 - realisasi 40.000 - PPN 4.400.
+        $this->assertSame([40000, 4400, 800, 5600, 'lebih_kasbon'], [(int) $r->total_realisasi, (int) $r->ppn, (int) $r->pph, (int) $r->selisih, $r->tipe]);
+        $journal = ExpenseReports::journal($r, DB::table('pengajuan_biaya')->where('id', $kasbon)->first())['expense'];
+        $this->assertSame(array_sum(array_column($journal, 'debit')), array_sum(array_column($journal, 'kredit')));
+        $this->assertContains('2104-01-03', array_column($journal, 'coa'));
+        $this->login6($this->finance6());
+        $this->post('/expense-report/'.$id.'/setujui')->assertSessionHasNoErrors();
+        $this->assertSame('40000.00', Expenses::budget($this->program6, 'fixed')['aktual'], 'Aktual memakai realisasi saja [ESP-26]');
+    }
+
     public function test_lebih_kasbon_flow_approve_return_verify_and_budget_uses_realisasi(): void
     {
         $kasbon = $this->kasbonPaid6();
@@ -176,7 +199,7 @@ trailer<<>>
         $this->post('/expense-report/'.$id.'/reimburse', ['reimburse_date' => '2026-11-14'])->assertForbidden();
     }
 
-    public function test_balance_finishes_on_approval_and_journal_is_balanced_with_placeholder_coa(): void
+    public function test_balance_finishes_on_approval_and_journal_is_balanced(): void
     {
         $kasbon = $this->kasbonPaid6();
         $id = $this->report6($kasbon, '0.5', '100000');
@@ -194,13 +217,30 @@ trailer<<>>
             $journal = ExpenseReports::journal($report, DB::table('pengajuan_biaya')->where('id', $kasbon)->first());
             $this->assertSame('Preview', $journal['status']);
             $this->assertSame(array_sum(array_column($journal['expense'], 'debit')), array_sum(array_column($journal['expense'], 'kredit')), 'Jurnal expense seimbang [ER-FR-12]');
-            $this->assertStringStartsWith('COA-PLACEHOLDER', $journal['expense'][0]['coa']);
+            // Biaya uji tidak bertaut Master Rate dan akun kasbon tidak ada di GL uji: jatuh ke COA cadangan.
+            $this->assertSame('1304-01-01', $journal['expense'][0]['coa']);
             if ($n === 0) {
                 $this->assertSame(array_sum(array_column($journal['pengembalian'], 'debit')), array_sum(array_column($journal['pengembalian'], 'kredit')));
                 $this->assertSame(['Draft'], [$journal['status_pengembalian']]);
             } else {
                 $this->assertSame([], $journal['pengembalian'], 'Pengembalian hanya untuk lebih kasbon');
             }
+        }
+    }
+
+    public function test_journal_takes_cost_account_from_master_rate(): void
+    {
+        $kasbon = $this->kasbonPaid6();
+        $cost = DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $kasbon)->value('id_penjualan_biaya');
+        $rate = DB::table('ms_rate')->insertGetId(['kode' => 'FC-COA', 'tipe' => 'fixed', 'item' => 'Sewa', 'id_satuan' => DB::table('ms_satuan')->value('id') ?? DB::table('ms_satuan')->insertGetId(['nama' => 'Event']), 'default_cost' => 1, 'coa' => '5010-10-3', 'aktif' => 1]);
+        DB::table('penjualan_program_biaya')->where('id', $cost)->update(['id_rate' => $rate]);
+        $id = $this->report6($kasbon, '1', '30000');
+
+        $journal = ExpenseReports::journal(DB::table('expense_report')->where('id', $id)->first(), DB::table('pengajuan_biaya')->where('id', $kasbon)->first())['expense'];
+        $this->assertSame(['5010-10-3', '30000'], [$journal[0]['coa'], $journal[0]['debit']]);
+        $this->assertSame(array_sum(array_column($journal, 'debit')), array_sum(array_column($journal, 'kredit')));
+        foreach ($journal as $line) {
+            $this->assertStringStartsNotWith('COA-PLACEHOLDER', $line['coa']);
         }
     }
 
@@ -240,7 +280,7 @@ trailer<<>>
 
     public function test_satu_pintu_tab_pengajuan_biaya_form_dan_alamat_kembali(): void
     {
-        foreach (['2026_12_06_090000_pr_departemen', '2026_12_11_090000_coa_expense', '2026_12_24_090000_kasbon_pr', '2026_12_25_090000_expense_lap'] as $m) {
+        foreach (['2026_12_06_090000_pr_departemen', '2026_12_11_090000_coa_expense', '2026_12_24_090000_kasbon_pr', '2026_12_25_090000_expense_lap', '2027_01_22_090000_expense_lap_item_kasbon', '2027_01_23_090000_expense_lap_pajak'] as $m) {
             (require base_path("database/migrations/{$m}.php"))->up();
         }
         $kasbon = $this->kasbonPaid6();
@@ -265,7 +305,7 @@ trailer<<>>
 
     private function tabelExpense6(): void
     {
-        foreach (['2026_12_06_090000_pr_departemen', '2026_12_11_090000_coa_expense', '2026_12_24_090000_kasbon_pr', '2026_12_25_090000_expense_lap'] as $m) {
+        foreach (['2026_12_06_090000_pr_departemen', '2026_12_11_090000_coa_expense', '2026_12_24_090000_kasbon_pr', '2026_12_25_090000_expense_lap', '2027_01_22_090000_expense_lap_item_kasbon', '2027_01_23_090000_expense_lap_pajak'] as $m) {
             (require base_path("database/migrations/{$m}.php"))->up();
         }
     }
@@ -343,6 +383,16 @@ trailer<<>>
         $this->assertSame([0, 0], [$this->daftar6('/expense/data')['recordsFiltered'], $this->daftar6('/expense/semua/data')['recordsFiltered']]);
         $this->grant6($other, 'expense_report', 'lihat');
         $this->assertSame([0, 0], [$this->daftar6('/expense/data')['recordsFiltered'], $this->daftar6('/expense/semua/data')['recordsFiltered']]);
+    }
+
+    public function test_menu_expense_report_disembunyikan_tetapi_hak_dan_alamat_tetap(): void
+    {
+        $permissions = \App\Support\Permissions::map($this->root6);
+        $this->assertContains('Add', $permissions['expense_report'], 'Hak tetap ada karena menunya tetap aktif');
+        $this->assertNotContains('expense_report', array_column(Navigation::items($permissions), 'menu'));
+        $this->assertContains('approval_expense_report', array_column(Navigation::items($permissions), 'menu'));
+        $this->login6($this->root6);
+        $this->get('/expense-report')->assertOk();
     }
 
     public function test_visibility_download_and_menu_counts_follow_roles(): void

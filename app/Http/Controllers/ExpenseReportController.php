@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\ExpenseLap;
 use App\Support\ExpenseLapReturn;
+use App\Support\ExpensePajak;
 use App\Support\ExpenseReports;
 use App\Support\Expenses;
 use App\Support\Permissions;
@@ -160,18 +161,18 @@ class ExpenseReportController extends Controller
         $p->judul = Sales::title($p->id_master_program);
         $p->tim = $this->team($p);
         $real = $report ? collect(ExpenseReports::details($report->id))->keyBy('id_pengajuan_detail') : collect();
-        $details = DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $kasbon->id)->orderBy('id')->get()->map(function ($d) use ($real) {
+        // Preview jurnal di form memakai akun yang sama dengan jurnal server (ExpenseReports::journal).
+        $coa = ExpenseReports::accounts($kasbon);
+        $details = DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $kasbon->id)->orderBy('id')->get()->map(function ($d) use ($real, $coa) {
             $x = $real->get($d->id);
 
             return ['id' => $d->id, 'item' => $d->item, 'qty_kasbon' => $d->qty, 'harga_kasbon' => $d->harga, 'total_kasbon' => $d->total,
-                'qty' => $x['qty'] ?? $d->qty, 'harga' => $x['harga'] ?? (string) round((float) $d->harga), 'keterangan' => $x['keterangan'] ?? '', 'nota' => $x['nota'] ?? []];
+                'qty' => $x['qty'] ?? $d->qty, 'harga' => $x['harga'] ?? (string) round((float) $d->harga), 'keterangan' => $x['keterangan'] ?? '', 'nota' => $x['nota'] ?? [],
+                'tanggal' => $x['tanggal'] ?? null, 'kena_pph' => $x ? (bool) ($x['kena_pph'] ?? false) : null] + $coa['items'][$d->id];
         });
         $kasbon->pengaju = DB::table('users')->where('id_user', $kasbon->request_by)->value('nm_lengkap');
 
         $p->alamat_customer = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('address_office') : null;
-        // Preview jurnal di form (mockup erJrows) memakai COA yang sama dengan jurnal server (ExpenseReports::journal).
-        $coa = config('labmania.expense_coa');
-
         return ['program' => $p, 'kasbon' => $kasbon, 'details' => $details, 'report' => $report, 'today' => today()->toDateString(), 'coa' => $coa];
     }
 
@@ -182,7 +183,11 @@ class ExpenseReportController extends Controller
         $report = DB::table('expense_report')->where('id_pengajuan', $kasbonId)->first();
         abort_if($report && $report->status !== 'ditolak', 422, 'Kasbon ini sudah punya Expense Report.');
 
-        return Inertia::render($this->fromExpense($r) ? 'ExpenseLap/FormProgram' : 'ExpenseReport/Form', $this->formProps($kasbon, $report));
+        // Laporan berpajak hanya dapat direvisi di form yang punya isian PPN/PPh, dari menu mana pun dibuka.
+        $pajak = $report && ((float) ($report->ppn ?? 0) > 0 || (float) ($report->pph ?? 0) > 0);
+
+        return Inertia::render($this->fromExpense($r) || $pajak ? 'ExpenseLap/FormProgram' : 'ExpenseReport/Form', $this->formProps($kasbon, $report) + ['pajakSiap' => ExpenseReports::pajakSiap(),
+            'akunPajak' => ['ppn' => ExpensePajak::coaPpn(), 'pph21' => ExpensePajak::coaPph('21'), 'pph23' => ExpensePajak::coaPph('23')]]);
     }
 
     private function fromExpense(Request $r): bool
@@ -211,6 +216,8 @@ class ExpenseReportController extends Controller
         ExpenseReports::authorizeAuthor($kasbon);
         $data = $r->validate(['keterangan' => 'required|string|max:2000', 'alasan_selisih' => 'nullable|string|max:2000', 'items' => 'required|array|min:1|max:200', 'items.*.id' => 'required|integer',
             'items.*.qty' => ['required', 'regex:/^[0-9]{1,8}(\.[0-9]{1,2})?$/'], 'items.*.harga' => ['required', 'regex:/^[0-9]{1,15}$/'], 'items.*.keterangan' => 'nullable|string|max:300',
+            'ppn' => ['nullable', 'regex:/^[0-9]{1,15}$/'], 'pph' => ['nullable', 'regex:/^[0-9]{1,15}$/'], 'pph_jenis' => 'nullable|in:21,23', 'bank' => 'nullable|string|max:100', 'no_rekening' => 'nullable|string|max:50',
+            'nama_rekening' => 'nullable|string|max:100', 'items.*.tanggal' => 'nullable|date_format:Y-m-d', 'items.*.kena_pph' => 'nullable|boolean',
             'bukti' => 'nullable|array|max:200', 'bukti.*' => 'array|max:10', 'bukti.*.*' => 'file|max:2048|mimes:pdf,jpg,jpeg,png'], ['bukti.*.*.max' => 'Bukti nota maksimal 2 MB per berkas.', 'bukti.*.*.mimes' => 'Bukti nota harus JPG, PNG, atau PDF.', 'bukti.*.max' => 'Bukti nota maksimal 10 berkas per item.', 'keterangan.required' => 'Keterangan Laporan wajib diisi.']);
         unset($data['bukti']);
         $files = [];
@@ -292,7 +299,7 @@ class ExpenseReportController extends Controller
         $r->catatan_ditolak = $r->catatan_verifikasi;
 
         return Inertia::render('ExpenseReport/Pengembalian', ['report' => $r, 'kasbon' => $kasbon, 'program' => Sales::program((int) $kasbon->id_penjualan), 'journal' => ExpenseReports::journal($r, $kasbon), 'today' => today()->toDateString(),
-            'banks' => config('labmania.expense_bank'), 'coaPiutang' => config('labmania.expense_coa.piutang_kasbon'), 'company' => config('labmania.expense_coa.company'), 'asal' => $this->fromExpense($request) ? 'expense' : null]);
+            'banks' => config('labmania.expense_bank'), 'coaPiutang' => ExpenseReports::accounts($kasbon)['piutang_kasbon'], 'company' => config('labmania.expense_coa.company'), 'asal' => $this->fromExpense($request) ? 'expense' : null]);
     }
 
     public function sendReturn(Request $r, int $id)

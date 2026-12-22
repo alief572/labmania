@@ -40,7 +40,7 @@ class RecordRequestPaymentController extends Controller
 
         return DB::table('rp_pengajuan_detail as d')->join('rp_pengajuan as b', 'b.id', '=', 'd.id_rp_pengajuan')
             ->joinSub(RpSources::any(), 'x', fn ($j) => $j->whereRaw("x.sumber = coalesce(d.sumber, case when d.id_refill is not null then 'refill_petty_cash' else 'pengajuan_biaya' end)")->whereRaw('x.id = coalesce(d.id_sumber, d.id_refill, d.id_pengajuan_biaya)'))->where('b.status', 'selesai')
-            ->select(['d.id', 'b.id as id_batch', 'b.nomor as batch', 'b.decided_date', 'x.sumber', 'x.id as id_sumber', 'x.nomor', 'x.jenis', 'x.deskripsi', 'x.pemohon', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan', 'd.keputusan', 'd.alasan_tolak'])
+            ->select(['d.id', 'b.id as id_batch', 'b.nomor as batch', 'b.decided_date', 'x.sumber', 'x.id as id_sumber', 'x.nomor', 'x.jenis', 'x.deskripsi', 'x.pemohon', 'x.tgl_dibutuhkan', 'd.dpp', 'd.nilai_ppn', 'd.nilai_pph', 'd.dibayarkan', 'd.keputusan', 'd.alasan_tolak'])
             ->selectSub($paid, 'paid_date');
     }
 

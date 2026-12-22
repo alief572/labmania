@@ -5,6 +5,7 @@ namespace App\Support;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -41,7 +42,7 @@ class RpSources
     /** Skala referensi dokumen numerik: ref = indeks sumber × REF_SCALE + id. Pengajuan Biaya (indeks 0) tetap memakai id apa adanya, jadi payload dan UI lama tidak berubah. */
     public const REF_SCALE = 1000000000000;
 
-    private const COLUMNS = ['sumber', 'id', 'nomor', 'tanggal', 'deskripsi', 'total', 'pemohon_id', 'pemohon', 'bank', 'no_rekening', 'nama_rekening', 'tgl_disetujui', 'jenis', 'program_nomor', 'program_revisi'];
+    private const COLUMNS = ['sumber', 'id', 'nomor', 'tanggal', 'deskripsi', 'total', 'pemohon_id', 'pemohon', 'bank', 'no_rekening', 'nama_rekening', 'tgl_disetujui', 'jenis', 'program_nomor', 'program_revisi', 'tgl_dibutuhkan'];
 
     private static function fail(string $field, string $message): never
     {
@@ -73,34 +74,79 @@ class RpSources
         });
     }
 
+    /**
+     * Tanggal Dibutuhkan dokumen sumber sebagai batas bayar. Hanya sumber yang punya isiannya: Pengajuan Biaya, Kasbon PR (dari PR asal), dan Invoice PO (dari PR item PO).
+     * PR Departemen dan Asset menyimpannya per item, sehingga dipakai tanggal paling awal (sama dengan Metode Pembelian); PR Stok di header.
+     */
+    private static function dibutuhkan(string $sumber): \Illuminate\Contracts\Database\Query\Expression
+    {
+        $has = fn (string $table) => \Illuminate\Support\Facades\Schema::hasTable($table);
+        if ($sumber === self::PENGAJUAN_BIAYA) {
+            return \Illuminate\Support\Facades\Schema::hasColumn('pengajuan_biaya', 'tgl_dibutuhkan') ? DB::raw('s.tgl_dibutuhkan as tgl_dibutuhkan') : self::nul('tgl_dibutuhkan');
+        }
+        $cases = [];
+        if ($sumber === self::KASBON_PR) {
+            $column = 's.jenis_pr';
+            if ($has('pr_departemen_detail')) {
+                $cases['departemen'] = 'select min(x.tanggal) from pr_departemen_detail x where x.id_pr_departemen = s.id_pr';
+            }
+            if ($has('pr_stok_header')) {
+                $cases['stok'] = 'select x.tgl_dibutuhkan from pr_stok_header x where x.id = s.id_pr';
+            }
+            if ($has('pr_asset_detail')) {
+                $cases['asset'] = 'select min(x.tgl_dibutuhkan) from pr_asset_detail x where x.id_pr_asset = s.id_pr';
+            }
+        } else {
+            $column = 'p.jenis';
+            if ($has('tr_purchase_order_detail')) {
+                $po = 'from tr_purchase_order_detail pd join %s where pd.id_po = p.id';
+                if ($has('pr_departemen_detail')) {
+                    $cases['departemen'] = 'select min(x.tanggal) '.sprintf($po, 'pr_departemen_detail x on x.id = pd.id_pr_detail');
+                }
+                if ($has('pr_stok_header')) {
+                    $cases['stok'] = 'select min(x.tgl_dibutuhkan) '.sprintf($po, 'pr_stok_header x on x.id = pd.id_pr_header');
+                }
+                if ($has('pr_asset_detail')) {
+                    $cases['asset'] = 'select min(x.tgl_dibutuhkan) '.sprintf($po, 'pr_asset_detail x on x.id = pd.id_pr_detail');
+                }
+            }
+        }
+        if ($cases === []) {
+            return self::nul('tgl_dibutuhkan');
+        }
+        $when = implode(' ', array_map(fn ($jenis, $sql) => "when '{$jenis}' then ({$sql})", array_keys($cases), $cases));
+
+        return DB::raw("case {$column} {$when} end as tgl_dibutuhkan");
+    }
+
     /** Dokumen Approved satu sumber dengan kolom ternormalisasi (COLUMNS), tanpa memeriksa kunci. */
     private static function base(string $sumber): Builder
     {
         return match ($sumber) {
             self::PENGAJUAN_BIAYA => DB::table('pengajuan_biaya as s')->leftJoin('penjualan_program as p', 'p.id', '=', 's.id_penjualan')->leftJoin('users as u', 'u.id_user', '=', 's.request_by')
                 ->select([self::lit($sumber, 'sumber'), 's.id', 's.nomor', 's.tanggal', 's.deskripsi', 's.total', 's.request_by as pemohon_id', 'u.nm_lengkap as pemohon', 's.bank', 's.no_rekening', 's.nama_rekening',
-                    's.approved_date as tgl_disetujui', 's.jenis', 'p.nomor as program_nomor', 'p.revisi as program_revisi']),
+                    's.approved_date as tgl_disetujui', 's.jenis', 'p.nomor as program_nomor', 'p.revisi as program_revisi', self::dibutuhkan($sumber)]),
             self::KASBON_PR => DB::table('kasbon_pr as s')->leftJoin('users as u', 'u.id_user', '=', 's.created_by')
                 ->select([self::lit($sumber, 'sumber'), 's.id', 's.no_doc as nomor', 's.tgl_doc as tanggal', 's.keperluan as deskripsi', 's.nominal as total', 's.created_by as pemohon_id', 'u.nm_lengkap as pemohon',
-                    's.bank', 's.no_rekening', 's.nama_rekening', 's.app_management_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi')]),
+                    's.bank', 's.no_rekening', 's.nama_rekening', 's.app_management_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi'), self::dibutuhkan($sumber)]),
             self::EXPENSE_DIRECT => DB::table('expense_lap as s')->leftJoin('users as u', 'u.id_user', '=', 's.created_by')->where('s.jenis', 'direct')
-                ->select([self::lit($sumber, 'sumber'), 's.id', 's.no_doc as nomor', 's.tgl_doc as tanggal', 's.informasi as deskripsi', 's.total_expense as total', 's.created_by as pemohon_id', 'u.nm_lengkap as pemohon',
-                    's.bank', 's.no_rekening', 's.nama_rekening', 's.app_management_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi')]),
+                ->select([self::lit($sumber, 'sumber'), 's.id', 's.no_doc as nomor', 's.tgl_doc as tanggal', 's.informasi as deskripsi', DB::raw(Schema::hasColumn('expense_lap', 'ppn') ? '(s.total_expense + s.ppn) as total' : 's.total_expense as total'), 's.created_by as pemohon_id', 'u.nm_lengkap as pemohon',
+                    's.bank', 's.no_rekening', 's.nama_rekening', 's.app_management_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi'), self::nul('tgl_dibutuhkan')]),
             self::EXPENSE_REIMBURSE => DB::table('expense_lap as s')->leftJoin('users as u', 'u.id_user', '=', 's.created_by')->where('s.jenis', 'kasbon')
                 ->select([self::lit($sumber, 'sumber'), 's.id', 's.no_doc as nomor', 's.tgl_doc as tanggal', 's.informasi as deskripsi', DB::raw('(0 - s.selisih) as total'), 's.created_by as pemohon_id',
-                    'u.nm_lengkap as pemohon', 's.bank', 's.no_rekening', 's.nama_rekening', 's.app_management_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi')]),
+                    'u.nm_lengkap as pemohon', 's.bank', 's.no_rekening', 's.nama_rekening', 's.app_management_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi'), self::nul('tgl_dibutuhkan')]),
             self::TRANSPORT => DB::table('transport_pengajuan as s')->leftJoin('users as u', 'u.id_user', '=', 's.created_by')
                 ->select([self::lit($sumber, 'sumber'), 's.id', 's.no_doc as nomor', 's.tgl_doc as tanggal', self::lit('Pengajuan Transportasi', 'deskripsi'), 's.total', 's.created_by as pemohon_id', 'u.nm_lengkap as pemohon',
-                    's.bank', 's.no_rekening', 's.nama_rekening', 's.app_finance_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi')]),
+                    's.bank', 's.no_rekening', 's.nama_rekening', 's.app_finance_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi'), self::nul('tgl_dibutuhkan')]),
             self::PERIODIK => DB::table('tr_pengajuan_rutin_detail as s')->join('tr_pengajuan_rutin as h', 'h.id', '=', 's.id_pengajuan')->leftJoin('users as u', 'u.id_user', '=', 'h.created_by')
                 ->select([self::lit($sumber, 'sumber'), 's.id', 's.no_item as nomor', 'h.tanggal_doc as tanggal', DB::raw('coalesce(s.keterangan, s.nama) as deskripsi'), 's.nilai as total', 'h.created_by as pemohon_id',
-                    'u.nm_lengkap as pemohon', 's.bank', 's.no_rekening', 's.nama_rekening', 's.item_approved_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi')]),
+                    'u.nm_lengkap as pemohon', 's.bank', 's.no_rekening', 's.nama_rekening', 's.item_approved_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi'), self::nul('tgl_dibutuhkan')]),
             self::REFILL => DB::table('petty_cash_refill as s')->join('ms_petty_cash as m', 'm.id', '=', 's.id_petty_cash')->leftJoin('users as u', 'u.id_user', '=', 's.request_by')
                 ->select([self::lit($sumber, 'sumber'), 's.id', 's.nomor', 's.tanggal', 'm.nama as deskripsi', 's.total', 's.request_by as pemohon_id', 'u.nm_lengkap as pemohon', self::nul('bank'), self::nul('no_rekening'),
-                    self::nul('nama_rekening'), 's.created_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi')]),
+                    self::nul('nama_rekening'), 's.created_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi'), self::nul('tgl_dibutuhkan')]),
             self::PO_INVOICE => DB::table('tr_po_invoice as s')->join('tr_purchase_order as p', 'p.id', '=', 's.id_po')->leftJoin('users as u', 'u.id_user', '=', 's.created_by')
                 ->select([self::lit($sumber, 'sumber'), 's.id', 's.no_invoice as nomor', 's.tgl_terima as tanggal', 'p.supplier_nama as deskripsi', 's.total', 's.created_by as pemohon_id', 'u.nm_lengkap as pemohon',
-                    's.bank', 's.no_rekening', 's.nama_rekening', 's.created_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi')]),
+                    's.bank', 's.no_rekening', 's.nama_rekening', 's.created_date as tgl_disetujui', self::lit($sumber, 'jenis'), self::nul('program_nomor'), self::nul('program_revisi'), self::dibutuhkan($sumber)]),
             default => self::fail('sumber', 'Sumber dokumen tidak dikenal.'),
         };
     }
@@ -297,10 +343,13 @@ class RpSources
         return $sumber === self::REFILL;
     }
 
-    /** Pajak (PPN/PPh) berlaku untuk semua sumber kecuali refill (refill dibayar penuh). */
+    /**
+     * Pajak di tahap pembayaran. Refill dibayar penuh. Kasbon PR, Direct Expense, dan Reimburse dikunci: PPN/PPh-nya diisi pada Expense Report
+     * dan dijurnal dari sana (ESP-FR-30), jadi mencentangnya lagi saat bayar akan menjurnal pajak dua kali.
+     */
     public static function taxable(string $sumber): bool
     {
-        return $sumber !== self::REFILL;
+        return ! in_array($sumber, [self::REFILL, self::KASBON_PR, self::EXPENSE_DIRECT, self::EXPENSE_REIMBURSE], true);
     }
 
     /** PPN sudah termasuk di total dan sudah dijurnal (Invoice PO), jadi Request Payment tidak menambah PPN. */
@@ -333,7 +382,7 @@ class RpSources
             self::EXPENSE_REIMBURSE => [[(string) ($coaConfig['hutang_reimburse'] ?? '9999-99-99'), 'Reimburse '.$nomor, $dpp]],
             self::REFILL => [[trim((string) (DB::table('petty_cash_refill as r')->join('ms_petty_cash as m', 'm.id', '=', 'r.id_petty_cash')->where('r.id', $id)->value('m.coa_petty_cash') ?: PelaporanPettyCash::KAS_KECIL)), 'Refill Petty Cash - '.$nomor, $dpp]],
             self::PERIODIK => [[self::firstCode((string) DB::table('tr_pengajuan_rutin_detail')->where('id', $id)->value('coa')), 'Periodik '.$nomor, $dpp]],
-            self::EXPENSE_DIRECT => self::grouped(DB::table('expense_lap_detail')->where('id_expense', $id)->groupBy('coa')->selectRaw('coa, sum(total) as amount')->get(), 'Expense '.$nomor),
+            self::EXPENSE_DIRECT => self::directLines($id, $nomor),
             self::TRANSPORT => self::grouped(DB::table('transport_input')->where('id_pengajuan', $id)->groupBy('coa')->selectRaw('coa, sum(total) as amount')->get(), 'Transport '.$nomor),
             default => self::fail('sumber', 'Sumber dokumen tidak dikenal.'),
         };
@@ -371,6 +420,29 @@ class RpSources
         }
 
         return $out;
+    }
+
+    /**
+     * Debit pokok Direct Expense: beban per COA (termasuk alokasi PPh) dan PPN; PPh yang dipotong dari vendor bernilai negatif (dijurnal di kredit).
+     * Jumlahnya sama dengan yang diganti ke karyawan: realisasi + PPN.
+     *
+     * @return list<array{0:string,1:string,2:string}>
+     */
+    private static function directLines(int $id, string $nomor): array
+    {
+        $pajak = \Illuminate\Support\Facades\Schema::hasColumn('expense_lap', 'ppn');
+        $rows = self::grouped(DB::table('expense_lap_detail')->where('id_expense', $id)->groupBy('coa')->selectRaw($pajak ? 'coa, sum(total + nilai_pph) as amount' : 'coa, sum(total) as amount')->get(), 'Expense '.$nomor);
+        if ($pajak) {
+            $e = DB::table('expense_lap')->where('id', $id)->first(['ppn', 'pph', 'pph_jenis']);
+            if ((float) $e->ppn > 0) {
+                $rows[] = [ExpensePajak::coaPpn(), 'PPN - '.$nomor, (string) $e->ppn];
+            }
+            if ((float) $e->pph > 0) {
+                $rows[] = [ExpensePajak::coaPph((string) $e->pph_jenis), 'PPh '.$e->pph_jenis.' - '.$nomor, '-'.$e->pph];
+            }
+        }
+
+        return $rows;
     }
 
     /** Status RP untuk ditampilkan di modul sumber: null bila dokumen belum Approved atau modul Request Payment belum terpasang. */

@@ -6,6 +6,7 @@ use App\Support\ExpenseGabungan;
 use App\Support\ExpenseLap;
 use App\Support\ExpenseLapPdf;
 use App\Support\ExpenseLapReturn;
+use App\Support\ExpensePajak;
 use App\Support\QuotationPdf;
 use App\Support\ServerDataTable;
 use Illuminate\Database\QueryException;
@@ -25,7 +26,7 @@ class ExpenseLapController extends Controller
 
     private const LIST_MENU = 'expense_lap_list';
 
-    private const FIELDS = ['jenis', 'id_kasbon', 'tgl_doc', 'informasi', 'bank', 'no_rekening', 'nama_rekening', 'keterangan_selisih', 'lines'];
+    private const FIELDS = ['jenis', 'id_kasbon', 'tgl_doc', 'informasi', 'bank', 'no_rekening', 'nama_rekening', 'keterangan_selisih', 'ppn', 'pph', 'pph_jenis', 'lines'];
 
     /** Daftar gabungan untuk Input Expense (dokumen sendiri; Superadmin semua) dan Expense List (semua): laporan Non Operation dan program (ESP-FR-10). */
     private function listing(Request $r, string $menu, bool $own, string $mode)
@@ -85,13 +86,14 @@ class ExpenseLapController extends Controller
         // Expense Report dibuka dari modal pilih kasbon di Input Expense; tanpa kasbon yang layak halaman ini tidak berarti (kasbon dicek server: Approved, milik pengaju, belum dilaporkan).
         $kasbon = $jenis === 'kasbon' ? ExpenseLap::kasbonDetail((int) $r->query('kasbon')) : null;
 
-        return Inertia::render('ExpenseLap/Form', ['jurnal' => $this->jurnalProps(), 'expense' => null, 'jenis' => $jenis, 'kasbon' => $kasbon, 'today' => now()->toDateString(), 'maxLines' => ExpenseLap::MAX_LINES, 'maxFiles' => ExpenseLap::MAX_FILES]);
+        return Inertia::render('ExpenseLap/Form', ['pajakSiap' => ExpenseLap::pajakSiap(), 'jurnal' => $this->jurnalProps(), 'expense' => null, 'jenis' => $jenis, 'kasbon' => $kasbon, 'today' => now()->toDateString(), 'maxLines' => ExpenseLap::MAX_LINES, 'maxFiles' => ExpenseLap::MAX_FILES]);
     }
 
     /** Nama company dan akun hutang untuk preview jurnal form; nilainya sama dengan ExpenseLap::journal. */
     private function jurnalProps(): array
     {
-        return ['company' => config('labmania.expense_coa.company'), 'hutang' => (string) config('labmania.payment.coa.hutang_reimburse', '9999-99-99')];
+        return ['company' => config('labmania.expense_coa.company'), 'hutang' => (string) config('labmania.payment.coa.hutang_reimburse', '9999-99-99'),
+            'pajak' => ['ppn' => ExpensePajak::coaPpn(), 'pph21' => ExpensePajak::coaPph('21'), 'pph23' => ExpensePajak::coaPph('23')]];
     }
 
     /** Kasbon PR Approved milik pengaju yang belum dilaporkan (JSON untuk dropdown No. Kasbon). */
@@ -153,7 +155,7 @@ class ExpenseLapController extends Controller
         abort_unless(ExpenseLap::own($e) || ExpenseLap::superadmin(), 403);
         abort_unless(ExpenseLap::editable($e['phase']), 422, 'Dokumen ini sudah lolos Finance atau sudah dibatalkan sehingga tidak bisa diubah lagi.');
 
-        return Inertia::render('ExpenseLap/Form', ['jurnal' => $this->jurnalProps(), 'expense' => $e, 'jenis' => $e['jenis'], 'kasbon' => $e['id_kasbon'] ? ExpenseLap::kasbonDetail($e['id_kasbon'], $id) : null,
+        return Inertia::render('ExpenseLap/Form', ['pajakSiap' => ExpenseLap::pajakSiap(), 'jurnal' => $this->jurnalProps(), 'expense' => $e, 'jenis' => $e['jenis'], 'kasbon' => $e['id_kasbon'] ? ExpenseLap::kasbonDetail($e['id_kasbon'], $id) : null,
             'today' => now()->toDateString(), 'maxLines' => ExpenseLap::MAX_LINES, 'maxFiles' => ExpenseLap::MAX_FILES]);
     }
 

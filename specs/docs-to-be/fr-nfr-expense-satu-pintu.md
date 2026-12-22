@@ -1,7 +1,7 @@
 # Kebutuhan Fungsional & Non-Fungsional: Expense Report Satu Pintu (Kasbon PR dan Pengajuan Biaya) Labmania · TO BE
 
-- **Versi:** **TO BE** draf 7, 22-12-2026
-- **Sumber:** `input/Invoice & Pengajuan/2026-12-22-expense-report-satu-pintu-non-operation/`, `2026-12-22-form-expense-report-ui-sama/`, `2026-12-22-preview-jurnal-form-expense/`, `2026-12-22-tab-pengembalian-lebih-expense/`, `2026-12-22-nominal-pengembalian-kasbon/`, `2026-12-22-verifikasi-nominal-beda/`, dan `2026-12-22-keputusan-setelah-analisa-esp/` `[ESP]`; form Sendigs `[RE-E]`
+- **Versi:** **TO BE** draf 9, 22-12-2026 (form mengikuti Sendigs, ESP-FR-27 sampai ESP-FR-32: **baru di mockup**, aplikasi belum)
+- **Sumber:** `input/Invoice & Pengajuan/2026-12-22-expense-report-satu-pintu-non-operation/`, `2026-12-22-form-expense-report-ui-sama/`, `2026-12-22-preview-jurnal-form-expense/`, `2026-12-22-tab-pengembalian-lebih-expense/`, `2026-12-22-nominal-pengembalian-kasbon/`, `2026-12-22-verifikasi-nominal-beda/`, `2026-12-22-keputusan-setelah-analisa-esp/`, `2026-12-22-form-expense-ikuti-sendigs/`, dan `2026-12-22-form-pengajuan-biaya-sama-kasbon-pr/` `[ESP]`; form Sendigs `[RE-E]`
 - **Status:** **DRAF.** Arah rancangan (Opsi A) disetujui pengguna; rincian bertanda `[USULAN]` menunggu konfirmasi. Tahap 1 sudah diimplementasikan 22-12-2026 (migrasi `2027_01_20_090000`, `2027_01_21_090000`), diterapkan ke `db_labmania` lokal 22-12-2026; tes browser dilakukan di salinan data. Tahap 2: ESP-FR-10 sampai ESP-FR-14 diimplementasikan 22-12-2026; ESP-FR-15 (menyembunyikan menu lama) belum, menunggu pengguna mencoba. Di Expense List, cakupan baris program mengikuti hak modul Expense Report (ESP-FR-12).
 - **Paket:** Non Operation, sidebar **Expense & Kasbon › Input Expense, Expense List**
 - **Modul terkait:** Laporan Expense `fr-nfr-expense-lap.md` (ELP), Expense Report program `fr-nfr-expense-report.md` (ER), Pengajuan Biaya `fr-nfr-pengajuan-biaya.md` (PB), Monitoring Budget, Profit Loss, Manage Peserta (Close Program), Role & Permission
@@ -42,7 +42,8 @@ Tab Pengembalian Kasbon dan Lebih Expense untuk **Kasbon PR** masuk Tahap 1 `[ES
 | Hal | Kasbon PR (Non Operation) | Pengajuan Biaya (program) |
 |---|---|---|
 | Sumber | Kasbon PR yang memenuhi syarat ELP | Kasbon berstatus **Paid**; Direct Payment tidak memakai laporan `[ER]` |
-| Baris realisasi | Bebas, COA wajib per baris, maksimal 30 | Terkunci pada item kasbon, tanpa COA |
+| Baris realisasi | Terkunci pada item PR, COA mengikuti item (ESP-FR-28; aplikasi sekarang masih bebas). Direct Expense tetap bebas, maksimal 30 | Terkunci pada item kasbon, tanpa COA |
+| PPN dan PPh | Ada (ESP-FR-30; aplikasi sekarang belum) | Ada (ESP-FR-32; aplikasi sekarang belum) |
 | Bukti | Wajib, maksimal 2 per baris | Nota wajib untuk item bernilai, JPG/PNG/PDF 2 MB |
 | Keterangan selisih | Wajib bila selisih tidak nol | Opsional |
 | Approval | Finance, lalu Management | Finance saja |
@@ -88,7 +89,7 @@ Tab Pengembalian Kasbon dan Lebih Expense untuk **Kasbon PR** masuk Tahap 1 `[ES
 | ESP-FR-17 | Informasi terisi awal dari keperluan kasbon dan dapat diubah; disimpan sebagai Keterangan Laporan. Kartu ringkasan tidak ada di form ini | `[ESP-7]` + `[USULAN]` |
 | ESP-FR-18 | Di bawah Detail Realisasi, form Expense Report (Kasbon PR dan Pengajuan Biaya) menampilkan **Preview Jurnal Expense dan Pertanggungjawaban Kasbon**: Tanggal Jurnal, COA, Nama Company, Nama Account, Deskripsi, Debit, Kredit, Total Balancing. Direct Expense menampilkan **Alokasi Akun Pembebanan (COA)** dengan satu kolom Nominal Alokasi. Isi dihitung ulang saat form berubah dan tidak disimpan | `[ESP-8]`, `[ESP-9]`, `[RE-E]` |
 | ESP-FR-19 | Baris preview sama dengan jurnal yang dibentuk saat approval. **Kasbon PR:** debit COA tiap baris realisasi, kredit COA kasbon sebesar yang terpakai (terkecil antara kasbon dan expense), kredit hutang reimburse `9999-99-99` bila lebih expense; sisa kasbon hanya ditulis sebagai keterangan (`app/Support/ExpenseLap.php` `journal`). **Pengajuan Biaya:** aturan ER, termasuk baris piutang bila lebih kasbon, dengan COA placeholder | `[ESP-9]`, `[ER]`, kode Labmania |
-| ESP-FR-20 | Baris tanpa COA tampil sebagai "COA belum dipilih". Bila total masih 0, bagian ini menampilkan petunjuk pengisian. PPN dan PPh tidak ada karena form Labmania belum punya isian pajak | `[USULAN]` |
+| ESP-FR-20 | Baris tanpa COA tampil sebagai "COA belum dipilih". Bila total masih 0, bagian ini menampilkan petunjuk pengisian. Baris pajak mengikuti ESP-FR-31; aplikasi sekarang belum punya isian pajak | `[USULAN]` |
 | ESP-FR-21 | Input Expense dan Expense List memiliki tab **Laporan Expense**, **Pengembalian Kasbon**, dan **Lebih Expense**. Pengembalian Kasbon berisi Expense Report Kasbon PR yang disetujui Management dengan sisa kasbon, dengan sub-tab **Perlu Upload**, **Menunggu Verifikasi**, **Selesai**. Input Expense hanya dokumen sendiri (Superadmin: semua) | `[ESP-10]`, `[ESP-11]`, `[RE-E]` |
 | ESP-FR-22 | **Upload Bukti**: bank tujuan, tanggal transfer, nominal transfer, dan bukti (JPG, PNG, PDF, 2 MB) wajib. Nominal terisi awal sebesar sisa kasbon, dapat diubah pemohon, dan harus lebih dari 0; selisihnya terhadap sisa kasbon ditampilkan. Setelah dikirim, status menjadi Menunggu Verifikasi. Jurnal pengembalian ditampilkan sebagai draft: debit bank, kredit akun kasbon, sebesar nominal yang diisi. Bank tujuan dipilih dari Master Bank (`ms_bank`, akun `coa_bank`) `[ESP-15]`. Akun kasbon adalah akun yang didebit saat kasbon dibayar: `kasbon_pr.coa`, atau `1103-01-14` bila kosong (`RpSources::debitLines`) `[ESP-16]`. Nominal laporan program tetap mengikuti ER-FR-09 | `[ESP-12]`, `[RE-E]`, `[ESP-15]`, `[ESP-16]`; tampilan selisih `[USULAN]` |
 | ESP-FR-23 | Finance memverifikasi di **Approval › Verifikasi Pengembalian Kasbon** bersama laporan program. Finance melihat nominal yang ditransfer, sisa kasbon, dan selisihnya. Tiga checklist wajib dicentang, termasuk dana masuk sesuai dengan sisa kasbon; setelah itu jurnal disimpan dan status Selesai. Nominal yang beda dari sisa kasbon tidak memblokir verifikasi: Finance yang memutuskan, dan jurnal dibukukan sebesar nominal yang ditransfer `[ESP-13]`. Penolakan wajib beralasan dan mengembalikan laporan ke Perlu Upload. Pemohon tidak dapat memverifikasi laporannya sendiri, kecuali Superadmin `[ESP-18]` | `[RE-E]`, `[ESP-18]` |
@@ -110,6 +111,20 @@ Tab Pengembalian Kasbon dan Lebih Expense untuk **Kasbon PR** masuk Tahap 1 `[ES
 | ESP-FR-13 | Tab **Pengembalian Kasbon** dan **Lebih Expense** dari menu lama juga memuat laporan program, dengan kolom Sumber. Aturan prosesnya tetap ER | `[USULAN]` |
 | ESP-FR-14 | Laporan program yang ditolak direvisi dari daftar gabungan dengan form ESP-FR-05 dan nomor yang sama | `[ER]`, `[ESP-7]` |
 | ESP-FR-15 | Menu **Pengajuan Biaya › Expense Report** disembunyikan. Alamat lama tetap dapat dibuka supaya tautan lama tidak putus | `[USULAN]` |
+
+### Form mengikuti Sendigs (baru di mockup)
+
+ESP-FR-27 sampai ESP-FR-31 menggantikan bagian ESP-FR-05, ESP-FR-16, ESP-FR-19, dan aturan baris Kasbon PR `fr-nfr-expense-lap.md` yang bertentangan. Aplikasi masih memakai aturan lama sampai kelimanya diimplementasikan.
+
+| ID | Kebutuhan | Sumber |
+|---|---|---|
+| ESP-FR-27 | Form Expense Report (Kasbon PR dan Pengajuan Biaya) menampilkan **Kasbon Awal** (Qty, Harga, Total, terkunci) berdampingan dengan **Realisasi Expense Report** (Qty, Harga diisi, Total) per item. Ringkasan total ada di bawah tabel | `[ESP-19]`, `[RE-E]`; penerapan di form Pengajuan Biaya `[USULAN]` |
+| ESP-FR-28 | **Kasbon PR (diimplementasikan 22-12-2026, migrasi `2027_01_22_090000`):** baris mengikuti item PR dan tidak dapat ditambah atau dihapus. Deskripsi, Spesifikasi, dan Akun COA terkunci; COA diambil dari item PR; bila kosong atau tidak ada di GL memakai COA kasbon, lalu `1304-01-01` `[ESP-23]`. Dokumen yang dibuat sebelumnya tetap diedit dengan baris bebas. Qty 0 berarti item tidak jadi dibeli. Total realisasi harus lebih dari 0; bukti wajib untuk item bernilai | `[ESP-19]`, `[RE-E]` |
+| ESP-FR-29 | Kolom **Spesifikasi** ada di form Kasbon PR (terkunci) dan Direct Expense (diisi, maks. 200 karakter) | `[ESP-19]`, `[RE-E]`; panjang `[USULAN]` |
+| ESP-FR-30 | **(diimplementasikan 22-12-2026, migrasi `2027_01_23`; Pengajuan Biaya `2027_01_24`)** Kasbon PR dan Direct Expense: **PPN** (nominal), **PPh 21 atau 23** (nominal), dan centang **Kena PPh** per item. Realisasi adalah uang yang dibayar ke vendor sebelum PPN dan sudah dipotong PPh. **Biaya/DPP** = Realisasi + PPh. **Dibayar ke Vendor** = Realisasi + PPN; angka ini yang dibandingkan dengan kasbon (Direct Expense: diganti ke karyawan). PPh lebih dari 0 wajib punya minimal satu item Kena PPh. Bila item hanya satu, Kena PPh tercentang dari awal. Preview jurnal tetap menampilkan baris hutang PPh walaupun belum ada item dicentang, disertai peringatan (perilaku Sendigs). Laporan Pengajuan Biaya: ESP-FR-32. Karena pajaknya dijurnal dari laporan, centang PPN/PPh di Request Payment dikunci mati untuk Kasbon PR, Direct Expense, dan Reimburse `[USULAN]` (Sendigs tidak menguncinya) | `[ESP-21]`, `[RE-E]` |
+| ESP-FR-31 | Jurnal: PPh dibagi ke item Kena PPh secara proporsional (sisa pembulatan di item terakhir) dan menambah debit item; debit PPN; kredit hutang PPh. Kasbon PR: kredit akun kasbon sebesar yang terkecil antara kasbon dan Dibayar ke Vendor, kelebihannya kredit hutang reimburse. Direct Expense: PPh tampil negatif, total alokasi = Dibayar ke Vendor. Sisa kasbon (perlu dikembalikan) dan lebih expense (reimburse) dihitung dari Dibayar ke Vendor. Kode akun di mockup disalin dari Sendigs sebagai contoh (Q-ESP-10) | `[ESP-21]`, `[RE-E]`; konvensi akun kasbon mengikuti ESP-FR-19 |
+
+| ESP-FR-32 | **Form dari Pengajuan Biaya** sama dengan form Kasbon PR: Akun COA, Barang/Jasa, Spesifikasi, Tanggal, Kasbon Awal, Realisasi, Kena PPh, Bukti, Keterangan, PPN, PPh, ringkasan, dan rekening (terisi dari kasbon). Akun COA mengikuti kategori biaya (masih placeholder, Q-ER-06); Spesifikasi kosong karena pengajuan tidak menyimpannya. Pajak disimpan bersama laporan dan ikut ke jurnal serta halaman approval; laporan berpajak selalu direvisi di form ini. Approval Finance saja, jurnal piutang, dan Keterangan selisih opsional tetap. Menggantikan ESP-FR-16 | `[ESP-22]`; isi kolom COA dan Spesifikasi `[USULAN]` |
 
 ## 5. Hak akses `[USULAN]`
 
@@ -177,6 +192,10 @@ Pemindahan data `expense_report` ke `expense_lap`, penyamaan tingkat approval, C
 | Q-ESP-08 | ~~Nominal transfer pengembalian Kasbon PR dikunci sebesar sisa kasbon?~~ **Terjawab** `[ESP-12]`: diisi pemohon | Selesai |
 | Q-ESP-09 | ~~Verifikasi dikunci bila nominal beda dari sisa kasbon?~~ **Terjawab** `[ESP-13]`: ikuti Sendigs, tidak dikunci. Bila Finance memverifikasi nominal yang beda, laporan Selesai dan selisihnya tidak diproses lagi di modul ini | Selesai |
 
+| Q-ESP-10 | Akun pajak memakai `config labmania.payment.coa`. Di GL Labmania `1106-01-06` bernama "PPN DN Disetor"; apakah itu akun PPN Masukan yang benar? | Dikonfirmasi Finance |
+| Q-ESP-11 | ~~Apakah laporan Pengajuan Biaya juga perlu PPN/PPh?~~ **Terjawab** `[ESP-22]`: form disamakan, termasuk pajak | Selesai |
+| Q-ESP-12 | ~~Apakah PPN dan PPh ikut Aktual di Monitoring Budget dan Profit Loss?~~ **Terjawab** `[ESP-26]`: Realisasi saja, rumus tidak diubah | Selesai |
+
 ## 11. Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -188,3 +207,7 @@ Pemindahan data `expense_report` ke `expense_lap`, penyamaan tingkat approval, C
 | draf 5 | 22-12-2026 | `[ESP-12]`: nominal transfer pengembalian Kasbon PR diisi pemohon; ESP-FR-22 dan ESP-FR-23 diubah, Q-ESP-08 terjawab, Q-ESP-09 ditambah |
 | draf 6 | 22-12-2026 | `[ESP-13]`: verifikasi tidak dikunci bila nominal beda; ESP-FR-23 diperjelas, Q-ESP-09 terjawab |
 | draf 7 | 22-12-2026 | `[ESP-14]` sampai `[ESP-18]`: isian rekening dipertahankan (ESP-FR-25), keterangan 300 karakter (ESP-FR-26), bank dari Master Bank dan akun kredit (ESP-FR-22), Superadmin boleh memverifikasi laporan sendiri (ESP-FR-23); keterangan kebutuhan database di bagian awal dikoreksi |
+| draf 8 | 22-12-2026 | `[ESP-19]` sampai `[ESP-21]`: form mengikuti Sendigs (ESP-FR-27 sampai ESP-FR-31: kasbon awal berdampingan, item Kasbon PR terkunci, COA dari PR, spesifikasi, PPN dan PPh); Q-ESP-10, Q-ESP-11. Tab Kasbon PR dan Pengajuan Biaya tetap. Baru di mockup |
+| draf 9 | 22-12-2026 | `[ESP-22]`: form dari Pengajuan Biaya sama dengan form Kasbon PR termasuk PPN dan PPh (ESP-FR-32); Q-ESP-11 terjawab, Q-ESP-12. Baru di mockup |
+| implementasi tahap 1 | 22-12-2026 | ESP-FR-27 sampai ESP-FR-29 untuk Kasbon PR dan Direct Expense masuk aplikasi; `[ESP-23]`, `[ESP-26]`. PPN/PPh dan form Pengajuan Biaya belum |
+| implementasi tahap 2 dan 3 | 22-12-2026 | ESP-FR-30 sampai ESP-FR-32 masuk aplikasi `[ESP-27]`, `[ESP-28]`; Q-ESP-10 diperbarui |

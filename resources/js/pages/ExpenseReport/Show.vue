@@ -51,7 +51,8 @@ const timeline = computed(() => {
 
 const selisih = computed(() => Number(props.report.selisih));
 const kasbonLebih = computed(() => Math.max(0, selisih.value)), expenseLebih = computed(() => Math.max(0, -selisih.value));
-const kontrol = computed(() => Number(props.report.total_kasbon) - Number(props.report.total_realisasi) - selisih.value);
+const ppn = computed(() => Number(props.report.ppn ?? 0)), pph = computed(() => Number(props.report.pph ?? 0));
+const kontrol = computed(() => Number(props.report.total_kasbon) - Number(props.report.total_realisasi) - ppn.value - selisih.value);
 const noBon = computed(() => props.details.filter(d => Number(d.total) > 0 && !d.nota.length).length);
 const sum = (lines: Line[], f: 'debit' | 'kredit') => lines.reduce((s, l) => s + Number(l[f]), 0);
 const after = computed(() => selisih.value > 0 ? `Jika disetujui, jurnal disimpan final dan piutang ${money(selisih.value)} muncul di tab Pengembalian Kasbon milik pemohon (Perlu Upload).`
@@ -112,7 +113,7 @@ const start = () => { form.clearErrors(); paying.value = true; };
                     <td><template v-if="d.nota.length"><FileLink v-for="f in d.nota" :key="f.id" :href="`/documents/expense_report/${f.id}`" :name="f.nama_file" /></template><span v-else-if="Number(d.total) > 0" class="neg">Belum ada bukti</span><template v-else>-</template></td>
                     <td><template v-if="d.keterangan">{{ d.keterangan }}</template><span v-else class="muted">-</span></td></tr></tbody>
             </table></div>
-            <div class="er-totbox"><div>Total Kasbon <b>{{ money(report.total_kasbon) }}</b></div><div>Kelebihan Kasbon <b>{{ money(kasbonLebih) }}</b></div><div>Total Expense Report <b>{{ money(report.total_realisasi) }}</b></div>
+            <div class="er-totbox"><template v-if="ppn || pph"><div>PPN <b>{{ money(ppn) }}</b></div><div>PPh {{ report.pph_jenis }} <b>{{ money(pph) }}</b></div><div>Total Dibayar ke Vendor <b>{{ money(Number(report.total_realisasi) + ppn) }}</b></div></template><div>Total Kasbon <b>{{ money(report.total_kasbon) }}</b></div><div>Kelebihan Kasbon <b>{{ money(kasbonLebih) }}</b></div><div>Total Expense Report <b>{{ money(report.total_realisasi) }}</b></div>
                 <div>Kelebihan Expense <b>{{ money(expenseLebih) }}</b></div><div>Selisih <b>{{ money(selisih) }}</b></div><div>Kontrol <b>{{ money(kontrol) }}</b></div></div>
         </section>
 
@@ -123,7 +124,7 @@ const start = () => { form.clearErrors(); paying.value = true; };
                     <tbody><tr v-for="(l, n) in journal.expense" :key="n" :class="{ 'er-j-g': l.akun.includes('Piutang') && Number(l.debit) > 0, 'er-j-r': l.akun.includes('Hutang') }"><td class="nowrap">{{ tgl(l.tanggal) }}</td><td class="code">{{ l.coa }}</td><td>{{ l.company }}</td><td>{{ l.akun }}</td><td>{{ l.deskripsi }}</td><td class="money">{{ money(l.debit) }}</td><td class="money">{{ money(l.kredit) }}</td></tr></tbody>
                     <tfoot><tr><td colspan="5"><b>Total Balancing Jurnal</b></td><td class="money"><b>{{ money(sum(journal.expense, 'debit')) }}</b></td><td class="money"><b>{{ money(sum(journal.expense, 'kredit')) }}</b></td></tr></tfoot>
                 </table></div>
-                <p class="hint">Nomor COA masih placeholder.</p>
+                <p class="hint">Akun biaya mengikuti COA di Master Rate.</p>
                 <template v-if="journal.pengembalian.length">
                     <p class="er-sub"><b>Jurnal Pengembalian Kasbon</b> <span class="badge" :class="journal.status_pengembalian === 'Posted' ? 'st-paid' : 'st-draft'">{{ journal.status_pengembalian }}</span></p>
                     <div class="table-wrap"><table class="er-jt"><thead><tr><th>Tanggal Jurnal</th><th>COA</th><th>Nama Company</th><th>Nama Account</th><th>Deskripsi</th><th class="money">Debit</th><th class="money">Kredit</th></tr></thead>

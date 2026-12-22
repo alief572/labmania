@@ -4,9 +4,11 @@ namespace App\Support;
 
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -87,8 +89,14 @@ class ExpenseReports
         })->all();
     }
 
-    /** Hitung total, selisih, dan tipe dari baris realisasi; semua dalam rupiah utuh sesuai ERD (DECIMAL 18,0). */
-    public static function totals(array $rows): array
+    /** Kolom pajak sudah dimigrasi; sebelum itu isian PPN/PPh ditolak. */
+    public static function pajakSiap(): bool
+    {
+        return Schema::hasColumn('expense_report', 'ppn');
+    }
+
+    /** Hitung total, selisih, dan tipe dari baris realisasi; semua dalam rupiah utuh sesuai ERD (DECIMAL 18,0). PPN ikut memakai kasbon. */
+    public static function totals(array $rows, BigDecimal|string $ppn = '0'): array
     {
         $kasbon = BigDecimal::zero();
         $real = BigDecimal::zero();
@@ -96,7 +104,7 @@ class ExpenseReports
             $kasbon = $kasbon->plus($r['total_kasbon']);
             $real = $real->plus($r['total']);
         }
-        $diff = $kasbon->minus($real);
+        $diff = $kasbon->minus($real)->minus($ppn);
 
         return ['total_kasbon' => (string) $kasbon, 'total_realisasi' => (string) $real, 'selisih' => (string) $diff,
             'tipe' => $diff->isPositive() ? 'lebih_kasbon' : ($diff->isNegative() ? 'lebih_expense' : 'balance')];
@@ -142,17 +150,40 @@ class ExpenseReports
                 }
                 $rows[$id] = ['id_pengajuan_detail' => $id, 'item' => $p->item, 'qty_kasbon' => $p->qty, 'harga_kasbon' => self::round($p->harga), 'total_kasbon' => self::round($p->total),
                     'qty' => (string) $qty, 'harga' => (string) $price, 'total' => $total, 'keterangan' => ($i['keterangan'] ?? '') !== '' ? mb_substr((string) $i['keterangan'], 0, 300) : null];
+                if (self::pajakSiap()) {
+                    $rows[$id] += ['tanggal' => ($i['tanggal'] ?? null) ?: today()->toDateString(), 'kena_pph' => filter_var($i['kena_pph'] ?? false, FILTER_VALIDATE_BOOLEAN), 'nilai_pph' => '0'];
+                }
             }
-            $totals = self::totals($rows);
+            $pajak = ExpensePajak::baca($input);
+            if (($pajak['ppn']->isPositive() || $pajak['pph']->isPositive()) && ! self::pajakSiap()) {
+                throw ValidationException::withMessages(['ppn' => 'PPN dan PPh belum bisa disimpan: migrasi database belum dijalankan.']);
+            }
+            $totals = self::totals($rows, $pajak['ppn']->toScale(0, RoundingMode::HalfUp));
             if (BigDecimal::of($totals['total_realisasi'])->isLessThanOrEqualTo(0)) {
                 throw ValidationException::withMessages(['items' => 'Total realisasi harus lebih dari 0.']);
             }
             if ($missing) {
                 throw ValidationException::withMessages(['bukti' => 'Bukti nota wajib untuk setiap item yang direalisasikan. Belum ada: '.implode(', ', $missing).'.']);
             }
+            if (self::pajakSiap()) {
+                if ($pajak['pph']->isGreaterThan($totals['total_realisasi'])) {
+                    throw ValidationException::withMessages(['pph' => 'PPh tidak boleh lebih besar dari total realisasi.']);
+                }
+                $ids = array_keys($rows);
+                $bagi = ExpensePajak::alokasi(array_column($rows, 'total'), array_column($rows, 'kena_pph'), $pajak['pph']->toScale(0, RoundingMode::HalfUp), 0);
+                foreach ($ids as $n => $id) {
+                    $rows[$id]['nilai_pph'] = $bagi[$n];
+                }
+            }
             $reason = trim((string) ($input['alasan_selisih'] ?? ''));
             $head = ['tanggal' => today()->toDateString(), 'keterangan' => trim($input['keterangan']), 'alasan_selisih' => $reason !== '' ? $reason : null] + $totals
                 + ['status' => 'menunggu', 'approved_by' => null, 'approved_date' => null, 'alasan_tolak' => null];
+            if (self::pajakSiap()) {
+                $head += ['ppn' => self::round($pajak['ppn']), 'pph' => self::round($pajak['pph']), 'pph_jenis' => $pajak['jenis']];
+                foreach (['bank', 'no_rekening', 'nama_rekening'] as $k) {
+                    $head[$k] = trim((string) ($input[$k] ?? ($existing->{$k} ?? $kasbon->{$k} ?? ''))) ?: null;
+                }
+            }
             $replaced = [];
             if ($existing) {
                 DB::table('expense_report')->where('id', $existing->id)->update($head + ['updated_by' => Auth::id(), 'updated_date' => now()]);
@@ -302,20 +333,78 @@ class ExpenseReports
     }
 
     /**
-     * Jurnal tampilan (ER-FR-12), bukan data tersimpan. Nomor COA placeholder sampai daftar COA Labmania ada (Q-ER-06).
+     * Akun jurnal laporan program. Item: COA Master Rate; bila kosong (biaya manual di luar master) akun kasbon, lalu COA cadangan.
+     * Akun kasbon = akun yang dipilih kasir saat kasbon dibayar. Kode Master Rate dipakai apa adanya walau belum ada di GL, supaya terlihat dan bisa dibetulkan.
+     *
+     * @return array{items: array<int, array{coa: string, akun: string}>, piutang_kasbon: array{coa: string, akun: string}, uang_muka_kasbon: array{coa: string, akun: string}, hutang_reimburse: array{coa: string, akun: string}, company: string}
+     */
+    public static function accounts(object $kasbon): array
+    {
+        $rate = DB::table('pengajuan_biaya_detail as d')
+            ->leftJoin('penjualan_program_biaya as b', 'b.id', '=', 'd.id_penjualan_biaya')
+            ->leftJoin('ms_rate as r', 'r.id', '=', 'b.id_rate')
+            ->where('d.id_pengajuan', $kasbon->id)->orderBy('d.id')->pluck('r.coa', 'd.id')->map(fn ($c) => trim((string) $c))->all();
+
+        $bayar = Schema::hasTable('rp_payment_dokumen') ? trim((string) DB::table('rp_payment_dokumen as p')->join('rp_pengajuan_detail as d', 'd.id', '=', 'p.id_rp_pengajuan_detail')
+            ->where('d.id_pengajuan_biaya', $kasbon->id)->orderByDesc('p.id_payment')->value('p.coa_beban')) : '';
+        $akunKasbon = $bayar ?: ((Schema::hasTable('coa_expense') ? CoaExpense::numbers('Kasbon')[0] ?? null : null) ?? (string) config('labmania.payment.coa.piutang_kasbon', '1103-01-14'));
+        $cadangan = (string) config('labmania.expense_coa_cadangan', '1304-01-01');
+        $piutang = (string) config('labmania.payment.coa.piutang_kasbon', '1103-01-14');
+        $hutang = (string) config('labmania.payment.coa.hutang_reimburse', '9999-99-99');
+
+        $codes = array_values(array_unique(array_filter([...array_values($rate), $akunKasbon, $cadangan, $piutang, $hutang])));
+        try {
+            $names = Coa::query()->whereIn('no_perkiraan', $codes)->pluck('nama', 'no_perkiraan')->all();
+        } catch (QueryException $e) {
+            report($e); // GL mati: jurnal tampilan tetap dibuka, hanya tanpa nama akun.
+            $names = [];
+        }
+        $akun = fn (string $coa, ?string $fallback = null) => ['coa' => $coa, 'akun' => (string) ($names[$coa] ?? $fallback ?? 'COA belum ada di GL')];
+        $pengganti = isset($names[$akunKasbon]) ? $akunKasbon : $cadangan;
+
+        return ['items' => array_map(fn ($c) => $akun($c !== '' ? $c : $pengganti), $rate),
+            'piutang_kasbon' => $akun($piutang, 'Piutang Kelebihan Kasbon'), 'uang_muka_kasbon' => $akun($akunKasbon, 'Uang Muka Kasbon'),
+            'hutang_reimburse' => $akun($hutang, 'Hutang Reimburse Expense'), 'company' => (string) config('labmania.expense_coa.company')];
+    }
+
+    /**
+     * Jurnal tampilan (ER-FR-12), bukan data tersimpan. Akun dari accounts(); rekening bank pengembalian masih placeholder (Q-ER-06).
      *
      * @return array{expense: list<array<string, mixed>>, pengembalian: list<array<string, mixed>>, status: string, status_pengembalian: string}
      */
     public static function journal(object $report, object $kasbon): array
     {
-        $coa = config('labmania.expense_coa');
-        $company = config('labmania.expense_coa.company');
+        $coa = self::accounts($kasbon);
+        $company = $coa['company'];
         $date = $report->approved_date ? substr((string) $report->approved_date, 0, 10) : today()->toDateString();
-        $line = fn (string $key, string $desc, string $side, string $amount, ?string $accountOverride = null) => ['tanggal' => $date, 'coa' => $coa[$key]['coa'], 'company' => $company,
-            'akun' => $accountOverride ?? $coa[$key]['akun'], 'deskripsi' => $desc, 'debit' => $side === 'd' ? $amount : '0', 'kredit' => $side === 'k' ? $amount : '0'];
+        $baris = fn (array $a, string $desc, string $side, string $amount) => ['tanggal' => $date, 'coa' => $a['coa'], 'company' => $company,
+            'akun' => $a['akun'], 'deskripsi' => $desc, 'debit' => $side === 'd' ? $amount : '0', 'kredit' => $side === 'k' ? $amount : '0'];
+        $line = fn (string $key, string $desc, string $side, string $amount) => $baris($coa[$key], $desc, $side, $amount);
         $diff = BigDecimal::of((string) $report->selisih);
-        $cost = $kasbon->tipe_biaya === 'fixed' ? 'biaya_fixed' : 'biaya_variable';
-        $expense = [$line($cost, 'Realisasi '.$report->nomor, 'd', self::round($report->total_realisasi))];
+        $ppn = BigDecimal::of((string) ($report->ppn ?? 0));
+        $pph = BigDecimal::of((string) ($report->pph ?? 0));
+        $jenis = (string) ($report->pph_jenis ?? '23');
+        $pajak = fn (string $akunCoa, string $akun, string $desc, string $side, string $amount) => ['tanggal' => $date, 'coa' => $akunCoa, 'company' => $company, 'akun' => $akun, 'deskripsi' => $desc,
+            'debit' => $side === 'd' ? $amount : '0', 'kredit' => $side === 'k' ? $amount : '0'];
+        // Satu baris debit per akun; PPh yang dialokasikan ke item ikut menambah biayanya.
+        $biaya = [];
+        foreach (DB::table('expense_report_detail')->where('id_expense_report', $report->id)->orderBy('id')->get() as $d) {
+            $amount = BigDecimal::of((string) $d->total)->plus((string) ($d->nilai_pph ?? 0));
+            if (! $amount->isPositive()) {
+                continue;
+            }
+            $a = $coa['items'][(int) $d->id_pengajuan_detail];
+            $biaya[$a['coa']] ??= ['akun' => $a, 'total' => BigDecimal::zero(), 'items' => []];
+            $biaya[$a['coa']]['total'] = $biaya[$a['coa']]['total']->plus($amount);
+            $biaya[$a['coa']]['items'][] = $d->item;
+        }
+        $expense = array_values(array_map(fn ($g) => $baris($g['akun'], mb_substr(implode(', ', $g['items']), 0, 150).' ('.$report->nomor.')', 'd', self::round($g['total'])), $biaya));
+        if ($ppn->isPositive()) {
+            $expense[] = $pajak(ExpensePajak::coaPpn(), 'PPN', 'PPN '.$report->nomor, 'd', self::round($ppn));
+        }
+        if ($pph->isPositive()) {
+            $expense[] = $pajak(ExpensePajak::coaPph($jenis), 'Hutang PPh '.$jenis, 'PPh '.$jenis.' (dipotong) '.$report->nomor, 'k', self::round($pph));
+        }
         if ($diff->isPositive()) {
             $expense[] = $line('piutang_kasbon', 'Kelebihan kasbon '.$report->nomor, 'd', (string) $diff);
         }
@@ -326,7 +415,8 @@ class ExpenseReports
         $return = [];
         if ($diff->isPositive()) {
             $bank = collect(config('labmania.expense_bank'))->firstWhere('akun', $report->kembali_bank);
-            $return = [['coa' => $bank['coa'] ?? $coa['bank']['coa']] + $line('bank', 'Pengembalian kelebihan kasbon '.$kasbon->nomor, 'd', (string) $diff, $report->kembali_bank ?: $coa['bank']['akun']),
+            $rekening = config('labmania.expense_coa.bank');
+            $return = [$baris(['coa' => $bank['coa'] ?? $rekening['coa'], 'akun' => $report->kembali_bank ?: $rekening['akun']], 'Pengembalian kelebihan kasbon '.$kasbon->nomor, 'd', (string) $diff),
                 $line('piutang_kasbon', 'Pelunasan piutang kelebihan kasbon ('.$kasbon->nomor.')', 'k', (string) $diff)];
         }
 

@@ -466,7 +466,7 @@
   const ER_CLS = { menunggu: 'menunggu', ditolak: 'ditolak', kembali: 'disetujui', verif: 'disetujui', reimburse: 'paid', selesai: 'paid' };
   const ER_OK = ['kembali', 'verif', 'reimburse', 'selesai'];
   const erBadge = e => `<span class="badge st-pb-${ER_CLS[e.status]}">${ER_ST[e.status]}</span>`;
-  const erSel = e => e.kTotal - e.real; // > 0 lebih kasbon, < 0 lebih expense
+  const erSel = e => e.kTotal - e.real - (e.ppn || 0); // > 0 lebih kasbon, < 0 lebih expense; PPN hanya ada pada Kasbon PR
   const erTipe = e => { const d = erSel(e); return d > 0 ? `Lebih Kasbon ${rp(d)}` : d < 0 ? `Lebih Expense ${rp(-d)}` : 'Balance'; };
   const erSelTag = d => `<span class="er-sel ${d > 0 ? 'kas' : d < 0 ? 'exp' : 'bal'}">${d > 0 ? `Lebih Kasbon ${rp(d)}` : d < 0 ? `Lebih Expense ${rp(-d)}` : 'Balance'}</span>`;
   const erOfKas = p => db.er.find(e => e.kas === p.id);
@@ -505,8 +505,11 @@
   const ER_COA = { fixed: ['5xxx-01-xx', 'Biaya Program (Fixed Cost)'], variable: ['5xxx-02-xx', 'Biaya Program (Variable Cost)'],
     piutang: ['1103-xx-01', 'Piutang Kelebihan Kasbon'], uangMuka: ['1103-xx-02', 'Uang Muka Kasbon'], hutang: ['2xxx-xx-01', 'Hutang Reimburse Expense'] };
   const ER_BANK = { bca: ['1101-xx-01', 'Bank BCA PT LabMania'], mandiri: ['1101-xx-02', 'Bank Mandiri PT LabMania'] };
-  const erJrows = (kTotal, real, kat, kasNo) => { const d = kTotal - real, c = ER_COA[kat], out = [];
-    if (real > 0) out.push({ coa: c[0], acc: c[1], desc: `${c[1]} (${kasNo})`, d: real, k: 0 });
+  // pajak = { ppn, pph, pphJenis } (ESP-FR-32): PPh menambah biaya dan menjadi hutang PPh, PPN ikut memakai kasbon.
+  const erJrows = (kTotal, real, kat, kasNo, pajak = {}) => { const ppn = pajak.ppn || 0, pph = pajak.pph || 0, d = kTotal - real - ppn, c = ER_COA[kat], out = [];
+    if (real > 0) out.push({ coa: c[0], acc: c[1], desc: `${c[1]} (${kasNo})`, d: real + pph, k: 0 });
+    if (ppn) out.push({ coa: XL_PAJAK.ppn[0], acc: XL_PAJAK.ppn[1], desc: 'PPN', d: ppn, k: 0 });
+    if (pph) out.push({ coa: XL_PAJAK[pajak.pphJenis][0], acc: XL_PAJAK[pajak.pphJenis][1], desc: `PPh ${pajak.pphJenis} (dipotong)`, d: 0, k: pph });
     if (d > 0) out.push({ coa: ER_COA.piutang[0], acc: ER_COA.piutang[1], desc: 'Piutang kelebihan kasbon (menunggu pengembalian)', d, k: 0, cls: 'g' });
     out.push({ coa: ER_COA.uangMuka[0], acc: ER_COA.uangMuka[1], desc: `Penutupan uang muka ${kasNo}`, d: 0, k: kTotal });
     if (d < 0) out.push({ coa: ER_COA.hutang[0], acc: ER_COA.hutang[1], desc: 'Lebih expense (reimburse ke pemohon)', d: 0, k: -d, cls: 'r' });
@@ -648,6 +651,7 @@
   // ---- Form Expense Report (ER-FR-04 – ER-FR-06)
   function erForm(p, e = null) {
     if (!p) return;
+    if (e && (e.ppn || e.pph)) return xlPbForm(p, e); // laporan berpajak hanya bisa direvisi di form yang punya isian PPN/PPh
     const src = e ? e.rows : p.items.map(r => ({ key: r.key, item: r.item, kQty: r.qty, kHarga: r.harga, kTotal: r.total, qty: r.qty, harga: r.harga, total: r.total, nota: [], ket: '' }));
     state.erf = { kas: p.id, edit: e ? e.id : null, ket: e ? e.ket : '', alasan: e ? e.alasan : '', rows: JSON.parse(JSON.stringify(src)) };
     state.erPj = p.pj; go('erForm');
@@ -685,13 +689,14 @@
       <section class="card er-gap"><div class="er-card-h"><b>Preview Jurnal Akuntansi Expense</b><span class="badge st-draft">Preview: jurnal terbentuk setelah approval Finance</span></div><div class="er-pad" id="er-jr">${erJtable(erJrows(p.total, real, p.kat, p.nomor), todayIso)}</div></section>
       <div class="form-actions"><button type="button" class="btn btn-ghost" data-act="erf-back">← Kembali ke Kategori Program</button><button type="submit" class="btn btn-primary">Simpan Laporan Expense</button></div></form>`;
   };
-  // Dipakai form ini dan form di Input Expense (mod-expense-non-op.js); F = { edit, ket, alasan, rows }.
+  // Dipakai form ini dan form di Input Expense (mod-expense-non-op.js); F = { edit, ket, alasan, rows }, ditambah pajak dan rekening dari Input Expense.
   function erSimpan(F, p, real) {
     const rows = F.rows.map(r => Object.assign({}, r));
     let e;
     if (F.edit) { e = erById(F.edit); Object.assign(e, { tanggal: todayIso, ket: F.ket.trim(), alasan: F.alasan.trim(), rows, real, status: 'menunggu', alasanTolak: '', apprBy: '', apprAt: '' }); erLog(e, 'Pemohon', 'Submit ulang (revisi)'); }
     else { e = { id: uid(), nomor: lmiNo('ER', todayIso), kas: p.id, tanggal: todayIso, ket: F.ket.trim(), alasan: F.alasan.trim(), rows, kTotal: p.total, real, status: 'menunggu', by: state.me,
       apprBy: '', apprAt: '', alasanTolak: '', kembali: null, vNote: '', verBy: '', verAt: '', reimb: null, log: [] }; db.er.push(e); erLog(e, 'Pemohon', 'Submit'); }
+    Object.assign(e, { ppn: F.ppn || 0, pph: F.pph || 0, pphJenis: F.pphJenis || '23', bank: F.bank || e.bank || '', norek: F.norek || e.norek || '', anrek: F.anrek || e.anrek || '' });
     logAct('Pengajuan Biaya', 'Expense Report', F.edit ? 'Ubah' : 'Tambah', e.nomor, e.id, `Expense Report ${e.nomor} atas ${p.nomor}: realisasi ${rp(real)} (${erTipe(e)})`);
     toast('Laporan tersimpan dan masuk antrean Approval Expense Report (Finance)');
     state.erf = null; state.erTab = 'ls'; const asal = state.erFrom; go(asal || 'er'); if (asal === 'xl') { state.xlBaru = e.id; render(); }
@@ -728,8 +733,9 @@
 
   // ---- Lihat / Review approval (ER-FR-07, ER-FR-08): halaman penuh seperti acuan
   const erTotbox = e => { const d = erSel(e);
-    return `<div class="er-totbox"><div>Total Kasbon <b>${rp(e.kTotal)}</b></div><div>Kelebihan Kasbon <b>${rp(d > 0 ? d : 0)}</b></div><div>Total Expense Report <b>${rp(e.real)}</b></div>
-      <div>Kelebihan Expense <b>${rp(d < 0 ? -d : 0)}</b></div><div>Selisih <b>${rp(d)}</b></div><div>Kontrol <b>${rp(e.kTotal - e.real - d)}</b></div></div>`; };
+    const pajak = e.ppn || e.pph ? `<div>PPN <b>${rp(e.ppn)}</b></div><div>PPh ${e.pphJenis} <b>${rp(e.pph)}</b></div><div>Total Dibayar ke Vendor <b>${rp(e.real + e.ppn)}</b></div>` : '';
+    return `<div class="er-totbox">${pajak}<div>Total Kasbon <b>${rp(e.kTotal)}</b></div><div>Kelebihan Kasbon <b>${rp(d > 0 ? d : 0)}</b></div><div>Total Expense Report <b>${rp(e.real)}</b></div>
+      <div>Kelebihan Expense <b>${rp(d < 0 ? -d : 0)}</b></div><div>Selisih <b>${rp(d)}</b></div><div>Kontrol <b>${rp(e.kTotal - e.real - (e.ppn || 0) - d)}</b></div></div>`; };
   const viewErApd = () => {
     const e = erById(state.erSel); if (!e) { state.view = 'er'; return viewEr(); }
     const p = kasOf(e), pj = pjById(p.pj), appr = state.view === 'erApd' && e.status === 'menunggu' && canErAppr() && !erMine(e), cyc = erCycle(e);
@@ -751,7 +757,7 @@
         ${noBon ? `<div class="notice er-rev er-pad"><span><b>${noBon} item belum punya bukti nota.</b> Pertimbangkan reject dan minta pemohon melengkapi bukti.</span></div>` : ''}
         <div class="table-wrap"><table class="table er-in">${erItemHead(false)}<tbody>${rows}</tbody></table></div>${erTotbox(e)}</section>
       <section class="card er-gap"><div class="er-card-h"><b>Jurnal</b><span class="badge ${posted ? 'st-pb-paid' : 'st-draft'}">${posted ? `Posted ${tglPanjang(e.apprAt.slice(0, 10))}` : 'Preview: disimpan setelah approval Finance'}</span></div>
-        <div class="er-pad">${erJtable(erJrows(e.kTotal, e.real, p.kat, p.nomor), posted ? e.apprAt.slice(0, 10) : todayIso)}</div></section>
+        <div class="er-pad">${erJtable(erJrows(e.kTotal, e.real, p.kat, p.nomor, e), posted ? e.apprAt.slice(0, 10) : todayIso)}</div></section>
       ${after}
       ${appr ? `<section class="card er-pad er-gap">${field('Reject Reason', '<textarea class="input" id="er-note" rows="3" placeholder="Wajib diisi bila Reject"></textarea>')}</section>
         <div class="form-actions"><button type="button" class="btn btn-ghost" data-act="er-back" data-to="${back}">← Back</button><button type="button" class="btn btn-outline" data-act="erapd-no" data-id="${e.id}">Reject</button><button type="button" class="btn btn-primary" data-act="erapd-ok" data-id="${e.id}">Approve</button></div>`
