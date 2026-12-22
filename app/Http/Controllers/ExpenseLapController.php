@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ExpenseGabungan;
 use App\Support\ExpenseLap;
 use App\Support\ExpenseLapPdf;
 use App\Support\ExpenseLapReturn;
@@ -26,42 +27,34 @@ class ExpenseLapController extends Controller
 
     private const FIELDS = ['jenis', 'id_kasbon', 'tgl_doc', 'informasi', 'bank', 'no_rekening', 'nama_rekening', 'keterangan_selisih', 'lines'];
 
-    /** Daftar server-side bersama untuk Input Expense (dokumen sendiri; Superadmin semua) dan Expense List (semua). */
+    /** Daftar gabungan untuk Input Expense (dokumen sendiri; Superadmin semua) dan Expense List (semua): laporan Non Operation dan program (ESP-FR-10). */
     private function listing(Request $r, string $menu, bool $own, string $mode)
     {
         Gate::authorize('menu', [$menu, 'View']);
         if ($r->route('datatable')) {
             ServerDataTable::prepare($r);
-            $f = $r->validate(['q' => 'nullable|string|max:100']);
-            $q = ExpenseLap::listQuery();
-            if ($own && ! ExpenseLap::superadmin()) {
-                $q->where('e.created_by', Auth::id());
-            }
-            ServerDataTable::scope($r, $q);
-            ExpenseLap::search($q, $f['q'] ?? null);
-            $q->orderByDesc('e.id');
-            $manage = Gate::allows('menu', [self::MENU, 'Manage']);
-            $delete = Gate::allows('menu', [self::MENU, 'Delete']);
-            $page = ServerDataTable::page($r, $q, array_fill(0, 10, null), 'e.id');
-            $page->through(function ($row) use ($manage, $delete) {
-                $mine = (ExpenseLap::own($row) || ExpenseLap::superadmin()) && ExpenseLap::editable($row->phase);
+            $f = $r->validate(['q' => 'nullable|string|max:100', 'jenis' => 'nullable|in:'.implode(',', ExpenseGabungan::JENIS)]);
 
-                return ExpenseLap::rowView($row) + ['can_edit' => $manage && $mine, 'can_cancel' => $delete && $mine];
-            });
-
-            return ServerDataTable::result($r, $page);
+            return $this->table($r, ExpenseGabungan::laporan($own, $f['jenis'] ?? null, $f['q'] ?? null), $own);
         }
-
-        $mine = $mode === 'own' && ! ExpenseLap::superadmin();
-        $count = fn (array $subs) => collect($subs)->mapWithKeys(fn ($s) => [$s => ExpenseLap::lebihQuery($s)->when($mine, fn ($q) => $q->where('e.created_by', Auth::id()))->count()])->all();
-        $own = $mode === 'own';
+        $count = fn ($q) => $q->reorder()->count();
+        $program = ExpenseGabungan::program();
 
         return Inertia::render('ExpenseLap/Index', ['mode' => $mode, 'canAdd' => $own && Gate::allows('menu', [self::MENU, 'Add']),
             'canReport' => $own && Gate::allows('menu', ['expense_report', 'Add']),
-            'lebih' => $count(ExpenseLap::LEBIH_SUB),
-            'kembali' => ExpenseLapReturn::ready() ? collect(ExpenseLapReturn::SUB)->mapWithKeys(fn ($s) => [$s => ExpenseLapReturn::query($s)->when($mine, fn ($q) => $q->where('e.created_by', Auth::id()))->count()])->all() : null,
+            'program' => $program,
+            'lebih' => collect(ExpenseLap::LEBIH_SUB)->mapWithKeys(fn ($s) => [$s => $count(ExpenseGabungan::lebih($own, $s, null))]),
+            'kembali' => ExpenseLapReturn::ready() || $program ? collect(ExpenseLapReturn::SUB)->mapWithKeys(fn ($s) => [$s => $count(ExpenseGabungan::kembali($own, $s, null))]) : null,
             'awal' => ['tab' => $r->query('tab'), 'sub' => $r->query('sub')],
             'laporan' => $own && Gate::allows('menu', ['expense_report', 'View']) ? session('laporan_program') : null]);
+    }
+
+    private function table(Request $r, $query, bool $own)
+    {
+        $page = ServerDataTable::page($r, $query, array_fill(0, 10, null), 'g.id');
+        $page->setCollection(collect(ExpenseGabungan::rows($page->getCollection(), $own)));
+
+        return ServerDataTable::result($r, $page);
     }
 
     /** Daftar tab Lebih Expense; mode all memerlukan hak Expense List. */
@@ -70,16 +63,9 @@ class ExpenseLapController extends Controller
         $in = $r->validate(['mode' => 'required|in:own,all', 'sub' => 'required|in:'.implode(',', ExpenseLap::LEBIH_SUB), 'q' => 'nullable|string|max:100']);
         Gate::authorize('menu', [$in['mode'] === 'own' ? self::MENU : self::LIST_MENU, 'View']);
         ServerDataTable::prepare($r);
-        $q = ExpenseLap::lebihQuery($in['sub']);
-        if ($in['mode'] === 'own' && ! ExpenseLap::superadmin()) {
-            $q->where('e.created_by', Auth::id());
-        }
-        ExpenseLap::search($q, $in['q'] ?? null);
-        $q->orderByDesc('e.app_management_date')->orderByDesc('e.id');
-        $page = ServerDataTable::page($r, $q, array_fill(0, 7, null), 'e.id');
-        $page->through(fn ($row) => ExpenseLap::rowView($row));
+        $term = $r->input('q');
 
-        return ServerDataTable::result($r, $page);
+        return $this->table($r, ExpenseGabungan::lebih($in['mode'] === 'own', $in['sub'], $term), $in['mode'] === 'own');
     }
 
     public function index(Request $r)

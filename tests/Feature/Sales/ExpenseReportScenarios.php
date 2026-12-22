@@ -263,6 +263,88 @@ trailer<<>>
         $this->getJson('/expense-report/kasbon-terbuka')->assertOk()->assertJsonCount(0, 'data');
     }
 
+    private function tabelExpense6(): void
+    {
+        foreach (['2026_12_06_090000_pr_departemen', '2026_12_11_090000_coa_expense', '2026_12_24_090000_kasbon_pr', '2026_12_25_090000_expense_lap'] as $m) {
+            (require base_path("database/migrations/{$m}.php"))->up();
+        }
+    }
+
+    private function daftar6(string $url): array
+    {
+        return $this->getJson($url)->assertOk()->json();
+    }
+
+    public function test_daftar_gabungan_memuat_laporan_program_dari_tolak_sampai_pengembalian(): void
+    {
+        $this->tabelExpense6();
+        $kasbon = $this->kasbonPaid6();
+        $id = $this->report6($kasbon, '1', '30000');
+        $finance = $this->finance6();
+
+        $this->login6($this->root6);
+        $row = $this->daftar6('/expense/data')['data'][0];
+        $this->assertSame(['program', $id, 'Pengajuan Biaya', '/expense-report/'.$id.'?dari=expense', null], [$row['sumber'], $row['id'], $row['jenis_label'], $row['view_url'], $row['revisi_url']]);
+        $this->assertSame(0, $this->daftar6('/expense/data?jenis=direct')['recordsFiltered']);
+        $this->assertSame(1, $this->daftar6('/expense/data?jenis=program')['recordsFiltered']);
+        $this->assertSame(1, $this->daftar6('/expense/semua/data?q='.urlencode((string) $row['program_nomor']))['recordsFiltered']);
+
+        // Ditolak Finance: revisi lewat form Input Expense, nomor tetap.
+        $this->login6($finance);
+        $this->post('/expense-report/'.$id.'/tolak', ['alasan_tolak' => 'Nota buram'])->assertSessionHasNoErrors();
+        $this->login6($this->root6);
+        $row = $this->daftar6('/expense/data')['data'][0];
+        $this->assertSame(['/expense-report/kasbon/'.$kasbon.'/buat?asal=expense', 'Nota buram', 'st-ditolak'], [$row['revisi_url'], $row['tolak_alasan'], $row['pill']]);
+        $detail = (int) DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $kasbon)->value('id');
+        $this->post('/expense-report/kasbon/'.$kasbon, ['asal' => 'expense', 'keterangan' => 'Revisi', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '30000']]])->assertSessionHasNoErrors()->assertRedirect('/expense');
+        $this->assertSame([1, $row['no_doc']], [DB::table('expense_report')->count(), DB::table('expense_report')->value('nomor')]);
+
+        // Disetujui dengan sisa kasbon: muncul di Perlu Upload, upload kembali ke Input Expense.
+        $this->login6($finance);
+        $this->post('/expense-report/'.$id.'/setujui')->assertSessionHasNoErrors();
+        $this->login6($this->root6);
+        $perlu = $this->daftar6('/expense/pengembalian/data?mode=own&sub=perlu')['data'];
+        $this->assertSame([[$id, true, '/expense-report/'.$id.'/pengembalian?asal=expense']], array_map(fn ($r) => [$r['id'], $r['can_send'], $r['kembali_url']], $perlu));
+        $this->get('/expense-report/'.$id.'/pengembalian?asal=expense')->assertOk()->assertInertia(fn ($p) => $p->where('asal', 'expense'));
+        $this->post('/expense-report/'.$id.'/pengembalian', ['asal' => 'expense', 'kembali_bank' => 'Bank BCA PT LabMania', 'kembali_tanggal' => '2026-11-14', 'bukti' => [UploadedFile::fake()->image('tf.png')]])
+            ->assertSessionHasNoErrors()->assertRedirect('/expense?tab=kembali&sub=verif');
+        $this->assertSame([0, 1], [$this->daftar6('/expense/pengembalian/data?mode=own&sub=perlu')['recordsFiltered'], $this->daftar6('/expense/pengembalian/data?mode=own&sub=verif')['recordsFiltered']]);
+        // Jumlah kolom yang dikirim tabel di halaman harus diterima (7 kolom data + nomor urut).
+        $kolom = fn (int $n) => http_build_query(['columns' => array_fill(0, $n, ['searchable' => 'true'])]);
+        foreach (['/expense/pengembalian/data?mode=own&sub=verif&' => 8, '/expense/selisih/data?mode=own&sub=belum&' => 8, '/expense/data?' => 10] as $url => $n) {
+            $this->getJson($url.$kolom($n))->assertOk();
+        }
+    }
+
+    public function test_daftar_gabungan_lebih_expense_program_dan_batas_hak(): void
+    {
+        $this->tabelExpense6();
+        $id = $this->report6($this->kasbonPaid6(), '1', '60000');
+        $finance = $this->finance6();
+        $this->login6($finance);
+        $this->post('/expense-report/'.$id.'/setujui')->assertSessionHasNoErrors();
+
+        // Finance bukan pemohon: tidak ada di Input Expense, ada di Expense List dengan Tandai Dibayar.
+        $this->grant6($finance, 'expense_lap', 'lihat');
+        $this->grant6($finance, 'expense_lap_list', 'lihat');
+        $this->login6($finance);
+        $this->assertSame(0, $this->daftar6('/expense/data')['recordsFiltered']);
+        $all = $this->daftar6('/expense/selisih/data?mode=all&sub=belum')['data'];
+        $this->assertSame([[$id, true, '/expense-report/'.$id.'?dari=expense_list']], array_map(fn ($r) => [$r['id'], $r['can_pay'], $r['view_url']], $all));
+        $this->assertSame(0, $this->daftar6('/expense/selisih/data?mode=all&sub=proses')['recordsFiltered']);
+        $this->post('/expense-report/'.$id.'/reimburse', ['reimburse_date' => '2026-11-14'])->assertSessionHasNoErrors();
+        $this->assertSame([0, 1], [$this->daftar6('/expense/selisih/data?mode=all&sub=belum')['recordsFiltered'], $this->daftar6('/expense/selisih/data?mode=all&sub=selesai')['recordsFiltered']]);
+
+        // Tanpa hak View Expense Report baris program tidak tampil; dengan hak itu pun pemohon lain tidak melihat milik orang.
+        $other = $this->user6('pemakai_daftar');
+        $this->grant6($other, 'expense_lap', 'lihat');
+        $this->grant6($other, 'expense_lap_list', 'lihat');
+        $this->login6($other);
+        $this->assertSame([0, 0], [$this->daftar6('/expense/data')['recordsFiltered'], $this->daftar6('/expense/semua/data')['recordsFiltered']]);
+        $this->grant6($other, 'expense_report', 'lihat');
+        $this->assertSame([0, 0], [$this->daftar6('/expense/data')['recordsFiltered'], $this->daftar6('/expense/semua/data')['recordsFiltered']]);
+    }
+
     public function test_visibility_download_and_menu_counts_follow_roles(): void
     {
         // Pemohon bukan Superadmin: hanya laporannya sendiri; Finance melihat semua; orang lain 403.

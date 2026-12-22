@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ExpenseGabungan;
 use App\Support\ExpenseLap;
 use App\Support\ExpenseLapReturn;
 use App\Support\QuotationFiles;
@@ -15,18 +16,17 @@ use Inertia\Inertia;
 /** Tab Pengembalian Kasbon (pemohon) dan verifikasinya (Finance) untuk Expense Report Kasbon PR (ESP-FR-21 sampai ESP-FR-23). */
 class ExpenseLapReturnController extends Controller
 {
-    /** Daftar tab Pengembalian Kasbon; mode own = dokumen sendiri (Superadmin semua), all = Expense List. */
+    /** Daftar tab Pengembalian Kasbon; mode own = dokumen sendiri (Superadmin semua), all = Expense List. Memuat juga laporan program (ESP-FR-13). */
     public function index(Request $r)
     {
         $in = $r->validate(['mode' => 'required|in:own,all', 'sub' => 'required|in:'.implode(',', ExpenseLapReturn::SUB), 'q' => 'nullable|string|max:100']);
         Gate::authorize('menu', [$in['mode'] === 'own' ? 'expense_lap' : 'expense_lap_list', 'View']);
         ServerDataTable::prepare($r);
-        $q = ExpenseLapReturn::query($in['sub']);
-        if ($in['mode'] === 'own' && ! ExpenseLap::superadmin()) {
-            $q->where('e.created_by', Auth::id());
-        }
+        $own = $in['mode'] === 'own';
+        $page = ServerDataTable::page($r, ExpenseGabungan::kembali($own, $in['sub'], $r->input('q')), array_fill(0, 8, null), 'g.id');
+        $page->setCollection(collect(ExpenseGabungan::rows($page->getCollection(), $own)));
 
-        return $this->page($r, $q, $in['q'] ?? null);
+        return ServerDataTable::result($r, $page);
     }
 
     /** Antrean Finance di Approval > Verifikasi Pengembalian Kasbon, bagian Kasbon PR. */

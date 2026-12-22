@@ -282,7 +282,7 @@ class ExpenseReportController extends Controller
     }
 
     /** Halaman Pengembalian Kasbon (pemohon): Harus Dikembalikan, bank tujuan, tanggal, nominal (otomatis), dan bukti transfer balik. */
-    public function returnForm(int $id)
+    public function returnForm(Request $request, int $id)
     {
         Gate::authorize('menu', ['expense_report', 'View']);
         $r = ExpenseReports::find($id);
@@ -292,7 +292,7 @@ class ExpenseReportController extends Controller
         $r->catatan_ditolak = $r->catatan_verifikasi;
 
         return Inertia::render('ExpenseReport/Pengembalian', ['report' => $r, 'kasbon' => $kasbon, 'program' => Sales::program((int) $kasbon->id_penjualan), 'journal' => ExpenseReports::journal($r, $kasbon), 'today' => today()->toDateString(),
-            'banks' => config('labmania.expense_bank'), 'coaPiutang' => config('labmania.expense_coa.piutang_kasbon'), 'company' => config('labmania.expense_coa.company')]);
+            'banks' => config('labmania.expense_bank'), 'coaPiutang' => config('labmania.expense_coa.piutang_kasbon'), 'company' => config('labmania.expense_coa.company'), 'asal' => $this->fromExpense($request) ? 'expense' : null]);
     }
 
     public function sendReturn(Request $r, int $id)
@@ -310,7 +310,7 @@ class ExpenseReportController extends Controller
             throw $e;
         }
 
-        return redirect('/expense-report?tab=pengembalian')->with('success', 'Bukti terkirim. Jurnal pengembalian terbentuk (draft) dan menunggu verifikasi Finance.');
+        return redirect($this->fromExpense($r) ? '/expense?tab=kembali&sub=verif' : '/expense-report?tab=pengembalian')->with('success', 'Bukti terkirim. Jurnal pengembalian terbentuk (draft) dan menunggu verifikasi Finance.');
     }
 
     public function verify(Request $r, int $id, string $action)

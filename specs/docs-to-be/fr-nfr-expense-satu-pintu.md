@@ -2,7 +2,7 @@
 
 - **Versi:** **TO BE** draf 7, 22-12-2026
 - **Sumber:** `input/Invoice & Pengajuan/2026-12-22-expense-report-satu-pintu-non-operation/`, `2026-12-22-form-expense-report-ui-sama/`, `2026-12-22-preview-jurnal-form-expense/`, `2026-12-22-tab-pengembalian-lebih-expense/`, `2026-12-22-nominal-pengembalian-kasbon/`, `2026-12-22-verifikasi-nominal-beda/`, dan `2026-12-22-keputusan-setelah-analisa-esp/` `[ESP]`; form Sendigs `[RE-E]`
-- **Status:** **DRAF.** Arah rancangan (Opsi A) disetujui pengguna; rincian bertanda `[USULAN]` menunggu konfirmasi. Tahap 1 sudah diimplementasikan 22-12-2026 (migrasi `2027_01_20_090000`, `2027_01_21_090000`), diterapkan ke `db_labmania` lokal 22-12-2026; tes browser dilakukan di salinan data. Tahap 2 belum.
+- **Status:** **DRAF.** Arah rancangan (Opsi A) disetujui pengguna; rincian bertanda `[USULAN]` menunggu konfirmasi. Tahap 1 sudah diimplementasikan 22-12-2026 (migrasi `2027_01_20_090000`, `2027_01_21_090000`), diterapkan ke `db_labmania` lokal 22-12-2026; tes browser dilakukan di salinan data. Tahap 2: ESP-FR-10 sampai ESP-FR-14 diimplementasikan 22-12-2026; ESP-FR-15 (menyembunyikan menu lama) belum, menunggu pengguna mencoba. Di Expense List, cakupan baris program mengikuti hak modul Expense Report (ESP-FR-12).
 - **Paket:** Non Operation, sidebar **Expense & Kasbon › Input Expense, Expense List**
 - **Modul terkait:** Laporan Expense `fr-nfr-expense-lap.md` (ELP), Expense Report program `fr-nfr-expense-report.md` (ER), Pengajuan Biaya `fr-nfr-pengajuan-biaya.md` (PB), Monitoring Budget, Profit Loss, Manage Peserta (Close Program), Role & Permission
 - **Mockup:** `ui-mockup/produk-to-be/Labmania.html` › Expense & Kasbon (`mod-expense-non-op.js`)

@@ -22,7 +22,10 @@ const props = defineProps<{ report: Record<string, any>; kasbon: { id: number; n
 
 const page = usePage();
 const fromApproval = computed(() => new URLSearchParams(page.url.split('?')[1] ?? '').get('dari') === 'approval');
-const back = computed(() => appUrl(fromApproval.value ? '/expense-report/approval' : '/expense-report'));
+// Dibuka dari daftar gabungan Input Expense atau Expense List: tombol kembali dan menu aktif mengikuti asalnya (ESP-FR-06).
+const dari = computed(() => new URLSearchParams(page.url.split('?')[1] ?? '').get('dari'));
+const asalExpense = computed(() => (dari.value === 'expense' ? '/expense' : dari.value === 'expense_list' ? '/expense/semua' : null));
+const back = computed(() => appUrl(fromApproval.value ? '/expense-report/approval' : asalExpense.value ?? '/expense-report'));
 const reviewing = computed(() => props.can.approve);
 const kategori = props.kasbon.tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost';
 const tgl = (iso?: string | null) => { if (!iso) return '—'; const d = new Date(`${String(iso).slice(0, 10)}T00:00:00`); return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
@@ -69,7 +72,7 @@ const send = () => confirmation.form(form, 'post', `/expense-report/${props.repo
 const start = () => { form.clearErrors(); paying.value = true; };
 </script>
 <template>
-    <Head :title="report.nomor" /><AppLayout :title="fromApproval ? 'Approval Expense Report' : 'Expense Report'" full-width>
+    <Head :title="report.nomor" /><AppLayout :title="fromApproval ? 'Approval Expense Report' : 'Expense Report'" :active-url="asalExpense ?? undefined" full-width>
         <PageHead :title="`${reviewing ? 'Approval ' : ''}Expense Report: ${report.nomor}`" :description="kasbon.deskripsi || ''" />
         <div v-if="report.status === 'ditolak' && report.alasan_tolak" class="notice er-gap" role="status"><span><b>Ditolak Finance.</b> Catatan: {{ report.alasan_tolak }}</span></div>
 
@@ -144,8 +147,8 @@ const start = () => { form.clearErrors(); paying.value = true; };
         <div class="form-actions er-actions">
             <Link class="btn btn-ghost" :href="back">← Back</Link>
             <template v-if="reviewing"><button type="button" class="btn btn-outline" :disabled="confirming" @click="decide(false)">Reject</button><button type="button" class="btn btn-primary primary" :disabled="confirming" @click="decide(true)">Approve</button></template>
-            <Link v-if="can.revise" class="btn btn-primary primary" :href="appUrl(`/expense-report/kasbon/${kasbon.id}/buat`)">Revisi Expense Report</Link>
-            <Link v-if="can.return" class="btn btn-primary primary" :href="appUrl(`/expense-report/${report.id}/pengembalian`)">Upload Bukti Pengembalian</Link>
+            <Link v-if="can.revise" class="btn btn-primary primary" :href="appUrl(`/expense-report/kasbon/${kasbon.id}/buat${asalExpense ? '?asal=expense' : ''}`)">Revisi Expense Report</Link>
+            <Link v-if="can.return" class="btn btn-primary primary" :href="appUrl(`/expense-report/${report.id}/pengembalian${asalExpense ? '?asal=expense' : ''}`)">Upload Bukti Pengembalian</Link>
             <Link v-if="can.verify" class="btn btn-primary primary" :href="appUrl(`/expense-report/verifikasi/${report.id}`)">Verifikasi Pengembalian</Link>
             <button v-if="can.pay" type="button" class="btn btn-primary primary" :disabled="confirming" @click="start">Tandai Dibayar</button>
         </div>

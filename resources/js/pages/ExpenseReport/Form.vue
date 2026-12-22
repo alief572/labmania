@@ -175,7 +175,8 @@ const back = appUrl(`/expense-report/program/${props.program.id}`);
 .er-in .er-qty { width: 72px; min-width: 0; text-align: right; }
 .er-in :deep(.er-nom), .er-in :deep(.money-input) { width: 124px; min-width: 0; }
 .er-in .er-ket { width: 150px; min-width: 0; }
-.er-upload { cursor: pointer; white-space: nowrap; display: inline-flex; width: auto; }
+.er-upload { position: relative; cursor: pointer; white-space: nowrap; display: inline-flex; width: auto; }
+.er-upload input[type="file"] { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
 .er-upload:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
 .er-in .hint { display: block; margin: 4px 0 0; font-size: 12px; }
 .er-in tfoot td, .er-jt tfoot td { border-top: 2px solid var(--line); background: var(--navy-50); }

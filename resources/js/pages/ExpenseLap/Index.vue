@@ -15,7 +15,7 @@ import { computed, ref } from 'vue';
 import { tanggal } from '../../types/prDepartemen';
 
 const props = defineProps<{ mode: 'own' | 'all'; canAdd: boolean; canReport: boolean; lebih: Record<'belum' | 'proses' | 'selesai', number>; laporan: { id: number; nomor: string } | null;
-    kembali: Record<'perlu' | 'verif' | 'selesai', number> | null; awal: { tab: string | null; sub: string | null } }>();
+    kembali: Record<'perlu' | 'verif' | 'selesai', number> | null; program: boolean; awal: { tab: string | null; sub: string | null } }>();
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 const keyword = ref('');
@@ -26,8 +26,9 @@ const error = ref('');
 const all = computed(() => props.mode === 'all');
 const title = computed(() => (all.value ? 'Expense List' : 'Input Expense'));
 const url = computed(() => (all.value ? '/expense/semua/data' : '/expense/data'));
+// Filter Jenis laporan hanya berarti bila laporan program ikut tampil (ESP-FR-10).
+const jenis = ref('');
 const columns = computed(() => ['#', 'No Dokumen', 'Tanggal', 'Nama Pemohon', 'Total Realisasi', 'Approval', 'Approval Date', 'Keterangan', 'Status', 'Aksi'].map((t, i) => ({ title: t, orderable: false, className: i === 4 ? 'dt-right' : undefined })));
-const pill = (phase: string) => (phase === 'disetujui' ? 'st-disetujui' : phase.startsWith('ditolak') ? 'st-ditolak' : 'st-menunggu');
 
 const picking = ref(false);
 
@@ -36,11 +37,11 @@ const tab = ref<'laporan' | 'kembali' | 'lebih'>(props.awal.tab === 'kembali' &&
 // Tab Pengembalian Kasbon (ESP-FR-21).
 const subKembali = ref<'perlu' | 'verif' | 'selesai'>(props.awal.sub === 'verif' || props.awal.sub === 'selesai' ? props.awal.sub : 'perlu');
 const subsKembali = [['perlu', 'Perlu Upload'], ['verif', 'Menunggu Verifikasi'], ['selesai', 'Selesai']] as const;
-const kembaliColumns = ['#', 'No. Expense / No. Kasbon', 'Keperluan / Pemohon', 'Tanggal Approval', 'Kelebihan Kasbon', 'Status', 'Aksi'].map((t, i) => ({ title: t, orderable: false, className: i === 4 ? 'dt-right' : undefined }));
+const kembaliColumns = ['#', 'No. Expense / No. Kasbon', 'Sumber', 'Keperluan / Pemohon', 'Tanggal Approval', 'Kelebihan Kasbon', 'Status', 'Aksi'].map((t, i) => ({ title: t, orderable: false, className: i === 5 ? 'dt-right' : undefined }));
 const statusKembali = (s: string | null) => (s === 'selesai' ? { cls: 'st-disetujui', text: 'Selesai' } : s ? { cls: 'st-menunggu', text: 'Menunggu Verifikasi' } : { cls: 'st-menunggu', text: 'Menunggu Pengembalian' });
 const sub = ref<'belum' | 'proses' | 'selesai'>('belum');
 const subs = [['belum', 'Belum Diproses'], ['proses', 'Diproses'], ['selesai', 'Dibayar']] as const;
-const lebihColumns = ['#', 'No. Expense / No. Kasbon', 'Keperluan / Pemohon', 'Tanggal Approval', 'Hutang Expense', 'Status', 'Aksi'].map((t, i) => ({ title: t, orderable: false, className: i === 4 ? 'dt-right' : undefined }));
+const lebihColumns = ['#', 'No. Expense / No. Kasbon', 'Sumber', 'Keperluan / Pemohon', 'Tanggal Approval', 'Hutang Expense', 'Status', 'Aksi'].map((t, i) => ({ title: t, orderable: false, className: i === 5 ? 'dt-right' : undefined }));
 function startCancel(row: { id: number; no_doc: string }) { cancelling.value = { id: row.id, no: row.no_doc }; form.alasan = ''; error.value = ''; form.clearErrors(); }
 function send() {
     error.value = '';
@@ -58,8 +59,8 @@ function send() {
             <button v-if="canAdd || canReport" type="button" class="btn btn-accent" @click="picking = true">+ Tambah Expense Report</button>
         </PageHead>
         <p class="notice">{{ all ? 'Seluruh Direct Expense dan Expense Report beserta status approval Finance dan Management.' : 'Direct Expense dan Expense Report kasbon yang Anda ajukan. Dokumen yang ditolak dapat direvisi dan diajukan ulang; yang sudah lolos Finance tidak dapat diubah.' }}</p>
-        <p v-if="laporan" class="notice el-saved" role="status"><span><b>{{ laporan.nomor }} tersimpan</b> dan menunggu approval Finance. Laporan program tercatat di menu Pengajuan Biaya › Expense Report.</span>
-            <Link class="btn btn-outline" :href="appUrl(`/expense-report/${laporan.id}`)">Lihat Laporan</Link></p>
+        <p v-if="laporan" class="notice el-saved" role="status"><span><b>{{ laporan.nomor }} tersimpan</b> dan menunggu approval Finance.</span>
+            <Link class="btn btn-outline" :href="appUrl(`/expense-report/${laporan.id}?dari=expense`)">Lihat Laporan</Link></p>
         <div class="batch-card">
             <div class="el-tabs" role="group" aria-label="Jenis daftar">
                 <button type="button" :class="{ on: tab === 'laporan' }" :aria-pressed="tab === 'laporan'" @click="tab = 'laporan'">Laporan Expense</button>
@@ -72,49 +73,52 @@ function send() {
             <div v-if="tab === 'lebih'" class="el-subs" role="group" aria-label="Tahap pembayaran">
                 <button v-for="[k, label] in subs" :key="k" type="button" :class="{ on: sub === k }" :aria-pressed="sub === k" @click="sub = k">{{ label }} ({{ lebih[k] }})</button>
             </div>
-            <div class="el-bar"><label class="el-search"><span class="sr-only">Cari</span><input v-model="keyword" type="search" maxlength="100" placeholder="Cari no dokumen, no kasbon, informasi, nama…" aria-label="Cari expense" /></label></div>
+            <div class="el-bar"><label v-if="program && tab === 'laporan'" class="el-jenis"><span class="sr-only">Jenis laporan</span><select v-model="jenis"><option value="">Semua jenis</option><option value="direct">Direct Expense</option><option value="kasbon">Kasbon PR</option><option value="program">Pengajuan Biaya</option></select></label><label class="el-search"><span class="sr-only">Cari</span><input v-model="keyword" type="search" maxlength="100" placeholder="Cari no dokumen, no kasbon, informasi, nama…" aria-label="Cari expense" /></label></div>
             <template v-if="tab === 'kembali'">
                 <ServerTable key="kembali" :url="appUrl('/expense/pengembalian/data')" label="Pengembalian Kasbon" :keyword="keyword" :filters="{ mode: props.mode, sub: subKembali }" :columns="kembaliColumns" refresh-on-visit>
                     <template #cell-0="{ number }">{{ number }}</template>
                     <template #cell-1="{ row }"><span class="code"><b>{{ row.no_doc }}</b></span><small class="el-sub">{{ row.no_kasbon }}</small></template>
-                    <template #cell-2="{ row }">{{ row.informasi }}<small class="el-sub">{{ row.nama }}</small><small v-if="row.kembali_catatan && !row.kembali_status" class="el-sub el-bad">Ditolak Finance: {{ row.kembali_catatan }}</small></template>
-                    <template #cell-3="{ row }">{{ tanggal(row.approval_date) }}</template>
-                    <template #cell-4="{ row }">{{ rupiah(Number(row.selisih)) }}</template>
-                    <template #cell-5="{ row }"><span class="badge" :class="statusKembali(row.kembali_status).cls">{{ statusKembali(row.kembali_status).text }}</span></template>
-                    <template #cell-6="{ row }"><Link class="btn sm" :class="row.can_send ? 'btn-accent' : 'btn-outline'" :href="appUrl(`/expense/${row.id}/pengembalian`)">{{ row.can_send ? 'Upload Bukti' : 'Lihat' }}</Link></template>
+                    <template #cell-2="{ row }">{{ row.sumber === 'program' ? 'Pengajuan Biaya' : 'Kasbon PR' }}<small v-if="row.program_nomor" class="el-sub">{{ row.program_nomor }}</small></template>
+                    <template #cell-3="{ row }">{{ row.informasi }}<small class="el-sub">{{ row.nama }}</small><small v-if="row.kembali_catatan && !row.kembali_status" class="el-sub el-bad">Ditolak Finance: {{ row.kembali_catatan }}</small></template>
+                    <template #cell-4="{ row }">{{ tanggal(row.approval_date) }}</template>
+                    <template #cell-5="{ row }">{{ rupiah(Number(row.selisih)) }}</template>
+                    <template #cell-6="{ row }"><span class="badge" :class="statusKembali(row.kembali_status).cls">{{ statusKembali(row.kembali_status).text }}</span></template>
+                    <template #cell-7="{ row }"><Link class="btn sm" :class="row.can_send ? 'btn-accent' : 'btn-outline'" :href="appUrl(row.kembali_url)">{{ row.can_send ? 'Upload Bukti' : 'Lihat' }}</Link></template>
                 </ServerTable>
-                <p class="el-note">Laporan muncul di sini setelah disetujui Management dengan sisa kasbon.</p>
+                <p class="el-note">Laporan muncul di sini setelah disetujui dengan sisa kasbon: Kasbon PR oleh Management, Pengajuan Biaya oleh Finance.</p>
             </template>
             <template v-else-if="tab === 'lebih'">
                 <ServerTable key="lebih" :url="appUrl('/expense/selisih/data')" label="Lebih Expense" :keyword="keyword" :filters="{ mode: props.mode, sub }" :columns="lebihColumns" refresh-on-visit>
                     <template #cell-0="{ number }">{{ number }}</template>
                     <template #cell-1="{ row }"><span class="code"><b>{{ row.no_doc }}</b></span><small class="el-sub">{{ row.no_kasbon }}</small></template>
-                    <template #cell-2="{ row }">{{ row.informasi }}<small class="el-sub">{{ row.nama }}</small></template>
-                    <template #cell-3="{ row }">{{ tanggal(row.approval_date) }}</template>
-                    <template #cell-4="{ row }">{{ rupiah(Math.abs(Number(row.selisih))) }}</template>
-                    <template #cell-5="{ row }"><RpState :rp="row.rp" /><small v-if="row.rp?.alasan" class="el-sub el-bad">{{ row.rp.alasan }}</small></template>
-                    <template #cell-6="{ row }"><Link class="btn btn-outline sm" :href="appUrl(`/expense/${row.id}`)">Lihat</Link></template>
+                    <template #cell-2="{ row }">{{ row.sumber === 'program' ? 'Pengajuan Biaya' : 'Kasbon PR' }}<small v-if="row.program_nomor" class="el-sub">{{ row.program_nomor }}</small></template>
+                    <template #cell-3="{ row }">{{ row.informasi }}<small class="el-sub">{{ row.nama }}</small></template>
+                    <template #cell-4="{ row }">{{ tanggal(row.approval_date) }}</template>
+                    <template #cell-5="{ row }">{{ rupiah(Math.abs(Number(row.selisih))) }}</template>
+                    <template #cell-6="{ row }"><template v-if="row.sumber === 'program'"><span class="badge" :class="row.pill">{{ row.phase === 'selesai' ? 'Dibayar' : 'Menunggu Dibayar' }}</span><small v-if="row.reimburse_date" class="el-sub">{{ tanggal(row.reimburse_date) }}</small></template><template v-else><RpState :rp="row.rp" /><small v-if="row.rp?.alasan" class="el-sub el-bad">{{ row.rp.alasan }}</small></template></template>
+                    <template #cell-7="{ row }"><Link class="btn sm" :class="row.can_pay ? 'btn-accent' : 'btn-outline'" :href="appUrl(row.view_url)">{{ row.can_pay ? 'Tandai Dibayar' : 'Lihat' }}</Link></template>
                 </ServerTable>
-                <p class="el-note">Lebih expense Kasbon PR dibayar Finance lewat Request Payment. Tab ini hanya memantau statusnya. Laporan Pengajuan Biaya ada di menu Pengajuan Biaya › Expense Report.</p>
+                <p class="el-note">Lebih expense Kasbon PR dibayar Finance lewat Request Payment. Lebih expense Pengajuan Biaya ditandai dibayar oleh Finance di Expense List.</p>
             </template>
-            <ServerTable v-else key="laporan" ref="table" :url="appUrl(url)" :label="title" :keyword="keyword" :filters="{}" :columns="columns" refresh-on-visit>
+            <ServerTable v-else key="laporan" ref="table" :url="appUrl(url)" :label="title" :keyword="keyword" :filters="{ jenis }" :columns="columns" refresh-on-visit>
                 <template #cell-0="{ number }">{{ number }}</template>
-                <template #cell-1="{ row }"><span class="code"><b>{{ row.no_doc }}</b></span><small class="el-sub">{{ row.jenis_label }}<template v-if="row.no_kasbon"> · {{ row.no_kasbon }}</template></small></template>
+                <template #cell-1="{ row }"><span class="code"><b>{{ row.no_doc }}</b></span><small class="el-sub">{{ row.jenis_label }}<template v-if="row.no_kasbon"> · {{ row.no_kasbon }}</template><template v-if="row.program_nomor"> · {{ row.program_nomor }}</template></small></template>
                 <template #cell-2="{ row }">{{ tanggal(row.tgl_doc) }}</template>
                 <template #cell-3="{ row }">{{ row.nama || '—' }}</template>
                 <template #cell-4="{ row }">{{ rupiah(Number(row.total_expense)) }}</template>
                 <template #cell-5="{ row }">{{ row.approver || '—' }}</template>
                 <template #cell-6="{ row }">{{ tanggal(row.approval_date) }}</template>
                 <template #cell-7="{ row }">{{ row.informasi }}</template>
-                <template #cell-8="{ row }"><span class="badge" :class="pill(row.phase)">{{ row.phase_label }}</span>
+                <template #cell-8="{ row }"><span class="badge" :class="row.pill">{{ row.phase_label }}</span>
                     <RpState :rp="row.rp" /><small v-if="row.selisih_note && !row.rp" class="el-sub">{{ row.selisih_note }}: {{ rupiah(Math.abs(Number(row.selisih))) }}</small>
-                    <small v-if="row.phase.startsWith('ditolak') && row.tolak_alasan" class="el-sub el-bad">{{ row.tolak_alasan }}</small></template>
+                    <small v-if="row.tolak_alasan && row.phase.startsWith('ditolak')" class="el-sub el-bad">{{ row.tolak_alasan }}</small></template>
                 <template #cell-9="{ row }"><div class="el-actions">
-                    <a class="el-ic" :href="appUrl(`/expense/${row.id}/print`)" target="_blank" rel="noopener" title="Print" aria-label="Cetak expense">
+                    <a v-if="row.print_url" class="el-ic" :href="appUrl(row.print_url)" target="_blank" rel="noopener" title="Print" aria-label="Cetak expense">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z" /></svg></a>
-                    <Link class="el-ic" :href="appUrl(`/expense/${row.id}`)" title="View" aria-label="Lihat expense">
+                    <Link class="el-ic" :href="appUrl(row.view_url)" title="View" aria-label="Lihat expense">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></svg></Link>
-                    <Link v-if="row.can_edit" class="el-ic" :href="appUrl(`/expense/${row.id}/edit`)" title="Edit" aria-label="Edit expense">
+                    <Link v-if="row.revisi_url" class="btn btn-accent sm" :href="appUrl(row.revisi_url)">Revisi</Link>
+                    <Link v-if="row.can_edit" class="el-ic" :href="appUrl(row.edit_url)" title="Edit" aria-label="Edit expense">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></Link>
                     <button v-if="row.can_cancel" type="button" class="el-ic el-del" title="Batalkan" aria-label="Batalkan expense" :disabled="confirming" @click="startCancel(row)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
@@ -133,7 +137,8 @@ function send() {
 </template>
 
 <style scoped>
-.el-bar { display: flex; justify-content: flex-end; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.el-jenis select { margin: 0; min-height: 38px; }
+.el-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .el-search input { width: 320px; max-width: 100%; margin: 0; }
 .el-sub { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-70); }
 .el-bad { color: #9C2636; }
