@@ -28,7 +28,7 @@ const placeholder = computed(() => (tab.value === 'riwayat' ? 'Cari nomor dokume
 // Status laporan kasbon (mockup MB_ST) dan status overbudget (MB_OB_ST).
 const MB_ST: [string, string][] = [['', 'Semua status laporan'], ['terlambat', 'Terlambat dilaporkan'], ['belum', 'Belum dilaporkan'], ['menunggu', 'Menunggu Approval Finance'], ['ditolak', 'Ditolak (revisi)'],
     ['menunggu_pengembalian', 'Menunggu Pengembalian'], ['menunggu_verifikasi', 'Menunggu Verifikasi'], ['menunggu_reimburse', 'Menunggu Dibayar'], ['selesai', 'Selesai']];
-const MB_OB_ST: [string, string][] = [['', 'Semua status'], ['menunggu', 'Menunggu Approval'], ['disetujui', 'Disetujui'], ['ditolak', 'Ditolak'], ['batal', 'Batal']];
+const MB_OB_ST: [string, string][] = [['', 'Semua status'], ['menunggu', 'Menunggu Approval'], ['disetujui', 'Disetujui (Waiting Payment / Paid)'], ['ditolak', 'Ditolak'], ['batal', 'Batal']];
 
 const serap = (v: number) => Math.round(v * 100);
 const date = (iso: string | null | undefined, month: 'short' | 'long' = 'short') => { if (!iso) return '—'; const d = new Date(`${String(iso).slice(0, 10)}T00:00:00`); return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleDateString('id-ID', { day: 'numeric', month, year: 'numeric' }); };
@@ -105,9 +105,11 @@ const cols = computed(() => ({ program: 8, kasbon: 8, riwayat: 7 })[tab.value] ?
 .toolbar { align-items: center; }
 .toolbar .search, .toolbar .search input { height: 44px; margin: 0; }
 .toolbar select { width: auto; max-width: 260px; margin: 0; }
+.toolbar .search input, .toolbar select { font-weight: 400; }
 .mb-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 14px 16px 12px; }
-.mb-kpis .kpi { cursor: default; } .mb-kpis .kpi:hover { transform: none; box-shadow: none; border-color: var(--line); }
-.mb-kpis .kpi-v { font-size: 19px; overflow-wrap: anywhere; }
+/* display: block membatalkan grid .kpi global, yang meregangkan isi kartu sehingga angka antar kartu tidak sejajar. */
+.mb-kpis .kpi { display: block; cursor: default; } .mb-kpis .kpi:hover { transform: none; box-shadow: none; border-color: var(--line); }
+.mb-kpis .kpi-v { font-size: 22px; margin: 2px 0 4px; overflow-wrap: anywhere; }
 .money { white-space: nowrap; text-align: right; } .nowrap { white-space: nowrap; } .num { width: 44px; }
 .neg { color: var(--orange-600); }
 .mb-ket, .mb-kep { white-space: pre-line; } .mb-ket { min-width: 200px; max-width: 280px; }
@@ -118,6 +120,7 @@ td.money .tag-ob { margin-left: 0; }
 .pb-obnom { color: #7A5A08; font-weight: 600; }
 .mb-bar { display: block; height: 6px; border-radius: 3px; background: var(--line); margin: 4px 0 2px auto; width: 110px; overflow: hidden; } .mb-bar i { display: block; height: 100%; background: var(--navy); }
 .mb-late { margin-top: 4px; }
+.mb-late::before { background: var(--orange-600); }
 @media (max-width: 1100px) { .mb-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .mb-kpis { grid-template-columns: 1fr; } }
 </style>
