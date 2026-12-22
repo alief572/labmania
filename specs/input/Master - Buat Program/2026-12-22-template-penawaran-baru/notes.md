@@ -8,3 +8,5 @@ Jawaban pengguna atas dua perbedaan dengan keputusan sebelumnya:
 
 1. Kalimat "Nilai Total adalah nilai yang dibayarkan oleh pelanggan..." (Request Labmania no 10): **dihapus, ikut PDF**.
 2. Kolom Diskon: **persentase** (input diskon quotation tetap Rupiah).
+
+Berkas PDF tidak masuk git (`specs/.gitignore`). Salinannya ada di folder ini pada laptop pengembang; aslinya dari pengguna.
