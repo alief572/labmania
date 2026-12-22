@@ -51,7 +51,7 @@ class InvoiceController extends Controller
             }
         }
 
-        return $query->select($done ? ['i.*', 'p.closed_date', 'b.id as setor_id', 'b.tanggal as setor_tanggal', 's.tanggal as tanggal_so', 'q.tanggal as tanggal_quotation'] : ['s.*', 'q.kepada_nama', 'q.nomor as nomor_quotation', 'q.tanggal as tanggal_quotation', 'p.nomor as nomor_program', 'p.revisi as revisi_program', 'q.revisi as revisi_quotation', 'p.jenis', 'p.closed_date', 'p.id_master_program', 'p.lokasi', 'p.tgl_mulai', 'p.tgl_selesai', 'u.nama as sales_nama'])->orderByDesc($done ? 'i.id' : 's.id');
+        return $query->select($done ? ['i.*', 'p.closed_date', 'b.id as setor_id', 'b.tanggal as setor_tanggal', 's.tanggal as tanggal_so', 's.status as status_so', 'q.tanggal as tanggal_quotation'] : ['s.*', 'q.kepada_nama', 'q.nomor as nomor_quotation', 'q.tanggal as tanggal_quotation', 'p.nomor as nomor_program', 'p.revisi as revisi_program', 'q.revisi as revisi_quotation', 'p.jenis', 'p.closed_date', 'p.id_master_program', 'p.lokasi', 'p.tgl_mulai', 'p.tgl_selesai', 'u.nama as sales_nama'])->orderByDesc($done ? 'i.id' : 's.id');
     }
 
     private function listing(object $r, bool $done): object
