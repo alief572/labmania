@@ -27,7 +27,7 @@
 <body>
     @foreach ($pages as $page)
         <section class="page" aria-label="Halaman {{ $loop->iteration }}">
-            <header>{!! $header !!}</header>
+            <header>{!! $page['header'] ?? $header !!}</header>
             <main>{!! $page['body'] !!}</main>
             <footer>{!! $page['footer'] !!}</footer>
         </section>
