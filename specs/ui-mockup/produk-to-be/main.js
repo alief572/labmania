@@ -380,6 +380,9 @@
     if (t.id === 'fervf') { state.erVf = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fpbj' || t.id === 'fpbs') { state[t.id === 'fpbj' ? 'pbJ' : 'pbS'] = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     if (t.id === 'fjenis') { state.jenis = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
+    // [LTP] centang lokasi & jam sama: lokasi & jam Master Program yang tampil berlaku untuk semua.
+    if (t.id === 'pf-sama' && inCostForm()) { pfStore(); state.pf.p.lokasiSama = t.checked; pfStore(); render(); }
+    if (t.id === 'srt-mp') { state.srtMp = { pj: state.mpPj, i: t.value }; render(); }
     if (t.dataset.field && state.form) {
       state.form.rows[+t.dataset.row][t.dataset.field] = Number(t.value) || '';
     }

@@ -16,12 +16,17 @@
     return Object.assign({}, l[0], { judul: l.map(x => x.judul).join(' + '), nomor: l.map(x => x.nomor).join(' + '), lingkup: [].concat(...l.map(x => x.lingkup || [])), list: l });
   };
   // Penjualan Program: q.mps = [{ mp, biaya, hargaJual, targetProfit }] satu per Master Program. q.biaya / q.hargaJual /
-  // q.targetProfit menyimpan jumlah seluruh Master Program (dipakai Quotation, Invoice, Pengajuan Biaya). Durasi, target
-  // peserta, tanggal, lokasi, trainer berlaku untuk seluruh program. Data tanpa mps = satu Master Program (q.mp).
+  // q.targetProfit menyimpan jumlah seluruh Master Program (dipakai Quotation, Invoice, Pengajuan Biaya). Target peserta,
+  // lokasi, dan waktu juga per Master Program ([LTP]); q.targetPeserta = target terbesar, q.lokasi / q.waktu = gabungan. Data tanpa mps = satu Master Program (q.mp).
   // Jadwal (tanggal, durasi, JP, trainer, asisten) juga per Master Program ([JMR-1]); data satu Master Program memakai isian program.
   const pjMps = q => (q && q.mps && q.mps.length ? q.mps : [{ mp: q.mp, biaya: q.biaya || [], hargaJual: q.hargaJual, targetProfit: q.targetProfit,
     tglMulai: q.tglMulai, tglSelesai: q.tglSelesai, durasi: q.durasi, jamPembelajaran: q.jamPembelajaran, trainer: q.trainer, asisten: q.asisten }]);
   const pjMulti = q => !!(q && q.mps && q.mps.length > 1);
+  // Lokasi dan jam per Master Program (input/Master - Buat Program/2026-12-22-lokasi-jam-target-per-program/ [LTP]); lokasiSama (default) = semua Master Program memakai lokasi & jam program.
+  const lokSama = q => !pjMulti(q) || q.lokasiSama !== false;
+  const mpLokasi = (q, m) => (m && !lokSama(q) ? m.lokasi || '' : q.lokasi || '');
+  const mpWaktu = (q, m) => (m && !lokSama(q) ? m.waktu || '' : q.waktu || '');
+  const mpTargetTxt = q => q.mps.map(m => `<span class="code">${esc(mprogById(m.mp).nomor)}</span> ${mpTarget(q, m)}`).join('<br>');
   const mprogById = id => db.mprog.find(x => x.id === id);
   // Lebih dari satu Master Program: satu objek gabungan (nomor digabung "+", paket = semua Product) untuk pemakai lama.
   const mpOf = q => {
@@ -91,8 +96,8 @@
       { label: 'Nomor' + QPJ08, cls: 'nowrap', render: q => `<span class="code">${esc(q.nomor)}</span>` },
       { label: 'Jenis', render: q => jenisTag(q.jenis) + (q.jenis === 'b2b' && companyOf(q) ? `<br><span class="muted">${esc(companyOf(q).nama)}</span>` : '') },
       { label: 'Master Program', cls: 'title', render: q => `${esc(paketOf(mpOf(q)).judul)}<br><span class="muted">${esc(mpOf(q).nomor)}</span>` },
-      { label: 'Pelaksanaan', render: q => pjMulti(q) ? `${fmtRange(q.tglMulai, q.tglSelesai)}${q.jamPembelajaran ? ` · ${q.jamPembelajaran} JP` : ''}<br><span class="muted">${esc(q.lokasi || '—')} · ${q.mps.length} Master Program: ${q.mps.map(m => `${fmtTgl(m.tglMulai)} ${esc((trainerById(m.trainer) || {}).nama || '—')}`).join('; ')}</span>${(q.reschedule || []).length ? `<br><span class="badge st-draft">Reschedule ${q.reschedule.length}×</span>` : ''}` : `${fmtRange(q.tglMulai, q.tglSelesai)}${q.jamPembelajaran ? ` · ${q.jamPembelajaran} JP` : ''}<br><span class="muted">${esc(q.lokasi || '—')}${q.trainer ? ` · Trainer: ${esc((trainerById(q.trainer) || {}).nama || '—')}` : ''}${q.asisten ? ` · Asisten: ${esc(asistenNama(q.asisten))}` : ''}</span>${(q.reschedule || []).length ? `<br><span class="badge st-draft">Reschedule ${q.reschedule.length}×</span>` : ''}` },
-      { label: 'Target peserta', cls: 'money', render: q => q.targetPeserta + (q.status === 'final' ? `<br><span class="muted">deal ${dealOf(q)}</span>` : '') },
+      { label: 'Pelaksanaan', render: q => pjMulti(q) ? `${fmtRange(q.tglMulai, q.tglSelesai)}${q.jamPembelajaran ? ` · ${q.jamPembelajaran} JP` : ''}<br><span class="muted">${esc(q.lokasi || '—')} · ${q.mps.length} Master Program: ${q.mps.map(m => `${fmtTgl(m.tglMulai)} ${esc((trainerById(m.trainer) || {}).nama || '—')}${lokSama(q) ? '' : ` (${esc([m.lokasi, m.waktu].filter(Boolean).join(', ') || '—')})`}`).join('; ')}</span>${(q.reschedule || []).length ? `<br><span class="badge st-draft">Reschedule ${q.reschedule.length}×</span>` : ''}` : `${fmtRange(q.tglMulai, q.tglSelesai)}${q.jamPembelajaran ? ` · ${q.jamPembelajaran} JP` : ''}<br><span class="muted">${esc(q.lokasi || '—')}${q.trainer ? ` · Trainer: ${esc((trainerById(q.trainer) || {}).nama || '—')}` : ''}${q.asisten ? ` · Asisten: ${esc(asistenNama(q.asisten))}` : ''}</span>${(q.reschedule || []).length ? `<br><span class="badge st-draft">Reschedule ${q.reschedule.length}×</span>` : ''}` },
+      { label: 'Target peserta', cls: 'money', render: q => pjMulti(q) ? (q.status === 'final' ? targetDealTxt(q) : mpTargetTxt(q)) : q.targetPeserta + (q.status === 'final' ? `<br><span class="muted">deal ${dealOf(q)}</span>` : '') },
       { label: 'Harga jual / peserta', cls: 'money', render: q => rp(q.hargaJual) },
       { label: 'Status', cls: 'nowrap', render: q => stBadge(q.status) + (q.status === 'final' ? `<br><span class="muted">→ ${NEXT[q.jenis]}</span>` : '') },
       { label: 'Action', cls: 'act', render: qtGear }
@@ -332,7 +337,7 @@
     return `<div class="sim-in"><p class="sim-in-h">Input simulasi <span>${note}</span></p>
       <div class="grid4">
         ${field('Durasi (hari)' + req, numInput('durasi', p.durasi, locked || !!mp, 'step="1" min="1"') + (mp ? hint(`otomatis dari tanggal · master: ${mp.durasi} hari`) : ''), E.durasi)}
-        ${field('Target peserta' + req, numInput('targetPeserta', p.targetPeserta, locked, `step="1" min="${p.jenis === 'b2b' ? B2B_MIN : 1}"`) + hint((mp ? `master: ${mp.targetPeserta}` : 'default 10, dapat diubah') + (p.jenis === 'b2b' ? ` · B2B minimal ${B2B_MIN}` : '')), E.targetPeserta)}
+        ${field(`Target peserta${isMulti() ? ' (Master Program ini)' : ''}` + req, numInput('targetPeserta', p.targetPeserta, locked, `step="1" min="${p.jenis === 'b2b' ? B2B_MIN : 1}"`) + hint((mp ? `master: ${mp.targetPeserta}` : 'default 10, dapat diubah') + (isMulti() ? ' · peserta yang mengikuti Master Program ini (Paket event + Per program)' : '') + (p.jenis === 'b2b' ? ` · B2B minimal ${B2B_MIN}` : '')), E.targetPeserta)}
         ${field(`Harga jual ${mp ? '' : 'standar '}/ peserta` + req, numInput('hargaJual', p.hargaJual, locked) + (mp ? hint(`master: ${rp(mp.hargaJual)}`) : ''), E.hargaJual)}
         ${field('Target profit (opsional)', numInput('targetProfit', p.targetProfit, locked))}
       </div></div>`;
@@ -369,19 +374,21 @@
   // Selama form terbuka, state.pf.p memegang isian Master Program yang sedang dipilih: costing (mp, biaya, hargaJual, targetProfit)
   // dan jadwalnya (tanggal, durasi, JP, trainer, asisten; [JMR-1]), sehingga bagian 1 – 4 dan hitungannya tetap sama.
   // Master Program lain disimpan di state.pf.mps; digabung saat simpan.
-  const MPS_F = ['mp', 'biaya', 'hargaJual', 'targetProfit', 'tglMulai', 'tglSelesai', 'durasi', 'jamPembelajaran', 'trainer', 'asisten'];
+  const MPS_F = ['mp', 'biaya', 'hargaJual', 'targetProfit', 'tglMulai', 'tglSelesai', 'durasi', 'jamPembelajaran', 'trainer', 'asisten', 'targetPeserta', 'lokasi', 'waktu'];
   // Master Program tambahan: tanggal, trainer, dan asisten kosong, dipilih sendiri (input/Master - Buat Program/2026-11-13-jawaban-usulan-multi-master/ [JUM-2]).
   const mpsEntry = mp => ({ mp: mp.id, biaya: clone(mp.biaya), hargaJual: mp.hargaJual, targetProfit: mp.targetProfit, tglMulai: '', tglSelesai: '', durasi: Number(mp.durasi) || 1,
-    jamPembelajaran: mp.jamPembelajaran || '', trainer: '', asisten: '' });
+    jamPembelajaran: mp.jamPembelajaran || '', trainer: '', asisten: '', targetPeserta: Number(mp.targetPeserta) || 10, lokasi: '', waktu: '' });
   function pfStore() {
     const pf = state.pf; if (!pf || pf.kind !== 'qt' || !pf.p.mp) return [];
     if (!pf.mps) { pf.mps = []; pf.mi = 0; }
     pf.mps[pf.mi] = Object.fromEntries(MPS_F.map(f => [f, pf.p[f]]));
+    if (pf.p.lokasiSama !== false) pf.mps.forEach(m => { m.lokasi = pf.p.lokasi; m.waktu = pf.p.waktu; }); // [LTP] lokasi & jam sama
     return pf.mps;
   }
   function pfLoad(i) { const pf = state.pf, m = pf.mps[i]; MPS_F.forEach(f => { pf.p[f] = m[f]; }); pf.mi = i; pf.errors = {}; }
   function pfFromRec(rec, mi = 0) {
-    const p = clone(rec), mps = clone(pjMps(rec)).map(m => Object.assign({ tglMulai: rec.tglMulai, tglSelesai: rec.tglSelesai, durasi: rec.durasi, jamPembelajaran: rec.jamPembelajaran, trainer: rec.trainer, asisten: rec.asisten }, m)).map(m => Object.assign(m, { biaya: m.biaya.map(b => { const c = Object.assign({}, b); delete c.mpi; return c; }) }));
+    const p = clone(rec), mps = clone(pjMps(rec)).map(m => Object.assign({ tglMulai: rec.tglMulai, tglSelesai: rec.tglSelesai, durasi: rec.durasi, jamPembelajaran: rec.jamPembelajaran, trainer: rec.trainer, asisten: rec.asisten,
+      targetPeserta: rec.targetPeserta, lokasi: rec.lokasi || '', waktu: rec.waktu || '' }, m)).map(m => Object.assign(m, { biaya: m.biaya.map(b => { const c = Object.assign({}, b); delete c.mpi; return c; }) }));
     delete p.mps;
     const pf = { p, mps, mi: Math.min(mi, mps.length - 1) };
     MPS_F.forEach(f => { p[f] = mps[pf.mi][f]; });
@@ -395,6 +402,10 @@
     Object.assign(out, { tglMulai: mulai[0] || '', tglSelesai: selesai[selesai.length - 1] || '', trainer: mps[0].trainer, asisten: mps[0].asisten,
       jamPembelajaran: mps.reduce((t, m) => t + (Number(m.jamPembelajaran) || 0), 0) || '' });
     out.durasi = durasiTgl(out) || mps.reduce((t, m) => t + (Number(m.durasi) || 0), 0);
+    // [LTP] lokasi & jam program = gabungan lokasi & jam Master Program bila berbeda; target program = target Master Program terbesar.
+    const uniq = f => [...new Set(mps.map(m => String(m[f] || '').trim()).filter(Boolean))].join(' / ');
+    if (out.lokasiSama === false && mps.length > 1) Object.assign(out, { lokasi: uniq('lokasi'), waktu: uniq('waktu') });
+    if (mps.every(m => m.targetPeserta !== '' && m.targetPeserta != null)) out.targetPeserta = Math.max(...mps.map(m => Number(m.targetPeserta) || 0));
     return out;
   }
   function pfAgg() {
@@ -403,12 +414,12 @@
       hargaJual: sum('hargaJual'), targetProfit: mps.every(m => m.targetProfit === '' || m.targetProfit == null) ? '' : sum('targetProfit') });
     return pjJadwalAgg(out, mps);
   }
-  const mpCalc = (p, m) => calc({ durasi: m.durasi, targetPeserta: p.targetPeserta, biaya: m.biaya, hargaJual: m.hargaJual });
+  const mpCalc = (p, m) => calc({ durasi: m.durasi, targetPeserta: mpTarget(p, m), biaya: m.biaya, hargaJual: m.hargaJual });
   const mpJadwalTxt = m => `${fmtRange(m.tglMulai, m.tglSelesai)}${m.durasi ? ` · ${m.durasi} hari` : ''}${m.jamPembelajaran ? ` · ${m.jamPembelajaran} JP` : ''}`;
   const mpTimTxt = m => `${esc((trainerById(m.trainer) || {}).nama || 'Trainer —')} · ${esc(m.asisten ? asistenNama(m.asisten) : 'Asisten —')}`;
   // Summary Nilai Program (input/Master - Buat Program/2026-11-16-summary-nilai-program/): khusus Penjualan Program
   // berisi lebih dari satu Master Program. Rincian per Master Program + simulasi atas nilai gabungan (jumlah semua
-  // Master Program, PJ-FR-32); target peserta sama untuk semua Master Program.
+  // Master Program, PJ-FR-32); target peserta per Master Program ([LTP], PJ-FR-40).
   const isMulti = () => !!(state.pf && state.pf.kind === 'qt' && pfStore().length > 1);
   function sumProgram(p) {
     const mps = pfStore(), cs = mps.map(m => mpCalc(p, m)), tot = k => cs.reduce((t, c) => t + (c[k] || 0), 0), agg = pfAgg();
@@ -416,23 +427,23 @@
     const tpTot = mps.some(m => tpOf(m) != null) ? mps.reduce((t, m) => t + (tpOf(m) || 0), 0) : null;
     const pct = c => (c.pendapatan > 0 ? `${(c.profit / c.pendapatan * 100).toFixed(1).replace('.', ',')}%` : '—');
     const ja = pjJadwalAgg({}, mps);
-    return `<div class="summary">${sumRow('Jadwal program', `${fmtRange(ja.tglMulai, ja.tglSelesai)} · ${ja.jamPembelajaran || 0} JP`)}${sumRow('Target peserta', `${nPeserta(p)} peserta <span class="muted">(ikut semua Master Program)</span>`)}${sumRow('Harga jual / peserta di quotation', rp(tot('harga')))}</div>
-      <div class="table-wrap gap-t"><table class="table pj-sum"><thead><tr><th>Master Program</th><th>Jadwal</th><th class="num">Harga jual / peserta</th><th class="num">Fixed Cost</th><th class="num">Variable Cost</th><th class="num">HPP</th><th class="num">Pendapatan</th><th class="num">Profit</th><th class="num">Margin</th><th class="num">Target profit</th></tr></thead><tbody>
+    return `<div class="summary">${sumRow('Jadwal program', `${fmtRange(ja.tglMulai, ja.tglSelesai)} · ${ja.jamPembelajaran || 0} JP`)}${sumRow('Target peserta', `${mps.map(m => `<span class="code">${esc(mprogById(m.mp).nomor)}</span> ${mpTarget(p, m)}`).join(' · ')} <span class="muted">(per Master Program, Paket event + Per program)</span>`)}${sumRow('Harga paket event / peserta', `${rp(tot('harga'))}${p.jenis === 'public' ? ' <span class="muted">(quotation Per program memakai harga Master Program-nya)</span>' : ''}`)}</div>
+      <div class="table-wrap gap-t"><table class="table pj-sum"><thead><tr><th>Master Program</th><th>Jadwal</th><th class="num">Target</th><th class="num">Harga jual / peserta</th><th class="num">Fixed Cost</th><th class="num">Variable Cost</th><th class="num">HPP</th><th class="num">Pendapatan</th><th class="num">Profit</th><th class="num">Margin</th><th class="num">Target profit</th></tr></thead><tbody>
       ${mps.map((m, i) => { const mp = mprogById(m.mp), c = cs[i], tp = tpOf(m);
-        return `<tr><td><span class="code">${esc(mp.nomor)}</span> ${esc(paketOf(mp).judul)}</td><td class="nowrap">${mpJadwalTxt(m) || '<span class="muted">—</span>'}</td>
-          <td class="num">${rp(c.harga)}</td><td class="num">${rp(c.fixed)}</td><td class="num">${rp(c.totalVar)}</td><td class="num">${rp(c.hpp)}</td><td class="num">${rp(c.pendapatan)}</td>
+        return `<tr><td><span class="code">${esc(mp.nomor)}</span> ${esc(paketOf(mp).judul)}</td><td class="nowrap">${mpJadwalTxt(m) || '<span class="muted">—</span>'}${p.lokasiSama === false ? `<br><span class="muted">${esc(m.lokasi || 'lokasi —')}${m.waktu ? ` · ${esc(m.waktu)}` : ''}</span>` : ''}</td>
+          <td class="num">${c.target}</td><td class="num">${rp(c.harga)}</td><td class="num">${rp(c.fixed)}</td><td class="num">${rp(c.totalVar)}</td><td class="num">${rp(c.hpp)}</td><td class="num">${rp(c.pendapatan)}</td>
           <td class="num ${c.profit < 0 ? 'neg' : ''}">${rp(c.profit)}</td><td class="num">${pct(c)}</td><td class="num">${tp == null ? '<span class="muted">—</span>' : rp(tp)}</td></tr>`; }).join('')}
-      </tbody><tfoot><tr><td colspan="2"><b>Total program</b> <span class="muted">${mps.length} Master Program</span></td><td class="num"><b>${rp(tot('harga'))}</b></td><td class="num"><b>${rp(tot('fixed'))}</b></td><td class="num"><b>${rp(tot('totalVar'))}</b></td><td class="num"><b>${rp(tot('hpp'))}</b></td><td class="num"><b>${rp(tot('pendapatan'))}</b></td>
+      </tbody><tfoot><tr><td colspan="3"><b>Total program (gabungan)</b> <span class="muted">${mps.length} Master Program</span></td><td class="num"><b>${rp(tot('harga'))}</b></td><td class="num"><b>${rp(tot('fixed'))}</b></td><td class="num"><b>${rp(tot('totalVar'))}</b></td><td class="num"><b>${rp(tot('hpp'))}</b></td><td class="num"><b>${rp(tot('pendapatan'))}</b></td>
         <td class="num ${tot('profit') < 0 ? 'neg' : ''}"><b>${rp(tot('profit'))}</b></td><td class="num"><b>${pct({ profit: tot('profit'), pendapatan: tot('pendapatan') })}</b></td><td class="num"><b>${tpTot == null ? '—' : rp(tpTot)}</b></td></tr></tfoot></table></div>
       <p class="hint">Fixed Cost dijumlah apa adanya dari tiap Master Program. Bila ada biaya yang dipakai bersama (mis. lokasi yang sama), sesuaikan nominalnya di Fixed Cost Master Program terkait (klik namanya di tabel atas).</p>
-      <p class="qtn-h gap-t">Simulasi nilai program (gabungan)</p>${simView(agg)}`;
+      <p class="qtn-h gap-t">Simulasi nilai program (gabungan)</p><p class="hint">Pendapatan, HPP, dan profit gabungan = jumlah semua Master Program pada targetnya masing-masing. Bila target berbeda, jumlah peserta di simulasi mengikuti target terbesar dan Master Program lain naik-turun sebanding targetnya.</p>${simView(agg)}`;
   }
   function mpsTable(p, locked) {
     const mps = pfStore(), mi = state.pf.mi, cs = mps.map(m => mpCalc(p, m)), tot = k => cs.reduce((t, c) => t + (c[k] || 0), 0);
     return `<div class="table-wrap"><table class="table pj-mps"><thead><tr><th>Master Program</th><th>Jadwal &amp; tim</th><th class="num">Harga jual / peserta</th><th class="num">HPP</th><th class="num">Profit</th><th class="act"><span class="sr-only">Aksi</span></th></tr></thead><tbody>
       ${mps.map((m, i) => { const mp = mprogById(m.mp), c = cs[i];
         return `<tr class="${i === mi ? 'on' : ''}"><td><button type="button" class="btn btn-ghost sm pj-mp-btn" data-act="pj-mp-pick" data-i="${i}" ${i === mi ? 'aria-current="true"' : ''}><span class="code">${esc(mp.nomor)}</span> ${esc(paketOf(mp).judul)}</button>${i === mi ? ' <span class="tag">tampil di bawah</span>' : ''}</td>
-          <td>${mpJadwalTxt(m) || '<span class="muted">Tanggal belum diisi</span>'}<br><span class="muted">${mpTimTxt(m)}</span></td>
+          <td>${mpJadwalTxt(m) || '<span class="muted">Tanggal belum diisi</span>'}<br><span class="muted">${mpTimTxt(m)} · target ${c.target}${p.lokasiSama === false ? ` · ${esc(m.lokasi || 'lokasi —')}` : ''}</span></td>
           <td class="num">${rp(c.harga)}</td><td class="num">${rp(c.hpp)}</td><td class="num ${c.profit < 0 ? 'neg' : ''}">${rp(c.profit)}</td>
           <td class="act">${!locked && mps.length > 1 ? `<button type="button" class="btn btn-ghost sm danger-t" data-act="pj-mp-del" data-i="${i}" aria-label="Hapus ${esc(mp.nomor)} dari penjualan ini">Hapus</button>` : ''}</td></tr>`; }).join('')}
       </tbody>${mps.length > 1 ? `<tfoot><tr><td><b>Total program</b> <span class="muted">${mps.length} Master Program</span></td><td>${(a => `${fmtRange(a.tglMulai, a.tglSelesai)} · ${a.jamPembelajaran || 0} JP`)(pjJadwalAgg({}, mps))}</td><td class="num"><b>${rp(tot('harga'))}</b></td><td class="num"><b>${rp(tot('hpp'))}</b></td><td class="num ${tot('profit') < 0 ? 'neg' : ''}"><b>${rp(tot('profit'))}</b></td><td></td></tr></tfoot>` : ''}</table></div>`;
@@ -442,7 +453,7 @@
     return `<div class="csec"><p class="csec-h">Master Program <span class="muted">satu penjualan boleh berisi lebih dari satu Master Program; tanggal, Jam Pembelajaran, trainer, asisten (bagian 1) dan costing (bagian 2 – 4) diisi per Master Program. Klik nama Master Program untuk menampilkan isiannya.</span></p>
       <div id="pf-mps">${mpsTable(p, locked)}</div>
       ${locked ? '' : `<div class="pickrow"><select class="input" id="pj-mp-add" aria-label="Tambah Master Program"><option value="">+ Tambah Master Program Final…</option>${opts.map(m => `<option value="${m.id}">${esc(m.nomor)} — ${esc(paketOf(m).judul)} · ${rp(m.hargaJual)}</option>`).join('')}</select></div>
-      <p class="hint">Master Program tambahan: pilih tanggal, trainer, dan asistennya sendiri (klik namanya). Harga jual / peserta di quotation = jumlah harga semua Master Program; peserta ikut semua Master Program. Target peserta, waktu, dan lokasi berlaku untuk seluruh program. Jadwal program = tanggal mulai paling awal s.d. selesai paling akhir.</p>`}
+      <p class="hint">Master Program tambahan: pilih tanggal, trainer, dan asistennya sendiri (klik namanya). Di quotation, Sales memilih cakupan: Paket event (peserta ikut semua Master Program, harga dijumlah) atau Per program (satu Master Program, harga program itu; Public saja). Target peserta diisi per Master Program; lokasi dan waktu berlaku untuk semua Master Program kecuali centang "lokasi dan waktu yang sama" di bagian 1 dihapus. Jadwal program = tanggal mulai paling awal s.d. selesai paling akhir.</p>`}
       ${state.pf.errors.mps ? `<div class="err"><i>!</i>${esc(state.pf.errors.mps)}</div>` : ''}</div>`;
   }
   const mpAktifTag = () => (state.pf && state.pf.kind === 'qt' && state.pf.mps && state.pf.mps.length > 1 ? ` · <span class="code">${esc(mprogById(state.pf.p.mp).nomor)}</span>` : '');
@@ -484,17 +495,18 @@
       const co = b2b ? field('Company' + req, `<select class="input" data-pf="company" ${locked ? 'disabled' : ''}><option value="">— Pilih Company aktif —</option>${db.company.filter(c => c.aktif || c.id === p.company)
         .map(c => `<option value="${c.id}" ${c.id === p.company ? 'selected' : ''}>${esc(c.kode)} — ${esc(c.nama)}${c.aktif ? '' : ' (nonaktif)'}</option>`).join('')}</select>${companyOf(p)
         ? `<span class="hint">${esc(companyOf(p).jenis)} · ${esc(companyOf(p).kota)} · PIC ${esc(companyOf(p).picNama || '—')}</span>` : '<span class="hint">dari Master Company</span>'}`, E.company) : '';
-      const multiHint = state.pf.mps && state.pf.mps.length > 1 ? `<p class="hint span3 mp-aktif-note">Tanggal, Jam Pembelajaran, trainer, dan asisten di bawah milik <b>${esc(mp.nomor)}</b>. Pilih Master Program lain di tabel atas untuk mengisi jadwalnya.</p>` : '';
+      const multiHint = state.pf.mps && state.pf.mps.length > 1 ? `<p class="hint span3 mp-aktif-note">Tanggal, Jam Pembelajaran, ${p.lokasiSama === false ? 'lokasi, waktu, ' : ''}target peserta, trainer, dan asisten di bawah milik <b>${esc(mp.nomor)}</b>. Pilih Master Program lain di tabel atas untuk mengisinya.</p>` : '';
       s1 = step(1, 'Informasi Penjualan', '', `
         <div class="grid3">
           ${field(state.pf.mps && state.pf.mps.length > 1 ? 'Master Program (costing yang tampil)' : 'Master Program', `<div class="static"><span class="code">${esc(mp.nomor)}</span> ${esc(paketOf(mp).judul)} <span class="muted">· ${esc(findRec('varian', paketOf(mp).varian).nama)} · ${esc(findRec('jenisSertifikasi', paketOf(mp).sertifikasi).nama)}</span></div>`)}
           ${co}
           ${multiHint}
+          ${state.pf.mps && state.pf.mps.length > 1 ? field('Lokasi dan waktu', `<label class="chk static"><input type="checkbox" id="pf-sama" ${p.lokasiSama !== false ? 'checked' : ''} ${locked ? 'disabled' : ''}> Semua Master Program di lokasi dan waktu yang sama</label><span class="hint">Hapus centang bila tiap Master Program punya lokasi atau jam sendiri; isi per Master Program.</span>`, '', 'span3') : ''}
           ${field('Tanggal mulai' + req, `<input class="input" type="date" data-pf="tglMulai" value="${esc(p.tglMulai)}" ${locked ? 'disabled' : ''}>`, E.tglMulai)}
           ${field('Tanggal selesai' + req, `<input class="input" type="date" data-pf="tglSelesai" value="${esc(p.tglSelesai)}" ${locked ? 'disabled' : ''}><span class="hint">durasi = selesai − mulai + 1 hari</span>`, E.tglSelesai)}
-          ${field('Waktu', `<input class="input" data-pf="waktu" value="${esc(p.waktu || '')}" maxlength="50" placeholder="mis. 09.00–15.15 WIB" ${locked ? 'disabled' : ''}><span class="hint">Jam pelaksanaan; tercetak di Penawaran & Formulir Konfirmasi</span>`)}
+          ${field(`Waktu${p.lokasiSama === false && state.pf.mps && state.pf.mps.length > 1 ? ' (Master Program ini)' : ''}`, `<input class="input" data-pf="waktu" value="${esc(p.waktu || '')}" maxlength="50" placeholder="mis. 09.00–15.15 WIB" ${locked ? 'disabled' : ''}><span class="hint">Jam pelaksanaan; tercetak di Penawaran & Formulir Konfirmasi</span>`)}
           ${field('Jam Pembelajaran' + req, `<div class="input-unit"><input class="input" id="pf-jp" data-pf="jamPembelajaran" aria-label="Jam Pembelajaran" type="number" min="1" step="1" inputmode="numeric" value="${esc(p.jamPembelajaran)}" placeholder="mis. 16" aria-describedby="pf-jp-unit" ${locked ? 'disabled' : ''}><span class="unit" id="pf-jp-unit">JP</span></div><span class="hint">Nilai awal dari Master Program; tercetak di Penawaran quotation</span>`, E.jamPembelajaran)}
-          ${field('Lokasi acara', `<input class="input" data-pf="lokasi" value="${esc(p.lokasi)}" maxlength="150" placeholder="mis. Offline Bekasi" ${locked ? 'disabled' : ''}>`)}
+          ${field(`Lokasi acara${p.lokasiSama === false && state.pf.mps && state.pf.mps.length > 1 ? ' (Master Program ini)' : ''}`, `<input class="input" data-pf="lokasi" value="${esc(p.lokasi)}" maxlength="150" placeholder="mis. Offline Bekasi" ${locked ? 'disabled' : ''}>`)}
           ${trainerField(p, locked, E.trainer)}
           ${asistenField(p, locked, E.asisten)}
         </div>
@@ -596,8 +608,9 @@
     });
     if (kind === 'qt') {
       const lain = pfStore().filter((m, i) => i !== state.pf.mi && (m.hargaJual === '' || m.hargaJual < 0 || !m.tglMulai || !m.tglSelesai || m.tglSelesai < m.tglMulai || !m.trainer || !m.asisten || !(Number(m.jamPembelajaran) > 0)
+        || !posInt(m.targetPeserta) || (p.jenis === 'b2b' && Number(m.targetPeserta) < B2B_MIN)
         || m.biaya.some(b => (b.manual && !String(b.item).trim()) || b.harga === '' || b.harga < 0)));
-      if (lain.length) E.mps = `Lengkapi tanggal, Jam Pembelajaran, trainer, asisten, harga jual, dan nominal biaya: ${lain.map(m => mprogById(m.mp).nomor).join(', ')}`;
+      if (lain.length) E.mps = `Lengkapi tanggal, Jam Pembelajaran, target peserta, trainer, asisten, harga jual, dan nominal biaya: ${lain.map(m => mprogById(m.mp).nomor).join(', ')}`;
     }
     state.pf.errors = E;
     return !Object.keys(E).length;
@@ -822,7 +835,9 @@
     if (tglBerubah) {
       out.push(`Nomor program menjadi ${rec.nomorDasar || rec.nomor}-rev${(rec.rev || 0) + 1}`);
       const nDeal = qs.filter(k => k.status === 'deal').length, nInv = qs.reduce((t, k) => t + invOfQtn(k).length, 0);
-      if (qs.length) out.push(`${qs.length} quotation naik revisi dan mendapat link konfirmasi baru`);
+      // Satu Penjualan Program = satu event (input/Master - Buat Program/2026-12-22-dampak-cakupan-quotation/ [DCQ-1]): quotation Per program ikut.
+      const nPil = qs.filter(k => typeof pilihanOf === 'function' && pilihanOf(k)).length;
+      if (qs.length) out.push(`${qs.length} quotation naik revisi dan mendapat link konfirmasi baru${nPil ? `, termasuk ${nPil} quotation Per program` : ''}`);
       if (nDeal) out.push(`${nDeal} quotation Deal kembali ke Terkirim dan perlu Deal ulang setelah peserta konfirmasi ulang`);
       if (ulang) out.push(`${ulang} peserta harus konfirmasi ulang dengan surat bertanggal baru`);
       if (sos.length) out.push(`${sos.length} Sales Order pindah ke tab SO Batal; SO -rev terbit saat Deal ulang`);
@@ -1109,9 +1124,9 @@
     const riwayat = [...document.querySelectorAll('.csec-h')].find(h => h.textContent.startsWith('Riwayat Reschedule'));
     return [
       { element: '.pf-formbar', popover: { title: draft ? 'Form Penjualan Program' : `Penjualan Program ${final ? 'Final' : 'Batal'}`, description: draft ? 'Angka disalin dari Master Program dan boleh disesuaikan untuk penjualan ini tanpa mengubah Master Program.' : final ? 'Program Final terkunci. Yang masih bisa diubah hanya jadwal, trainer, dan asisten lewat Reschedule.' : 'Program Batal tidak dapat diubah.' } },
-      { element: '#pf-mps', popover: { title: 'Master Program & costing', description: `Daftar Master Program dalam penjualan ini: jadwal, trainer, asisten, harga, HPP, dan profit masing-masing${draft ? '. <b>+ Tambah Master Program</b> untuk menggabungkan program lain; tiap program membawa jadwal dan costing sendiri' : ''}. Klik nama Master Program untuk menampilkan isiannya di bagian 1–4. Harga jual / peserta di quotation = jumlah semua Master Program; jadwal program = mulai paling awal s.d. selesai paling akhir.` } },
+      { element: '#pf-mps', popover: { title: 'Master Program & costing', description: `Daftar Master Program dalam penjualan ini: jadwal, trainer, asisten, target, harga, HPP, dan profit masing-masing${draft ? '. <b>+ Tambah Master Program</b> untuk menggabungkan program lain; tiap program membawa jadwal dan costing sendiri' : ''}. Klik nama Master Program untuk menampilkan isiannya di bagian 1–4. Harga jual / peserta di quotation = jumlah semua Master Program; jadwal program = mulai paling awal s.d. selesai paling akhir.` } },
       draft && { element: '#pj-mp-add', popover: { title: '+ Tambah Master Program', description: 'Pilih Master Program Final lain. Costing dan JP disalin; <b>tanggal, trainer, dan asisten dipilih sendiri</b> di bagian 1 (klik nama Master Program-nya).' } },
-      { element: tourStep(1), popover: { title: '1. Informasi Penjualan', description: `${b2b ? '<b>Company</b> wajib dipilih dari Master Company. ' : ''}Isi <b>tanggal mulai dan selesai</b> (durasi dihitung otomatis), waktu, <b>Jam Pembelajaran</b> (dicetak di Penawaran), lokasi, lalu input simulasi. Tanggal, Jam Pembelajaran, trainer, asisten, dan harga jual milik <b>Master Program yang sedang tampil</b>; target peserta, waktu, dan lokasi berlaku untuk seluruh program.` } },
+      { element: tourStep(1), popover: { title: '1. Informasi Penjualan', description: `${b2b ? '<b>Company</b> wajib dipilih dari Master Company. ' : ''}Isi <b>tanggal mulai dan selesai</b> (durasi dihitung otomatis), waktu, <b>Jam Pembelajaran</b> (dicetak di Penawaran), lokasi, lalu input simulasi. Tanggal, Jam Pembelajaran, trainer, asisten, dan harga jual milik <b>Master Program yang sedang tampil</b>, begitu juga <b>target peserta</b>. Lokasi dan waktu berlaku untuk semua Master Program selama centang <b>Semua Master Program di lokasi dan waktu yang sama</b> aktif; hapus centang bila tiap program punya lokasi atau jam sendiri.` } },
       { element: tourField('Trainer'), popover: { title: 'Trainer', description: 'Wajib, dari Master Trainer aktif. Satu trainer per event; menerima Surat Tugas.' } },
       { element: tourField('Asisten trainer'), popover: { title: 'Asisten trainer', description: 'Wajib, staf LabMania dari Master User. Ikut tercetak di Surat Tugas.' } },
       { element: tourStep(2), popover: { title: '2–3. Fixed & Variable Cost', description: 'Costing Master Program yang sedang tampil (nomornya di judul bagian). Nominal dan item boleh disesuaikan; item bernilai 0 dibuang saat disimpan.' } },

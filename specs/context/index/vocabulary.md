@@ -18,7 +18,8 @@ wrong search, not with everything.
 
 | You hear | It is | Not |
 |---|---|---|
-| _{business term}_ | _{the artifact and/or code name, with the file it lives in}_ | _{the plausible guess that returns nothing}_ |
+| "paket" | Tiga hal berbeda: **Paket event** = cakupan quotation (`quotation.id_penjualan_master` NULL, QTN-FR-48); **harga paket B2B** = all-in s.d. 25 peserta (QTN-FR-20); **Paket Produk** = Product di Master Data | Mencari "paket" di Penjualan Program: jenis gabungan Paket / Hybrid sudah dihapus `[CQP]` |
+| "event" | Satu **Penjualan Program** (`penjualan_program`), boleh berisi beberapa Master Program (`penjualan_program_master`) | Tabel atau menu bernama event |
 
 Four trap shapes worth watching for, all of which produce a confident wrong
 answer rather than an empty result:
@@ -38,9 +39,9 @@ answer rather than an empty result:
 Group by the same areas the workbook's Modules sheet uses, so the vocabulary,
 the ERD, and the class diagram cannot disagree about what a module is.
 
-### {Module}
+### Penjualan Program dan Quotation
 
-- **{business term}** — {name here}; {where it is defined}
-- **{business term}** — {name here}
-
-_Empty. Add a term the first time someone has to ask what it maps to._
+- **Cakupan quotation (Paket event / Per program)** — `quotation.id_penjualan_master` (NULL = Paket event); `docs-to-be/fr-nfr-quotation.md` QTN-FR-48; mockup `mod-quotation.js` `k.pjm`
+- **Target peserta per Master Program** — `penjualan_program_master.target_peserta`; PJ-FR-40; mockup `mpTarget()` di `core.js`
+- **Lokasi dan waktu sama** — `penjualan_program.lokasi_sama`; PJ-FR-39; mockup `pj.lokasiSama`, `lokSama()` di `mod-program.js`
+- **Summary gabungan** — Summary Nilai Program, baris Total program (gabungan); PJ-FR-35, PJ-FR-40

@@ -241,6 +241,9 @@
 
   // Pengali variable cost = target peserta, sama untuk Master Program, Public, dan B2B (input/Master - Buat Program/2026-10-25-jalur-public-b2b/).
   const nPeserta = p => Number(p.targetPeserta) || 0;
+  // Target per Master Program (input/Master - Buat Program/2026-12-22-lokasi-jam-target-per-program/ [LTP]) = peserta yang mengikuti Master Program itu (Paket event + Per program);
+  // data lama tanpa isian memakai target program.
+  const mpTarget = (p, m) => (m && m.targetPeserta !== '' && m.targetPeserta != null ? Number(m.targetPeserta) || 0 : nPeserta(p));
   // B2B minimal 10 peserta, dari Penjualan Program sampai Quotation (input/Master - Buat Program/2026-10-30-b2b-quotation-allin-min10/).
   const B2B_MIN = 10;
   // Nominal × faktor satuan: Event / Peserta/Event = 1, Day / Peserta/Day = durasi (fr-nfr-master-program.md bagian 8).
@@ -248,14 +251,20 @@
 
   // Penjualan Program dengan beberapa Master Program (p.mps): biaya per hari memakai durasi Master Program masing-masing
   // (input/Master - Buat Program/2026-11-13-jawaban-multi-master-refund-top/ [JMR-1]); sisanya sama.
+  // Beberapa Master Program dengan target berbeda [LTP]: satu "peserta" simulasi = campuran sebanding target tiap Master Program,
+  // sehingga pada target (n = target terbesar) pendapatan = jumlah target × harga dan biaya variable = jumlah target × biaya per peserta
+  // tiap Master Program. Bila semua target sama, hasilnya sama dengan hitungan lama (harga dan biaya per peserta dijumlah).
   function calc(p) {
-    const n = nPeserta(p);
-    const parts = p.mps && p.mps.length ? p.mps.map(m => ({ d: Number(m.durasi != null ? m.durasi : p.durasi) || 0, biaya: m.biaya || [] })) : [{ d: Number(p.durasi) || 0, biaya: p.biaya }];
-    const sumT = tipe => parts.reduce((t, x) => t + x.biaya.filter(b => b.tipe === tipe).reduce((s, b) => s + perUnit(b, x.d), 0), 0);
-    const fixed = sumT('fixed'), varPer = sumT('variable');
+    const multi = !!(p.mps && p.mps.length > 1);
+    const parts = p.mps && p.mps.length ? p.mps.map(m => ({ d: Number(m.durasi != null ? m.durasi : p.durasi) || 0, biaya: m.biaya || [], n: mpTarget(p, m), h: Number(m.hargaJual) || 0 }))
+      : [{ d: Number(p.durasi) || 0, biaya: p.biaya, n: nPeserta(p), h: Number(p.hargaJual) || 0 }];
+    parts.forEach(x => { x.v = x.biaya.filter(b => b.tipe === 'variable').reduce((s, b) => s + perUnit(b, x.d), 0); });
+    const n = multi ? Math.max(...parts.map(x => x.n)) : nPeserta(p), w = x => (n ? x.n / n : 0);
+    const fixed = parts.reduce((t, x) => t + x.biaya.filter(b => b.tipe === 'fixed').reduce((s, b) => s + perUnit(b, x.d), 0), 0);
+    const varPer = multi ? parts.reduce((t, x) => t + x.v * w(x), 0) : parts.reduce((t, x) => t + x.v, 0);
     const totalVar = varPer * n;
     const hpp = fixed + totalVar;
-    const harga = Number(p.hargaJual) || 0;
+    const harga = multi ? parts.reduce((t, x) => t + x.h * w(x), 0) : Number(p.hargaJual) || 0;
     const pendapatan = harga * n; // tanpa diskon untuk sementara (input/Master - Buat Program/2026-10-23-tanpa-diskon/)
     const profit = pendapatan - hpp;
     const bepHarga = n ? hpp / n : null;
@@ -271,7 +280,7 @@
       while (bepPeserta > 1 && at(bepPeserta - 1).profit >= 0) bepPeserta--;
       while (at(bepPeserta).profit < 0 && bepPeserta < 1e6) bepPeserta++;
     }
-    return { fixed, varPer, totalVar, hpp, target: n, harga, pendapatan, profit, bepHarga, bepPeserta, at };
+    return { fixed, varPer, totalVar, hpp, target: n, harga, pendapatan, profit, bepHarga, bepPeserta, at, multi, parts };
   }
 
   const pidOf = nomor => db.paket.find(p => p.nomor === nomor).id;

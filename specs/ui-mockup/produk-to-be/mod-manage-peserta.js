@@ -35,7 +35,7 @@
     if (pj) {
       const tr = trainerById(pj.trainer), co = pj.jenis === 'b2b' ? companyOf(pj) : null, n = mpPeserta(pj).length;
       const info = `${jenisTag(pj.jenis)} <b>${esc(mpJudul(pj))}</b> · ${fmtRange(pj.tglMulai, pj.tglSelesai)} (${Number(pj.durasi) || 1} hari) · ${esc(pj.lokasi || '—')}
-        <br>Trainer <b>${esc(tr ? tr.nama : '—')}</b>${co ? ` · Company <b>${esc(co.nama)}</b>` : ''} · Peserta Deal <b>${n}</b> / ${nPeserta(pj)} · ${mpStatus(pj)}`;
+        <br>Trainer <b>${esc(tr ? tr.nama : '—')}</b>${co ? ` · Company <b>${esc(co.nama)}</b>` : ''} · Peserta Deal ${pjMulti(pj) ? targetDealTxt(pj, ' · ') : `<b>${n}</b> / ${nPeserta(pj)}`} · ${mpStatus(pj)}`;
       const dis = n ? '' : 'disabled title="Belum ada peserta Deal"';
       return `${pageHead(`Peserta — ${esc(pj.nomor)}`, info, 'MP-FR-04 – MP-FR-08, MP-FR-11',
         '<button class="btn btn-ghost" data-act="mp-back">← Semua Program</button>')}
@@ -85,7 +85,7 @@
       { label: 'Jenis', render: x => jenisTag(x.jenis) },
       { label: 'Tanggal & Lokasi', render: x => `${fmtRange(x.tglMulai, x.tglSelesai)}<br><span class="muted">${esc(x.lokasi || '—')}</span>` },
       { label: 'Trainer', render: x => esc((trainerById(x.trainer) || {}).nama || '—') },
-      { label: 'Peserta (Deal / Target)', cls: 'nowrap', render: x => `<b>${mpPeserta(x).length}</b> / ${nPeserta(x)}` },
+      { label: 'Peserta (Deal / Target)', cls: 'nowrap', render: x => pjMulti(x) ? targetDealTxt(x) : `<b>${mpPeserta(x).length}</b> / ${nPeserta(x)}` },
       { label: 'Status', cls: 'nowrap', render: x => mpStatus(x) },
       { label: 'Action', cls: 'act', render: x => gearMenu(x, [['mp-open', 'Lihat Peserta']].concat(!x.closed && can('mpst', 'm') ? [['mp-close', 'Close Program', true]] : [])) }
     ]);
@@ -219,7 +219,7 @@
     .filter(x => state.status === 'all' || (MON_TL[state.status] && MON_TL[state.status][1](x)))
     .filter(x => matches([x.p.nama, pesertaCo(x.p), x.p.email, x.p.telp, x.pj.nomor, mpJudul(x.pj), x.k.nomor, (salesOf(x.k) || {}).nama, x.s.lsp, x.s.skema, x.s.noLatih, x.s.noBnsp]));
   const badgeOn = (on, txt) => `<span class="badge ${on ? 'on' : 'off'}">${esc(txt)}</span>`;
-  const latihTxt = s => `${s.noMp ? s.noMp.map(n => `<span class="code">${esc(n)}</span>`).join('<br>') : s.noLatih ? `<span class="code">${esc(s.noLatih)}</span>` : '<span class="muted">Belum terbit</span>'}<br>${badgeOn(s.kirim !== 'belum', SERT_KIRIM[s.kirim])}${s.tglKirim ? ` <span class="muted">${fmtTgl(s.tglKirim)}${s.via ? ` · ${esc(s.via)}` : ''}</span>` : ''}`;
+  const latihTxt = s => `${s.noMp ? s.noMp.filter(Boolean).map(n => `<span class="code">${esc(n)}</span>`).join('<br>') : s.noLatih ? `<span class="code">${esc(s.noLatih)}</span>` : '<span class="muted">Belum terbit</span>'}<br>${badgeOn(s.kirim !== 'belum', SERT_KIRIM[s.kirim])}${s.tglKirim ? ` <span class="muted">${fmtTgl(s.tglKirim)}${s.via ? ` · ${esc(s.via)}` : ''}</span>` : ''}`;
   const bnspTxt = (pj, s) => !monSert(pj) ? '<span class="muted">— (program pelatihan)</span>'
     : `${badgeOn(s.hasil === 'k', SERT_HASIL[s.hasil])} <span class="muted">${SERT_METODE[s.metode]}</span><br><span class="muted">${esc(s.lsp || 'LSP —')} · ${esc(s.skema || 'skema —')}</span>
       <br><span class="muted">${s.noBnsp ? `No. <span class="code">${esc(s.noBnsp)}</span> · ` : ''}Diterima ${s.bnspTerima ? fmtTgl(s.bnspTerima) : '—'} · Dikirim ${s.bnspKirim ? fmtTgl(s.bnspKirim) : '—'} · ID card ${SERT_IDCARD[s.idcard].toLowerCase()}</span>`;
@@ -236,10 +236,20 @@
   const namaSrt = x => x.s.namaSrt || x.p.nama;
   // Beberapa Master Program ([JMR-2]): satu sertifikat per Master Program (Product), nomor masing-masing di s.noMp;
   // konfirmasi nama tetap satu per peserta. Judul, tanggal, JP, dan trainer dari Master Program itu.
-  const sertBagian = pj => (pjMulti(pj) ? pj.mps.map((m, i) => ({ i, judul: paketOf(mprogById(m.mp)).judul, nomor: mprogById(m.mp).nomor, tglMulai: m.tglMulai, tglSelesai: m.tglSelesai, jp: m.jamPembelajaran, trainer: m.trainer })) : [null]);
-  const sertPages = (x, draft) => sertBagian(x.pj).map(b => pageSertifikat(x, draft, b)).join('');
+  // Sertifikat disediakan untuk semua Master Program yang diikuti; peserta quotation Per program hanya program pilihannya.
+  // Sales memilih Master Program yang dicetak di tab Sertifikat (input/Master - Buat Program/2026-12-22-sertifikat-disediakan-semua-program/ [SDS]).
+  const sertBagian = (pj, k) => { const pil = pjMulti(pj) && k && k.pjm !== '' && k.pjm != null && pj.mps[k.pjm] ? +k.pjm : null;
+    return pjMps(pj).map((m, i) => ({ m, i })).filter(({ i }) => pil === null || i === pil)
+      .map(({ m, i }) => (pjMulti(pj) ? { i, judul: paketOf(mprogById(m.mp)).judul, nomor: mprogById(m.mp).nomor, tglMulai: m.tglMulai, tglSelesai: m.tglSelesai, jp: m.jamPembelajaran, trainer: m.trainer, lokasi: mpLokasi(pj, m) } : null)); };
+  const sertJudulTxt = x => (pjMulti(x.pj) ? `<span class="muted">${sertBagian(x.pj, x.k).map(b => esc(b.judul)).join(' · ')}</span><br>` : '');
+  // Nomor per Master Program disimpan di s.noMp[indeks Master Program]; s.noLatih = nomor pertama (penanda sudah terbit).
+  const sertTerbit = (x, t) => { const bag = sertBagian(x.pj, x.k), no = []; bag.forEach(b => { no[b ? b.i : 0] = sertNo(t); });
+    Object.assign(x.s, { noLatih: no.find(Boolean), noMp: bag[0] ? no : null, tglTerbit: t, fileLatih: '' }); };
+  const srtPilih = pj => (state.srtMp && state.srtMp.pj === pj.id ? state.srtMp.i : 'all');
+  const sertCetak = x => sertBagian(x.pj, x.k).filter(b => !b || srtPilih(x.pj) === 'all' || b.i === +srtPilih(x.pj));
+  const sertPages = (x, draft) => sertCetak(x).map(b => pageSertifikat(x, draft, b)).join('');
   function pageSertifikat(x, draft = false, b = null) {
-    const pj = b ? Object.assign({}, x.pj, { tglMulai: b.tglMulai, tglSelesai: b.tglSelesai, jamPembelajaran: b.jp, trainer: b.trainer }) : x.pj, tr = trainerById(pj.trainer), s = x.s;
+    const pj = b ? Object.assign({}, x.pj, { tglMulai: b.tglMulai, tglSelesai: b.tglSelesai, jamPembelajaran: b.jp, trainer: b.trainer, lokasi: b.lokasi }) : x.pj, tr = trainerById(pj.trainer), s = x.s;
     const noS = b && s.noMp ? s.noMp[b.i] : s.noLatih;
     return pdfPage(`<div class="srt-doc${draft ? ' srt-draft' : ''}">${draft ? '<p class="srt-wm" aria-hidden="true">DRAFT</p>' : ''}<p class="srt-h">SERTIFIKAT</p><p class="srt-no">Nomor: ${draft ? '(terbit setelah nama dikonfirmasi)' : esc(noS)}</p>
       <p>diberikan kepada</p><p class="srt-nama">${esc(namaSrt(x))}</p><p class="srt-inst">${esc(pesertaCo(x.p))}</p>
@@ -256,9 +266,10 @@
     if (tunda.length && tunda.length === list.length) { toast(`Konfirmasi nama dulu: ${tunda.map(x => x.p.nama).join(', ')}. Kirim draft sertifikat ke peserta, lalu catat jawabannya.`, 'warn'); return; }
     list = list.filter(x => x.s.noLatih || x.s.namaOk);
     const baru = list.filter(x => !x.s.noLatih);
-    baru.forEach(x => { const bag = sertBagian(x.pj), no = bag.map(() => sertNo(todayIso)); Object.assign(x.s, { noLatih: no[0], noMp: bag[0] ? no : null, tglTerbit: todayIso, fileLatih: '' }); });
+    baru.forEach(x => sertTerbit(x, todayIso));
     if (baru.length) logAct('Manage Peserta', 'Sertifikat', 'Tambah', judul, null, `Buat sertifikat pelatihan ${baru.length} peserta: ${baru.map(x => x.s.noLatih).join(', ')}`);
-    openModal({ title: `Sertifikat: ${judul}`, wide: 'x', info: true, body: pdfWrap(list.map(x => sertPages(x)).join(''), `${list.reduce((t, x) => t + sertBagian(x.pj).length, 0)} sertifikat${baru.length ? ` (${baru.length} baru dibuat)` : ''}${tunda.length ? ` · ${tunda.length} belum dibuat karena nama belum dikonfirmasi` : ''} · template sementara${QSRT}`), onMount: pdfMount });
+    if (!list.some(x => sertCetak(x).length)) { toast('Tidak ada sertifikat untuk Master Program yang dipilih; ubah pilihan Cetak di atas tabel', 'warn'); if (baru.length) toast(`${baru.length} sertifikat dibuat`); return; }
+    openModal({ title: `Sertifikat: ${judul}`, wide: 'x', info: true, body: pdfWrap(list.map(x => sertPages(x)).join(''), `${list.reduce((t, x) => t + sertCetak(x).length, 0)} sertifikat${baru.length ? ` (${baru.length} baru dibuat)` : ''}${tunda.length ? ` · ${tunda.length} belum dibuat karena nama belum dikonfirmasi` : ''} · template sementara${QSRT}`), onMount: pdfMount });
     if (baru.length) toast(`${baru.length} sertifikat dibuat`);
   }
   // ---------- Konfirmasi nama sebelum sertifikat terbit (SRT-FR-04) ----------
@@ -303,16 +314,17 @@
   const sertRowsOf = pj => mpPeserta(pj).map(({ p, k }) => ({ pj, p, k, s: sertOf(p) }));
   function listSertProg(pj) {
     const all = sertRowsOf(pj), belum = all.filter(x => !x.s.noLatih && x.s.namaOk).length, cek = all.filter(x => !x.s.noLatih && !x.s.namaOk).length;
-    const bar = `<div class="srt-bar"><span class="muted">${all.length - belum} dari ${all.length} sertifikat pelatihan sudah dibuat${QSRT}</span>
-      <span><button type="button" class="btn btn-outline sm" data-act="srt-draft-all" data-id="${pj.id}" ${cek ? '' : 'disabled'}>Draft untuk dicek (${cek})</button>
+    const bar = `<div class="srt-bar"><span class="muted">${all.filter(x => x.s.noLatih).length} dari ${all.length} peserta sudah dibuatkan sertifikat pelatihan${pjMulti(pj) ? '; satu sertifikat per Master Program yang diikuti' : ''}${QSRT}</span>
+      <span>${pjMulti(pj) ? selectFilter('srt-mp', 'Sertifikat yang dicetak', srtPilih(pj), [['all', 'Cetak semua Master Program'], ...pj.mps.map((m, i) => [String(i), `Cetak ${esc(paketOf(mprogById(m.mp)).judul)} saja`])]) : ''}
+      <button type="button" class="btn btn-outline sm" data-act="srt-draft-all" data-id="${pj.id}" ${cek ? '' : 'disabled'}>Draft untuk dicek (${cek})</button>
       <button type="button" class="btn btn-outline sm" data-act="sert-buat-all" data-id="${pj.id}" ${all.some(x => x.s.noLatih) ? '' : 'disabled'}>Lihat semua</button>
       <button type="button" class="btn btn-primary sm" data-act="sert-buat-all" data-id="${pj.id}" data-baru="1" ${belum ? '' : 'disabled'}>Buat sertifikat (${belum} siap)</button></span></div>`;
-    const rows = mpPeserta(pj).filter(({ p, k }) => matches([p.nama, pesertaCo(p), k.nomor, sertOf(p).noLatih, sertOf(p).noBnsp])).map(({ p, k }) => ({ id: p.id, p, k, s: sertOf(p) }));
+    const rows = mpPeserta(pj).filter(({ p, k }) => matches([p.nama, pesertaCo(p), k.nomor, sertOf(p).noLatih, sertOf(p).noBnsp])).map(({ p, k }) => ({ id: p.id, pj, p, k, s: sertOf(p) }));
     return listBlock(rows, [
       NO_COL,
       { label: 'Peserta', cls: 'title', render: x => `<b>${esc(x.p.nama)}</b><br><span class="muted">${esc(pesertaCo(x.p))}</span>` },
       { label: 'Nama di sertifikat' + QMON(8, 'Usulan: nomor sertifikat terbit setelah nama dikonfirmasi; perbaikan nama tidak mengubah isian link dan tidak otomatis mengubah Master Peserta. Perlu link agar peserta mengonfirmasi sendiri?'), render: x => namaCell(x) },
-      { label: 'Sertifikat Pelatihan', render: x => `${latihTxt(x.s)}${x.s.tglTerbit ? `<br><span class="muted">Terbit ${fmtTgl(x.s.tglTerbit)}</span>` : ''}` },
+      { label: 'Sertifikat Pelatihan', render: x => `${sertJudulTxt(x)}${latihTxt(x.s)}${x.s.tglTerbit ? `<br><span class="muted">Terbit ${fmtTgl(x.s.tglTerbit)}</span>` : ''}` },
       // Tab ini hanya sertifikat LabMania; data LSP/BNSP diisi di Monitoring Peserta (SRT-FR-01, MON-FR-08, [MRS] 14-12-2026).
       { label: 'Action', cls: 'act', render: x => gearMenu({ id: x.p.id }, [...(x.s.noLatih ? [['sert-lihat', 'Lihat Sertifikat']] : [['srt-draft', 'Draft sertifikat'], ['srt-nama', 'Konfirmasi nama'], ...(x.s.namaOk ? [['sert-lihat', 'Buat Sertifikat']] : [])]), ['sert-edit', 'Pengiriman Sertifikat']]) }
     ]).replace(/^/, bar);
@@ -687,7 +699,9 @@
   function sertSeed() {
     monList().forEach((x, i) => {
       const s = x.s;
-      if (i % 3 === 0) { const t = x.pj.tglSelesai || todayIso; Object.assign(s, { draftAt: t, namaOk: 'Admin Sistem', namaOkAt: `${t}T10:00`, namaSumber: 'WhatsApp', noLatih: sertNo(t), tglTerbit: t }); }
+      // Program contoh bertanda sertManual (uji kasus [SDS]) dibiarkan untuk penguji.
+      if (x.pj.sertManual) { /* tidak diisi */ }
+      else if (i % 3 === 0) { const t = x.pj.tglSelesai || todayIso; Object.assign(s, { draftAt: t, namaOk: 'Admin Sistem', namaOkAt: `${t}T10:00`, namaSumber: 'WhatsApp' }); sertTerbit(x, t); }
       else if (i % 3 === 1) Object.assign(s, { draftAt: x.pj.tglSelesai || todayIso });
       if (monSert(x.pj)) Object.assign(s, { metode: i % 2 ? 'porto' : 'ukom', lsp: s.lsp || 'LSP Kimia Industri', skema: 'Petugas Pengambil Contoh', hasil: i % 4 === 0 ? 'k' : 'belum', berlaku: i % 5 === 0 ? addDays(todayIso, 60) : '' });
     });
@@ -712,7 +726,7 @@
       tab === 'peserta' && tS('[data-act="mp-xls"]', 'Export Excel', 'Mengunduh daftar peserta.'),
       tab === 'peserta' && tS(tGear(), 'Aksi cetak', '<b>Cetak Name Table</b> (peserta ini / semua) dan <b>Cetak Daftar Hadir</b>.'),
       tab === 'peserta' && { popover: { title: 'Lanjut ke Sertifikat', description: 'Sertifikat dibuat setelah nama peserta dikonfirmasi.' }, lanjut: { label: 'Tab Sertifikat', run: () => { state.mpvTab = 'sertifikat'; render(); }, ke: 'mpstDetail' } },
-      tab === 'sertifikat' && tS('.srt-bar', 'Sertifikat semua peserta', '<b>Draft untuk dicek</b>: PDF tanpa nomor untuk dikirim ke peserta. <b>Buat sertifikat</b>: nomor terbit untuk yang namanya sudah dikonfirmasi.'),
+      tab === 'sertifikat' && tS('.srt-bar', 'Sertifikat semua peserta', '<b>Draft untuk dicek</b>: PDF tanpa nomor untuk dikirim ke peserta. <b>Buat sertifikat</b>: nomor terbit untuk yang namanya sudah dikonfirmasi. Program dengan beberapa Master Program: satu sertifikat per program yang diikuti; pilih <b>Cetak</b> semua atau satu Master Program saja.'),
       tab === 'sertifikat' && tS(tKol(tRows()[0], 'Nama di sertifikat'), 'Nama di sertifikat', 'Belum dicek → Draft dikirim → Nama dikonfirmasi.'),
       tab === 'sertifikat' && tS(tGear(), 'Aksi', '<b>Draft sertifikat</b>, <b>Konfirmasi nama</b>, <b>Buat / Lihat Sertifikat</b>, dan <b>Pengiriman Sertifikat</b> (softcopy / hardcopy). Data sertifikasi LSP/BNSP diisi di Monitoring Peserta.'),
       tab === 'sertifikat' && { popover: { title: 'Lanjut ke Survey', description: 'Survey diisi peserta lewat link.' }, lanjut: { label: 'Tab Survey', run: () => { state.mpvTab = 'survey'; render(); }, ke: 'mpstDetail' } },

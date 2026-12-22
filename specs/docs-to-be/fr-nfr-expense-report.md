@@ -134,8 +134,8 @@ Jurnal (ER-FR-12) belum disimpan di tabel sendiri: mengikuti modul jurnal / akun
 | Q-ER-02 | ~~Lebih expense boleh membuat sisa minus?~~ **Terjawab** `[SOL]` (`input/Invoice & Pengajuan/2026-12-01-sisa-overbudget-lebih-expense/`): dibedakan dari overbudget ("overbudget sudah tau dari awal, lebih expense aktual di tempat"); sisa boleh minus dengan penanda Lebih Expense. | ER-FR-13 |
 | Q-ER-03 | Daftar **rekening perusahaan** tujuan pengembalian (sementara contoh BCA dan Mandiri seperti acuan). | ER-FR-09 |
 | Q-ER-04 | ~~Reimburse lebih expense?~~ **Terjawab** `[ERS]`: tab memantau, Finance menandai dibayar sampai menu payment ada. | ER-FR-11 |
-| Q-ER-05 | Expense Report dibuat setelah kasbon **Paid** (usulan) atau sejak Waiting Payment? Perlu **batas waktu** pelaporan? | ER-FR-02 |
-| Q-ER-06 | **Daftar COA** Labmania untuk biaya program, uang muka kasbon, piutang kelebihan kasbon, hutang reimburse, dan rekening bank (sementara placeholder `[ERS]`). | ER-FR-12 |
+| Q-ER-05 | Expense Report dibuat setelah kasbon **Paid** (usulan) atau sejak Waiting Payment? Perlu **batas waktu** pelaporan? **Keputusan BA 21-12-2026** (`input/Invoice & Pengajuan/2026-12-21-keputusan-pertanyaan-terbuka/` butir 16): batas pelaporan **7 hari setelah acara selesai**; lewat = diberi tanda terlambat (tidak memblokir). **Selesai.** | ER-FR-02|
+| Q-ER-06 | **Daftar COA** Labmania untuk biaya program, uang muka kasbon, piutang kelebihan kasbon, hutang reimburse, dan rekening bank (sementara placeholder `[ERS]`). **Keputusan BA 21-12-2026** (`input/Invoice & Pengajuan/2026-12-21-keputusan-pertanyaan-terbuka/` butir 6): menunggu COA dari Labmania. | ER-FR-12|
 | Q-ER-07 | Boleh menambah **item realisasi di luar item kasbon**? Usulan: tidak (acuan juga tidak). | ER-FR-04 |
 
 ## 9. Riwayat Perubahan

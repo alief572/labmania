@@ -82,7 +82,7 @@ Laporan tidak mengubah status data apa pun.
 | ID | Pertanyaan | Mempengaruhi |
 |---|---|---|
 | Q-MB-01 | Direct Payment yang Paid dihitung sebagai **realisasi** (usulan), atau laporan khusus kasbon saja? | MB-FR-03, MB-FR-04 |
-| Q-MB-02 | Batas **terlambat** dilaporkan: 7 hari setelah acara selesai (usulan) atau aturan lain? (berkaitan Q-ER-05) | MB-FR-05 |
+| Q-MB-02 | Batas **terlambat** dilaporkan: 7 hari setelah acara selesai (usulan) atau aturan lain? (berkaitan Q-ER-05) **Keputusan BA 21-12-2026** (`input/Invoice & Pengajuan/2026-12-21-keputusan-pertanyaan-terbuka/` butir 16): 7 hari setelah acara selesai; lewat = diberi tanda. **Selesai.** | MB-FR-05|
 | Q-MB-03 | Perlu laporan dikirim / diunduh **berkala** (mis. tiap akhir bulan) atau cukup unduh manual? | MB-FR-07 |
 
 ## 8. Riwayat Perubahan

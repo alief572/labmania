@@ -67,7 +67,8 @@
   const sktOfPj = id => db.skt.find(x => x.pj === id && x.status === 'berlaku');
   // Beberapa Master Program ([JMR-1]): satu surat per program memuat tim tiap Master Program (disetujui 13-11-2026, [JUM-1]).
   const sktSnap = pj => ({ tglMulai: pj.tglMulai, tglSelesai: pj.tglSelesai, waktu: pj.waktu || '', lokasi: pj.lokasi || '', durasi: pj.durasi, trainer: pj.trainer || '', asisten: pj.asisten || '',
-    tim: pjMulti(pj) ? pj.mps.map(m => ({ mp: mprogById(m.mp).nomor, judul: paketOf(mprogById(m.mp)).judul, tglMulai: m.tglMulai, tglSelesai: m.tglSelesai, trainer: m.trainer, asisten: m.asisten })) : null });
+    tim: pjMulti(pj) ? pj.mps.map(m => ({ mp: mprogById(m.mp).nomor, judul: paketOf(mprogById(m.mp)).judul, tglMulai: m.tglMulai, tglSelesai: m.tglSelesai, trainer: m.trainer, asisten: m.asisten,
+      lokasi: lokSama(pj) ? '' : m.lokasi || '', waktu: lokSama(pj) ? '' : m.waktu || '' })) : null }); // [LTP] lokasi & jam bila berbeda
   function sktNew(pj, tgl, ref) {
     const r = Object.assign({ id: uid(), nomor: `SKT-${String(++sktSeq).padStart(3, '0')}`, tanggal: tgl, pj: pj.id, status: 'berlaku', ref: ref || null }, sktSnap(pj));
     db.skt.push(r);
@@ -350,7 +351,7 @@
       <table class="st-tbl"><thead><tr><th>No.</th><th>Nama</th><th>NIK</th><th>Jabatan</th></tr></thead>
         <tbody>${r.tim ? r.tim.flatMap(x => [[(trainerById(x.trainer) || {}).nama, `Trainer ${x.judul}`], [asistenNama(x.asisten), `Asisten Trainer ${x.judul}`]]).map(([n, j], i) => `<tr><td>${i + 1}</td><td>${esc(n || '')}</td><td></td><td>${esc(j)}</td></tr>`).join('') : `<tr><td>1</td><td>${esc(t.nama || '')}</td><td></td><td>Trainer</td></tr><tr><td>2</td><td>${esc(a.nama || '')}</td><td></td><td>Asisten Trainer</td></tr>`}${kosong}</tbody></table>
       <p class="st-p">sebagaimana ditugaskan sebagai <b>Trainer / Asisten Trainer</b> dalam acara ${keg} bertempat di ${esc(pj.lokasi || dot)} yang dilaksanakan pada :</p>
-      <table class="pdf-kv st-kv"><tr><td>Hari/ Tanggal</td><td>: ${hari}/ ${rangePanjang(pj.tglMulai, pj.tglSelesai)}${r.tim ? r.tim.map(x => `<br>&nbsp; ${esc(x.judul)}: ${rangePanjang(x.tglMulai, x.tglSelesai)}`).join('') : ''}</td></tr><tr><td>Waktu</td><td>: ${esc(pj.waktu || dot)}</td></tr></table>
+      <table class="pdf-kv st-kv"><tr><td>Hari/ Tanggal</td><td>: ${hari}/ ${rangePanjang(pj.tglMulai, pj.tglSelesai)}${r.tim ? r.tim.map(x => `<br>&nbsp; ${esc(x.judul)}: ${rangePanjang(x.tglMulai, x.tglSelesai)}${x.waktu ? `, ${esc(x.waktu)}` : ''}${x.lokasi ? `, ${esc(x.lokasi)}` : ''}`).join('') : ''}</td></tr><tr><td>Waktu</td><td>: ${esc(pj.waktu || dot)}</td></tr></table>
       <p class="st-p">Demikian Surat Tugas ini dibuat agar yang bersangkutan dapat melaksanakan dengan baik dan penuh tanggung jawab.</p>
       <div class="st-sign">Bekasi, ${tglPanjang(todayIso)}<br>Operational Manager<div class="pdf-ttd"></div>(${dot})</div>
       </div>${pdfFoot('FR/LMI-TR-05/01/Ed.Rev-1.0', '1 dari 1', '01/08/2023')}</section>`;
