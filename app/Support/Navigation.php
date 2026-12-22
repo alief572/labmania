@@ -90,7 +90,8 @@ class Navigation
                 return DB::table('expense_report')->where('status', 'menunggu')->count();
             }
             if ($code === 'verifikasi_pengembalian_kasbon') {
-                return DB::table('expense_report')->where('status', 'menunggu_verifikasi')->count();
+                return DB::table('expense_report')->where('status', 'menunggu_verifikasi')->count()
+                    + (ExpenseLapReturn::ready() ? DB::table('expense_lap')->where('kembali_status', 'menunggu_verifikasi')->count() : 0);
             }
             if ($table === null) {
                 return null;

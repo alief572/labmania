@@ -238,6 +238,31 @@ trailer<<>>
         $this->post('/expense-report/kasbon/'.$kasbon, ['keterangan' => 'x', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '1000']], 'bukti' => [$detail => [UploadedFile::fake()->create('x.exe', 10)]]])->assertSessionHasErrors('bukti.'.$detail.'.0');
     }
 
+    public function test_satu_pintu_tab_pengajuan_biaya_form_dan_alamat_kembali(): void
+    {
+        foreach (['2026_12_06_090000_pr_departemen', '2026_12_11_090000_coa_expense', '2026_12_24_090000_kasbon_pr', '2026_12_25_090000_expense_lap'] as $m) {
+            (require base_path("database/migrations/{$m}.php"))->up();
+        }
+        $kasbon = $this->kasbonPaid6();
+        $detail = (int) DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $kasbon)->value('id');
+        $this->getJson('/expense-report/kasbon-terbuka')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $kasbon)->assertJsonPath('data.0.kategori', 'Fixed Cost');
+        $this->get('/expense-report/kasbon/'.$kasbon.'/buat?asal=expense')->assertOk()->assertInertia(fn ($p) => $p->component('ExpenseLap/FormProgram'));
+
+        $other = $this->user6('orang_lain_er');
+        $this->login6($other);
+        $this->getJson('/expense-report/kasbon-terbuka')->assertForbidden();
+        $this->grant6($other, 'expense_report', 'lihat', 'tambah');
+        $this->getJson('/expense-report/kasbon-terbuka')->assertOk()->assertJsonCount(0, 'data');
+
+        $this->login6($this->root6);
+        $body = fn (string $ket) => ['asal' => 'expense', 'keterangan' => 'Pertanggungjawaban', 'items' => [['id' => $detail, 'qty' => '1', 'harga' => '30000', 'keterangan' => $ket]],
+            'bukti' => [$detail => [UploadedFile::fake()->image('nota.png')]]];
+        $this->post('/expense-report/kasbon/'.$kasbon, $body(str_repeat('a', 301)))->assertSessionHasErrors('items.0.keterangan');
+        $this->post('/expense-report/kasbon/'.$kasbon, $body(str_repeat('a', 300)))->assertSessionHasNoErrors()->assertRedirect('/expense')->assertSessionHas('laporan_program');
+        $this->assertSame(300, strlen((string) DB::table('expense_report_detail')->value('keterangan')));
+        $this->getJson('/expense-report/kasbon-terbuka')->assertOk()->assertJsonCount(0, 'data');
+    }
+
     public function test_visibility_download_and_menu_counts_follow_roles(): void
     {
         // Pemohon bukan Superadmin: hanya laporannya sendiri; Finance melihat semua; orang lain 403.

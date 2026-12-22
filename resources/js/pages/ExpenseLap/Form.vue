@@ -7,17 +7,18 @@ import { rupiah } from '../../composables/costing';
 import PageHead from '../../components/PageHead.vue';
 import CoaPicker from '../../components/CoaPicker.vue';
 import DecimalMoneyInput from '../../components/DecimalMoneyInput.vue';
+import JurnalPreview, { type JurnalRow } from '../../components/JurnalPreview.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 
 type Proof = { id: number; name: string; href: string };
 type Line = { key: number; tanggal: string; deskripsi: string; qty: string; harga: string; coa: string; coaLabel: string; keterangan: string; keep: Proof[]; files: File[] };
-type Kasbon = { id: number; no_doc: string; no_pr: string; keperluan: string; nominal: string; tgl_doc: string; bank: string; no_rekening: string; nama_rekening: string; lines: { deskripsi: string; qty: string; harga: string }[] };
+type Kasbon = { id: number; no_doc: string; no_pr: string; keperluan: string; nominal: string; tgl_doc: string; bank: string; no_rekening: string; nama_rekening: string; coa: string; nm_coa: string; lines: { deskripsi: string; qty: string; harga: string }[] };
 type Expense = { id: number; no_doc: string; jenis: string; id_kasbon: number | null; no_kasbon: string | null; tgl_doc: string; informasi: string; bank: string | null; no_rekening: string | null; nama_rekening: string | null;
     total_kasbon: string; keterangan_selisih: string | null; phase: string; tolak_alasan: string | null;
     lines: { tanggal: string; deskripsi: string; qty: string; harga: string; coa: string; nm_coa: string; keterangan: string | null; bukti: Proof[] }[] };
-const props = defineProps<{ expense: Expense | null; jenis: 'direct' | 'kasbon'; kasbon: Kasbon | null; today: string; maxLines: number; maxFiles: number }>();
+const props = defineProps<{ expense: Expense | null; jenis: 'direct' | 'kasbon'; kasbon: Kasbon | null; today: string; maxLines: number; maxFiles: number; jurnal: { company: string; hutang: string } }>();
 const edit = !!props.expense;
 const isKasbon = props.jenis === 'kasbon';
 const confirmation = useConfirmedMutation();
@@ -52,6 +53,25 @@ const addLine = () => { if (lines.length < props.maxLines) lines.push(blank()); 
 const removeLine = (i: number) => { if (lines.length > 1) lines.splice(i, 1); };
 const pick = (l: Line) => (e: Event) => { const t = e.target as HTMLInputElement; l.files = Array.from(t.files ?? []).slice(0, props.maxFiles - l.keep.length); error.value = ''; };
 const dropProof = (l: Line, id: number) => { l.keep = l.keep.filter(p => p.id !== id); };
+
+// Preview jurnal (ESP-FR-18 – ESP-FR-20): baris sama dengan yang dibentuk ExpenseLap::journal saat approval Management.
+const journal = computed<JurnalRow[]>(() => {
+    if (!(total.value > 0)) return [];
+    const rows: JurnalRow[] = lines.filter(l => lineTotal(l) > 0).map(l => ({ coa: l.coa || '-', akun: l.coa ? l.coaLabel.replace(`${l.coa} - `, '') : 'COA belum dipilih',
+        desc: l.deskripsi.trim() || 'Deskripsi belum diisi', d: lineTotal(l), k: 0 }));
+    if (!isKasbon) return rows;
+    const used = Math.min(totalKasbon.value, total.value), nomor = kasbon.value?.no_doc ?? '';
+    rows.push({ coa: kasbon.value?.coa || '-', akun: kasbon.value?.coa ? kasbon.value.nm_coa : 'COA kasbon belum diisi', desc: `Pelunasan kasbon ${nomor}`, d: 0, k: used });
+    if (selisih.value < 0) rows.push({ coa: props.jurnal.hutang, akun: 'Hutang Reimburse', desc: 'Lebih expense (reimburse ke pemohon)', d: 0, k: -selisih.value, tone: 'warn' });
+    return rows;
+});
+const journalHint = computed(() => {
+    if (!isKasbon) return 'Alokasi mengikuti COA tiap baris.';
+    const parts = [];
+    if (!kasbon.value?.coa) parts.push('Finance harus mengisi COA kasbon sebelum laporan ini dapat disetujui Management.');
+    if (selisih.value > 0) parts.push(`Sisa kasbon ${rupiah(selisih.value)} tetap tercatat di akun kasbon sampai dikembalikan.`);
+    return [...parts, 'Tanggal jurnal final mengikuti tanggal approval Management.'].join(' ');
+});
 
 // Urutan dan pesan sama dengan server supaya pengguna tidak melihat dua teks berbeda untuk kesalahan yang sama.
 function check(): string {
@@ -132,6 +152,9 @@ const heading = computed(() => `${edit ? 'Edit' : 'Tambah'} ${isKasbon ? 'Expens
             <div class="el-addrow"><button type="button" class="btn btn-outline" :disabled="lines.length >= maxLines" @click="addLine">+ Tambah Baris</button><small class="hint">Maksimal {{ maxLines }} baris, {{ maxFiles }} bukti per baris.</small></div>
             <p class="el-note">Total: <b>{{ rupiah(total) }}</b></p>
             <label v-if="isKasbon && selisih !== 0" class="fld el-sel-note"><span>Keterangan selisih <i aria-hidden="true">*</i></span><textarea v-model="form.keterangan_selisih" rows="2" maxlength="300" placeholder="Jelaskan selisih kasbon dan expense" :aria-invalid="!!err('keterangan_selisih')" /><small v-if="err('keterangan_selisih')" class="error">{{ err('keterangan_selisih') }}</small></label>
+
+            <h3 class="el-h">{{ isKasbon ? 'Preview Jurnal Expense dan Pertanggungjawaban Kasbon' : 'Alokasi Akun Pembebanan (COA)' }}</h3>
+            <JurnalPreview :rows="journal" :company="jurnal.company" :date="form.tgl_doc" :single="!isKasbon" :hint="journalHint" />
 
             <p v-if="loadError" class="error el-pad" role="alert">{{ loadError }}</p>
             <p v-if="error" class="error el-pad" role="alert">{{ error }}</p>

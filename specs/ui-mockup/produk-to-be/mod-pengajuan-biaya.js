@@ -470,9 +470,19 @@
   const erTipe = e => { const d = erSel(e); return d > 0 ? `Lebih Kasbon ${rp(d)}` : d < 0 ? `Lebih Expense ${rp(-d)}` : 'Balance'; };
   const erSelTag = d => `<span class="er-sel ${d > 0 ? 'kas' : d < 0 ? 'exp' : 'bal'}">${d > 0 ? `Lebih Kasbon ${rp(d)}` : d < 0 ? `Lebih Expense ${rp(-d)}` : 'Balance'}</span>`;
   const erOfKas = p => db.er.find(e => e.kas === p.id);
-  const kasOf = e => db.pb.find(p => p.id === e.kas);
+  const kasOf = e => (e.jenis === 'kasbon' ? db.kpr : db.pb).find(p => p.id === e.kas);
   const erById = id => db.er.find(e => e.id === id);
   const erMine = e => e.by === state.me;
+  // Pengembalian kasbon dan verifikasinya dipakai bersama: laporan program (db.er) dan Expense Report Kasbon PR (db.xl, jenis 'kasbon'; ESP-FR-21 sampai ESP-FR-23).
+  const erKb = id => erById(id) || xlById(id);
+  // Nominal transfer Kasbon PR diisi pemohon (ESP-12); laporan program tetap sebesar sisa kasbon (ER-FR-09).
+  const erNilai = e => (e.kembali && e.kembali.nominal) || erSel(e);
+  const erBeda = (e, n) => { const d = n - erSel(e); return d ? `${d < 0 ? 'Kurang' : 'Lebih'} ${rp(Math.abs(d))} dari sisa kasbon ${rp(erSel(e))}` : 'Sama dengan sisa kasbon'; };
+  const erBolehUp = e => e.status === 'kembali' && (e.jenis ? xlMine(e) : erMine(e));
+  const erBolehVf = e => e.status === 'verif' && canErVerif() && !(e.jenis && erMine(e) && !isSuper()); // Superadmin boleh (ESP-18)
+  const erAsal = e => (e.jenis ? ['No. PR', kasOf(e).pr] : ['Nomor Program', pjById(kasOf(e).pj).nomor]);
+  const erKbBadge = e => e.status === 'kembali' ? '<span class="badge st-pb-menunggu">Menunggu Pengembalian</span>' : e.status === 'verif' ? '<span class="badge st-pb-disetujui">Menunggu Verifikasi</span>' : '<span class="badge st-pb-paid">Selesai</span>';
+  const erKbAct = (e, txt) => logAct(e.jenis ? 'Expense & Kasbon' : 'Pengajuan Biaya', e.jenis ? 'Input Expense' : 'Expense Report', 'Ubah', e.nomor, e.id, txt);
   const canErAppr = () => can('erAppr', 'p');
   const canErVerif = () => can('erVerif', 'm');
   const canErPay = () => isSuper() || isAdmin() || can('er', 'm');
@@ -501,13 +511,18 @@
     out.push({ coa: ER_COA.uangMuka[0], acc: ER_COA.uangMuka[1], desc: `Penutupan uang muka ${kasNo}`, d: 0, k: kTotal });
     if (d < 0) out.push({ coa: ER_COA.hutang[0], acc: ER_COA.hutang[1], desc: 'Lebih expense (reimburse ke pemohon)', d: 0, k: -d, cls: 'r' });
     return out; };
-  const erJkembali = (e, bank, kasNo) => { const b = ER_BANK[bank] || ['-', '(pilih bank)'], n = erSel(e);
-    return [{ coa: b[0], acc: b[1], desc: `Pengembalian kelebihan kasbon ${kasNo}`, d: n, k: 0, cls: 'g' }, { coa: ER_COA.piutang[0], acc: ER_COA.piutang[1], desc: `Pelunasan piutang kelebihan kasbon (${kasNo})`, d: 0, k: n }]; };
-  const erJtable = (rows, tgl) => { let D = 0, K = 0;
-    const b = rows.map(x => { D += x.d; K += x.k; return `<tr class="${x.cls ? `er-j-${x.cls}` : ''}"><td class="nowrap">${tglPanjang(tgl)}</td><td class="code">${esc(x.coa)}</td><td>${ER_CO}</td><td>${esc(x.acc)}</td><td>${esc(x.desc)}</td><td class="money">${rp(x.d)}</td><td class="money">${rp(x.k)}</td></tr>`; }).join('');
-    return `<div class="table-wrap"><table class="table er-jt"><thead><tr><th>Tanggal Jurnal</th><th>COA</th><th>Nama Company</th><th>Nama Account</th><th>Deskripsi</th><th class="money">Debit</th><th class="money">Kredit</th></tr></thead><tbody>${b}</tbody>
-      <tfoot><tr><td colspan="5"><b>Total Balancing Jurnal</b></td><td class="money"><b>${rp(D)}</b></td><td class="money"><b>${rp(K)}</b></td></tr></tfoot></table></div>
-      <p class="hint">Nomor COA masih placeholder.${QER(6, 'Terjawab 01-12-2026: jurnal ditampilkan seperti acuan dengan COA placeholder. Daftar COA Labmania untuk biaya program, uang muka kasbon, piutang kelebihan kasbon, hutang reimburse, dan rekening bank menyusul.')}</p>`; };
+  // Kasbon PR memakai Master Bank; laporan program tetap daftar rekening ER.
+  const erBank = e => (e.jenis ? XL_BANK : ER_BANK);
+  const erJkembali = (e, bank, kasNo, n = erNilai(e)) => { const b = erBank(e)[bank] || ['-', '(pilih bank)'];
+    return [{ coa: b[0], acc: b[1], desc: `Pengembalian kelebihan kasbon ${kasNo}`, d: n, k: 0, cls: 'g' }, e.jenis ? { coa: xlCoaKas(kasOf(e))[0], acc: xlCoaKas(kasOf(e))[1], desc: `Pelunasan sisa kasbon ${kasNo}`, d: 0, k: n } // Kasbon PR: sisa masih di akun kasbon (ESP-FR-19)
+      : { coa: ER_COA.piutang[0], acc: ER_COA.piutang[1], desc: `Pelunasan piutang kelebihan kasbon (${kasNo})`, d: 0, k: n }]; };
+  const ER_JHINT = `Nomor COA masih placeholder.${QER(6, 'Terjawab 01-12-2026: jurnal ditampilkan seperti acuan dengan COA placeholder. Daftar COA Labmania untuk biaya program, uang muka kasbon, piutang kelebihan kasbon, hutang reimburse, dan rekening bank menyusul.')}`;
+  // satu = alokasi COA tanpa debit dan kredit (Direct Expense).
+  const erJtable = (rows, tgl, { hint = ER_JHINT, satu = false } = {}) => { let D = 0, K = 0;
+    const b = rows.map(x => { D += x.d; K += x.k; return `<tr class="${x.cls ? `er-j-${x.cls}` : ''}"><td class="nowrap">${tglPanjang(tgl)}</td><td class="code">${esc(x.coa)}</td><td>${ER_CO}</td><td>${esc(x.acc)}</td><td>${esc(x.desc)}</td><td class="money">${rp(x.d)}</td>${satu ? '' : `<td class="money">${rp(x.k)}</td>`}</tr>`; }).join('');
+    return `<div class="table-wrap"><table class="table er-jt"><thead><tr><th>${satu ? 'Tanggal' : 'Tanggal Jurnal'}</th><th>COA</th><th>Nama Company</th><th>Nama Account</th><th>Deskripsi</th>${satu ? '<th class="money">Nominal Alokasi</th>' : '<th class="money">Debit</th><th class="money">Kredit</th>'}</tr></thead><tbody>${b}</tbody>
+      <tfoot><tr><td colspan="5"><b>${satu ? 'Total Alokasi Biaya' : 'Total Balancing Jurnal'}</b></td><td class="money"><b>${rp(D)}</b></td>${satu ? '' : `<td class="money"><b>${rp(K)}</b></td>`}</tr></tfoot></table></div>
+      <p class="hint">${hint}</p>`; };
 
   // User contoh role Keuangan untuk mencoba Approval Expense Report dan Verifikasi Pengembalian (keduanya oleh Finance).
   if (!db.user.some(u => roleOf(u) === 'Keuangan')) db.user.push({ id: uid(), kode: 'EMP-007', nama: 'Contoh Finance', nik: '', tmpLahir: '', tglLahir: '', role: roleIdOf('Keuangan'), gender: 'Perempuan', agama: '',
@@ -651,7 +666,7 @@
         <td class="money"><div class="field">${moneyIn(`name="h-${i}" aria-label="Nominal realisasi ${esc(r.item)}"`, r.harga)}</div></td>
         <td class="money"><b id="ert-${i}">${rp(r.total)}</b></td>
         <td><label class="btn btn-outline sm">Unggah Nota<input type="file" name="n-${i}" multiple accept=".pdf,.jpg,.jpeg,.png" hidden></label><div class="hint" id="ern-${i}">${erNotaTxt(r)}</div><span class="hint">JPG, PNG, PDF (maks. 2 MB)</span></td>
-        <td><textarea class="input sm" name="k-${i}" rows="2" placeholder="Catatan pengeluaran…" aria-label="Keterangan ${esc(r.item)}">${esc(r.ket)}</textarea></td></tr>`).join('');
+        <td><textarea class="input sm" name="k-${i}" rows="2" maxlength="300" placeholder="Catatan pengeluaran…" aria-label="Keterangan ${esc(r.item)}">${esc(r.ket)}</textarea></td></tr>`).join('');
     return `${pageHead('Expense Report', `${e ? 'Revisi' : 'Tambah'} laporan realisasi kasbon ${esc(p.nomor)}.`, 'ER-FR-04 – ER-FR-06')}
       ${e && e.alasanTolak ? `<div class="notice er-rev"><span><b>Ditolak Finance.</b> Catatan: ${esc(e.alasanTolak)}. Perbaiki laporan lalu simpan ulang untuk masuk approval dari awal.</span></div>` : ''}
       <form id="er-page" novalidate>
@@ -670,6 +685,17 @@
       <section class="card er-gap"><div class="er-card-h"><b>Preview Jurnal Akuntansi Expense</b><span class="badge st-draft">Preview: jurnal terbentuk setelah approval Finance</span></div><div class="er-pad" id="er-jr">${erJtable(erJrows(p.total, real, p.kat, p.nomor), todayIso)}</div></section>
       <div class="form-actions"><button type="button" class="btn btn-ghost" data-act="erf-back">← Kembali ke Kategori Program</button><button type="submit" class="btn btn-primary">Simpan Laporan Expense</button></div></form>`;
   };
+  // Dipakai form ini dan form di Input Expense (mod-expense-non-op.js); F = { edit, ket, alasan, rows }.
+  function erSimpan(F, p, real) {
+    const rows = F.rows.map(r => Object.assign({}, r));
+    let e;
+    if (F.edit) { e = erById(F.edit); Object.assign(e, { tanggal: todayIso, ket: F.ket.trim(), alasan: F.alasan.trim(), rows, real, status: 'menunggu', alasanTolak: '', apprBy: '', apprAt: '' }); erLog(e, 'Pemohon', 'Submit ulang (revisi)'); }
+    else { e = { id: uid(), nomor: lmiNo('ER', todayIso), kas: p.id, tanggal: todayIso, ket: F.ket.trim(), alasan: F.alasan.trim(), rows, kTotal: p.total, real, status: 'menunggu', by: state.me,
+      apprBy: '', apprAt: '', alasanTolak: '', kembali: null, vNote: '', verBy: '', verAt: '', reimb: null, log: [] }; db.er.push(e); erLog(e, 'Pemohon', 'Submit'); }
+    logAct('Pengajuan Biaya', 'Expense Report', F.edit ? 'Ubah' : 'Tambah', e.nomor, e.id, `Expense Report ${e.nomor} atas ${p.nomor}: realisasi ${rp(real)} (${erTipe(e)})`);
+    toast('Laporan tersimpan dan masuk antrean Approval Expense Report (Finance)');
+    state.erf = null; state.erTab = 'ls'; const asal = state.erFrom; go(asal || 'er'); if (asal === 'xl') { state.xlBaru = e.id; render(); }
+  }
   function erBind() {
     const form = $('#er-page'); if (!form) return;
     const F = state.erf, p = db.pb.find(x => x.id === F.kas);
@@ -696,14 +722,7 @@
       else if (miss.length) { ok = false; miss.forEach(r => form.querySelector(`[name="n-${F.rows.indexOf(r)}"]`).closest('tr').classList.add('er-miss'));
         $('#er-err').innerHTML = `<div class="err"><i>!</i>Bukti nota wajib diisi untuk setiap item. Belum ada bukti: ${esc(miss.map(r => r.item).join(', '))}.</div>`; }
       if (!ok) { toast('Lengkapi isian yang wajib', 'warn'); return; }
-      const rows = F.rows.map(r => Object.assign({}, r));
-      let e;
-      if (F.edit) { e = erById(F.edit); Object.assign(e, { tanggal: todayIso, ket: F.ket.trim(), alasan: F.alasan.trim(), rows, real, status: 'menunggu', alasanTolak: '', apprBy: '', apprAt: '' }); erLog(e, 'Pemohon', 'Submit ulang (revisi)'); }
-      else { e = { id: uid(), nomor: lmiNo('ER', todayIso), kas: p.id, tanggal: todayIso, ket: F.ket.trim(), alasan: F.alasan.trim(), rows, kTotal: p.total, real, status: 'menunggu', by: state.me,
-        apprBy: '', apprAt: '', alasanTolak: '', kembali: null, vNote: '', verBy: '', verAt: '', reimb: null, log: [] }; db.er.push(e); erLog(e, 'Pemohon', 'Submit'); }
-      logAct('Pengajuan Biaya', 'Expense Report', F.edit ? 'Ubah' : 'Tambah', e.nomor, e.id, `Expense Report ${e.nomor} atas ${p.nomor}: realisasi ${rp(real)} (${erTipe(e)})`);
-      toast('Laporan tersimpan dan masuk antrean Approval Expense Report (Finance)');
-      state.erf = null; state.erTab = 'ls'; go('er');
+      erSimpan(F, p, real);
     });
   }
 
@@ -758,32 +777,35 @@
   // ---- Pengembalian kasbon oleh pemohon (ER-FR-09): halaman seperti acuan
   state.erUpD = {};
   const viewErUp = () => {
-    const e = erById(state.erSel); if (!e) { state.view = 'er'; return viewEr(); }
-    const p = kasOf(e), pj = pjById(p.pj), ro = !(e.status === 'kembali' && erMine(e)), n = erSel(e);
-    const D = state.erUpD[e.id] || (state.erUpD[e.id] = { bank: (e.kembali || {}).bank || '', tgl: (e.kembali || {}).tgl || todayIso, files: ((e.kembali || {}).files || []).slice() });
-    const st = e.status === 'kembali' ? '<span class="badge st-pb-menunggu">Menunggu Pengembalian</span>' : e.status === 'verif' ? '<span class="badge st-pb-disetujui">Menunggu Verifikasi</span>' : '<span class="badge st-pb-paid">Selesai</span>';
+    const e = erKb(state.erSel); if (!e) { state.view = 'er'; return viewEr(); }
+    const p = kasOf(e), asal = erAsal(e), ro = !erBolehUp(e), n = erSel(e);
+    const D = state.erUpD[e.id] || (state.erUpD[e.id] = { bank: (e.kembali || {}).bank || '', tgl: (e.kembali || {}).tgl || todayIso, nominal: erNilai(e), files: ((e.kembali || {}).files || []).slice() });
     const done = e.status === 'selesai';
-    return `${pageHead(`Pengembalian Kasbon: ${esc(e.nomor)}`, 'Transfer sisa kasbon ke rekening perusahaan, lalu unggah buktinya.', 'ER-FR-09')}
+    return `${pageHead(`Pengembalian Kasbon: ${esc(e.nomor)}`, 'Transfer sisa kasbon ke rekening perusahaan, lalu unggah buktinya.', e.jenis ? 'ESP-FR-22' : 'ER-FR-09')}
       ${e.status === 'kembali' && e.vNote ? `<div class="notice er-rev"><span><b>Bukti sebelumnya ditolak Finance.</b> Catatan: ${esc(e.vNote)}. Silakan upload ulang bukti yang sesuai.</span></div>` : ''}
       <form id="er-up" novalidate>
-      <section class="card er-gap"><div class="er-card-h"><b>Informasi Laporan</b>${st}</div>
-        <div class="grid3 er-pad">${field('No. Expense', `<input class="input" value="${esc(e.nomor)}" readonly>`)}${field('Nomor Program', `<input class="input" value="${esc(pj.nomor)}" readonly>`)}${field('No. Kasbon', `<div class="static"><span class="er-tag">${esc(p.nomor)}</span></div>`)}
+      <section class="card er-gap"><div class="er-card-h"><b>Informasi Laporan</b>${erKbBadge(e)}</div>
+        <div class="grid3 er-pad">${field('No. Expense', `<input class="input" value="${esc(e.nomor)}" readonly>`)}${field(asal[0], `<input class="input" value="${esc(asal[1])}" readonly>`)}${field('No. Kasbon', `<div class="static"><span class="er-tag">${esc(p.nomor)}</span></div>`)}
           ${field('Total Kasbon', `<input class="input money-ro" value="${rp(e.kTotal)}" readonly>`)}${field('Total Realisasi', `<input class="input money-ro" value="${rp(e.real)}" readonly>`)}${field('Harus Dikembalikan', `<input class="input money-ro er-strong" value="${rp(n)}" readonly>`)}</div></section>
       <section class="card er-gap"><div class="er-card-h"><b>Pengembalian Kelebihan Kasbon (Transfer ke Rekening Perusahaan)</b></div>
         <div class="grid3 er-pad">
-          ${field('Bank Pengembalian (Tujuan Transfer)' + req, `<select class="input" name="bank" ${ro ? 'disabled' : ''}><option value="">- Pilih Bank -</option>${Object.entries(ER_BANK).map(([k, v]) => `<option value="${k}" ${D.bank === k ? 'selected' : ''}>${v[1]}</option>`).join('')}</select><span class="hint">Daftar rekening perusahaan contoh${QER(3, 'Rekening perusahaan tujuan pengembalian: daftar rekening dari Labmania menyusul; sementara contoh BCA dan Mandiri seperti acuan.')}</span>`)}
+          ${field('Bank Pengembalian (Tujuan Transfer)' + req, `<select class="input" name="bank" ${ro ? 'disabled' : ''}><option value="">- Pilih Bank -</option>${Object.entries(erBank(e)).map(([k, v]) => `<option value="${k}" ${D.bank === k ? 'selected' : ''}>${v[1]}</option>`).join('')}</select><span class="hint">${e.jenis ? 'Rekening diambil dari Master Bank. Bila rekening tujuan belum ada, minta Finance menambahkannya.' : `Daftar rekening perusahaan contoh${QER(3, 'Rekening perusahaan tujuan pengembalian: daftar rekening dari Labmania menyusul; sementara contoh BCA dan Mandiri seperti acuan.')}`}</span>`)}
           ${field('Tanggal Transfer' + req, `<input class="input" type="date" name="tgl" value="${esc(D.tgl)}" max="${todayIso}" ${ro ? 'disabled' : ''}>`)}
-          ${field('Nominal Transfer', `<input class="input money-ro er-strong" value="${rp(n)}" readonly><span class="hint">Harus sama dengan jumlah yang harus dikembalikan.</span>`)}
+          ${e.jenis ? field('Nominal Transfer' + req, `${moneyIn(`name="nominal" aria-describedby="er-up-beda" ${ro ? 'disabled' : ''}`, D.nominal)}<span class="hint" id="er-up-beda" aria-live="polite">${erBeda(e, D.nominal)}</span>`)
+            : field('Nominal Transfer', `<input class="input money-ro er-strong" value="${rp(n)}" readonly><span class="hint">Harus sama dengan jumlah yang harus dikembalikan.</span>`)}
           ${field('Upload Bukti Transfer Balik' + req, `${ro ? '' : '<input class="input" type="file" name="bukti" multiple accept=".pdf,.jpg,.jpeg,.png"><span class="hint">JPG, PNG, PDF (maks. 2 MB)</span>'}<div class="hint" id="er-up-files">${D.files.length ? fileLinks(D.files, ', ') : 'Belum ada file'}</div>`, '', 'span3')}</div></section>
       <section class="card er-gap"><div class="er-card-h"><b>Preview Jurnal Pengembalian Kasbon</b><span class="badge ${done ? 'st-pb-paid' : 'st-draft'}">${done ? `Posted ${tglPanjang((e.verAt || todayIso).slice(0, 10))}` : 'Draft: disimpan setelah verifikasi Finance'}</span></div>
-        <div class="er-pad" id="er-up-jr">${erJtable(erJkembali(e, D.bank, p.nomor), done ? (e.verAt || todayIso).slice(0, 10) : todayIso)}</div><p class="hint er-pad">Jurnal pengembalian terbentuk saat bukti dikirim (draft) dan disimpan final setelah Finance memverifikasi.</p></section>
+        <div class="er-pad" id="er-up-jr">${erJtable(erJkembali(e, D.bank, p.nomor, D.nominal), done ? (e.verAt || todayIso).slice(0, 10) : todayIso)}</div><p class="hint er-pad">Jurnal pengembalian terbentuk saat bukti dikirim (draft) dan disimpan final setelah Finance memverifikasi.</p></section>
       <div class="form-actions"><button type="button" class="btn btn-ghost" data-act="er-back" data-to="er">← Kembali</button>${ro ? '' : '<button type="submit" class="btn btn-primary">Kirim Bukti Transfer</button>'}</div></form>`;
   };
   function erUpBind() {
     const form = $('#er-up'); if (!form) return;
-    const e = erById(state.erSel), D = state.erUpD[e.id], p = kasOf(e);
+    const e = erKb(state.erSel), D = state.erUpD[e.id], p = kasOf(e);
+    const jurnal = () => { $('#er-up-jr').innerHTML = erJtable(erJkembali(e, D.bank, p.nomor, D.nominal), todayIso); };
+    form.addEventListener('input', ev => { if (ev.target.name !== 'nominal') return;
+      D.nominal = +digits(ev.target.value) || 0; $('#er-up-beda').textContent = D.nominal ? erBeda(e, D.nominal) : 'Isi nominal lebih dari 0'; jurnal(); });
     form.addEventListener('change', ev => { const t = ev.target;
-      if (t.name === 'bank') { D.bank = t.value; $('#er-up-jr').innerHTML = erJtable(erJkembali(e, D.bank, p.nomor), todayIso); }
+      if (t.name === 'bank') { D.bank = t.value; jurnal(); }
       if (t.name === 'tgl') D.tgl = t.value;
       if (t.name === 'bukti') { const big = [...t.files].find(x => x.size > 2 * 1024 * 1024); if (big) { toast(`${big.name} lebih dari 2 MB`, 'warn'); t.value = ''; return; }
         D.files = D.files.concat(fileSimpan([...t.files]).map(x => x.name)); $('#er-up-files').innerHTML = fileLinks(D.files, ', '); } });
@@ -792,17 +814,18 @@
       const f = form.elements; let ok = true;
       if (!D.bank) ok = invalid(f.bank, 'Pilih bank tujuan transfer');
       if (!D.tgl) ok = invalid(f.tgl, 'Isi tanggal transfer');
+      if (e.jenis && !(D.nominal > 0)) ok = invalid(f.nominal, 'Nominal transfer harus lebih dari 0');
       if (!D.files.length) ok = invalid(f.bukti, 'Upload minimal satu bukti transfer');
       if (!ok) { toast('Lengkapi data yang wajib diisi', 'warn'); return; }
-      e.kembali = { bank: D.bank, tgl: D.tgl, files: D.files.slice(), at: isoNow().slice(0, 16) }; e.status = 'verif'; e.vNote = ''; delete state.erUpD[e.id];
-      erLog(e, 'Pemohon', 'Kirim bukti pengembalian', rp(erSel(e)));
-      logAct('Pengajuan Biaya', 'Expense Report', 'Ubah', e.nomor, e.id, `Bukti pengembalian kasbon ${e.nomor} dikirim: ${rp(erSel(e))}`);
+      e.kembali = { bank: D.bank, tgl: D.tgl, nominal: D.nominal, files: D.files.slice(), at: isoNow().slice(0, 16) }; e.status = 'verif'; e.vNote = ''; delete state.erUpD[e.id];
+      erLog(e, 'Pemohon', 'Kirim bukti pengembalian', rp(erNilai(e)));
+      erKbAct(e, `Bukti pengembalian kasbon ${e.nomor} dikirim: ${rp(erNilai(e))}`);
       toast('Bukti terkirim. Jurnal pengembalian terbentuk (draft) dan menunggu verifikasi Finance.');
-      state.erTab = 'pk'; state.erPk = 'verif'; go('er'); });
+      state.erTab = 'pk'; state.erPk = 'verif'; go(state.erFrom || 'er'); });
   }
 
   // ---- Verifikasi Pengembalian Kasbon (Finance; menu Approval) ER-FR-10
-  const erVfAll = () => db.er.filter(e => e.kembali && (e.status === 'verif' || e.status === 'selesai'));
+  const erVfAll = () => db.er.concat(db.xl).filter(e => e.kembali && (e.status === 'verif' || e.status === 'selesai'));
   const viewErVerif = () => `${pageHead('Verifikasi Pengembalian Kasbon', 'Periksa bukti dan mutasi rekening sebelum menutup piutang kasbon.', 'ER-FR-10')}
     <div class="card">${toolbar('No. dokumen, pemohon, atau keperluan', false, selectFilter('fervf', 'Status pengembalian', state.erVf, [['all', 'Semua status'], ['verif', 'Menunggu Verifikasi'], ['selesai', 'Terverifikasi']]))}<div id="list">${listErVerif()}</div></div>`;
   function listErVerif() {
@@ -810,24 +833,25 @@
     if (!rows.length && !state.q && state.erVf === 'all') return '<div class="dash-empty"><b>Belum ada pengembalian yang diperiksa.</b> Laporan muncul di sini setelah pemohon mengirim bukti transfer.</div>';
     return listBlock(rows, [
       { label: 'Expense / Kasbon', cls: 'nowrap', render: e => `<b>${esc(e.nomor)}</b><br><span class="er-tag">${esc(kasOf(e).nomor)}</span>` },
-      { label: 'Sisa kasbon', cls: 'money', render: e => rp(erSel(e)) },
+      { label: 'Sisa kasbon', cls: 'money', render: e => `${rp(erSel(e))}${erNilai(e) !== erSel(e) ? `<br><span class="neg">Ditransfer ${rp(erNilai(e))}</span>` : ''}` },
       { label: 'Status', cls: 'nowrap', render: e => e.status === 'verif' ? '<span class="badge st-pb-disetujui">Menunggu Verifikasi</span>' : '<span class="badge st-pb-paid">Terverifikasi</span>' },
       { label: 'Pemohon', render: e => esc(userName(e.by)) },
       { label: 'Keperluan', render: e => `<div class="er-ket">${esc(kasOf(e).desk)}</div>` },
       { label: 'Bukti dikirim', cls: 'nowrap', render: e => `${e.kembali.files.length} file<br><span class="muted">${esc(e.kembali.at || '')}</span>` },
       { label: 'Catatan Finance', render: e => e.vNote ? esc(e.vNote) : '-' },
-      { label: 'Tindak lanjut', cls: 'er-act', render: e => `<button type="button" class="btn ${e.status === 'verif' && canErVerif() ? 'btn-accent' : 'btn-outline'} sm" data-act="er-vfd" data-id="${e.id}">${e.status === 'verif' && canErVerif() ? 'Verifikasi' : 'Lihat'}</button>` }]);
+      { label: 'Tindak lanjut', cls: 'er-act', render: e => `<button type="button" class="btn ${erBolehVf(e) ? 'btn-accent' : 'btn-outline'} sm" data-act="er-vfd" data-id="${e.id}">${erBolehVf(e) ? 'Verifikasi' : 'Lihat'}</button>` }]);
   }
-  const ER_CEK = e => [`Nominal bukti transfer sama dengan piutang (${rp(erSel(e))})`, 'Tanggal transfer sesuai dengan yang diinput pemohon', `Dana sudah masuk di mutasi rekening ${(ER_BANK[e.kembali.bank] || [, '-'])[1]}`];
+  const ER_CEK = e => [e.jenis ? `Dana masuk (${rp(erNilai(e))}) sesuai dengan sisa kasbon (${rp(erSel(e))})` : `Nominal bukti transfer sama dengan piutang (${rp(erSel(e))})`, 'Tanggal transfer sesuai dengan yang diinput pemohon', `Dana sudah masuk di mutasi rekening ${(erBank(e)[e.kembali.bank] || [, '-'])[1]}`];
   const viewErVfd = () => {
-    const e = erById(state.erSel); if (!e || !e.kembali) { state.view = 'erVerif'; return viewErVerif(); }
-    const p = kasOf(e), pj = pjById(p.pj), ro = !(e.status === 'verif' && canErVerif()), k = e.kembali, bank = (ER_BANK[k.bank] || [, '-'])[1];
-    return `${pageHead(`Verifikasi Pengembalian Kasbon: ${esc(e.nomor)}`, 'Cocokkan bukti dari pemohon dengan mutasi rekening.', 'ER-FR-10')}
+    const e = erKb(state.erSel); if (!e || !e.kembali) { state.view = 'erVerif'; return viewErVerif(); }
+    const p = kasOf(e), asal = erAsal(e), ro = !erBolehVf(e), k = e.kembali, bank = (erBank(e)[k.bank] || [, '-'])[1];
+    return `${pageHead(`Verifikasi Pengembalian Kasbon: ${esc(e.nomor)}`, 'Cocokkan bukti dari pemohon dengan mutasi rekening.', e.jenis ? 'ESP-FR-23' : 'ER-FR-10')}
+      ${e.jenis && e.status === 'verif' && canErVerif() && erMine(e) && !isSuper() ? '<div class="notice"><span>Anda tidak dapat memverifikasi pengembalian untuk laporan sendiri.</span></div>' : ''}
       <form id="er-vfd" novalidate><div class="er-two">
-      <section class="card er-gap"><div class="er-card-h"><b>Bukti dari Pemohon</b></div><div class="summary er-pad">${sumRow('Pemohon', esc(userName(e.by)))}${sumRow('Nomor Program', esc(pj.nomor))}${sumRow('No. Kasbon', `<span class="er-tag">${esc(p.nomor)}</span>`)}
-        ${sumRow('Bank tujuan', esc(bank))}${sumRow('Tanggal transfer', tglPanjang(k.tgl))}${sumRow('Nominal', `<b>${rp(erSel(e))}</b>`)}${sumRow('Bukti', fileLinks(k.files, '<br>'))}</div></section>
+      <section class="card er-gap"><div class="er-card-h"><b>Bukti dari Pemohon</b></div><div class="summary er-pad">${sumRow('Pemohon', esc(userName(e.by)))}${sumRow(asal[0], esc(asal[1]))}${sumRow('No. Kasbon', `<span class="er-tag">${esc(p.nomor)}</span>`)}
+        ${sumRow('Bank tujuan', esc(bank))}${sumRow('Tanggal transfer', tglPanjang(k.tgl))}${e.jenis ? sumRow('Sisa kasbon', rp(erSel(e))) : ''}${sumRow(e.jenis ? 'Nominal ditransfer' : 'Nominal', `<b>${rp(erNilai(e))}</b>${erNilai(e) !== erSel(e) ? `<br><span class="neg">${erBeda(e, erNilai(e))}</span>` : ''}`)}${sumRow('Bukti', fileLinks(k.files, '<br>'))}</div></section>
       <section class="card er-gap"><div class="er-card-h"><b>Pencocokan Mutasi Rekening</b></div>
-        <div class="table-wrap er-pad"><table class="table"><thead><tr><th>Tanggal</th><th>Rekening</th><th>Keterangan</th><th class="money">Kredit</th></tr></thead><tbody><tr><td class="nowrap">${tglPanjang(k.tgl)}</td><td>${esc(bank)}</td><td>TRF masuk ${esc(userName(e.by))}</td><td class="money">${rp(erSel(e))}</td></tr></tbody></table></div>
+        <div class="table-wrap er-pad"><table class="table"><thead><tr><th>Tanggal</th><th>Rekening</th><th>Keterangan</th><th class="money">Kredit</th></tr></thead><tbody><tr><td class="nowrap">${tglPanjang(k.tgl)}</td><td>${esc(bank)}</td><td>TRF masuk ${esc(userName(e.by))}</td><td class="money">${rp(erNilai(e))}</td></tr></tbody></table></div>
         <p class="hint er-pad">Baris mutasi di atas contoh. Pencocokan masih manual; otomatis dengan mutasi bank menyusul.</p>
         <fieldset class="er-chk er-pad"><legend>Checklist verifikasi</legend>${ER_CEK(e).map((t, i) => `<label><input type="checkbox" class="er-vchk" name="c${i}" ${ro ? 'checked disabled' : ''}> ${esc(t)}</label>`).join('')}</fieldset>
         ${ro ? '' : `<div class="er-pad">${field('Catatan Finance (wajib bila ditolak)', '<textarea class="input" name="note" rows="2" placeholder="Contoh: nominal pada bukti tidak sesuai mutasi…"></textarea>')}</div>`}</section></div>
@@ -840,16 +864,16 @@
     form.addEventListener('change', ev => { if (ev.target.classList.contains('er-vchk')) { const b = $('#er-vok'); if (b) b.disabled = ![...form.querySelectorAll('.er-vchk')].every(x => x.checked); } });
   }
   function erVerifDecide(e, ok) {
-    if (e.status !== 'verif' || !canErVerif()) return toast('Anda tidak dapat memverifikasi pengembalian ini', 'warn');
+    if (!erBolehVf(e)) return toast('Anda tidak dapat memverifikasi pengembalian ini', 'warn');
     if (ok) {
-      Object.assign(e, { status: 'selesai', verBy: state.me, verAt: isoNow().slice(0, 16) }); erLog(e, 'Finance', 'Verifikasi pengembalian', rp(erSel(e)));
-      toast('Terverifikasi. Jurnal pengembalian disimpan final dan piutang ditutup.');
+      Object.assign(e, { status: 'selesai', verBy: state.me, verAt: isoNow().slice(0, 16) }); erLog(e, 'Finance', 'Verifikasi pengembalian', rp(erNilai(e)));
+      toast(`Terverifikasi. Jurnal pengembalian disimpan final dan ${e.jenis ? 'sisa kasbon' : 'piutang'} ditutup.`);
     } else {
       const n = (($('#er-vfd') || {}).elements || {}).note; if (!n || !n.value.trim()) { if (n) { invalid(n, 'Isi catatan penolakan'); n.focus(); } return; }
       Object.assign(e, { status: 'kembali', vNote: n.value.trim(), kembali: null }); erLog(e, 'Finance', 'Tolak bukti pengembalian', e.vNote);
       toast('Ditolak. Pemohon diminta upload ulang bukti transfer.');
     }
-    logAct('Pengajuan Biaya', 'Expense Report', 'Ubah', e.nomor, e.id, `Verifikasi pengembalian ${e.nomor}: ${ok ? 'terverifikasi' : 'ditolak'}`);
+    erKbAct(e, `Verifikasi pengembalian ${e.nomor}: ${ok ? 'terverifikasi' : 'ditolak'}`);
     state.erVf = 'all'; go('erVerif');
   }
   // ---- Tandai reimburse dibayar (ER-FR-11; sementara sampai menu payment ada)
@@ -863,7 +887,7 @@
         if (!f.tgl.value) return invalid(f.tgl, 'Tanggal bayar wajib diisi');
         e.reimb = { tgl: f.tgl.value, ket: f.ket.value.trim(), by: state.me }; e.status = 'selesai'; erLog(e, 'Finance', 'Reimburse dibayar', rp(d));
         logAct('Pengajuan Biaya', 'Expense Report', 'Ubah', e.nomor, e.id, `Reimburse ${e.nomor} dibayar: ${rp(d)}`); toast(`${e.nomor}: reimburse ditandai dibayar`);
-        state.erRb = 'selesai';
+        state.erRb = 'selesai'; state.xlRb = 'selesai';
       } });
   }
   // ---- Approval Expense Report (menu Approval; ER-FR-07)

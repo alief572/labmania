@@ -32,6 +32,7 @@ class JurnalAll
         'PAY' => ['payment', 'Pembayaran', 'BUK'],
         'RCV' => ['Penerimaan Piutang', 'Penerimaan', 'BUM'],
         'EXP' => ['Expense Report', 'Expense Report', 'JV'],
+        'PGB' => ['Pengembalian Kasbon', 'Pengembalian Kasbon', 'BUM'],
         'PCS' => ['Petty Cash', 'Petty Cash', 'JV'],
         'INV' => ['Invoice', 'Invoicing', 'JV'],
         'RIV' => ['Receive Invoice', 'Receive Invoice', 'JV'],

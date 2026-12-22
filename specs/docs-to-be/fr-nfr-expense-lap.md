@@ -5,6 +5,7 @@
 - **Status:** **DRAF USULAN, menunggu pengesahan BA Labmania.** Tata letak mengikuti Sendigs, tema mengikuti Labmania; celah Sendigs ditutup (bagian 6).
 - **Paket:** Non Operation. Sidebar: **Expense › Input Expense**, **Expense › Expense List**; **Approval Non Operation › Approval Expense Finance**, **Approval Expense Management**.
 - **Modul terkait:** Kasbon PR (sumber Expense Report), Master COA (jenis Expense), Role & Permission, Activity Log. Pengajuan Biaya dan Expense Report program tidak disentuh (terikat Penjualan Program).
+- **Rencana 22-12-2026:** popup Tambah Expense Report mendapat tab Pengajuan Biaya di samping Kasbon PR. Rancangan: `docs-to-be/fr-nfr-expense-satu-pintu.md` (ESP-). Tab Pengembalian Kasbon dan Lebih Expense untuk Kasbon PR dirancang di ESP-FR-21 sampai ESP-FR-24; aturan lain di dokumen ini tidak berubah.
 - **Database:** `expense_lap`, `expense_lap_detail`, `expense_lap_lampiran`, `expense_lap_log` (migrasi `2026_12_25_090000_expense_lap.php`).
 
 Penanda: `[RE-E]` dibaca dari kode Sendigs, `[STD]` standar `AGENTS.md`, `[USULAN]` usulan analis. Awalan **ELP-**.
@@ -102,7 +103,7 @@ Tab **Pengembalian Kasbon** (upload bukti, verifikasi Finance, jurnal pengembali
 | ID | Pertanyaan |
 |---|---|
 | Q-ELP-01 | Expense Report dibolehkan atas kasbon Approved karena Request Payment dan Payment kasbon PR belum ada. Setelah tersambung, apakah syaratnya diganti Paid? |
-| Q-ELP-02 | Selisih hanya dicatat. Siapa yang menangani pengembalian lebih kasbon dan reimburse kurang bayar, dan lewat modul apa? |
+| Q-ELP-02 | Selisih hanya dicatat. Siapa yang menangani pengembalian lebih kasbon dan reimburse kurang bayar, dan lewat modul apa? Rancangan 22-12-2026: pengembalian lewat ESP-FR-21 sampai ESP-FR-23, reimburse lewat Request Payment (ESP-FR-24); belum diimplementasikan. |
 | Q-ELP-03 | Akun jurnal piutang kasbon di Sendigs tidak seimbang (`1103-01-14` vs `1103-01-15`) dan memakai 3 company; akun dan company mana yang dipakai Labmania? |
 | Q-ELP-04 | Sendigs menyebut tahap kedua "Direktur"; di Labmania dinamai Management seperti Kasbon PR. Sesuai? |
 | Q-ELP-05 | Awalan nomor `ER-` sama dengan Expense Report program yang sudah ada; perlu awalan berbeda (mis. `EL-`)? |

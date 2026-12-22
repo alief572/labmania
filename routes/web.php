@@ -49,6 +49,7 @@ use App\Http\Controllers\PelaporanPettyCashController;
 use App\Http\Controllers\ApprovalTransportController;
 use App\Http\Controllers\ApprovalKasbonPrController;
 use App\Http\Controllers\ExpenseLapController;
+use App\Http\Controllers\ExpenseLapReturnController;
 use App\Http\Controllers\TransportInputController;
 use App\Http\Controllers\TransportPengajuanController;
 use App\Http\Controllers\KasbonPrController;
@@ -162,6 +163,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
     Route::prefix('expense-report')->group(function () {
         Route::get('/', [ExpenseReportController::class, 'index']);
         Route::get('/create', [ExpenseReportController::class, 'create']);
+        Route::get('/kasbon-terbuka', [ExpenseReportController::class, 'openKasbon']);
         Route::get('/program/{id}', [ExpenseReportController::class, 'program'])->whereNumber('id');
         Route::get('/approval', [ExpenseReportController::class, 'approval']);
         Route::get('/verifikasi', [ExpenseReportController::class, 'verification']);
@@ -257,6 +259,12 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/kasbon', [ExpenseLapController::class, 'kasbon']);
         Route::get('/kasbon/{id}', [ExpenseLapController::class, 'kasbonDetail'])->whereNumber('id');
         Route::get('/coa', [ExpenseLapController::class, 'coa']);
+        Route::get('/selisih/data', [ExpenseLapController::class, 'selisih'])->defaults('datatable', true);
+        Route::get('/pengembalian/data', [ExpenseLapReturnController::class, 'index'])->defaults('datatable', true);
+        Route::get('/verifikasi/data', [ExpenseLapReturnController::class, 'queue'])->defaults('datatable', true);
+        Route::get('/{id}/pengembalian', [ExpenseLapReturnController::class, 'show'])->whereNumber('id');
+        Route::post('/{id}/pengembalian', [ExpenseLapReturnController::class, 'send'])->whereNumber('id');
+        Route::post('/{id}/pengembalian/{action}', [ExpenseLapReturnController::class, 'decide'])->whereNumber('id')->where('action', 'verifikasi|tolak');
         Route::post('/', [ExpenseLapController::class, 'store']);
         Route::get('/{id}', [ExpenseLapController::class, 'show'])->whereNumber('id');
         Route::get('/{id}/edit', [ExpenseLapController::class, 'edit'])->whereNumber('id');

@@ -1883,3 +1883,43 @@ textarea.input { font-family: inherit; }
   .mon-kpi { min-height: 0; padding: 8px 10px; }
   .mon-kpi span { font-size: 12px; }
 }
+
+/* Expense & Kasbon: Expense Report satu pintu (mod-expense-non-op.js) */
+.xl-prev { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 16px; padding: 10px 14px; border: 1px dashed var(--ink-50); border-radius: 8px; font-size: 13px; color: var(--ink-70); }
+.xl-prev label { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.xl-baru { align-items: center; }
+.xl-baru .btn { margin-left: auto; flex: none; }
+.xl-tabs + .er-pills { padding-top: 12px; }
+.xl-top { padding-top: 16px; }
+.xl-in input.input[type="date"] { width: 132px; min-width: 0; }
+.xl-in input.input[name^="d-"], .xl-in select.input.sm { width: 170px; min-width: 0; }
+.xl-in tfoot td { border-top: 1px solid var(--line); background: var(--navy-50); }
+.xl-file { position: relative; }
+.xl-file .xl-fin { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.xl-file:focus-within { outline: 2px solid var(--navy); outline-offset: 2px; }
+.xl-err { margin-bottom: 14px; }
+.xp-tabs { padding: 0; }
+.xp-tabs .tab:focus-visible, .xl-tabs .tab:focus-visible { outline: 2px solid var(--navy); outline-offset: -2px; }
+.xp-bar { padding: 12px 0; border-bottom: 0; }
+.xp-t td { vertical-align: top; }
+.xp-t .muted, .xl-prev select { color: var(--ink-70); }
+.xp-info { padding: 36px 16px; text-align: center; color: var(--ink-70); }
+.xp-info b { color: var(--ink); }
+.xp-info p { margin: 6px 0 14px; }
+@media (max-width: 640px) {
+  .xl-prev label { margin-left: 0; }
+  .xl-prev .er-pill, .xl-prev .input, .xp-tabs .tab, .xp-bar .input, .xp-t .btn.sm, .xp-info .btn, .xl-in .btn.sm, .xl-in .input { min-height: 44px; }
+  .xl-tabs { overflow: auto hidden; }
+  .xl-tabs .tab, .xp-tabs .tab { flex: none; }
+  .xl-baru { align-items: stretch; }
+  .xl-baru .btn { margin-left: 0; min-height: 44px; }
+}
+/* Bersama, semua modul: popup lebar dan tombol halaman tidak melewati layar ponsel; badge Ditolak memenuhi kontras AA. */
+.overlay { grid-template-columns: minmax(0, 1fr); }
+.badge.st-pb-ditolak { color: var(--ink-70); }
+@media (max-width: 640px) {
+  .page-actions { flex-wrap: wrap; }
+  .page-actions .btn, .form-actions .btn, .er-card-h .btn, .er-act .btn, .modal footer .btn, .modal .x, .pager .pg, .er-pill { min-height: 44px; }
+  .modal .x, .pager .pg { min-width: 44px; }
+}
+.er-pill:not(.on) .nav-count { background: var(--bg, #E4EAF3); color: var(--ink-70); }

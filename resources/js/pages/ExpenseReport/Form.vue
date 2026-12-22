@@ -114,7 +114,7 @@ const back = appUrl(`/expense-report/program/${props.program.id}`);
                                 <button v-if="form.bukti[d.id]" type="button" class="btn btn-ghost sm" @click="delete form.bukti[d.id]">Batal pilihan</button>
                                 <span v-if="form.bukti[d.id] && d.nota.length" class="hint">Unggahan baru menggantikan nota lama.</span>
                                 <span class="hint">JPG, PNG, PDF (maks. 2 MB)</span></td>
-                            <td><textarea v-model="form.items[n].keterangan" class="input sm er-ket" rows="2" maxlength="255" placeholder="Catatan pengeluaran…" :aria-label="`Keterangan ${d.item}`" /></td>
+                            <td><textarea v-model="form.items[n].keterangan" class="input sm er-ket" rows="2" maxlength="300" placeholder="Catatan pengeluaran…" :aria-label="`Keterangan ${d.item}`" /></td>
                         </tr>
                     </tbody>
                     <tfoot><tr><td colspan="4" class="money">Total Pagu Kasbon</td><td class="money"><b>{{ money(totalKasbon) }}</b></td><td colspan="2" class="money">Total Realisasi Expense</td><td class="money"><b>{{ money(totalReal) }}</b></td><td class="money">Selisih Netto</td><td class="money"><b>{{ money(diff) }}</b></td></tr></tfoot>

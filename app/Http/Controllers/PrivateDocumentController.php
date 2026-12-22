@@ -53,7 +53,7 @@ class PrivateDocumentController extends Controller
         } elseif ($source === 'transport') {
             abort_unless(Gate::allows('menu', ['transport_input', 'View']) || Gate::allows('menu', ['transport_list', 'View']) || TransportPengajuan::approver(), 403);
         } elseif ($source === 'expense_lap') {
-            abort_unless(Gate::allows('menu', ['expense_lap', 'View']) || Gate::allows('menu', ['expense_lap_list', 'View']) || ExpenseLap::approver(), 403);
+            abort_unless(Gate::allows('menu', ['expense_lap', 'View']) || Gate::allows('menu', ['expense_lap_list', 'View']) || Gate::allows('menu', ['verifikasi_pengembalian_kasbon', 'View']) || ExpenseLap::approver(), 403);
         } elseif ($reportFile) {
             ExpenseReports::authorizeView();
         } elseif ($priceFile) {

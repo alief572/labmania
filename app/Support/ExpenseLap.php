@@ -34,6 +34,7 @@ class ExpenseLap
     public const LOG_LABEL = [
         'ajukan' => 'Diajukan', 'ajukan_ulang' => 'Diajukan ulang', 'setuju_finance' => 'Disetujui Finance', 'setuju_management' => 'Disetujui Management',
         'tolak_finance' => 'Ditolak Finance', 'tolak_management' => 'Ditolak Management', 'batal' => 'Dibatalkan',
+        'kirim_bukti' => 'Kirim bukti pengembalian', 'verifikasi' => 'Pengembalian diverifikasi', 'tolak_verifikasi' => 'Bukti pengembalian ditolak',
     ];
 
     public const JENIS_LABEL = ['direct' => 'Direct Expense', 'kasbon' => 'Expense Report'];
@@ -91,7 +92,7 @@ class ExpenseLap
     {
         $user = Auth::user();
 
-        return self::own($row) || self::superadmin() || ($user && Permissions::allows($user, 'expense_lap_list', 'View')) || self::approver() || RpSources::viewer();
+        return self::own($row) || self::superadmin() || ($user && (Permissions::allows($user, 'expense_lap_list', 'View') || Permissions::allows($user, ExpenseLapReturn::VERIFY_MENU, 'View'))) || self::approver() || RpSources::viewer();
     }
 
     public static function editable(string $phase): bool
@@ -174,10 +175,10 @@ class ExpenseLap
     public static function kasbonDetail(int $id, ?int $expenseId = null): array
     {
         $own = $expenseId !== null && DB::table('expense_lap')->where('id', $expenseId)->where('id_kasbon', $id)->exists();
-        $k = ($own ? DB::table('kasbon_pr as k')->where('k.id', $id) : self::kasbonQuery()->where('k.id', $id))->first(['k.id', 'k.no_doc', 'k.no_pr', 'k.keperluan', 'k.nominal', 'k.tgl_doc', 'k.bank', 'k.no_rekening', 'k.nama_rekening']) ?? abort(404);
+        $k = ($own ? DB::table('kasbon_pr as k')->where('k.id', $id) : self::kasbonQuery()->where('k.id', $id))->first(['k.id', 'k.no_doc', 'k.no_pr', 'k.keperluan', 'k.nominal', 'k.tgl_doc', 'k.bank', 'k.no_rekening', 'k.nama_rekening', 'k.coa', 'k.nm_coa']) ?? abort(404);
 
         return ['id' => (int) $k->id, 'no_doc' => $k->no_doc, 'no_pr' => $k->no_pr, 'keperluan' => $k->keperluan, 'nominal' => self::plain($k->nominal), 'tgl_doc' => $k->tgl_doc,
-            'bank' => $k->bank, 'no_rekening' => $k->no_rekening, 'nama_rekening' => $k->nama_rekening,
+            'bank' => $k->bank, 'no_rekening' => $k->no_rekening, 'nama_rekening' => $k->nama_rekening, 'coa' => trim((string) $k->coa), 'nm_coa' => (string) $k->nm_coa,
             'lines' => DB::table('kasbon_pr_detail')->where('id_kasbon', $id)->orderBy('id')->get(['nm_barang', 'qty', 'harga'])
                 ->map(fn ($l) => ['deskripsi' => $l->nm_barang, 'qty' => self::plain($l->qty), 'harga' => self::plain($l->harga)])->all()];
     }
@@ -383,7 +384,30 @@ class ExpenseLap
         return DB::table('expense_lap as e')->leftJoin('users as u', 'u.id_user', '=', 'e.created_by')->leftJoin('users as am', 'am.id_user', '=', 'e.app_management_by')
             ->leftJoin('users as af', 'af.id_user', '=', 'e.app_finance_by')->where('e.phase', '<>', 'dibatalkan')
             ->select(['e.id', 'e.no_doc', 'e.jenis', 'e.no_kasbon', 'e.tgl_doc', 'e.informasi', 'e.total_expense', 'e.selisih', 'e.phase', 'e.created_by', 'e.created_date', 'e.app_management_date',
-                'e.tolak_alasan', 'u.nm_lengkap as nama', 'am.nm_lengkap as approver_management', 'af.nm_lengkap as approver_finance']);
+                'e.tolak_alasan', 'u.nm_lengkap as nama', 'am.nm_lengkap as approver_management', 'af.nm_lengkap as approver_finance'])
+            ->when(ExpenseLapReturn::ready(), fn ($q) => $q->addSelect('e.kembali_status'));
+    }
+
+    /** Sub-tab Lebih Expense (ESP-FR-24): status Request Payment diturunkan, sama dengan RpSources::state. */
+    public const LEBIH_SUB = ['belum', 'proses', 'selesai'];
+
+    /** Expense Report Kasbon PR disetujui yang expense-nya melebihi kasbon, per tahap pembayaran. */
+    public static function lebihQuery(string $sub): Builder
+    {
+        $q = self::listQuery()->where('e.jenis', 'kasbon')->where('e.phase', 'disetujui')->where('e.selisih', '<', 0);
+        if (! Schema::hasTable('rp_pengajuan_detail')) {
+            return $sub === 'belum' ? $q : $q->whereRaw('1 = 0');
+        }
+        $active = fn ($z) => $z->selectRaw('1')->from('rp_pengajuan_detail as d')->whereColumn('d.id_sumber', 'e.id')->where('d.sumber', RpSources::EXPENSE_REIMBURSE)->where('d.keputusan', '<>', 'ditolak');
+        if ($sub === 'belum') {
+            return $q->whereNotExists($active);
+        }
+        if (! Schema::hasTable('rp_payment_dokumen')) {
+            return $sub === 'proses' ? $q->whereExists($active) : $q->whereRaw('1 = 0');
+        }
+        $paid = fn ($z) => $active($z)->join('rp_payment_dokumen as x', 'x.id_rp_pengajuan_detail', '=', 'd.id');
+
+        return $sub === 'selesai' ? $q->whereExists($paid) : $q->whereExists($active)->whereNotExists($paid);
     }
 
     public static function queueQuery(string $level): Builder
@@ -404,13 +428,17 @@ class ExpenseLap
         return (int) self::queueQuery($level)->count();
     }
 
-    /** Teks tindak lanjut selisih untuk dokumen yang sudah disetujui (pengembalian dan reimburse belum ada modulnya). */
-    private static function selisihNote(string $phase, mixed $selisih): ?string
+    /** Teks tindak lanjut selisih untuk dokumen yang sudah disetujui. */
+    private static function selisihNote(string $phase, mixed $selisih, ?string $kembali = null): ?string
     {
         if ($phase !== 'disetujui') {
             return null;
         }
         $s = self::dec($selisih);
+
+        if ($s->isPositive() && $kembali !== null) {
+            return $kembali === 'selesai' ? 'Sudah Dikembalikan' : 'Menunggu Verifikasi Pengembalian';
+        }
 
         return $s->isPositive() ? 'Menunggu Pengembalian' : ($s->isNegative() ? 'Menunggu Reimburse' : null);
     }
@@ -419,7 +447,7 @@ class ExpenseLap
     {
         return ['id' => (int) $r->id, 'no_doc' => $r->no_doc, 'jenis' => $r->jenis, 'jenis_label' => self::JENIS_LABEL[$r->jenis] ?? $r->jenis, 'no_kasbon' => $r->no_kasbon, 'tgl_doc' => $r->tgl_doc,
             'informasi' => $r->informasi, 'total_expense' => self::plain($r->total_expense), 'selisih' => self::plain($r->selisih), 'phase' => $r->phase,
-            'phase_label' => self::PHASE_LABEL[$r->phase] ?? $r->phase, 'selisih_note' => self::selisihNote($r->phase, $r->selisih), 'rp' => self::rpState($r->phase, $r->jenis, (int) $r->id, $r->selisih), 'nama' => $r->nama,
+            'phase_label' => self::PHASE_LABEL[$r->phase] ?? $r->phase, 'selisih_note' => self::selisihNote($r->phase, $r->selisih, $r->kembali_status ?? null), 'rp' => self::rpState($r->phase, $r->jenis, (int) $r->id, $r->selisih), 'nama' => $r->nama,
             'approver' => $r->approver_management ?: $r->approver_finance, 'approval_date' => $r->phase === 'disetujui' ? $r->app_management_date : null, 'tolak_alasan' => $r->tolak_alasan];
     }
 
@@ -449,7 +477,7 @@ class ExpenseLap
         return ['id' => (int) $e->id, 'no_doc' => $e->no_doc, 'jenis' => $e->jenis, 'jenis_label' => self::JENIS_LABEL[$e->jenis] ?? $e->jenis, 'id_kasbon' => $e->id_kasbon ? (int) $e->id_kasbon : null,
             'no_kasbon' => $e->no_kasbon, 'tgl_doc' => $e->tgl_doc, 'informasi' => $e->informasi, 'bank' => $e->bank, 'no_rekening' => $e->no_rekening, 'nama_rekening' => $e->nama_rekening,
             'total_kasbon' => self::plain($e->total_kasbon), 'total_expense' => self::plain($e->total_expense), 'selisih' => self::plain($e->selisih), 'keterangan_selisih' => $e->keterangan_selisih,
-            'selisih_note' => self::selisihNote($e->phase, $e->selisih), 'rp' => self::rpState($e->phase, $e->jenis, (int) $e->id, $e->selisih), 'phase' => $e->phase, 'phase_label' => self::PHASE_LABEL[$e->phase] ?? $e->phase, 'nama' => $e->nama,
+            'selisih_note' => self::selisihNote($e->phase, $e->selisih, $e->kembali_status ?? null), 'rp' => self::rpState($e->phase, $e->jenis, (int) $e->id, $e->selisih), 'phase' => $e->phase, 'phase_label' => self::PHASE_LABEL[$e->phase] ?? $e->phase, 'nama' => $e->nama,
             'created_by' => (int) $e->created_by, 'created_date' => $e->created_date, 'app_finance_by' => $e->app_finance_by, 'app_finance_date' => $e->app_finance_date,
             'catatan_finance' => $e->catatan_finance, 'app_management_by' => $e->app_management_by, 'app_management_date' => $e->app_management_date, 'catatan_management' => $e->catatan_management,
             'tolak_by' => $e->tolak_by, 'tolak_date' => $e->tolak_date, 'tolak_alasan' => $e->tolak_alasan, 'closed_by' => $e->closed_by, 'closed_date' => $e->closed_date,

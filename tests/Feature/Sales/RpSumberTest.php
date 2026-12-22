@@ -349,6 +349,24 @@ class RpSumberTest extends PaymentTestCase
         $this->assertStringStartsWith('%PDF', \App\Support\RpDocPdf::make($data));
     }
 
+    public function test_tab_lebih_expense_mengikuti_tahap_request_payment(): void
+    {
+        $this->grant($this->staf, 'expense_lap', 'lihat');
+        $ids = fn (string $sub, string $mode = 'own') => array_column($this->getJson("/expense/selisih/data?mode={$mode}&sub={$sub}")->assertOk()->json('data'), 'id');
+        $this->login($this->staf);
+        $this->assertSame([$this->reimburse], $ids('belum'));
+        $this->assertSame([[], []], [$ids('proses'), $ids('selesai')]);
+        $this->getJson('/expense/selisih/data?mode=all&sub=belum')->assertForbidden();
+
+        $this->submitDocs([['expense_reimburse', $this->reimburse]])->assertSessionHasNoErrors();
+        $this->login($this->staf);
+        $this->assertSame([[], [$this->reimburse], []], [$ids('belum'), $ids('proses'), $ids('selesai')]);
+
+        $detail = DB::table('rp_pengajuan_detail')->first();
+        DB::table('rp_pengajuan_detail')->where('id', $detail->id)->update(['keputusan' => 'ditolak']);
+        $this->assertSame([[$this->reimburse], [], []], [$ids('belum'), $ids('proses'), $ids('selesai')]);
+    }
+
     public function test_status_rp_tampil_di_modul_sumber(): void
     {
         $show = fn () => $this->login($this->staf)->get('/kasbon-pr/'.$this->kasbon);

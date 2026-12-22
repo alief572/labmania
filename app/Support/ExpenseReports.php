@@ -141,7 +141,7 @@ class ExpenseReports
                     $missing[] = $p->item;
                 }
                 $rows[$id] = ['id_pengajuan_detail' => $id, 'item' => $p->item, 'qty_kasbon' => $p->qty, 'harga_kasbon' => self::round($p->harga), 'total_kasbon' => self::round($p->total),
-                    'qty' => (string) $qty, 'harga' => (string) $price, 'total' => $total, 'keterangan' => ($i['keterangan'] ?? '') !== '' ? mb_substr((string) $i['keterangan'], 0, 255) : null];
+                    'qty' => (string) $qty, 'harga' => (string) $price, 'total' => $total, 'keterangan' => ($i['keterangan'] ?? '') !== '' ? mb_substr((string) $i['keterangan'], 0, 300) : null];
             }
             $totals = self::totals($rows);
             if (BigDecimal::of($totals['total_realisasi'])->isLessThanOrEqualTo(0)) {

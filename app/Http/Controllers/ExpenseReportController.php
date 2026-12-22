@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ExpenseLap;
+use App\Support\ExpenseLapReturn;
 use App\Support\ExpenseReports;
 use App\Support\Expenses;
 use App\Support\Permissions;
@@ -173,14 +175,34 @@ class ExpenseReportController extends Controller
         return ['program' => $p, 'kasbon' => $kasbon, 'details' => $details, 'report' => $report, 'today' => today()->toDateString(), 'coa' => $coa];
     }
 
-    public function form(int $kasbonId)
+    public function form(Request $r, int $kasbonId)
     {
         $kasbon = ExpenseReports::kasbon($kasbonId);
         ExpenseReports::authorizeAuthor($kasbon);
         $report = DB::table('expense_report')->where('id_pengajuan', $kasbonId)->first();
         abort_if($report && $report->status !== 'ditolak', 422, 'Kasbon ini sudah punya Expense Report.');
 
-        return Inertia::render('ExpenseReport/Form', $this->formProps($kasbon, $report));
+        return Inertia::render($this->fromExpense($r) ? 'ExpenseLap/FormProgram' : 'ExpenseReport/Form', $this->formProps($kasbon, $report));
+    }
+
+    private function fromExpense(Request $r): bool
+    {
+        return $r->input('asal') === 'expense' && Gate::allows('menu', ['expense_lap', 'View']);
+    }
+
+    /** Tab Pengajuan Biaya di popup Tambah Expense Report Input Expense (ESP-FR-02, ESP-FR-03): kasbon Paid yang belum dilaporkan. */
+    public function openKasbon()
+    {
+        Gate::authorize('menu', ['expense_report', 'Add']);
+        $rows = $this->kasbonQuery()->leftJoin('users as u', 'u.id_user', '=', 'k.request_by')
+            ->whereNotExists(fn ($z) => $z->selectRaw('1')->from('expense_report as r')->whereColumn('r.id_pengajuan', 'k.id'))
+            ->orderByDesc('k.tanggal')->orderByDesc('k.id')->limit(ExpenseLap::LIST_LIMIT)
+            ->get(['k.id', 'k.nomor', 'k.tanggal', 'k.deskripsi', 'k.total', 'k.tipe_biaya', 'p.nomor as program_nomor', 'p.id_master_program', 'u.nm_lengkap as pengaju']);
+        $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
+
+        return response()->json(['data' => $rows->map(fn ($k) => ['id' => (int) $k->id, 'nomor' => $k->nomor, 'tanggal' => substr((string) $k->tanggal, 0, 10), 'keperluan' => $k->deskripsi,
+            'total' => (string) $k->total, 'program_nomor' => $k->program_nomor, 'program_judul' => $titles[$k->id_master_program] ?? '',
+            'kategori' => $k->tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost', 'pengaju' => $k->pengaju])->all()]);
     }
 
     public function store(Request $r, int $kasbonId)
@@ -188,7 +210,7 @@ class ExpenseReportController extends Controller
         $kasbon = ExpenseReports::kasbon($kasbonId);
         ExpenseReports::authorizeAuthor($kasbon);
         $data = $r->validate(['keterangan' => 'required|string|max:2000', 'alasan_selisih' => 'nullable|string|max:2000', 'items' => 'required|array|min:1|max:200', 'items.*.id' => 'required|integer',
-            'items.*.qty' => ['required', 'regex:/^[0-9]{1,8}(\.[0-9]{1,2})?$/'], 'items.*.harga' => ['required', 'regex:/^[0-9]{1,15}$/'], 'items.*.keterangan' => 'nullable|string|max:255',
+            'items.*.qty' => ['required', 'regex:/^[0-9]{1,8}(\.[0-9]{1,2})?$/'], 'items.*.harga' => ['required', 'regex:/^[0-9]{1,15}$/'], 'items.*.keterangan' => 'nullable|string|max:300',
             'bukti' => 'nullable|array|max:200', 'bukti.*' => 'array|max:10', 'bukti.*.*' => 'file|max:2048|mimes:pdf,jpg,jpeg,png'], ['bukti.*.*.max' => 'Bukti nota maksimal 2 MB per berkas.', 'bukti.*.*.mimes' => 'Bukti nota harus JPG, PNG, atau PDF.', 'bukti.*.max' => 'Bukti nota maksimal 10 berkas per item.', 'keterangan.required' => 'Keterangan Laporan wajib diisi.']);
         unset($data['bukti']);
         $files = [];
@@ -205,7 +227,13 @@ class ExpenseReportController extends Controller
         }
         QuotationFiles::discard($saved['replaced']);
 
-        return redirect('/expense-report')->with('success', 'Laporan tersimpan dan masuk antrean Approval Expense Report (Finance).');
+        $message = 'Laporan tersimpan dan masuk antrean Approval Expense Report (Finance).';
+        if ($this->fromExpense($r)) {
+            // ESP-FR-07: laporan program belum ada di daftar Input Expense, jadi nomornya dibawa sebagai tautan.
+            return redirect('/expense')->with('success', $message)->with('laporan_program', ['id' => $saved['id'], 'nomor' => DB::table('expense_report')->where('id', $saved['id'])->value('nomor')]);
+        }
+
+        return redirect('/expense-report')->with('success', $message);
     }
 
     public function show(int $id)
@@ -357,7 +385,8 @@ class ExpenseReportController extends Controller
         $q->when($f['status'] ?? null, fn ($w, $v) => $w->where('r.status', $v));
         $q->when($f['q'] ?? null, fn ($w, $v) => $w->where(fn ($z) => $z->where('r.nomor', 'like', '%'.$v.'%')->orWhere('k.nomor', 'like', '%'.$v.'%')->orWhere('u.nm_lengkap', 'like', '%'.$v.'%')));
         $rows = $this->decorate($this->select($q)->addSelect('r.kembali_bank', 'r.kembali_tanggal')->orderByDesc('r.id')->pipe(fn ($b) => ServerDataTable::page($r, $b, [null, 'r.nomor', 'r.selisih', 'r.status', 'u.nm_lengkap', 'r.keterangan', 'r.kembali_upload_date', 'r.catatan_verifikasi', null], 'r.id')));
-        $props = ['rows' => $rows, 'filters' => $f, 'counts' => $counts, 'canVerify' => Gate::allows('menu', ['verifikasi_pengembalian_kasbon', 'Manage'])];
+        $counts['kasbon_pr'] = ExpenseLapReturn::ready() ? DB::table('expense_lap')->where('kembali_status', 'menunggu_verifikasi')->count() : null;
+        $props = ['rows' => $rows, 'filters' => $f, 'counts' => $counts, 'canVerify' => Gate::allows('menu', ['verifikasi_pengembalian_kasbon', 'Manage']), 'sumber' => $r->query('sumber') === 'kasbon_pr' ? 'kasbon_pr' : 'program'];
         if ($r->route('datatable')) {
             return ServerDataTable::result($r, $rows, collect($props)->except('rows')->all());
         }

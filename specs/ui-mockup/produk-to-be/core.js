@@ -330,7 +330,7 @@
   // ---------- State & navigation ----------
   const state = {
     view: 'dashboard', q: '', status: 'all', jenis: 'all', ktBidang: 'all', ktSert: 'all', page: 1, rateTab: 'fixed', form: null, pf: null, qtnPj: null, qtnTab: 'ongoing',
-    navOpen: { 'Master Data': true, 'Penjualan Program': true, Quotation: true, Invoice: true, 'Manage Peserta': true, 'Pengajuan Biaya': true, Report: true }, navQ: ''
+    navOpen: { 'Master Data': true, 'Penjualan Program': true, Quotation: true, Invoice: true, 'Manage Peserta': true, 'Pengajuan Biaya': true, 'Expense & Kasbon': true, Report: true }, navQ: ''
   };
 
   // Dua modul (FR-27): Master Data → Penjualan Program (sub modul Master Program & Penjualan Program); grup di bawahnya adalah sub modul.
@@ -395,6 +395,12 @@
       ]
     },
     {
+      // Non Operation: Expense Report satu pintu (input/Invoice & Pengajuan/2026-12-22-expense-report-satu-pintu-non-operation/).
+      name: 'Expense & Kasbon', icon: ICON_PB, groups: [
+        { group: 'Expense', items: [['xl', 'Input Expense'], ['xlAll', 'Expense List']] }
+      ]
+    },
+    {
       // Semua persetujuan dalam satu menu utama agar mudah dicari (input/Invoice & Pengajuan/2026-12-01-expense-report-sama-acuan/).
       name: 'Approval', icon: ICON_APPR, groups: [
         { group: 'Approval', items: [['pbAppr', 'Approval Pengajuan Biaya'], ['erAppr', 'Approval Expense Report'], ['erVerif', 'Verifikasi Pengembalian Kasbon'], ['rfAppr', 'Approval Refund']] }
@@ -437,10 +443,14 @@
           : v === 'rate' ? db.rate.fixed.length + db.rate.variable.length
             : v === 'mprog' ? db.mprog.length
               : v === 'quot' ? db.quot.length
-                : v === 'qtn' ? db.qtn.length : v === 'so' ? db.so.length : v === 'ivc' ? db.qtn.filter(k => k.status === 'deal' && soSiapOk(k) && ivcStatus(k) === 'uninvoiced').length : v === 'pb' ? pbVisible().length : v === 'er' ? erVisible().length : v === 'erAppr' ? db.er.filter(e => e.status === 'menunggu').length : v === 'erVerif' ? db.er.filter(e => e.status === 'verif').length : v === 'pbAppr' ? db.pb.filter(x => x.status === 'menunggu').length : v === 'mpst' ? mpProgs().filter(x => !mpDone(x)).length : v === 'mon' ? monAll().length : v === 'akses' ? db.role.length : v === 'actlog' ? db.logs.length : null;
-  const SUBVIEW = { combine: ['paket', 'Tambah Product'], mpForm: ['mprog', null], qtForm: ['quot', null], ivcForm: ['ivc', null], qtnDetail: ['qtn', null], soProg: ['so', null], soDetail: ['so', null], sktDetail: ['so', null], pbProg: ['pb', null], pbForm: ['pb', null], erForm: ['er', null], erPilih: ['er', null], erProg: ['er', null], erLihat: ['er', null], erUp: ['er', null], erApd: ['erAppr', null], erVfd: ['erVerif', null] };
+                : v === 'qtn' ? db.qtn.length : v === 'so' ? db.so.length : v === 'ivc' ? db.qtn.filter(k => k.status === 'deal' && soSiapOk(k) && ivcStatus(k) === 'uninvoiced').length : v === 'pb' ? pbVisible().length : v === 'er' ? erVisible().length : v === 'erAppr' ? db.er.filter(e => e.status === 'menunggu').length : v === 'erVerif' ? db.er.concat(db.xl).filter(e => e.status === 'verif').length : v === 'pbAppr' ? db.pb.filter(x => x.status === 'menunggu').length : v === 'mpst' ? mpProgs().filter(x => !mpDone(x)).length : v === 'mon' ? monAll().length : v === 'akses' ? db.role.length : v === 'actlog' ? db.logs.length : null;
+  const SUBVIEW = { combine: ['paket', 'Tambah Product'], mpForm: ['mprog', null], qtForm: ['quot', null], ivcForm: ['ivc', null], qtnDetail: ['qtn', null], soProg: ['so', null], soDetail: ['so', null], sktDetail: ['so', null], pbProg: ['pb', null], pbForm: ['pb', null], erForm: ['er', null], erPilih: ['er', null], erProg: ['er', null], erLihat: ['er', null], erUp: ['er', null], xlForm: ['xl', null], xlLihat: ['xl', null], erApd: ['erAppr', null], erVfd: ['erVerif', null] };
 
+  // state.erFrom: halaman Expense & Kasbon asal sub halaman Expense Report, supaya simpan dan kembali tidak pindah ke menu lama (ESP-FR-06).
+  const navOf = v => { const n = SUBVIEW[v] ? SUBVIEW[v][0] : v; return state.erFrom && (n === 'er' || n === 'xl') && v in SUBVIEW ? state.erFrom : n; };
   function go(view) {
+    if (!(view in SUBVIEW)) state.erFrom = null; else if (state.view === 'xl' || state.view === 'xlAll') state.erFrom = state.view;
+    if (state.view !== 'xlForm') state.xlBaru = null;
     state.view = view; state.q = ''; state.status = 'all'; state.jenis = 'all'; state.ktBidang = 'all'; state.ktSert = 'all'; state.page = 1; state.qtnPj = null; state.mpPj = null; state.fThn = 'all'; state.fBln = 'all';
     state.navQ = ''; $('#nav-q').value = '';
     if (view === 'actlog') state.logF = { modul: 'all', aksi: 'all', user: 'all', from: '', to: '', refId: null, ref: '' };
@@ -452,7 +462,7 @@
   state.navSub = {}; // pilihan buka/tutup sub menu oleh pengguna; tanpa pilihan: terbuka bila berisi menu aktif
   const navSubOpen = (g, navView, kw) => !!kw || (g.group in state.navSub ? state.navSub[g.group] : g.items.some(([v]) => v === navView));
   function renderNav() {
-    const navView = SUBVIEW[state.view] ? SUBVIEW[state.view][0] : state.view;
+    const navView = navOf(state.view);
     // Search menu: cocokkan nama menu di semua modul; saat mencari, modul selalu terbuka.
     // Label sub modul tidak ditampilkan di sidebar (input/Master - Buat Program/2026-10-28-sidebar-tanpa-label/); grup hanya pengelompokan urutan menu.
     // To be: modul ber-flag sub (Master Data) menampilkan sub menu yang dapat dibuka/ditutup (input/Master - Buat Program/2026-11-07-sub-menu-master-data/).
@@ -467,7 +477,7 @@
       ? `<button class="nav-module-head nav-home ${navView === 'dashboard' ? 'active' : ''}" data-view="dashboard">${HOME}<span>${mark('Dashboard')}</span></button>` : '';
     const html = home + MODULES.filter(m => m.name !== 'Activity Log' || canLog()).map(m => {
       const groups = m.groups.map(g => {
-        const allowed = g.items.filter(([v]) => can(v)); // Role & Permission (FR-57)
+        const allowed = g.items.filter(([v]) => can(v) && !(v === 'er' && state.xlTahap === 2)); // Role & Permission (FR-57)
         const items = !kw ? allowed : allowed.filter(([, label]) => label.toLowerCase().includes(kw));
         const list = items.map(([v, label]) => {
           const n = countOf(v);
@@ -498,9 +508,11 @@
     if (state.view === 'ivcForm') leaf = 'Add Invoicing';
     if (state.view === 'pbProg') leaf = (pjById(state.pbPj) || {}).nomor || 'Program';
     if (state.view === 'erForm') leaf = state.erf ? `${(db.pb.find(x => x.id === state.erf.kas) || {}).nomor} / ${state.erf.edit ? 'Revisi' : 'Tambah'} Expense Report` : 'Expense Report';
+    if (state.view === 'xlForm') leaf = `${state.xlf && state.xlf.edit ? 'Revisi' : 'Tambah'} Expense${state.xlf && (state.xlf.kas || state.xlf.pb) ? ' Report' : ''}`;
+    if (state.view === 'xlLihat') leaf = (db.xl.find(x => x.id === state.xlSel) || {}).nomor || 'Detail';
     if (state.view === 'erPilih') leaf = 'Tambah Expense Report';
     if (state.view === 'erProg') leaf = `Tambah Expense Report / ${(pjById(state.erPj) || {}).nomor || ''}`;
-    if (['erLihat', 'erApd', 'erUp', 'erVfd'].includes(state.view)) leaf = (db.er.find(x => x.id === state.erSel) || {}).nomor || 'Detail';
+    if (['erLihat', 'erApd', 'erUp', 'erVfd'].includes(state.view)) leaf = (erKb(state.erSel) || {}).nomor || 'Detail';
     if (state.view === 'pbForm') leaf = state.pbf ? `${(pjById(state.pbf.pj) || {}).nomor} / Add Pengajuan` : 'Add Pengajuan';
     if (state.view === 'qtnDetail') leaf = (db.qtn.find(x => x.id === state.qtnView) || {}).nomor || 'Detail';
     if (state.view === 'sktDetail') leaf = `Surat Kerja Trainer / ${(db.skt.find(x => x.id === state.sktView) || {}).nomor || ''}`;
