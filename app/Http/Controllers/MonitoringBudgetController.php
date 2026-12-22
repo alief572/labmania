@@ -71,7 +71,7 @@ class MonitoringBudgetController extends Controller
         foreach ($kasbon as $n => $k) {
             $perKasbon[] = [$n + 1, $k['nomor'], $k['pemohon'], $k['paid_date'], $k['program'], $k['kategori'], $k['deskripsi'], $k['kasbon'], $num($k['realisasi']), $num($k['selisih']), $k['tipe'] ?? '', $k['expense_report'] ?? '', $k['status_er'], $num($k['umur']), $yes($k['terlambat'])];
         }
-        $history = [['No', 'Tanggal', 'No Pengajuan', 'Jenis', 'Program', 'Kategori', 'Pengaju', 'Total Pengajuan', 'Overbudget', 'Dalam Budget', 'Alasan Overbudget', 'Status', 'Keputusan']];
+        $history = [['No', 'Tanggal', 'No Dokumen', 'Jenis', 'Program', 'Kategori', 'Pengaju', 'Total Pengajuan', 'Overbudget', 'Dalam Budget', 'Alasan Overbudget', 'Status', 'Keputusan']];
         foreach ($main['riwayat'] as $n => $h) {
             $history[] = [$n + 1, $h['tanggal'], $h['nomor'], $h['jenis'], $h['program'], $h['kategori'], $h['pengaju'], $h['total'], $h['overbudget'], $h['dalam_budget'], $h['alasan'], $h['status_label'], $h['keputusan']];
         }

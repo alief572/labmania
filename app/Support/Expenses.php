@@ -72,11 +72,14 @@ class Expenses
         $lebih = DB::table('expense_report as er')->join('pengajuan_biaya as h', 'h.id', '=', 'er.id_pengajuan')->whereIn('h.id_penjualan', $ids)
             ->whereIn('er.status', ExpenseReports::APPROVED)->where('er.tipe', 'lebih_expense')->selectRaw('h.id_penjualan, h.tipe_biaya, SUM(ABS(er.selisih)) as total')->groupBy('h.id_penjualan', 'h.tipe_biaya')->get()
             ->groupBy('id_penjualan')->map(fn ($rows) => $rows->pluck('total', 'tipe_biaya'));
+        // Request Over Budget: hanya Disetujui yang menambah budget; yang Menunggu ditampilkan terpisah.
+        $extra = DB::table('pengajuan_ob_detail as d')->join('pengajuan_ob as h', 'h.id', '=', 'd.id_ob')->whereIn('h.id_penjualan', $ids)->whereIn('h.status', ['menunggu', 'disetujui'])
+            ->orderBy('d.id')->get(['d.*', 'h.id_penjualan', 'h.tipe_biaya', 'h.status'])->groupBy(['id_penjualan', 'tipe_biaya']);
         $result = [];
         foreach ($ids as $id) {
             $program = $programs[$id] ?? abort(404);
             foreach (['fixed', 'variable'] as $category) {
-                $result[$id][$category] = self::calculateBudget($program, $category, ($costs[$id] ?? collect())->map(fn ($row) => (array) $row), $used[$id][$category] ?? [], $durations);
+                $result[$id][$category] = self::calculateBudget($program, $category, ($costs[$id] ?? collect())->map(fn ($row) => (array) $row), $used[$id][$category] ?? [], $durations, $extra[$id][$category] ?? []);
                 $result[$id][$category]['lebih_expense'] = self::money($lebih[$id][$category] ?? 0);
             }
         }
@@ -85,11 +88,10 @@ class Expenses
     }
 
     /**
-     * Budget satu kategori (PB-FR-06/13, [OBM], [SOL], [ILU]). Total Budget item = estimasi costing + overbudget pengajuan yang sudah Disetujui;
-     * item di luar costing hanya punya budget sebesar overbudget-nya dan tidak dapat dipilih lagi. Pengajuan Menunggu Approval memesan hanya
-     * bagian dalam budget; bagian overbudget-nya tampil terpisah sebagai "menunggu approval" sehingga sisa tidak minus karenanya.
+     * Budget satu kategori (PB-FR-06/13, [SOL]). Total Budget item = estimasi costing + Request Over Budget Disetujui (+ overbudget pada
+     * pengajuan lama sebelum 21-12-2026). Item baru dari request disetujui ('o…') dapat dipilih; item luar costing lama ('x…') tidak.
      */
-    private static function calculateBudget(object $p, string $category, $costs, $used, $durations = null): array
+    private static function calculateBudget(object $p, string $category, $costs, $used, $durations = null, $extra = []): array
     {
         $items = [];
         foreach ($costs as $b) {
@@ -102,24 +104,40 @@ class Expenses
                 'Day' => $days, 'Peserta/Event' => $p->target_peserta,
                 'Peserta/Day' => $p->target_peserta * $days, default => 1,
             };
-            $items['c'.$b['id']] = ['key' => 'c'.$b['id'], 'id_penjualan_biaya' => $b['id'], 'di_luar_costing' => false,
+            $items['c'.$b['id']] = ['key' => 'c'.$b['id'], 'id_penjualan_biaya' => $b['id'], 'id_ob_detail' => null, 'di_luar_costing' => false,
                 'item' => $b['item'], 'satuan' => $b['nama_satuan'], 'qty' => self::money($qty), 'harga' => self::money($b['harga']),
                 'estimasi' => self::money(BigDecimal::of((string) $b['harga'])->multipliedBy($qty)), 'overbudget' => '0.00', 'terpakai' => '0.00', 'qty_terpakai' => '0.00'];
         }
         $pending = BigDecimal::zero();
+        foreach ($extra as $o) {
+            if ($o->status === 'menunggu') {
+                $pending = $pending->plus((string) $o->total);
+
+                continue;
+            }
+            $key = $o->id_penjualan_biaya ? 'c'.$o->id_penjualan_biaya : 'o'.$o->id;
+            if (! isset($items[$key])) {
+                if ($o->id_penjualan_biaya) {
+                    continue;
+                }
+                $items[$key] = ['key' => $key, 'id_penjualan_biaya' => null, 'id_ob_detail' => $o->id, 'di_luar_costing' => true, 'item' => $o->item, 'satuan' => '', 'qty' => self::money($o->qty), 'harga' => self::money($o->harga),
+                    'estimasi' => '0.00', 'overbudget' => '0.00', 'terpakai' => '0.00', 'qty_terpakai' => '0.00'];
+            }
+            $items[$key]['overbudget'] = self::money(BigDecimal::of($items[$key]['overbudget'])->plus((string) $o->total));
+        }
         foreach ($used as $d) {
             $waiting = $d->status_pengajuan === 'menunggu';
             $over = BigDecimal::of((string) ($d->nominal_overbudget ?? 0));
-            $key = $d->id_penjualan_biaya ? 'c'.$d->id_penjualan_biaya : 'x'.$d->id;
+            $key = $d->id_penjualan_biaya ? 'c'.$d->id_penjualan_biaya : (! empty($d->id_ob_detail) ? 'o'.$d->id_ob_detail : 'x'.$d->id);
             if ($waiting) {
                 $pending = $pending->plus($over);
             }
             if (! isset($items[$key])) {
                 // Item di luar costing: baru tampil setelah pengajuannya Disetujui; selama menunggu hanya tercatat sebagai overbudget menunggu.
-                if ($d->id_penjualan_biaya || $waiting) {
+                if ($d->id_penjualan_biaya || ! empty($d->id_ob_detail) || $waiting) {
                     continue;
                 }
-                $items[$key] = ['key' => $key, 'id_penjualan_biaya' => null, 'di_luar_costing' => true, 'item' => $d->item, 'qty' => self::money($d->qty), 'harga' => self::money($d->harga),
+                $items[$key] = ['key' => $key, 'id_penjualan_biaya' => null, 'id_ob_detail' => null, 'di_luar_costing' => true, 'item' => $d->item, 'qty' => self::money($d->qty), 'harga' => self::money($d->harga),
                     'estimasi' => '0.00', 'overbudget' => '0.00', 'terpakai' => '0.00', 'qty_terpakai' => '0.00'];
             }
             // Laporan Expense yang sudah disetujui menggantikan nominal kasbon dengan realisasi (ER-FR-13).
@@ -147,59 +165,6 @@ class Expenses
             'overbudget_disetujui' => self::money($approvedOver), 'overbudget_menunggu' => self::money($pending)];
     }
 
-    /**
-     * Overbudget satu pengajuan (PB-FR-12, [PTB]): max(0, total item costing - sisa kategori) + total item di luar costing, divalidasi per kategori.
-     * Kelebihan costing dibagi ke baris yang melewati sisa item-nya (berurutan), sisanya ke baris berikutnya, dan hanya menjadi informasi per baris.
-     * Sisa kategori yang sudah minus (mis. lebih expense) dianggap 0.
-     *
-     * @param  array<int, array{key: string, total: string, outside: bool}>  $rows
-     * @return array{rows: array<int, string>, total: string, melebihi_sisa: string, di_luar_costing: string}
-     */
-    public static function overbudget(array $rows, array $budget): array
-    {
-        $sisa = BigDecimal::of($budget['sisa'])->isGreaterThan(0) ? BigDecimal::of($budget['sisa']) : BigDecimal::zero();
-        $itemSisa = [];
-        foreach ($budget['items'] as $i) {
-            $itemSisa[$i['key']] = BigDecimal::of($i['sisa'])->isGreaterThan(0) ? BigDecimal::of($i['sisa']) : BigDecimal::zero();
-        }
-        $costing = BigDecimal::zero();
-        $outside = BigDecimal::zero();
-        foreach ($rows as $r) {
-            if ($r['outside']) {
-                $outside = $outside->plus($r['total']);
-            } else {
-                $costing = $costing->plus($r['total']);
-            }
-        }
-        $excess = $costing->isGreaterThan($sisa) ? $costing->minus($sisa) : BigDecimal::zero();
-        $left = $excess;
-        $assigned = array_fill(0, count($rows), BigDecimal::zero());
-        foreach ($rows as $n => $r) {
-            if ($r['outside']) {
-                $assigned[$n] = BigDecimal::of($r['total']);
-
-                continue;
-            }
-            $remaining = $itemSisa[$r['key']] ?? BigDecimal::zero();
-            $over = BigDecimal::of($r['total'])->isGreaterThan($remaining) ? BigDecimal::of($r['total'])->minus($remaining) : BigDecimal::zero();
-            $itemSisa[$r['key']] = $remaining->isGreaterThan($r['total']) ? $remaining->minus($r['total']) : BigDecimal::zero();
-            $take = $over->isGreaterThan($left) ? $left : $over;
-            $assigned[$n] = $take;
-            $left = $left->minus($take);
-        }
-        foreach ($rows as $n => $r) {
-            if ($r['outside'] || $left->isZero()) {
-                continue;
-            }
-            $room = BigDecimal::of($r['total'])->minus($assigned[$n]);
-            $take = $room->isGreaterThan($left) ? $left : $room;
-            $assigned[$n] = $assigned[$n]->plus($take);
-            $left = $left->minus($take);
-        }
-
-        return ['rows' => array_map(fn ($x) => self::money($x), $assigned), 'total' => self::money($excess->plus($outside)), 'melebihi_sisa' => self::money($excess), 'di_luar_costing' => self::money($outside)];
-    }
-
     /** Pengajuan Ditolak boleh diedit dan diajukan ulang oleh pengajunya atau Superadmin (permintaan user 21-12-2026). */
     public static function mayRevise(object $h): bool
     {
@@ -225,9 +190,8 @@ class Expenses
                 $input['tipe_biaya'] = $old->tipe_biaya;
             }
             $budget = self::budget($program, $input['tipe_biaya']);
-            $available = collect($budget['items'])->filter(fn ($i) => $i['id_penjualan_biaya'])->keyBy('key');
+            $available = collect($budget['items'])->filter(fn ($i) => $i['id_penjualan_biaya'] || $i['id_ob_detail'])->keyBy('key');
             $details = [];
-            $rows = [];
             $sum = BigDecimal::zero();
             foreach ($input['items'] as $i) {
                 if (BigDecimal::of((string) $i['qty'])->isZero()) {
@@ -235,39 +199,28 @@ class Expenses
                 }
                 $key = (string) ($i['key'] ?? '');
                 $source = $key !== '' ? $available->get($key) : null;
-                if ($key !== '' && ! $source) {
-                    throw ValidationException::withMessages(['items' => 'Item tidak tersedia pada kategori program ini.']);
-                }
-                if (! $source && trim((string) ($i['item'] ?? '')) === '') {
-                    throw ValidationException::withMessages(['items' => 'Item di luar costing wajib diberi nama.']);
+                if (! $source) {
+                    throw ValidationException::withMessages(['items' => $key === '' ? 'Item di luar costing diajukan lewat Request Over Budget terlebih dahulu.' : 'Item tidak tersedia pada kategori program ini.']);
                 }
                 $total = self::money(BigDecimal::of((string) $i['qty'])->multipliedBy((string) $i['harga']));
                 if (BigDecimal::of($total)->isLessThanOrEqualTo(0)) {
                     throw ValidationException::withMessages(['items' => 'Total item harus positif.']);
                 }
-                $details[] = ['id_penjualan_biaya' => $source['id_penjualan_biaya'] ?? null, 'item' => $source['item'] ?? trim((string) $i['item']), 'qty' => $i['qty'], 'harga' => $i['harga'], 'total' => $total];
-                $rows[] = ['key' => $source['key'] ?? '', 'total' => $total, 'outside' => ! $source];
+                $details[] = ['id_penjualan_biaya' => $source['id_penjualan_biaya'], 'id_ob_detail' => $source['id_ob_detail'], 'item' => $source['item'], 'qty' => $i['qty'], 'harga' => $i['harga'], 'total' => $total];
                 $sum = $sum->plus($total);
             }
             if ($sum->isLessThanOrEqualTo(0) || $sum->isGreaterThan('9999999999999.99')) {
                 throw ValidationException::withMessages(['items' => 'Total pengajuan tidak valid.']);
             }
-            // Kelebihan budget tidak ditolak: menjadi overbudget bertanda dengan alasan wajib [OBM].
-            $over = self::overbudget($rows, $budget);
-            $reason = trim((string) ($input['alasan_overbudget'] ?? ''));
-            if (BigDecimal::of($over['total'])->isGreaterThan(0)) {
-                if ($reason === '' || mb_strlen($reason) > 300) {
-                    throw ValidationException::withMessages(['alasan_overbudget' => 'Alasan overbudget wajib diisi (maksimal 300 karakter).']);
-                }
-            } else {
-                $reason = '';
-            }
-            foreach ($details as $n => $d) {
-                $details[$n]['nominal_overbudget'] = $over['rows'][$n];
+            // Budget dicek per kategori; kelebihannya wajib diajukan dulu lewat Request Over Budget (keputusan 21-12-2026).
+            $sisa = BigDecimal::of($budget['sisa']);
+            $sisa = $sisa->isGreaterThan(0) ? $sisa : BigDecimal::zero();
+            if ($sum->isGreaterThan($sisa)) {
+                throw ValidationException::withMessages(['items' => 'Total pengajuan Rp '.number_format((float) (string) $sum, 0, ',', '.').' melebihi sisa budget Rp '.number_format((float) (string) $sisa, 0, ',', '.').'. Ajukan Request Over Budget terlebih dahulu.']);
             }
             $code = $input['jenis'] === 'kasbon' ? 'KS' : 'DP';
             $data = ['nomor' => $old?->nomor ?? Sales::number('pengajuan_biaya', 'LMI/'.$code.'/'.now()->format('m/y')), 'id_penjualan' => $program,
-                'tipe_biaya' => $input['tipe_biaya'], 'tanggal' => today()->toDateString(), 'total' => (string) $sum, 'nominal_overbudget' => $over['total'], 'alasan_overbudget' => $reason !== '' ? $reason : null,
+                'tipe_biaya' => $input['tipe_biaya'], 'tanggal' => today()->toDateString(), 'total' => (string) $sum, 'nominal_overbudget' => 0, 'alasan_overbudget' => null,
                 'status' => 'menunggu', 'request_by' => Auth::id(), 'deskripsi' => $input['deskripsi'], ...Invoice::audit()]
                 + array_intersect_key($input, array_flip(['jenis', 'bank', 'no_rekening', 'nama_rekening', 'tgl_dibutuhkan']));
             $oldDetails = [];
@@ -284,7 +237,7 @@ class Expenses
                 if ($count > 10) {
                     throw ValidationException::withMessages(['bukti' => 'Maksimal 10 file bukti per pengajuan.']);
                 }
-                $oldDetails = DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $id)->get(['id_penjualan_biaya', 'item', 'qty', 'harga', 'total'])->map(fn ($d) => (array) $d)->all();
+                $oldDetails = DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $id)->get(['id_penjualan_biaya', 'id_ob_detail', 'item', 'qty', 'harga', 'total'])->map(fn ($d) => (array) $d)->all();
                 DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $id)->delete();
                 // Pengaju dan jejak pembuatan tidak berubah; keputusan penolakan dibersihkan dan tetap ada di Activity Log.
                 unset($data['request_by'], $data['created_by'], $data['created_date']);

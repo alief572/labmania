@@ -45,6 +45,7 @@ return [
     ['label' => 'Expense Report', 'url' => '/expense-report', 'menu' => 'expense_report', 'group' => 'Pengajuan Biaya'],
     ['label' => 'Monitoring Budget', 'url' => '/pengajuan-biaya/monitoring', 'menu' => 'monitoring_budget', 'group' => 'Pengajuan Biaya'],
     ['label' => 'Approval Pengajuan Biaya', 'url' => '/pengajuan-biaya/approval', 'menu' => 'approval_pengajuan_biaya', 'group' => 'Approval'],
+    ['label' => 'Approval Over Budget', 'url' => '/approval/overbudget', 'menu' => 'approval_overbudget', 'group' => 'Approval'],
     ['label' => 'Approval Expense Report', 'url' => '/expense-report/approval', 'menu' => 'approval_expense_report', 'group' => 'Approval'],
     ['label' => 'Verifikasi Pengembalian Kasbon', 'url' => '/expense-report/verifikasi', 'menu' => 'verifikasi_pengembalian_kasbon', 'group' => 'Approval'],
     ['label' => 'Approval Refund', 'url' => '/refund/approval', 'menu' => 'refund_approval', 'group' => 'Approval'],

@@ -18,7 +18,8 @@ trait MonitoringBudgetScenarios
 
     /**
      * Program 6 (costing Sewa 100.000): A kasbon 50.000 (laporan disetujui, realisasi 30.000), B Direct Payment 20.000 Paid, C kasbon 10.000 Paid
-     * belum dilaporkan, D kasbon 55.000 menunggu approval dengan overbudget 15.000 (10.000 melebihi sisa + item Transport 5.000).
+     * belum dilaporkan, D kasbon 40.000 menunggu approval,
+     * ditambah Request Over Budget 15.000 (Sewa 10.000 + item Transport 5.000) yang menunggu approval.
      *
      * @return array<string, int>
      */
@@ -41,9 +42,10 @@ trait MonitoringBudgetScenarios
         $this->login6($this->finance6());
         \App\Support\ExpenseReports::approve($report);
         $this->login6($this->root6);
-        $d = Expenses::save($this->program6, $this->input6(['alasan_overbudget' => 'Tambahan kegiatan', 'items' => [['key' => 'c'.$this->cost6, 'qty' => '0.5', 'harga' => '100000'], ['key' => '', 'item' => 'Transport', 'qty' => '1', 'harga' => '5000']]]));
+        $d = $make('0.4');
+        $ob = $this->request6([['c'.$this->cost6, '', '10000'], ['', 'Transport', '5000']], 'Tambahan kegiatan');
 
-        return compact('a', 'b', 'c', 'd', 'report');
+        return compact('a', 'b', 'c', 'd', 'ob', 'report');
     }
 
     public function test_monitoring_per_program_numbers_follow_budget_pengajuan_and_laporan(): void
@@ -51,7 +53,7 @@ trait MonitoringBudgetScenarios
         $this->monitoringData6();
         $r = MonitoringBudget::report($this->filters6());
         $p = $r['program'][0];
-        $this->assertSame([100000.0, 100000.0, 0.0, 115000.0, 20000.0, 80000.0, 50000.0], [$p['budget'], $p['aktual'], $p['sisa'], $p['diajukan_kasbon'], $p['diajukan_dp'], $p['dibayar'], $p['realisasi']]);
+        $this->assertSame([100000.0, 100000.0, 0.0, 100000.0, 20000.0, 80000.0, 50000.0], [$p['budget'], $p['aktual'], $p['sisa'], $p['diajukan_kasbon'], $p['diajukan_dp'], $p['dibayar'], $p['realisasi']]);
         $this->assertSame([1, 10000.0, 20000.0, 0.0, 15000.0, 0.0], [$p['kasbon_belum'], $p['kasbon_belum_nominal'], $p['lebih_kasbon'], $p['lebih_expense'], $p['overbudget_menunggu'], $p['overbudget_disetujui']]);
         $this->assertSame(1.0, $p['serapan']);
 
@@ -59,7 +61,7 @@ trait MonitoringBudgetScenarios
         $budget = Expenses::budgets([$this->program6])[$this->program6];
         $this->assertSame((float) $budget['fixed']['sisa'] + (float) $budget['variable']['sisa'], $p['sisa']);
         $s = $r['summary'];
-        $this->assertSame([1, 100000.0, 135000.0, 80000.0, 50000.0, 1, 0.0, 1.0], [$s['program'], $s['budget'], $s['diajukan'], $s['dibayar'], $s['realisasi'], $s['kasbon_belum'], $s['sisa'], $s['serapan']]);
+        $this->assertSame([1, 100000.0, 120000.0, 80000.0, 50000.0, 1, 0.0, 1.0], [$s['program'], $s['budget'], $s['diajukan'], $s['dibayar'], $s['realisasi'], $s['kasbon_belum'], $s['sisa'], $s['serapan']]);
     }
 
     public function test_monitoring_per_kasbon_flags_late_and_filters_by_laporan_status(): void
@@ -97,25 +99,25 @@ trait MonitoringBudgetScenarios
         $history = fn (string $status = '') => MonitoringBudget::report($this->filters6(['tab' => 'riwayat', 'ob_status' => $status]))['riwayat'];
         $this->assertCount(1, $history());
         $h = $history()[0];
-        $this->assertSame([15000.0, 'Tambahan kegiatan', 'menunggu', 'Menunggu Manajemen'], [$h['overbudget'], $h['alasan'], $h['status'], $h['keputusan']]);
-        $this->assertSame(['Waiting Approval', 'menunggu Manajemen'], [$h['status_label'], $h['detail']], 'Badge dan baris keputusan mockup mbObKep');
+        $this->assertSame([15000.0, "Sewa: Tambahan kegiatan\nTransport: Tambahan kegiatan", 'menunggu', 'Menunggu Approval'], [$h['overbudget'], $h['alasan'], $h['status'], $h['keputusan']]);
+        $this->assertSame(['Menunggu Approval', 'Request Over Budget'], [$h['status_label'], $h['jenis']]);
         $this->assertCount(1, MonitoringBudget::report($this->filters6(['tab' => 'riwayat', 'q' => 'tambahan']))['riwayat'], 'Tab Riwayat: pencarian memotong alasan');
         $this->assertCount(0, MonitoringBudget::report($this->filters6(['tab' => 'riwayat', 'q' => 'tidak-ada']))['riwayat']);
         $this->assertCount(1, $history('menunggu'));
         $this->assertCount(0, $history('disetujui'));
 
         $this->login6($this->approver6());
-        Expenses::transition($ids['d'], 'setujui');
-        $this->assertCount(1, $history('disetujui'), 'Disetujui = Waiting Payment / Paid');
+        \App\Support\Overbudget::transition($ids['ob'], 'setujui');
+        $this->assertCount(1, $history('disetujui'), 'Request disetujui');
         $this->assertCount(0, $history('menunggu'));
         $this->assertStringStartsWith('Disetujui oleh approver_cetak', $history('disetujui')[0]['keputusan']);
         $summary = MonitoringBudget::report($this->filters6())['summary'];
         $this->assertSame([115000.0, 15000.0, 0.0], [$summary['budget'], $summary['overbudget_disetujui'], $summary['overbudget_menunggu']], 'Overbudget disetujui masuk Budget');
 
         $this->login6($this->root6);
-        $other = Expenses::save($this->program6, $this->input6(['items' => [['key' => '', 'item' => 'Konsumsi', 'qty' => '1', 'harga' => '1000']], 'alasan_overbudget' => 'Lain']));
+        $other = $this->request6([['', 'Konsumsi', '1000']], 'Lain');
         $this->login6($this->approver6());
-        Expenses::transition($other, 'tolak', ['alasan_tolak' => 'Tidak perlu']);
+        \App\Support\Overbudget::transition($other, 'tolak', 'Tidak perlu');
         $rejected = $history('ditolak');
         $this->assertCount(1, $rejected);
         $this->assertStringContainsString('Tidak perlu', $rejected[0]['keputusan']);

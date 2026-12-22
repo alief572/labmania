@@ -24,11 +24,11 @@ const tabs: [string, string][] = [['program', 'Per Program'], ['kasbon', 'Per Ka
 // Pindah tab: pencarian dikosongkan (placeholder dan isi yang dicari berbeda per tab), filter status hanya dibawa ke tab pemiliknya.
 const tabUrl = (key: string) => appUrl(`/pengajuan-biaya/monitoring?${qs({ tab: key, page: undefined, q: undefined, status: key === 'kasbon' ? f.status : undefined, ob_status: key === 'riwayat' ? f.ob_status : undefined })}`);
 const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const placeholder = computed(() => (tab.value === 'riwayat' ? 'Cari nomor pengajuan, program, alasan, pengaju…' : 'Cari nomor program, kasbon, deskripsi, pemohon…'));
+const placeholder = computed(() => (tab.value === 'riwayat' ? 'Cari nomor dokumen, program, alasan, pengaju…' : 'Cari nomor program, kasbon, deskripsi, pemohon…'));
 // Status laporan kasbon (mockup MB_ST) dan status overbudget (MB_OB_ST).
 const MB_ST: [string, string][] = [['', 'Semua status laporan'], ['terlambat', 'Terlambat dilaporkan'], ['belum', 'Belum dilaporkan'], ['menunggu', 'Menunggu Approval Finance'], ['ditolak', 'Ditolak (revisi)'],
     ['menunggu_pengembalian', 'Menunggu Pengembalian'], ['menunggu_verifikasi', 'Menunggu Verifikasi'], ['menunggu_reimburse', 'Menunggu Dibayar'], ['selesai', 'Selesai']];
-const MB_OB_ST: [string, string][] = [['', 'Semua status'], ['menunggu', 'Menunggu Approval'], ['disetujui', 'Disetujui (Waiting Payment / Paid)'], ['ditolak', 'Ditolak'], ['batal', 'Batal']];
+const MB_OB_ST: [string, string][] = [['', 'Semua status'], ['menunggu', 'Menunggu Approval'], ['disetujui', 'Disetujui'], ['ditolak', 'Ditolak'], ['batal', 'Batal']];
 
 const serap = (v: number) => Math.round(v * 100);
 const date = (iso: string | null | undefined, month: 'short' | 'long' = 'short') => { if (!iso) return '—'; const d = new Date(`${String(iso).slice(0, 10)}T00:00:00`); return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleDateString('id-ID', { day: 'numeric', month, year: 'numeric' }); };
@@ -81,9 +81,9 @@ const cols = computed(() => ({ program: 8, kasbon: 8, riwayat: 7 })[tab.value] ?
                         <td class="money"><template v-if="r.tipe === 'Lebih Kasbon'"><span class="er-sel kas">Lebih Kasbon</span><br>{{ rupiah(Math.abs(r.selisih)) }}</template><template v-else-if="r.tipe === 'Lebih Expense'"><span class="er-sel exp">Lebih Expense</span><br>{{ rupiah(Math.abs(r.selisih)) }}</template><span v-else-if="r.tipe" class="er-sel bal">Balance</span><span v-else class="muted">-</span></td>
                         <td><template v-if="r.expense_report"><span class="code">{{ r.expense_report }}</span><br><span class="badge" :class="erClass(r.status_er_kode)">{{ r.status_er }}</span></template><span v-else class="badge st-draft">Belum dilaporkan</span></td>
                         <td class="nowrap">{{ r.umur ?? '-' }} hari<template v-if="r.terlambat"><br><span class="badge st-ditolak mb-late">Terlambat</span></template></td></tr></tbody></template>
-                <template v-else><thead><tr><th class="num">No</th><th class="nowrap">Tanggal / No. Pengajuan</th><th>Program / Kategori</th><th>Pengaju</th><th class="money">Pengajuan / Overbudget</th><th>Alasan</th><th>Keputusan</th></tr></thead><tbody>
-                    <tr v-for="(r, n) in rows" :key="r.id" :class="{ 'is-off': r.status === 'batal' }"><td class="num">{{ from + n }}</td>
-                        <td class="nowrap">{{ date(r.tanggal, 'long') }}<br><span class="code">{{ r.nomor }}</span><br><span class="tag" :class="r.jenis === 'Kasbon' ? 'tag-pb-kasbon' : 'tag-pb-direct_payment'">{{ r.jenis }}</span></td>
+                <template v-else><thead><tr><th class="num">No</th><th class="nowrap">Tanggal / No. Dokumen</th><th>Program / Kategori</th><th>Pengaju</th><th class="money">Nominal / Overbudget</th><th>Alasan</th><th>Keputusan</th></tr></thead><tbody>
+                    <tr v-for="(r, n) in rows" :key="r.key" :class="{ 'is-off': r.status === 'batal' }"><td class="num">{{ from + n }}</td>
+                        <td class="nowrap">{{ date(r.tanggal, 'long') }}<br><span class="code">{{ r.nomor }}</span><br><span class="tag" :class="{ 'tag-pb-kasbon': r.jenis === 'Kasbon', 'tag-pb-direct_payment': r.jenis === 'Direct Payment' }">{{ r.jenis }}</span></td>
                         <td><span class="code">{{ r.program }}</span><br><span class="muted">{{ r.kategori }}</span></td>
                         <td>{{ r.pengaju }}</td>
                         <td class="money">{{ rupiah(r.total) }}<br><span class="tag tag-ob">Overbudget</span><br><b class="pb-obnom">{{ rupiah(r.overbudget) }}</b></td>
@@ -110,7 +110,7 @@ const cols = computed(() => ({ program: 8, kasbon: 8, riwayat: 7 })[tab.value] ?
 .mb-kpis .kpi-v { font-size: 19px; overflow-wrap: anywhere; }
 .money { white-space: nowrap; text-align: right; } .nowrap { white-space: nowrap; } .num { width: 44px; }
 .neg { color: var(--orange-600); }
-.mb-ket, .mb-kep { white-space: pre-line; } .mb-ket { max-width: 280px; }
+.mb-ket, .mb-kep { white-space: pre-line; } .mb-ket { min-width: 200px; max-width: 280px; }
 .er-sel { display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .er-sel.kas { background: #E3F1E8; color: #1D6B3A; } .er-sel.exp { background: var(--orange-50); color: #7A3E00; } .er-sel.bal { background: var(--navy-50); color: var(--navy); }
 .tag.tag-ob { background: var(--orange-50); border-color: var(--orange-600); color: var(--ink); font-weight: 700; font-size: 10.5px; margin-left: 4px; }

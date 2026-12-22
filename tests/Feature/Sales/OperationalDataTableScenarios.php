@@ -14,9 +14,9 @@ trait OperationalDataTableScenarios
         $path = '/pengajuan-biaya/program/'.$this->program6.'/data?kategori=fixed';
         $this->getJson($path.'&order[0][column]=2&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.deskripsi', 'Alpha');
         $this->getJson($path.'&order[0][column]=3&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.deskripsi', 'Zebra');
-        // Overbudget ikut di dalam pengajuan (bertanda), bukan tabel terpisah [OBM].
-        \App\Support\Expenses::save($this->program6, $this->input6(['deskripsi' => 'Lebih', 'alasan_overbudget' => 'Tambahan', 'items' => [['key' => '', 'item' => 'Transport', 'qty' => '1', 'harga' => '5000']]]));
-        $this->getJson($path.'&order[0][column]=2&order[0][dir]=asc')->assertOk()->assertJsonCount(3, 'data')->assertJsonPath('data.1.deskripsi', 'Lebih')->assertJsonPath('data.1.nominal_overbudget', 5000);
+        // Pengajuan baru tidak lagi membawa overbudget; kelebihan diajukan lewat Request Over Budget.
+        \App\Support\Expenses::save($this->program6, $this->input6(['deskripsi' => 'Lebih', 'items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => '5000']]]));
+        $this->getJson($path.'&order[0][column]=2&order[0][dir]=asc')->assertOk()->assertJsonCount(3, 'data')->assertJsonPath('data.1.deskripsi', 'Lebih')->assertJsonPath('data.1.nominal_overbudget', 0);
         $this->getJson($path.'&start=1&length=10')->assertOk()->assertJsonCount(2, 'data');
         $this->getJson('/pengajuan-biaya/program/'.$this->program6.'/data?kategori=variable')->assertOk()->assertJsonCount(0, 'data');
     }

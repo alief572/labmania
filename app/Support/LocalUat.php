@@ -88,6 +88,7 @@ class LocalUat
                 'master_data.company' => ['lihat', 'tambah', 'ubah', 'aktif', 'hapus'],
                 'master_program', 'penjualan_program' => ['lihat', 'tambah', 'ubah', 'aktif', 'approve', ...($code === 'penjualan_program' ? ['hapus'] : [])],
                 'approval_pengajuan_biaya' => ['lihat', 'approve'],
+                'approval_overbudget' => ['lihat', 'approve'],
                 'sales_order', 'manage_peserta' => ['lihat', 'ubah'],
                 'refund_daftar' => ['lihat', 'tambah', 'ubah'],
                 'refund_approval' => ['lihat', 'approve'],
@@ -100,8 +101,8 @@ class LocalUat
                     $allowed = match ($role) {
                         2 => in_array($code, ['dashboard', 'master_program', 'penjualan_program', 'quotation_program', 'pengajuan_biaya', 'manage_peserta'], true) && ! in_array($action, ['approve', 'hapus', 'aktif'], true),
                         3 => $action === 'lihat' && ! in_array($code, ['permission_group', 'master_data.role', 'master_data.users', 'menu_labmania'], true),
-                        4 => ! in_array($code, ['permission_group', 'master_data.role', 'master_data.users', 'menu_labmania', 'activity_log', 'approval_pengajuan_biaya'], true) && $action !== 'approve',
-                        5 => $action === 'lihat' || ($code === 'approval_pengajuan_biaya' && $action === 'approve'),
+                        4 => ! in_array($code, ['permission_group', 'master_data.role', 'master_data.users', 'menu_labmania', 'activity_log', 'approval_pengajuan_biaya', 'approval_overbudget'], true) && $action !== 'approve',
+                        5 => $action === 'lihat' || (in_array($code, ['approval_pengajuan_biaya', 'approval_overbudget'], true) && $action === 'approve'),
                         6 => in_array($code, ['dashboard', 'pengajuan_biaya', 'manage_peserta', 'monitoring_peserta'], true),
                     };
                     if ($allowed) {

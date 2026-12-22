@@ -120,18 +120,18 @@ class ExpenseController extends Controller
         $p->nomor = Sales::display($p);
         $p->tim = $this->team($p);
         $category = $r->validate(['kategori' => 'nullable|in:fixed,variable'])['kategori'] ?? 'fixed';
-        $creating = $r->validate(['buat' => 'nullable|in:pengajuan'])['buat'] ?? null;
+        $creating = $r->validate(['buat' => 'nullable|in:pengajuan,overbudget'])['buat'] ?? null;
         if ($creating) {
             Expenses::access($id, 'Add');
             Sales::open($p);
         }
         $revision = null;
-        $revisionId = $creating ? ($r->validate(['revisi' => 'nullable|integer'])['revisi'] ?? null) : null;
+        $revisionId = $creating === 'pengajuan' ? ($r->validate(['revisi' => 'nullable|integer'])['revisi'] ?? null) : null;
         if ($revisionId) {
             $h = DB::table('pengajuan_biaya')->where('id', $revisionId)->where('id_penjualan', $id)->first() ?? abort(404);
             abort_unless(Expenses::mayRevise($h), 403);
             $category = $h->tipe_biaya;
-            $revision = ['header' => $h, 'details' => DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $h->id)->orderBy('id')->get(['id_penjualan_biaya', 'item', 'qty', 'harga']),
+            $revision = ['header' => $h, 'details' => DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $h->id)->orderBy('id')->get(['id_penjualan_biaya', 'id_ob_detail', 'item', 'qty', 'harga']),
                 'files' => DB::table('pengajuan_biaya_lampiran')->where('id_pengajuan', $h->id)->get(['id', 'nama_file'])];
         }
         $query = DB::table('penjualan_program as p')->where('p.id', $id);
@@ -166,10 +166,9 @@ class ExpenseController extends Controller
             // Jenis dan kategori tidak dapat diganti saat diajukan ulang (nomor tetap).
             $r->merge(['jenis' => $old->jenis, 'tipe_biaya' => $old->tipe_biaya]);
         }
-        // Nominal overbudget dihitung server; klien hanya mengirim alasan, yang wajib bila kelebihan ada (PB-FR-12, maks. 300 karakter).
         $data = $r->validate(['tipe_biaya' => 'required|in:fixed,variable', 'items' => 'required|array|min:1|max:100', 'items.*.key' => 'nullable|string|max:30', 'items.*.item' => 'nullable|string|max:150',
             'items.*.qty' => ['required', 'regex:/^[0-9]{1,8}(\.[0-9]{1,2})?$/'], 'items.*.harga' => ['required', 'regex:/^[0-9]{1,13}(\.[0-9]{1,2})?$/'],
-            'alasan_overbudget' => 'nullable|string|max:300', 'jenis' => 'required|in:kasbon,direct_payment', 'deskripsi' => 'required|string|max:2000', 'bank' => 'required|string|max:50',
+            'jenis' => 'required|in:kasbon,direct_payment', 'deskripsi' => 'required|string|max:2000', 'bank' => 'required|string|max:50',
             'no_rekening' => ['required', 'regex:/^[0-9 -]{3,30}$/'], 'nama_rekening' => 'required|string|max:100', 'bukti' => [$old ? 'nullable' : 'required_if:jenis,direct_payment', 'array', 'max:10'], 'bukti.*' => 'file|max:5120|mimes:pdf,jpg,jpeg,png',
             'hapus_lampiran' => 'nullable|array|max:10', 'hapus_lampiran.*' => 'integer', 'tgl_dibutuhkan' => 'required|date_format:Y-m-d|after_or_equal:today'],
             ['tgl_dibutuhkan.required' => 'Tanggal Dibutuhkan wajib diisi.', 'tgl_dibutuhkan.date_format' => 'Tanggal Dibutuhkan tidak valid.', 'tgl_dibutuhkan.after_or_equal' => 'Tanggal Dibutuhkan tidak boleh sebelum hari ini.']);

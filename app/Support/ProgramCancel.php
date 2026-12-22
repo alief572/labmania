@@ -8,7 +8,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Pembatalan Penjualan Program (mockup pjDampakBatal/pjBatal). Draft dan Final yang belum Closed boleh dibatalkan.
- * Quotation, Sales Order, invoice belum dibayar, Surat Tugas dan pengajuan biaya yang menunggu ikut Batal.
+ * Quotation, Sales Order, invoice belum dibayar, Surat Tugas, pengajuan biaya dan request over budget yang menunggu ikut Batal.
  * Invoice yang sudah dibayar tetap ada; dananya dikembalikan lewat Refund (perlu approval Finance).
  */
 class ProgramCancel
@@ -28,6 +28,7 @@ class ProgramCancel
             'refund' => (string) $paid->reduce(fn ($sum, $i) => $sum->plus((string) $i->piutang), \Brick\Math\BigDecimal::zero()),
             'surat_tugas' => DB::table('surat_kerja_trainer')->where('id_penjualan', $p->id)->where('status', 'berlaku')->count(),
             'pengajuan' => DB::table('pengajuan_biaya')->where('id_penjualan', $p->id)->where('status', 'menunggu')->count(),
+            'overbudget' => DB::table('pengajuan_ob')->where('id_penjualan', $p->id)->where('status', 'menunggu')->count(),
         ];
     }
 
@@ -83,6 +84,10 @@ class ProgramCancel
         foreach (DB::table('pengajuan_biaya')->where('id_penjualan', $p->id)->where('status', 'menunggu')->get() as $request) {
             DB::table('pengajuan_biaya')->where('id', $request->id)->update(['status' => 'batal', 'closed_by' => $by, 'closed_date' => $now, 'updated_by' => $by, 'updated_date' => $now]);
             write_log('Pengajuan Biaya', 'Batal', 'Batal '.$request->nomor.': '.$text, ['old' => ['status' => 'menunggu'], 'new' => ['status' => 'batal'], 'alasan' => $text], 'pengajuan_biaya', $request->id, $request->nomor);
+        }
+        foreach (DB::table('pengajuan_ob')->where('id_penjualan', $p->id)->where('status', 'menunggu')->get() as $request) {
+            DB::table('pengajuan_ob')->where('id', $request->id)->update(['status' => 'batal', 'closed_by' => $by, 'closed_date' => $now, 'updated_by' => $by, 'updated_date' => $now]);
+            write_log(Overbudget::LOG, 'Batal', 'Batal '.$request->nomor.': '.$text, ['old' => ['status' => 'menunggu'], 'new' => ['status' => 'batal'], 'alasan' => $text], 'pengajuan_ob', $request->id, $request->nomor);
         }
         $update = ['status' => 'batal', 'alasan_batal' => $reason, 'closed_by' => $by, 'closed_date' => $now, 'updated_by' => $by, 'updated_date' => $now];
         DB::table('penjualan_program')->where('id', $p->id)->update($update);

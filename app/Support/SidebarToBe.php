@@ -48,7 +48,7 @@ class SidebarToBe
             'm_manage_peserta' => ['Manage Peserta', [1 => ['manage_peserta' => 'Manage Peserta', 'monitoring_peserta' => 'Monitoring Peserta']]],
             'm_pengajuan_biaya' => ['Pengajuan Biaya', [1 => ['pengajuan_biaya' => 'Pengajuan Biaya', 'expense_report' => 'Expense Report', 'monitoring_budget' => 'Monitoring Budget']]],
             // Menu utama Approval (ER-FR-14): semua persetujuan di satu tempat.
-            'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_expense_report' => 'Approval Expense Report',
+            'm_approval' => ['Approval', [1 => ['approval_pengajuan_biaya' => 'Approval Pengajuan Biaya', 'approval_overbudget' => 'Approval Over Budget', 'approval_expense_report' => 'Approval Expense Report',
                 'verifikasi_pengembalian_kasbon' => 'Verifikasi Pengembalian Kasbon', 'refund_approval' => 'Approval Refund']]],
             'm_report' => ['Report', [1 => ['report_profit_loss' => 'Profit Loss Penjualan']]],
             // Grup Non Operation (kelompok modul 2): bekas sub-menu header Non Operation (migrasi 2027_01_06_090000), urutan dan nama dari 2027_01_07_090000. Modul tanpa angka ketiga = grup Operation.

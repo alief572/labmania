@@ -40,7 +40,7 @@ class ExpensePdf
         $items = collect($budget['items'])->keyBy('key');
         $details = DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $h->id)->orderBy('id')->get();
         $rows = $details->map(function ($d) use ($items) {
-            $item = $items->get($d->id_penjualan_biaya ? 'c'.$d->id_penjualan_biaya : 'x'.$d->id);
+            $item = $items->get($d->id_penjualan_biaya ? 'c'.$d->id_penjualan_biaya : (! empty($d->id_ob_detail) ? 'o'.$d->id_ob_detail : 'x'.$d->id));
             $costing = (bool) $d->id_penjualan_biaya;
 
             return ['item' => $d->item, 'luar' => ! $costing, 'ob' => (string) $d->nominal_overbudget, 'estimasi_qty' => $costing && $item ? $item['qty'] : null, 'estimasi_harga' => $costing && $item ? $item['harga'] : null,

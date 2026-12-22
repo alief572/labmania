@@ -10,6 +10,16 @@
 - **Mockup:** `ui-mockup/produk-to-be/Labmania.html`, modul **Pengajuan Biaya**; as is: `ui-mockup/produk/` (masih memakai Add Overbudget terpisah)
 - **Draf sebelumnya:** `input/backup/fr-nfr-pengajuan-biaya_draf2_04-11-2026.md` (draf 1: `input/backup/fr-nfr-pengajuan-biaya_draf1_04-11-2026.md`)
 
+> **Perubahan 21-12-2026 `[RO]` (permintaan user): overbudget kembali terpisah dari pengajuan.** Bagian ini **menggantikan** `[OBM]`, `[ILU]`, dan seluruh ketentuan overbudget di dalam Add Pengajuan pada dokumen ini (terutama 4.3, PB-FR-08, PB-FR-12 – PB-FR-15). ERD, BPMN, dan mockup belum diubah.
+>
+> - **Request Over Budget** (nomor `LMI/RO/mm/yy-001`) diajukan dari halaman program per kategori: tambahan budget untuk **item costing** atau **item baru**, tiap baris berisi qty, harga, dan alasan (wajib, maks. 300 karakter).
+> - Status: Menunggu Approval → Disetujui / Ditolak (alasan wajib) / Batal (oleh pengaju). Yang ditolak tidak diedit; buat request baru.
+> - Approval di menu **Approval › Approval Over Budget**: hak Approve + Superadmin atau role Direktur; tidak boleh memproses request sendiri kecuali Superadmin; program Closed tidak dapat disetujui.
+> - Hanya request **Disetujui** yang menambah budget (qty × harga); costing Penjualan Program tidak berubah. Item baru yang disetujui dapat dipilih di Add Pengajuan.
+> - Add Pengajuan **ditolak** bila totalnya melebihi **sisa kategori** (satu item boleh melewati sisa item-nya). Item di luar costing hanya lewat Request Over Budget.
+> - Pengajuan lama yang membawa overbudget tetap tampil, tercetak, dan menambah budget seperti sebelumnya.
+> - Pembatalan Penjualan Program ikut membatalkan request yang menunggu.
+
 Penomoran memakai awalan **PB-**.
 
 | Penanda | Arti |

@@ -158,7 +158,7 @@ class MonitoringBudget
                 'batal' => 'Dibatalkan oleh '.($h->pembatal ?? '—').' ('.substr((string) $h->closed_date, 0, 16).')', default => 'Disetujui oleh '.($h->approver ?? '—').' ('.substr((string) $h->approved_date, 0, 16).')',
             };
 
-            return ['id' => $h->id, 'id_penjualan' => $h->id_penjualan, 'deskripsi' => $h->deskripsi, 'nomor' => $h->nomor, 'tanggal' => $h->tanggal, 'jenis' => $h->jenis === 'kasbon' ? 'Kasbon' : 'Direct Payment', 'program' => $info[$h->id_penjualan]['nomor'], 'judul' => $info[$h->id_penjualan]['judul'],
+            return ['key' => 'pb'.$h->id, 'id' => $h->id, 'id_penjualan' => $h->id_penjualan, 'deskripsi' => $h->deskripsi, 'nomor' => $h->nomor, 'tanggal' => $h->tanggal, 'jenis' => $h->jenis === 'kasbon' ? 'Kasbon' : 'Direct Payment', 'program' => $info[$h->id_penjualan]['nomor'], 'judul' => $info[$h->id_penjualan]['judul'],
                 'kategori' => $h->tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost', 'pengaju' => $h->pengaju, 'total' => self::n($h->total), 'overbudget' => self::n($h->nominal_overbudget), 'alasan' => $h->alasan_overbudget,
                 'dalam_budget' => self::n($h->total) - self::n($h->nominal_overbudget), 'status' => $h->status, 'status_label' => self::PB_LABEL[$h->status] ?? $h->status, 'keputusan' => $decision,
                 // Baris kecil di bawah badge (mockup mbObKep).
@@ -170,6 +170,8 @@ alasan: ".$h->alasan_tolak,
 ".substr((string) $h->approved_date, 0, 16),
                 }];
         })->all();
+        // Request Over Budget (dokumen terpisah sejak 21-12-2026) digabung dengan overbudget pada pengajuan lama.
+        $riwayat = collect(array_merge($riwayat, self::requests($ids, $cats, $f['ob_status'], $info)))->sortByDesc(fn ($h) => $h['tanggal'].str_pad((string) $h['id'], 10, '0', STR_PAD_LEFT))->values()->all();
 
         // Pencarian dan filter status khusus tab.
         $v = mb_strtolower($f['q']);
@@ -192,6 +194,29 @@ alasan: ".$h->alasan_tolak,
         }
 
         return ['summary' => self::summary($program, count($program)), 'program' => $program, 'kasbon' => $kasbon, 'riwayat' => $riwayat];
+    }
+
+    /** @return list<array<string, mixed>> baris Riwayat Overbudget dari Request Over Budget; bentuknya sama dengan baris pengajuan lama. */
+    private static function requests(array $ids, array $cats, string $status, array $info): array
+    {
+        $rows = DB::table('pengajuan_ob as h')->join('users as u', 'u.id_user', '=', 'h.request_by')->leftJoin('users as a', 'a.id_user', '=', 'h.approved_by')->leftJoin('users as c', 'c.id_user', '=', 'h.closed_by')
+            ->whereIn('h.id_penjualan', $ids)->whereIn('h.tipe_biaya', $cats)->when($status !== '', fn ($q) => $q->where('h.status', $status))
+            ->orderByDesc('h.id')->get(['h.*', 'u.nm_lengkap as pengaju', 'a.nm_lengkap as approver', 'c.nm_lengkap as pembatal']);
+        $details = DB::table('pengajuan_ob_detail')->whereIn('id_ob', $rows->pluck('id')->all())->orderBy('id')->get(['id_ob', 'item', 'alasan'])->groupBy('id_ob');
+
+        return $rows->map(function ($h) use ($info, $details) {
+            $items = $details[$h->id] ?? collect();
+            $decided = ' ('.substr((string) $h->approved_date, 0, 16).')';
+            $decision = match ($h->status) {
+                'menunggu' => 'Menunggu Approval', 'ditolak' => 'Ditolak oleh '.($h->approver ?? '—').$decided.': '.$h->alasan_tolak,
+                'batal' => 'Dibatalkan oleh '.($h->pembatal ?? '—').' ('.substr((string) $h->closed_date, 0, 16).')', default => 'Disetujui oleh '.($h->approver ?? '—').$decided,
+            };
+
+            return ['key' => 'ro'.$h->id, 'id' => $h->id, 'id_penjualan' => $h->id_penjualan, 'deskripsi' => $items->pluck('item')->implode(', '), 'nomor' => $h->nomor, 'tanggal' => $h->tanggal, 'jenis' => 'Request Over Budget',
+                'program' => $info[$h->id_penjualan]['nomor'], 'judul' => $info[$h->id_penjualan]['judul'], 'kategori' => $h->tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost', 'pengaju' => $h->pengaju,
+                'total' => self::n($h->total), 'overbudget' => self::n($h->total), 'alasan' => $items->map(fn ($d) => $d->item.': '.$d->alasan)->implode("\n"), 'dalam_budget' => 0.0,
+                'status' => $h->status, 'status_label' => ['menunggu' => 'Menunggu Approval', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak', 'batal' => 'Batal'][$h->status], 'keputusan' => $decision, 'detail' => $decision];
+        })->all();
     }
 
     /** @return array<string, mixed> */

@@ -25,6 +25,7 @@ class Phase6MysqlTest extends MysqlTestCase
         (require base_path('database/migrations/2027_01_18_090000_pengajuan_biaya_tgl_dibutuhkan.php'))->up();
         (require base_path('database/migrations/2026_12_04_110000_expense_report.php'))->up();
         (require base_path('database/migrations/2026_12_04_120000_monitoring_budget.php'))->up();
+        (require base_path('database/migrations/2027_01_19_090000_request_overbudget.php'))->up();
         $this->seedPhase6();
     }
 
@@ -63,7 +64,7 @@ class Phase6MysqlTest extends MysqlTestCase
 
     public function test_competing_requests_cannot_overspend_or_write_after_close(): void
     {
-        $input = $this->input6(['alasan_overbudget' => 'Pesanan bersamaan', 'items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => '100000']]]);
+        $input = $this->input6(['items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => '100000']]]);
         DB::beginTransaction();
         Sales::program($this->program6, true);
         $worker = $this->expenseWorker($input);
@@ -72,12 +73,10 @@ class Phase6MysqlTest extends MysqlTestCase
             DB::commit();
             $worker->wait();
             $this->assertSame(0, $worker->getExitCode(), $worker->getErrorOutput());
-            // PB-NFR-01: yang kedua tidak ditolak, tersimpan sebagai overbudget (alasan ikut tersimpan); sisa tidak minus.
-            $this->assertStringContainsString('saved', $worker->getOutput());
-            $this->assertSame(2, DB::table('pengajuan_biaya')->count());
-            $this->assertSame(['0.00', '100000.00'], DB::table('pengajuan_biaya')->orderBy('id')->pluck('nominal_overbudget')->map(fn ($v) => Expenses::money($v))->all());
+            // PB-NFR-01: yang kedua membaca budget setelah kunci dilepas sehingga ditolak.
+            $this->assertStringContainsString('items', $worker->getOutput());
+            $this->assertSame(1, DB::table('pengajuan_biaya')->count());
             $this->assertSame('0.00', Expenses::budget($this->program6, 'fixed')['sisa']);
-            $this->assertSame('100000.00', Expenses::budget($this->program6, 'fixed')['overbudget_menunggu']);
         } finally {
             if (DB::transactionLevel()) {
                 DB::rollBack();
@@ -96,7 +95,7 @@ class Phase6MysqlTest extends MysqlTestCase
             $worker->wait();
             $this->assertSame(0, $worker->getExitCode(), $worker->getErrorOutput());
             $this->assertStringContainsString('program', $worker->getOutput());
-            $this->assertSame(2, DB::table('pengajuan_biaya')->count());
+            $this->assertSame(1, DB::table('pengajuan_biaya')->count());
         } finally {
             if (DB::transactionLevel()) {
                 DB::rollBack();

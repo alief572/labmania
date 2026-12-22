@@ -7,7 +7,7 @@ import { rupiah } from '../composables/costing';
 import { useConfirmedMutation } from '../composables/confirmedMutation';
 
 // Batalkan Penjualan Program (mockup qtCancel): dampak ditampilkan sebelum alasan wajib diisi.
-type Impact = { allowed: boolean; nomor: string; quotation: number; sales_order: number; invoice_belum: number; invoice_bayar: number; refund: string; surat_tugas: number; pengajuan: number };
+type Impact = { allowed: boolean; nomor: string; quotation: number; sales_order: number; invoice_belum: number; invoice_bayar: number; refund: string; surat_tugas: number; pengajuan: number; overbudget: number };
 const props = defineProps<{ id: number; nomor: string }>();
 const emit = defineEmits<{ close: [] }>();
 const confirmation = useConfirmedMutation();
@@ -25,6 +25,7 @@ const lines = computed(() => {
         d.invoice_bayar && `${d.invoice_bayar} invoice sudah dibayar tetap ada; refund ${rupiah(Number(d.refund))} masuk modul Refund (menunggu approval)`,
         d.surat_tugas && 'Surat Tugas trainer menjadi Batal',
         d.pengajuan && `${d.pengajuan} pengajuan biaya yang menunggu approval dibatalkan`,
+        d.overbudget && `${d.overbudget} request over budget yang menunggu approval dibatalkan`,
     ].filter(Boolean) as string[];
 });
 onMounted(async () => {

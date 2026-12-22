@@ -9,6 +9,7 @@ use App\Http\Controllers\ConfirmationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartemenController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\OverbudgetController;
 use App\Http\Controllers\ExpenseReportController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\ProfitLossController;
@@ -122,6 +123,14 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
     Route::get('/expense-report/verifikasi/data', [ExpenseReportController::class, 'verification'])->defaults('datatable', true);
 
     Route::get('/pengajuan-biaya/data', [ExpenseController::class, 'index'])->defaults('datatable', true);
+
+    // Request Over Budget (dokumen terpisah dari pengajuan) dan approval-nya.
+    Route::get('/pengajuan-biaya/program/{id}/overbudget/data', [OverbudgetController::class, 'program'])->whereNumber('id')->defaults('datatable', true);
+    Route::post('/pengajuan-biaya/program/{id}/overbudget', [OverbudgetController::class, 'store'])->whereNumber('id');
+    Route::get('/pengajuan-biaya/overbudget/{id}', [OverbudgetController::class, 'show'])->whereNumber('id');
+    Route::post('/pengajuan-biaya/overbudget/{id}/{action}', [OverbudgetController::class, 'process'])->whereNumber('id')->where('action', 'setujui|tolak|batal');
+    Route::get('/approval/overbudget/data', [OverbudgetController::class, 'approval'])->defaults('datatable', true);
+    Route::get('/approval/overbudget', [OverbudgetController::class, 'approval']);
 
     Route::get('/manage-peserta/data', [ParticipantController::class, 'index'])->defaults('datatable', true);
 

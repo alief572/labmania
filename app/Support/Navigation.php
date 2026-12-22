@@ -80,6 +80,11 @@ class Navigation
                 Expenses::scope($query);
                 return $query->count();
             }
+            if ($code === 'approval_overbudget') {
+                $query = DB::table('pengajuan_ob as h')->join('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')->where('p.status', 'final')->where('h.status', 'menunggu');
+                Expenses::scope($query);
+                return $query->count();
+            }
             // Menu Approval (ER-FR-14): hitungan = yang menunggu keputusan Finance.
             if ($code === 'approval_expense_report') {
                 return DB::table('expense_report')->where('status', 'menunggu')->count();
