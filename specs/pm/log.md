@@ -573,3 +573,4 @@ One `-` bullet per event, newest first:
 - **22-12-2026** `[STATUS]` **ESP draf 7 (`[ESP-14]` sampai `[ESP-18]`):** rekening dipertahankan di form, Superadmin boleh memverifikasi pengembalian sendiri, keterangan per item 300 karakter, bank dari Master Bank, akun kredit mengikuti pembayaran kasbon. Spec dan mockup saja; kode aplikasi belum.
 - **22-12-2026** `[STATUS]` **ESP Tahap 1 diimplementasikan:** tab popup, form dari Pengajuan Biaya, preview jurnal, Lebih Expense, pengembalian kasbon dan verifikasinya, tab Jurnal All `[USULAN]` tipe BUM. Tes browser lulus di salinan data; migrasi belum ke `db_labmania`.
 - **22-12-2026** `[STATUS]` Migrasi ESP `2027_01_20` dan `2027_01_21` dijalankan di `db_labmania` lokal atas persetujuan pengguna, dengan backup lebih dulu.
+- **22-12-2026** `[STATUS]` ESP Tahap 1 di-commit dan di-push (`7c4dfdb2`); migrasi `2027_01_20` dan `2027_01_21` dijalankan di server `.106` setelah backup penuh.
