@@ -107,13 +107,19 @@ class Navigation
         }
     }
 
+    /**
+     * Menu yang tidak ditampilkan di sidebar tetapi tetap aktif di ms_menu, karena haknya masih dipakai: Expense Report dikerjakan dari Input Expense (ESP-FR-15).
+     * Alamat lamanya tetap dapat dibuka. Menonaktifkan baris menunya akan mematikan hak itu untuk semua role, termasuk Superadmin.
+     */
+    private const HIDDEN = ['expense_report'];
+
     public static function items(array $permissions): array
     {
         $rows = DB::table('ms_menu')->where('aktif', 1)->orderBy('urutan')->orderBy('id')->get()->groupBy('parent_id');
         $items = [];
         $append = function ($menu, $parent = null) use (&$items, $permissions) {
             $url = self::url($menu->link, $menu->kode);
-            if (! in_array('View', $permissions[$menu->kode] ?? [], true) || $url === null) {
+            if (in_array($menu->kode, self::HIDDEN, true) || ! in_array('View', $permissions[$menu->kode] ?? [], true) || $url === null) {
                 return;
             }
             $item = ['label' => $menu->judul, 'url' => $url, 'menu' => $menu->kode,
