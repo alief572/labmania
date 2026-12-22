@@ -65,7 +65,7 @@ const kategori = (k: string) => (k === 'fixed' ? 'Fixed Cost' : 'Variable Cost')
 <template>
     <Head title="Profit Loss Penjualan" />
     <AppLayout title="Profit Loss Penjualan" full-width>
-        <PageHead title="Profit Loss Penjualan" description="Plan dan aktual per Penjualan Program yang sudah Closed. Laba kotor program, belum termasuk biaya manajemen."><a v-if="rows.length" class="btn btn-accent" data-tour="pl-xls" :href="exportUrl">Export Excel</a></PageHead>
+        <PageHead title="Profit Loss Penjualan" description="Plan dan aktual per Penjualan Program yang sudah Closed. Laba kotor program, belum termasuk biaya manajemen."><a v-if="rows.length" class="btn btn-accent primary" data-tour="pl-xls" :href="exportUrl">Export Excel</a></PageHead>
         <div class="batch-card">
             <div v-if="!adaProgram" class="empty-state"><h2>Belum ada program Closed yang dapat Anda lihat</h2><p>Program masuk laporan setelah di-Close di <b>Manage Peserta</b>. Close hanya bisa dilakukan bila acara selesai, invoice dibayar, semua kasbon punya Expense Report Selesai, dan tidak ada pengajuan biaya yang menunggu.</p></div>
             <template v-else>
@@ -142,7 +142,7 @@ const kategori = (k: string) => (k === 'fixed' ? 'Fixed Cost' : 'Variable Cost')
                 <h3 class="pl-h">5. Dokumen biaya</h3>
                 <div v-if="detail.dokumen.length" class="table-wrap"><table class="table"><thead><tr><th>No. Pengajuan</th><th>Jenis</th><th>Kategori</th><th>Deskripsi</th><th class="money">Diajukan</th><th>Expense Report</th><th class="money">Aktual</th></tr></thead><tbody>
                     <tr v-for="d in detail.dokumen" :key="d.id"><td><Link v-if="allowed('pengajuan_biaya')" class="code" :href="appUrl(`/pengajuan-biaya/pengajuan/${d.id}`)">{{ d.nomor }}</Link><span v-else class="code">{{ d.nomor }}</span></td><td>{{ d.jenis === 'kasbon' ? 'Kasbon' : 'Direct Payment' }}</td><td>{{ kategori(d.kategori) }}</td><td>{{ d.deskripsi }}</td><td class="money">{{ rupiah(d.diajukan) }}</td>
-                        <td><span v-if="d.jenis !== 'kasbon'" class="muted">Direct Payment, tanpa Expense Report</span><template v-else-if="d.nomor_er"><Link v-if="allowed('expense_report')" class="code" :href="appUrl(`/expense-report/${d.id_er}`)">{{ d.nomor_er }}</Link><span v-else class="code">{{ d.nomor_er }}</span><br><span class="badge" :class="d.status_er === 'Selesai' ? 'on' : 'warn'">{{ d.status_er }}</span></template><span v-else class="muted">Belum ada Expense Report</span></td>
+                        <td><span v-if="d.jenis !== 'kasbon'" class="muted">Direct Payment, tanpa Expense Report</span><template v-else-if="d.nomor_er"><Link v-if="allowed('expense_report')" class="code" :href="appUrl(`/expense-report/${d.id_er}`)">{{ d.nomor_er }}</Link><span v-else class="code">{{ d.nomor_er }}</span><br><span class="badge" :class="d.status_er === 'Disetujui' ? 'st-paid' : 'st-menunggu'">{{ d.status_er }}</span></template><span v-else class="muted">Belum ada Expense Report</span></td>
                         <td class="money"><span v-if="d.aktual === null" class="badge off">Tidak dihitung</span><b v-else>{{ rupiah(d.aktual) }}</b></td></tr>
                 </tbody></table></div>
                 <p v-else class="muted">Belum ada pengajuan biaya yang Paid.</p>
@@ -161,6 +161,7 @@ const kategori = (k: string) => (k === 'fixed' ? 'Fixed Cost' : 'Variable Cost')
 /* Port mockup style.css: .pl-*, .inv-link. */
 .toolbar label:not(.search) { display: contents; }
 .toolbar select { width: auto; margin: 0; }
+.toolbar .search input, .toolbar select { font-weight: 400; }
 .pl-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 16px 16px 4px; }
 /* Kartu hanya ringkasan, bukan tombol (beda dengan .kpi global). */
 .pl-kpis .kpi { display: block; cursor: default; }

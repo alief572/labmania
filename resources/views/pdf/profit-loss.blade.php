@@ -5,6 +5,7 @@
     $sg = fn ($v) => ($v > 0 ? '+' : '').$rp($v);
     $persen = fn ($a) => \App\Support\ProfitLoss::margin($a) === null ? '-' : number_format(\App\Support\ProfitLoss::margin($a) * 100, 1, ',', '.').'%';
     $P = $r['plan']; $A = $r['akt'];
+    $dPs = $A['peserta'] - $P['peserta'];
     $kat = ['fixed' => 'Fixed Cost', 'variable' => 'Variable Cost'];
     $th = 'border:0.2mm solid #999;padding:1.2mm;background-color:#eef1f6;';
     $td = 'border:0.2mm solid #999;padding:1.2mm;vertical-align:top;';
@@ -13,7 +14,7 @@
 <h3 style="text-align:center;margin:0 0 3mm;">LAPORAN PROFIT LOSS PROGRAM</h3>
 <table width="100%" style="font-size:8.5pt;"><tr>
     <td width="50%" style="vertical-align:top;">No. Program : {{ $r['nomor'] }}<br>Program : {{ $r['judul'] }}<br>Jenis : {{ $r['jenis'] === 'b2b' ? 'B2B' : 'Public' }}<br>Customer : {{ $r['customer'] }}</td>
-    <td style="vertical-align:top;">Tanggal acara : {{ $pdf->rentang($r['tgl_mulai'], $r['tgl_selesai']) }}<br>Lokasi : {{ $r['lokasi'] ?: '-' }}<br>Closed : {{ $pdf->tgl($r['closed_date']) }}{{ $r['closed_nama'] ? ', '.$r['closed_nama'] : '' }}<br>Harga jual / peserta : {{ $rp($r['harga']) }} (sebelum PPN)</td>
+    <td style="vertical-align:top;">Tanggal acara : {{ $pdf->rentang($r['tgl_mulai'], $r['tgl_selesai']) }}<br>Lokasi : {{ $r['lokasi'] ?: '-' }}<br>Closed : {{ $pdf->tgl($r['closed_date']) }} {{ substr($r['closed_date'], 11, 5) }}{{ $r['closed_nama'] ? ', '.$r['closed_nama'] : '' }}<br>Harga jual / peserta : {{ $rp($r['harga']) }} (sebelum PPN)</td>
 </tr></table>
 <table width="100%" style="{{ $tabel }}"><tr><th style="{{ $th }}" align="left">Komponen</th><th style="{{ $th }}" align="right">Plan</th><th style="{{ $th }}" align="right">Aktual</th><th style="{{ $th }}" align="right">Selisih</th></tr>
     <tr><td style="{{ $td }}">Peserta</td><td style="{{ $td }}" align="right">{{ $P['peserta'] }}</td><td style="{{ $td }}" align="right">{{ $A['peserta'] }}</td><td style="{{ $td }}" align="right">{{ ($A['peserta'] > $P['peserta'] ? '+' : '').($A['peserta'] - $P['peserta']) }}</td></tr>
@@ -22,7 +23,7 @@
     @endforeach
     <tr><td style="{{ $td }}">Margin</td><td style="{{ $td }}" align="right">{{ $persen($P) }}</td><td style="{{ $td }}" align="right">{{ $persen($A) }}</td><td style="{{ $td }}"></td></tr>
 </table>
-<p style="font-size:7.5pt;color:#444;">Selisih pendapatan {{ $sg($A['pendapatan'] - $P['pendapatan']) }}: jumlah peserta {{ $sg($A['d_peserta']) }}; diskon quotation {{ $sg($A['d_diskon']) }}{{ $A['d_lain'] ? '; harga paket / lainnya '.$sg($A['d_lain']) : '' }}. Pendapatan = nilai Penjualan di invoice (sebelum PPN, tanpa biaya lain-lain). Biaya = Expense Report Selesai dan Direct Payment Paid. Laba kotor program, belum termasuk biaya manajemen.</p>
+<p style="font-size:7.5pt;color:#444;">Selisih pendapatan {{ $sg($A['pendapatan'] - $P['pendapatan']) }}: jumlah peserta{{ $dPs ? ' ('.($dPs > 0 ? '+' : '-').abs($dPs).' × '.$rp($r['harga']).')' : '' }} {{ $sg($A['d_peserta']) }}; diskon quotation {{ $sg($A['d_diskon']) }}{{ $A['d_lain'] ? '; harga paket / lainnya '.$sg($A['d_lain']) : '' }}. Pendapatan = nilai Penjualan di invoice (sebelum PPN, tanpa biaya lain-lain). Biaya = Expense Report Selesai dan Direct Payment Paid. Laba kotor program, belum termasuk biaya manajemen.</p>
 <b style="font-size:9pt;">Invoice</b>
 <table width="100%" style="{{ $tabel }}"><tr>@foreach(['No. Invoice', 'Tanggal', 'Peserta', 'Penjualan', 'PPN', 'Total Tagihan', 'Status'] as $h)<th style="{{ $th }}">{{ $h }}</th>@endforeach</tr>
     @forelse($r['invoices'] as $i)<tr><td style="{{ $td }}">{{ $i['nomor'] }}</td><td style="{{ $td }}">{{ $pdf->tgl($i['tanggal']) }}</td><td style="{{ $td }}" align="right">{{ $i['peserta'] }}</td><td style="{{ $td }}" align="right">{{ $rp($i['penjualan']) }}</td><td style="{{ $td }}" align="right">{{ $rp($i['ppn']) }}</td><td style="{{ $td }}" align="right">{{ $rp($i['total']) }}</td><td style="{{ $td }}">{{ $i['status'] === 'batal' ? 'Batal (tidak dihitung)' : ($i['tanggal_bayar'] ? 'Dibayar '.$pdf->tgl($i['tanggal_bayar']) : 'Belum dibayar') }}</td></tr>
