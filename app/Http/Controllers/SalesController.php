@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\Costing;
 use App\Support\ProgramCancel;
+use App\Support\Quotation;
 use App\Support\QuotationPdf;
 use App\Support\Reschedule;
 use App\Support\Sales;
@@ -46,7 +47,10 @@ class SalesController extends Controller
         $parts = Sales::partsFor($rows->pluck('id')->all());
         $listed = DB::table('penjualan_program_master as m')->join('master_program as mp', 'mp.id', '=', 'm.id_master_program')->leftJoin('ms_trainer as tr', 'tr.id', '=', 'm.id_trainer')
             ->whereIn('m.id_penjualan', $rows->pluck('id'))->orderBy('m.urutan')->get(['m.id_penjualan', 'mp.nomor', 'm.tgl_mulai', 'm.tgl_selesai', 'tr.nama as trainer_nama', 'm.target_peserta', 'm.lokasi', 'm.waktu'])->groupBy('id_penjualan');
-        $rows->through(function ($p) use ($titles, $reschedules, $deals, $costs, $listed, $parts, $quoted) {
+        // Deal / target per Master Program untuk program Final dengan beberapa Master Program (QTN-FR-49).
+        $perMaster = Quotation::programParts($rows->items());
+        $rows->through(function ($p) use ($titles, $reschedules, $deals, $costs, $listed, $parts, $quoted, $perMaster) {
+            $p->deal_master = array_map(fn ($m) => array_intersect_key($m, array_flip(['nomor', 'deal', 'target'])), $perMaster[$p->id]);
             $p->masters = $listed->get($p->id, collect())->values();
             $p->judul = $titles[$p->id_master_program] ?? '';
             $p->nomor = Sales::display($p);
