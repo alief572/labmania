@@ -61,6 +61,96 @@ class Quotation
         ])];
     }
 
+    /** Master Program pilihan quotation Per program (QTN-FR-48); null = Paket event. */
+    public static function pilihan(object|array $quotation, array $masters): ?array
+    {
+        $id = (int) (((array) $quotation)['id_penjualan_master'] ?? 0);
+        foreach ($id ? $masters : [] as $m) {
+            if ((int) $m['id'] === $id) {
+                return $m;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Judul, tanggal, durasi, jam, dan lokasi yang dijanjikan quotation (cakupan + lokasi Master Program). Satu sumber untuk Penawaran,
+     * link Konfirmasi, dan Surat Konfirmasi (QTN-NFR-12). `lokasi_rinci` menyebut tiap Master Program bila Paket event berbeda lokasi.
+     */
+    public static function jadwal(object|array $quotation, object $p): array
+    {
+        $masters = Sales::masters($p);
+        $pil = self::pilihan($quotation, $masters);
+        $sama = (bool) ($p->lokasi_sama ?? true) || count($masters) < 2;
+        $of = fn (array $m, string $key) => $sama ? $p->$key : ($m[$key] ?? null);
+        $parts = [];
+        if (! $pil && count($masters) > 1) {
+            foreach ($masters as $m) {
+                $parts[] = ['judul' => Sales::title((int) $m['id_master_program']), 'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'], 'jam_pembelajaran' => (int) $m['jam_pembelajaran'],
+                    'jam_lokasi' => $sama ? '' : implode(', ', array_filter([$of($m, 'waktu'), $of($m, 'lokasi')]))];
+            }
+        }
+        $src = $pil ?? (array) $p;
+        $data = ['id_master_program' => (int) ($pil['id_master_program'] ?? $p->id_master_program), 'terdiri_dari' => $parts,
+            'tgl_mulai' => $src['tgl_mulai'], 'tgl_selesai' => $src['tgl_selesai'], 'durasi_hari' => $src['durasi_hari'], 'jam_pembelajaran' => $src['jam_pembelajaran'],
+            'waktu' => $pil ? $of($pil, 'waktu') : $p->waktu, 'lokasi' => $pil ? $of($pil, 'lokasi') : $p->lokasi];
+        $data['judul'] = Sales::title($data['id_master_program']);
+        $data['lokasi_rinci'] = $sama || ! $parts ? $data['lokasi'] : implode('; ', array_map(fn ($x) => $x['judul'].': '.($x['jam_lokasi'] ?: '—'), $parts));
+
+        return $data;
+    }
+
+    /**
+     * Isi tiap Master Program per event untuk quotation: harga, target, peserta Deal, kuota quotation lain, dan margin (QTN-FR-49).
+     * Peserta quotation Paket event dihitung di setiap Master Program, Per program hanya di program pilihannya. Hanya event dengan
+     * lebih dari satu Master Program yang berisi; jumlah query tetap berapa pun jumlah eventnya (dipakai daftar).
+     *
+     * @return array<int, array<int, array<string, mixed>>> id penjualan => baris per Master Program
+     */
+    public static function programParts(iterable $programs, ?int $except = null): array
+    {
+        $programs = collect($programs)->keyBy('id');
+        $multi = DB::table('penjualan_program_master')->whereIn('id_penjualan', $programs->keys()->all())->orderBy('urutan')->get()
+            ->groupBy('id_penjualan')->filter(fn ($rows) => $rows->count() > 1);
+        $out = array_fill_keys($programs->keys()->all(), []);
+        if ($multi->isEmpty()) {
+            return $out;
+        }
+        $ids = $multi->keys()->all();
+        $costs = Sales::costsFor($ids);
+        $masterIds = $multi->flatten(1)->pluck('id_master_program')->unique()->values()->all();
+        $titles = Sales::titles($masterIds);
+        $numbers = DB::table('master_program')->whereIn('id', $masterIds)->pluck('nomor', 'id');
+        $deals = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $ids)->where('x.status', 'deal')
+            ->selectRaw('q.id_penjualan, COALESCE(q.id_penjualan_master, 0) as m, COUNT(*) as n')->groupBy('q.id_penjualan', 'q.id_penjualan_master')->get()->groupBy('id_penjualan');
+        $quotas = DB::table('quotation')->whereIn('id_penjualan', $ids)->where('status', '!=', 'batal')->when($except, fn ($w) => $w->where('id', '!=', $except))
+            ->selectRaw('id_penjualan, COALESCE(id_penjualan_master, 0) as m, SUM(kuota_peserta) as n')->groupBy('id_penjualan', 'id_penjualan_master')->get()->groupBy('id_penjualan');
+        foreach ($multi as $id => $rows) {
+            $p = $programs[$id];
+            $sama = (bool) ($p->lokasi_sama ?? true);
+            $deal = ($deals[$id] ?? collect())->pluck('n', 'm');
+            $kuota = ($quotas[$id] ?? collect())->pluck('n', 'm');
+            $biaya = ($costs[$id] ?? collect())->map(fn ($b) => (array) $b)->groupBy('id_penjualan_master');
+            foreach ($rows as $m) {
+                $c = Costing::calculate($m->durasi_hari, 1, 0, ($biaya[$m->id] ?? collect())->all());
+                $out[$id][] = ['id' => (int) $m->id, 'id_master_program' => (int) $m->id_master_program, 'nomor' => $numbers[$m->id_master_program] ?? '', 'judul' => $titles[$m->id_master_program] ?? '',
+                    'harga' => (float) $m->harga_jual_peserta, 'target' => (int) ($m->target_peserta ?? $p->target_peserta), 'tgl_mulai' => $m->tgl_mulai, 'tgl_selesai' => $m->tgl_selesai,
+                    'durasi_hari' => (int) $m->durasi_hari, 'waktu' => $sama ? $p->waktu : $m->waktu, 'lokasi' => $sama ? $p->lokasi : $m->lokasi,
+                    'deal' => (int) ($deal[0] ?? 0) + (int) ($deal[$m->id] ?? 0), 'kuota_lain' => (int) ($kuota[0] ?? 0) + (int) ($kuota[$m->id] ?? 0),
+                    'fixed' => $c['total_fixed'], 'margin' => (float) $m->harga_jual_peserta - $c['var_per_pax']];
+            }
+        }
+
+        return $out;
+    }
+
+    /** BEP gabungan satu event [DCQ-4]: kekurangan margin (Rp) dari peserta Deal setiap Master Program; 0 = sudah lewat BEP. */
+    public static function kurangBep(array $parts): float
+    {
+        return max(0, array_sum(array_column($parts, 'fixed')) - array_sum(array_map(fn ($x) => $x['deal'] * $x['margin'], $parts)));
+    }
+
     /** Termin TOP quotation berurutan; kosong bila Full payment atau termin kurang dari dua. */
     public static function termin(object|array $quotation): array
     {

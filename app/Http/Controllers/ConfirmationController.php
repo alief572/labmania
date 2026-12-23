@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\Audit;
 use App\Support\QuotationFiles;
+use App\Support\Quotation;
 use App\Support\QuotationPdf;
 use App\Support\Reconfirmation;
 use App\Support\Sales;
@@ -35,8 +36,10 @@ class ConfirmationController extends Controller
         $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first() : null;
         $sales = DB::table('ms_user_karyawan')->where('id', $q->id_sales)->first();
 
+        $j = Quotation::jadwal($q, $p);
+
         return Inertia::render('Confirmation', ['token' => $token, 'closed' => $closed,
-            'info' => ['nomor' => Sales::display($q), 'judul' => Sales::title($p->id_master_program), 'jenis' => $p->jenis, 'tgl_mulai' => $p->tgl_mulai, 'tgl_selesai' => $p->tgl_selesai, 'waktu' => $p->waktu, 'lokasi' => $p->lokasi, 'kuota' => $q->kuota_peserta,
+            'info' => ['nomor' => Sales::display($q), 'judul' => $j['judul'], 'jenis' => $p->jenis, 'tgl_mulai' => $j['tgl_mulai'], 'tgl_selesai' => $j['tgl_selesai'], 'waktu' => $j['waktu'], 'lokasi' => $j['lokasi_rinci'], 'kuota' => $q->kuota_peserta,
                 'sisa' => max(0, $q->kuota_peserta - DB::table('quotation_peserta')->where('id_quotation', $q->id)->whereIn('status', ['menunggu', 'deal'])->count()), 'kepada' => $company?->name_customer ?? $q->kepada_nama,
                 'berlaku_sampai' => $q->berlaku_sampai, 'pernyataan' => $q->konfirmasi_pernyataan, 'fields' => json_decode($q->konfirmasi_isian ?: '[]', true), 'kolom' => json_decode($q->kolom_peserta_b2b ?: '[]', true),
                 'paket_maks' => $q->paket_maks_peserta, 'tambahan' => $q->tambahan_per_peserta, 'sales_nama' => $sales?->nama, 'sales_telp' => $sales?->telp],

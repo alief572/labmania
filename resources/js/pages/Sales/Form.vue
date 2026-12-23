@@ -145,7 +145,7 @@ function status(kind: 'finalkan') {
     return confirmation.form(transition, 'post', `/penjualan-program/${props.program.id}/${kind}`, finalizeConfirmation({
         nomor: props.program.nomor, judul, jenis: form.jenis, company: props.companies.find((c) => c.id_customer === form.id_customer)?.name_customer,
         masters: liveParts.value.map((p) => `${masterById(p.id_master_program)?.nomor ?? ''} ${rupiah(rupiahInput(p.harga_jual_peserta))}`),
-        durasi: days.value, target: Number(form.target_peserta) || 0, harga: multi.value ? programResult.value.price : rupiahInput(form.harga_jual_peserta), pendapatan: r.pendapatan, hpp: r.hpp, profit: r.profit, bep: r.bep,
+        durasi: days.value, target: multi.value ? programResult.value.target : Number(form.target_peserta) || 0, harga: multi.value ? summaryTotal.value.harga : rupiahInput(form.harga_jual_peserta), pendapatan: r.pendapatan, hpp: r.hpp, profit: r.profit, bep: r.bep,
     }), { preserveState: 'errors' });
 }
 </script>

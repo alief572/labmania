@@ -93,6 +93,40 @@ trait MultiMasterScenarios
         $this->post('/penjualan-program/'.$p->id.'/finalkan')->assertSessionHasNoErrors();
     }
 
+    public function test_quotation_per_program_memakai_harga_jadwal_dan_lokasi_program_pilihan(): void
+    {
+        $this->login($this->admin());
+        [$id] = $this->finalMulti();
+        DB::table('penjualan_program')->where('id', $id)->update(['lokasi_sama' => false]);
+        DB::table('penjualan_program_master')->where('id_penjualan', $id)->orderBy('urutan')->limit(1)->update(['target_peserta' => 20]);
+        $p = Sales::program($id);
+        $masters = Sales::masters($p);
+        foreach ($masters as $i => $m) {
+            DB::table('penjualan_program_master')->where('id', $m['id'])->update(['lokasi' => 'Lokasi '.$i, 'waktu' => $i ? '13.00' : '08.00']);
+        }
+        $second = (int) $masters[1]['id'];
+        $payload = $this->quotePayload($id, ['kuota_peserta' => 2]);
+
+        $this->post('/quotation', ['id_penjualan_master' => 999999] + $payload)->assertSessionHasErrors('id_penjualan_master');
+        $this->post('/quotation', ['id_penjualan_master' => $second] + $payload)->assertSessionHasNoErrors();
+        $q = DB::table('quotation')->orderByDesc('id')->first();
+        $this->assertSame($second, (int) $q->id_penjualan_master);
+        $this->assertSame((int) $masters[1]['harga_jual_peserta'], (int) $q->harga_peserta, 'Harga mengikuti program pilihan');
+        $j = \App\Support\Quotation::jadwal($q, $p);
+        $this->assertSame('Lokasi 1', $j['lokasi']);
+        $this->assertSame([], $j['terdiri_dari'], 'Per program tanpa rincian Terdiri dari');
+
+        $this->post('/quotation', $payload)->assertSessionHasNoErrors();
+        $paket = DB::table('quotation')->orderByDesc('id')->first();
+        $this->assertNull($paket->id_penjualan_master);
+        $this->assertSame((int) $p->harga_jual_peserta, (int) $paket->harga_peserta);
+        $this->assertStringContainsString('Lokasi 0', \App\Support\Quotation::jadwal($paket, $p)['lokasi_rinci']);
+
+        // QTN-FR-49: peserta Per program hanya dihitung di program pilihannya, Paket event di semua program.
+        $parts = \App\Support\Quotation::programParts([$p])[$id];
+        $this->assertSame(2, $parts[1]['kuota_lain'] - $parts[0]['kuota_lain'], 'Quotation Per program hanya menambah kuota program pilihannya');
+    }
+
     public function test_biaya_per_hari_memakai_durasi_tiap_master_program(): void
     {
         $this->login($this->admin());
@@ -174,6 +208,7 @@ trait MultiMasterScenarios
         // Migrasi menyalin header menjadi satu Master Program dan menghubungkan biayanya.
         (require base_path('database/migrations/2026_11_19_110000_penjualan_multi_master.php'))->up();
         (require base_path('database/migrations/2027_01_25_090000_penjualan_lokasi_target_master.php'))->up();
+        (require base_path('database/migrations/2027_01_25_100000_quotation_cakupan.php'))->up();
         $this->assertSame(1, DB::table('penjualan_program_master')->where('id_penjualan', $id)->count());
         $this->assertNotNull(DB::table('penjualan_program_biaya')->where('id_penjualan', $id)->value('id_penjualan_master'));
     }

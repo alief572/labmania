@@ -77,7 +77,7 @@ class ProfitLoss
         $titles = Sales::titles($programs->pluck('id_master_program')->unique()->all());
         $invoices = DB::table('invoice')->whereIn('id_penjualan', $ids)->orderBy('id')->get()->groupBy('id_penjualan');
         $peserta = DB::table('invoice_peserta as ip')->join('invoice as i', 'i.id', '=', 'ip.id_invoice')->whereIn('i.id_penjualan', $ids)->where('i.status', 'invoiced')
-            ->get(['ip.id_invoice', 'ip.id_quotation_peserta', 'i.id_penjualan'])->groupBy('id_penjualan');
+            ->join('quotation as qt', 'qt.id', '=', 'i.id_quotation')->get(['ip.id_invoice', 'ip.id_quotation_peserta', 'i.id_penjualan', 'qt.id_penjualan_master'])->groupBy('id_penjualan');
         $refunds = DB::table('sales_order_refund as r')->join('invoice as i', 'i.id', '=', 'r.id_invoice')->leftJoin('quotation_peserta as x', 'x.id', '=', 'r.id_quotation_peserta')
             ->whereIn('i.id_penjualan', $ids)->where('r.status', 'selesai')->orderBy('r.id')->get(['r.nomor', 'r.nominal_refund', 'x.nama', 'i.nomor as invoice', 'i.id_penjualan'])->groupBy('id_penjualan');
         $pengajuan = DB::table('pengajuan_biaya as h')->leftJoin('expense_report as r', 'r.id_pengajuan', '=', 'h.id')->whereIn('h.id_penjualan', $ids)->where('h.status', 'paid')->orderBy('h.id')
@@ -130,12 +130,25 @@ class ProfitLoss
             $harga = (float) $p->harga_jual_peserta;
             $jumlahPeserta = $orang->unique('id_quotation_peserta')->count();
             $pendapatan = (float) $aktif->sum('penjualan');
+            // PL-FR-15: beberapa Master Program dihitung dalam kursi program; Paket event masuk ke setiap program, Per program ke pilihannya.
+            $own = array_values(array_filter($parts, fn ($m) => (int) $m->id_penjualan === (int) $p->id));
+            $selisihPeserta = ($jumlahPeserta - $target) * $harga;
+            if (count($own) > 1) {
+                $orangUnik = $orang->unique('id_quotation_peserta');
+                [$target, $jumlahPeserta, $selisihPeserta] = [0, 0, 0.0];
+                foreach ($own as $m) {
+                    $plan_i = (int) ($m->target_peserta ?? $p->target_peserta);
+                    $kursi = $orangUnik->filter(fn ($x) => ! $x->id_penjualan_master || (int) $x->id_penjualan_master === (int) $m->id)->count();
+                    $target += $plan_i;
+                    $jumlahPeserta += $kursi;
+                    $selisihPeserta += ($kursi - $plan_i) * (float) $m->harga_jual_peserta;
+                }
+            }
             $refund = (float) ($refunds[$p->id] ?? collect())->sum('nominal_refund');
             $bersih = $pendapatan - $refund;
             $total = $aktual['fixed'] + $aktual['variable'];
             $plan = ['peserta' => $target, 'pendapatan' => (float) $c['pendapatan'], 'diskon' => 0.0, 'refund' => 0.0, 'bersih' => (float) $c['pendapatan'],
                 'fixed' => (float) $c['total_fixed'], 'variable' => (float) $c['total_var'], 'biaya' => (float) $c['total_hpp'], 'profit' => (float) $c['profit'], 'd_peserta' => 0.0, 'd_diskon' => 0.0, 'd_lain' => 0.0];
-            $selisihPeserta = ($jumlahPeserta - $target) * $harga;
             $akt = ['peserta' => $jumlahPeserta, 'pendapatan' => $pendapatan, 'diskon' => $diskon, 'refund' => $refund, 'bersih' => $bersih, 'fixed' => $aktual['fixed'], 'variable' => $aktual['variable'],
                 'biaya' => $total, 'profit' => $bersih - $total, 'd_peserta' => $selisihPeserta, 'd_diskon' => 0.0 - $diskon, 'd_lain' => ($pendapatan - $plan['pendapatan']) - $selisihPeserta + $diskon];
 

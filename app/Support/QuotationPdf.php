@@ -20,6 +20,8 @@ class QuotationPdf
     private function extra(array $q): array
     {
         $p = Sales::program($q['id_penjualan']);
+        // Per program: nomor katalog, judul, dan item mengikuti Master Program pilihan.
+        $p->id_master_program = $q['master_pilihan'] ?? $p->id_master_program;
         $numbers = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')->where('m.id', $p->id_master_program)->pluck('p.nomor')->implode(', ');
         $sales = DB::table('ms_user_karyawan as u')->leftJoin('groups as g', 'g.id_group', '=', 'u.id_group')->where('u.id', $q['id_sales'])->first(['u.*', 'g.nm_group']);
 
@@ -52,13 +54,14 @@ class QuotationPdf
     {
         $data = (array) $q;
         $data['nomor'] = Sales::display($q);
-        foreach (['tgl_mulai', 'tgl_selesai', 'durasi_hari', 'jam_pembelajaran', 'waktu', 'lokasi'] as $field) {
-            $data[$field] = $p->$field;
+        // Cakupan quotation dan lokasi Master Program (QTN-FR-48 - QTN-FR-50): satu sumber dengan link Konfirmasi.
+        $j = Quotation::jadwal($q, $p);
+        foreach (['tgl_mulai', 'tgl_selesai', 'durasi_hari', 'jam_pembelajaran', 'waktu', 'lokasi', 'lokasi_rinci', 'terdiri_dari'] as $field) {
+            $data[$field] = $j[$field];
         }
         $data['jenis'] = $data['jenis_pj'] = $p->jenis;
-        $data['nama_paket'] = Sales::title($p->id_master_program);
-        $all = Sales::masters($p);
-        $data['terdiri_dari'] = count($all) > 1 ? array_map(fn ($m) => ['judul' => Sales::title((int) $m['id_master_program']), 'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'], 'jam_pembelajaran' => (int) $m['jam_pembelajaran']], $all) : [];
+        $data['nama_paket'] = $j['judul'];
+        $data['master_pilihan'] = $data['id_penjualan_master'] ?? null ? $j['id_master_program'] : null;
         $data['nama_company'] = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->value('name_customer') : null;
 
         return $data;
@@ -118,6 +121,8 @@ class QuotationPdf
         $level = error_reporting();
         try {
             $layout = new self;
+
+            $data['lokasi'] = $data['lokasi_rinci']; // Surat Konfirmasi menyebut lokasi tiap program (QTN-FR-50)
 
             return $p->jenis === 'b2b' ? $layout->surat_company($data, $in, $in['peserta'], json_decode($q->kolom_peserta_b2b ?: '[]', true)) : $layout->surat_peserta($data, $in);
         } finally {
@@ -431,7 +436,7 @@ class QuotationPdf
         $jp = ! empty($q['jam_pembelajaran']) ? (int) $q['jam_pembelajaran'].' JP<br>' : '';
 
         $desk = (int) $q['durasi_hari'].' hari<br>'.$jp.$this->e($this->rentang($q['tgl_mulai'] ?? null, $q['tgl_selesai'] ?? null)).'<br>'.$this->e($q['waktu'] ?? '—').'<br>'.$this->e($q['lokasi'] ?? '—')
-            .(! empty($q['terdiri_dari']) ? '<br><span class="mut">Terdiri dari:<br>'.implode('<br>', array_map(fn ($x) => $this->e($x['judul']).' · '.$this->e($this->rentang($x['tgl_mulai'], $x['tgl_selesai'])).' · '.(int) $x['jam_pembelajaran'].' JP', $q['terdiri_dari'])).'</span>' : '')
+            .(! empty($q['terdiri_dari']) ? '<br><span class="mut">Terdiri dari:<br>'.implode('<br>', array_map(fn ($x) => $this->e($x['judul']).' · '.$this->e($this->rentang($x['tgl_mulai'], $x['tgl_selesai'])).' · '.(int) $x['jam_pembelajaran'].' JP'.($x['jam_lokasi'] !== '' ? ' · '.$this->e($x['jam_lokasi']) : ''), $q['terdiri_dari'])).'</span>' : '')
             .($nama ? '<br><span class="mut">Peserta: '.$this->e(implode(', ', $nama)).'</span>' : '');
         $hargaCell = $allin ? $this->angka($c['harga_allin']).'<br><span class="mut">all-in paket</span>' : $this->angka($c['harga_peserta']);
         // Diskon diinput Rupiah; di kolom tabel dicetak sebagai persentase dari harga (template 22-12-2026).

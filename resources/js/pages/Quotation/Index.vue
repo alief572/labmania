@@ -8,7 +8,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { rupiah } from '../../composables/costing';
-type Row = { id: number; nomor: string; jenis: string; judul: string; tgl_mulai: string; tgl_selesai: string; lokasi: string; deal: number; menunggu: number; target_peserta: number; bep: number | null; jumlah_quotation: number; quotation_status: Record<string, number>; can_add: boolean };
+type Row = { id: number; nomor: string; jenis: string; judul: string; tgl_mulai: string; tgl_selesai: string; lokasi: string; deal: number; menunggu: number; target_peserta: number; bep: number | null; mps?: { nomor: string; deal: number; target: number }[]; kurang_bep?: number | null; jumlah_quotation: number; quotation_status: Record<string, number>; can_add: boolean };
 type Stat = { status: string; jumlah: number; peserta: number; nilai: string };
 const props = defineProps<{ rows: { data: Row[]; total: number; current_page: number; last_page: number; prev_page_url: string | null; next_page_url: string | null }; filters: Record<string, string>; tab: string; tabCounts: { ongoing: number; selesai: number; data: number }; stats: Stat[]; years: number[] }>();
 const createProgram = ref<number | null | undefined>(undefined);
@@ -23,6 +23,8 @@ watch(() => f.q, () => { clearTimeout(timer); timer = setTimeout(search, 300); }
 onBeforeUnmount(() => clearTimeout(timer));
 const status = (s: string) => { f.status = f.status === s ? '' : s; clearTimeout(timer); search(); };
 
+// Progres memakai kursi program: deal dan target tiap Master Program dijumlah.
+const kursi = (p: Row, key: 'deal' | 'target') => (p.mps?.length ? p.mps.reduce((t, m) => t + m[key], 0) : key === 'deal' ? p.deal : p.target_peserta);
 const STATUS_LABEL: Record<string, string> = { draft: 'Draft', terkirim: 'Terkirim', deal: 'Deal', batal: 'Batal' };
 const stat = (s: string) => tableStats.value.find((x) => x.status === s) ?? { status: s, jumlah: 0, peserta: 0, nilai: '0' };
 const dealRate = computed(() => { const deal = stat('deal').jumlah, batal = stat('batal').jumlah; return deal + batal ? Math.round(deal / (deal + batal) * 100) : null; });
@@ -59,8 +61,8 @@ const range = (a: string, b: string) => (!b || a === b ? fmt(a) : `${fmt(a)} –
         <div class="table-wrap"><ServerTable :keyword="filters.q || ''" @loaded="(result) => { if (result.meta?.stats) tableStats = result.meta.stats as Stat[]; }" :url="appUrl('/quotation/data')" label="Daftar Quotation" :columns='[{"title":"No","orderable":false},{"title":"Penjualan Program","orderable":true},{"title":"Peserta deal","orderable":true,"className":"dt-body-right"},{"title":"Progres","orderable":false},{"title":"Quotation","orderable":false},{"title":"Action","orderable":false}]' :filters="{ ...filters }" refresh-on-visit>
             <template #cell-0="{ number }">{{ number }}</template>
             <template #cell-1="{ row: p }"><span class="code">{{ p.nomor }}</span> <span class="tag" :class="p.jenis === 'b2b' ? 'tag-b2b' : 'tag-public'">{{ p.jenis === 'b2b' ? 'B2B' : 'Public' }}</span><br>{{ p.judul }}<small>{{ range(p.tgl_mulai, p.tgl_selesai) }} · {{ p.lokasi || '—' }}</small></template>
-            <template #cell-2="{ row: p }"><b>{{ p.deal }}</b> / {{ p.target_peserta }}<small v-if="p.menunggu">kuota {{ p.menunggu }} menunggu</small></template>
-            <template #cell-3="{ row: p }"><small>Deal</small><progress :value="p.deal" :max="Math.max(1, p.target_peserta)" :aria-label="`Peserta Deal ${p.nomor}`"></progress><small>Deal + menunggu</small><progress :value="p.deal + p.menunggu" :max="Math.max(1, p.target_peserta)" :aria-label="`Peserta Deal dan kuota menunggu ${p.nomor}`"></progress><small>{{ p.bep === null ? 'BEP tidak tercapai' : `BEP ${p.bep} peserta · ` + (p.deal >= p.bep ? 'Lewat BEP' : `Kurang ${p.bep - p.deal} peserta menuju BEP`) }}</small></template>
+            <template #cell-2="{ row: p }"><template v-if="p.mps?.length"><span v-for="m in p.mps" :key="m.nomor" class="nowrap"><span class="code">{{ m.nomor }}</span> deal <b>{{ m.deal }}</b> / {{ m.target }}<br></span></template><template v-else><b>{{ p.deal }}</b> / {{ p.target_peserta }}</template><small v-if="p.menunggu">kuota {{ p.menunggu }} menunggu</small></template>
+            <template #cell-3="{ row: p }"><small>Deal</small><progress :value="kursi(p, 'deal')" :max="Math.max(1, kursi(p, 'target'))" :aria-label="`Peserta Deal ${p.nomor}`"></progress><small>Deal + menunggu</small><progress :value="kursi(p, 'deal') + p.menunggu" :max="Math.max(1, kursi(p, 'target'))" :aria-label="`Peserta Deal dan kuota menunggu ${p.nomor}`"></progress><small v-if="p.mps?.length">{{ p.kurang_bep ? `Belum BEP, kurang margin ${rupiah(p.kurang_bep)}` : 'Lewat BEP (gabungan)' }}</small><small v-else>{{ p.bep === null ? 'BEP tidak tercapai' : `BEP ${p.bep} peserta · ` + (p.deal >= p.bep ? 'Lewat BEP' : `Kurang ${p.bep - p.deal} peserta menuju BEP`) }}</small></template>
             <template #cell-4="{ row: p }"><b>{{ p.jumlah_quotation }}</b> quotation<small>{{ statusText(p) }}</small></template>
             <template #cell-5="{ row: p }"><ActionMenu><Link :href="appUrl(`/quotation/batch/${p.id}${tab === 'data' ? '?data=1' : ''}`)">{{ tab === 'data' ? 'Data Peserta' : 'Lihat detail' }}</Link><button v-if="p.can_add" type="button" @click="createProgram = p.id">+ Buat Quotation</button></ActionMenu></template>
         </ServerTable></div>

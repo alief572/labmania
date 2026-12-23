@@ -65,7 +65,8 @@ class QuotationController extends Controller
         $statuses = DB::table('quotation')->whereIn('id_penjualan', $ids)->selectRaw('id_penjualan, status, COUNT(*) as jumlah, SUM(kuota_peserta) as kuota')->groupBy('id_penjualan', 'status')->get()->groupBy('id_penjualan');
         $deals = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $ids)->where('x.status', 'deal')->selectRaw('q.id_penjualan, COUNT(*) as jumlah')->groupBy('q.id_penjualan')->pluck('jumlah', 'id_penjualan');
         $canAdd = Gate::allows('menu', [self::MENU, 'Add']);
-        $rows->through(function ($p) use ($titles, $costs, $statuses, $deals, $canAdd, $parts) {
+        $perMaster = Quotation::programParts($rows->items());
+        $rows->through(function ($p) use ($titles, $costs, $statuses, $deals, $canAdd, $parts, $perMaster) {
             $p->nomor = Sales::display($p);
             $p->judul = $titles[$p->id_master_program] ?? '';
             $groups = $statuses->get($p->id, collect());
@@ -74,6 +75,8 @@ class QuotationController extends Controller
             $p->deal = (int) ($deals[$p->id] ?? 0);
             $p->menunggu = (int) ($groups->firstWhere('status', 'terkirim')?->kuota ?? 0);
             $p->bep = Sales::costingOf($p, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all(), $parts)['bep_peserta'];
+            $p->mps = array_map(fn ($m) => array_intersect_key($m, array_flip(['nomor', 'deal', 'target'])), $perMaster[$p->id]);
+            $p->kurang_bep = $perMaster[$p->id] ? Quotation::kurangBep($perMaster[$p->id]) : null;
             $p->can_add = ! $p->closed_date && ! Sales::lewatHariH($p) && $canAdd && ($p->jenis !== 'b2b' || $groups->where('status', '!=', 'batal')->isEmpty());
 
             return $p;
@@ -132,12 +135,15 @@ class QuotationController extends Controller
                     $query->where(fn ($w) => $w->where('nomor', 'like', $like)->orWhere('kepada_nama', 'like', $like));
                 }
                 $rows = ServerDataTable::page($r, $query->orderByDesc('id'), [null, 'nomor', 'kepada_nama', 'kuota_peserta', null, 'status', null], 'id');
-                $rows->through(function ($q) use ($p) {
+                $masters = Sales::masters($p);
+                $rows->through(function ($q) use ($p, $masters) {
                     $q->nomor = Sales::display($q);
                     $q->calc = Quotation::calculate($q, Quotation::count($q));
                     $q->link_closed = Reconfirmation::targets($q)->exists() ? ($p->closed_date || now('Asia/Jakarta')->gte(Reconfirmation::deadline($p)) ? 'Konfirmasi ulang ditutup' : null) : Sales::linkState($q, $p);
                     $q->terisi = DB::table('quotation_peserta')->where('id_quotation', $q->id)->count();
                     $q->redeal = Quotation::redealMarker($q);
+                    $pil = Quotation::pilihan($q, $masters);
+                    $q->per_program = $pil ? Sales::title((int) $pil['id_master_program']) : null;
                     $q->name_customer = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->value('name_customer') : null;
 
                     return $q;
@@ -203,6 +209,11 @@ class QuotationController extends Controller
             $p->judul = Sales::title($p->id_master_program);
             $programs[$p->id] = $p;
         }
+        $perMaster = Quotation::programParts($programs, $q?->id);
+        foreach ($programs as $program) {
+            $program->mps = $perMaster[$program->id];
+            $program->kurang_bep = $program->mps ? Quotation::kurangBep($program->mps) : null;
+        }
 
         if ($q) {
             $form['nomor'] = Sales::display($q);
@@ -235,7 +246,7 @@ class QuotationController extends Controller
             }
         }
         $in = $r->validate(['id_penjualan' => 'required|integer', 'tanggal' => 'required|date_format:Y-m-d', 'berlaku_sampai' => 'required|date_format:Y-m-d|after_or_equal:tanggal',
-            'id_sales' => 'required|integer', 'sumber_info' => 'nullable|string|max:30', 'tujuan' => 'required|in:personal,company', 'id_customer' => 'nullable|string|max:20',
+            'id_penjualan_master' => 'nullable|integer', 'id_sales' => 'required|integer', 'sumber_info' => 'nullable|string|max:30', 'tujuan' => 'required|in:personal,company', 'id_customer' => 'nullable|string|max:20',
             'kepada_nama' => 'nullable|string|max:100', 'up_nama' => 'nullable|string|max:100', 'alamat' => 'nullable|string|max:3000', 'kuota_peserta' => 'required|integer|min:1|max:100000',
             'harga_allin' => 'required|integer|min:0|max:9999999999999', 'diskon' => 'required|integer|min:0|max:9999999999999', 'biaya_lain' => 'required|integer|min:0|max:9999999999999', 'is_ppn' => 'required|boolean',
             'id_template_konfirmasi' => 'nullable|integer', 'konfirmasi_isian' => 'required|array|min:1|max:30', 'konfirmasi_isian.*' => 'string|max:80', 'konfirmasi_pernyataan' => 'required|string|max:2000',
@@ -277,7 +288,15 @@ class QuotationController extends Controller
         if ($b2b && ($in['kuota_peserta'] < 10 || $in['harga_allin'] <= 0)) {
             throw ValidationException::withMessages(['harga_allin' => 'B2B memerlukan harga paket > 0 dan kuota minimal 10.']);
         }
-        if ($in['diskon'] > ($b2b ? $in['harga_allin'] : $p->harga_jual_peserta)) {
+        // QTN-FR-48 / QTN-NFR-11: Per program hanya untuk Public dengan beberapa Master Program; harga disalin dari baris program itu.
+        $masters = Sales::masters($p);
+        $pil = ! $b2b && count($masters) > 1 ? Quotation::pilihan($in, $masters) : null;
+        if (! empty($in['id_penjualan_master']) && ! $pil) {
+            throw ValidationException::withMessages(['id_penjualan_master' => 'Cakupan Per program tidak berlaku untuk Penjualan Program ini.']);
+        }
+        $in['id_penjualan_master'] = $pil['id'] ?? null;
+        $hargaPeserta = $pil['harga_jual_peserta'] ?? $p->harga_jual_peserta;
+        if ($in['diskon'] > ($b2b ? $in['harga_allin'] : $hargaPeserta)) {
             throw ValidationException::withMessages(['diskon' => 'Diskon tidak boleh melebihi harga dasar.']);
         }
         if ($old && $in['kuota_peserta'] < DB::table('quotation_peserta')->where('id_quotation', $old->id)->where('status', '!=', 'batal')->count()) {
@@ -307,7 +326,7 @@ class QuotationController extends Controller
             }
         }
         $in['skema_harga'] = $b2b ? 'allin' : 'peserta';
-        $in['harga_peserta'] = $p->harga_jual_peserta;
+        $in['harga_peserta'] = $hargaPeserta;
         // Personal: peserta pemesan baru ada setelah quotation tersimpan; dihitung ulang saat Deal.
         $pemesan = $old ? DB::table('quotation_peserta')->where('id_quotation', $old->id)->where('status', '!=', 'batal')->orderBy('id')->first() : null;
         $in['ppn_persen'] = Invoice::ppnPersen($in['id_customer'], $pemesan);
