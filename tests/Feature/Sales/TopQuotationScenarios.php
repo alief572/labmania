@@ -33,5 +33,10 @@ trait TopQuotationScenarios
         $full = DB::table('quotation')->orderByDesc('id')->first();
         $this->assertSame('full', $full->cara_bayar);
         $this->assertSame(0, DB::table('quotation_termin')->where('id_quotation', $full->id)->count());
+
+        // Baris Pembayaran di Penawaran memakai istilah yang sama dengan pilihan di form.
+        $offer = fn (array $extra) => $this->post('/quotation/preview', $extra + $base + ['preview_document' => 'offer'])->assertOk()->json('document');
+        $this->assertStringContainsString('<td>Full payment</td>', $offer([]));
+        $this->assertStringContainsString('<td>TOP 2 termin</td>', $offer(['cara_bayar' => 'top', 'termin' => [['persen' => 50, 'keterangan' => 'DP'], ['persen' => 50, 'keterangan' => 'Lunas']]]));
     }
 }

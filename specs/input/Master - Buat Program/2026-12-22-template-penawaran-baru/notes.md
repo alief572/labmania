@@ -10,3 +10,5 @@ Jawaban pengguna atas dua perbedaan dengan keputusan sebelumnya:
 2. Kolom Diskon: **persentase** (input diskon quotation tetap Rupiah).
 
 Berkas PDF tidak masuk git (`specs/.gitignore`). Salinannya ada di folder ini pada laptop pengembang; aslinya dari pengguna.
+
+Koreksi 23-12-2026 (pengguna, lewat sesi pengerjaan): isi baris **Pembayaran** mengikuti pilihan di aplikasi ("Full payment" / "TOP n termin"), bukan "Cash In Advance" / "Termin".

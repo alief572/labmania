@@ -478,7 +478,8 @@ class QuotationPdf
             }
         }
 
-        $bayar = count($q['termin'] ?? []) > 1 ? 'Termin' : 'Cash In Advance';
+        // Istilah sama dengan pilihan Cara pembayaran di form quotation (QTN-FR-44).
+        $bayar = empty($q['termin']) ? 'Full payment' : 'TOP '.count($q['termin']).' termin';
         $info = '';
         foreach (['Nomor' => $q['nomor'], 'Tanggal' => $this->tgl($tglCetak), 'Pembayaran' => $bayar] as $label => $isi) {
             $info .= '<tr><td width="32%">'.$label.'</td><td width="4%">:</td><td>'.$this->e($isi).'</td></tr>';
