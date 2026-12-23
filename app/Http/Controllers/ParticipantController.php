@@ -85,6 +85,8 @@ class ParticipantController extends Controller
         $p->judul = Sales::title($p->id_master_program);
         $p->nomor = Sales::display($p);
         $p->trainer = DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama');
+        $masters = Sales::masters($p);
+        $p->master_programs = count($masters) > 1 ? array_map(fn ($m) => ['id' => (int) $m['id'], 'judul' => Sales::title((int) $m['id_master_program'])], $masters) : [];
         $p->company = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('name_customer') : 'Public';
         $f = $r->validate(['q' => 'nullable|string|max:100', 'tab' => 'nullable|in:peserta,sertifikat,survey']);
         $q = Participants::query($id);
@@ -223,13 +225,13 @@ class ParticipantController extends Controller
     public function pdf(Request $r, int $id, string $kind)
     {
         Gate::authorize('menu', ['manage_peserta', 'View']);
-        $f = $r->validate(['peserta' => 'nullable|integer|min:1']);
+        $f = $r->validate(['peserta' => 'nullable|integer|min:1', 'program' => 'nullable|integer|min:1']);
         $p = Sales::program($id);
         abort_unless($p->status === 'final', 404);
         $q = Participants::query($id)->when($f['peserta'] ?? null, fn ($w, $v) => $w->where('x.id', $v))->orderBy('x.id');
         $people = $q->get();
         abort_if($people->isEmpty(), 404);
-        $bytes = ParticipantPdf::make($p, $people, $kind);
+        $bytes = ParticipantPdf::make($p, $people, $kind, isset($f['program']) ? (int) $f['program'] : null);
         write_log('Manage Peserta', 'Cetak', 'Cetak '.$kind.' '.Sales::display($p), null, 'penjualan_program', $id, Sales::display($p));
 
         return QuotationPdf::response($bytes, $kind.'-'.$id.'.pdf');

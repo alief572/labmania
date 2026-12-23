@@ -237,6 +237,24 @@ trait Phase3Scenarios
         }
     }
 
+    public function test_public_form_rejects_duplicate_participant_in_same_quotation(): void
+    {
+        $this->login($this->admin());
+        $q = $this->quote($this->program(), ['kuota_peserta' => 3]);
+        $url = '/konfirmasi/'.$q->link_token;
+        Auth::logout();
+        $this->post($url, $this->isian('Peserta Satu') + ['setuju' => true, 'surat' => $this->letter()])->assertSessionHasNoErrors();
+        $this->post($url, $this->isian('Peserta Dua') + ['setuju' => true, 'surat' => $this->letter()])->assertSessionHasErrors(['nik']);
+        $this->assertSame(1, DB::table('quotation_peserta')->where('id_quotation', $q->id)->count());
+    }
+
+    public function test_batas_lapor_tujuh_hari_setelah_acara(): void
+    {
+        $this->assertFalse(\App\Support\MonitoringBudget::terlambat('2026-12-01', '2026-12-08'));
+        $this->assertTrue(\App\Support\MonitoringBudget::terlambat('2026-12-01', '2026-12-09'));
+        $this->assertFalse(\App\Support\MonitoringBudget::terlambat(null, '2026-12-09'));
+    }
+
     public function test_public_form_accepts_draft_requires_signature_filters_fields_and_rechecks_capacity(): void
     {
         $this->login($this->admin());

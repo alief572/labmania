@@ -155,7 +155,7 @@ class ExpenseGabungan
         return DB::table('expense_report as r')->join('pengajuan_biaya as k', 'k.id', '=', 'r.id_pengajuan')->join('penjualan_program as p', 'p.id', '=', 'k.id_penjualan')
             ->join('users as u', 'u.id_user', '=', 'r.request_by')->leftJoin('users as a', 'a.id_user', '=', 'r.approved_by')->whereIn('r.id', $ids)
             ->get(['r.id', 'r.id_pengajuan', 'r.nomor', 'r.tanggal', 'r.keterangan', 'r.alasan_tolak', 'r.total_realisasi', 'r.selisih', 'r.tipe', 'r.status', 'r.request_by', 'r.approved_date', 'r.catatan_verifikasi',
-                'r.reimburse_date', 'k.nomor as nomor_kasbon', 'p.nomor as program_nomor', 'u.nm_lengkap as pemohon', 'a.nm_lengkap as approver'])
+                'r.reimburse_date', 'k.nomor as nomor_kasbon', 'p.nomor as program_nomor', 'p.tgl_selesai as program_selesai', 'u.nm_lengkap as pemohon', 'a.nm_lengkap as approver'])
             ->map(function ($r) use ($me, $super, $add, $pay, $from, $own) {
                 $mine = (int) $r->request_by === $me || $super;
                 $diff = BigDecimal::of((string) $r->selisih);
@@ -170,7 +170,7 @@ class ExpenseGabungan
                     'approver' => $r->approver, 'approval_date' => $r->approved_date ? substr((string) $r->approved_date, 0, 10) : null, 'phase' => $r->status, 'phase_label' => ExpenseReports::LABEL[$r->status],
                     'pill' => $r->status === 'ditolak' ? 'st-ditolak' : ($r->status === 'menunggu' ? 'st-menunggu' : 'st-disetujui'),
                     'selisih_note' => $note, 'rp' => null, 'tolak_alasan' => $r->status === 'ditolak' ? $r->alasan_tolak : null,
-                    'can_edit' => false, 'can_cancel' => false, 'view_url' => $show, 'print_url' => null, 'edit_url' => null,
+                    'can_edit' => false, 'can_cancel' => false, 'view_url' => $show, 'terlambat' => MonitoringBudget::terlambat($r->program_selesai, $r->tanggal), 'print_url' => null, 'edit_url' => null,
                     'revisi_url' => $own && $r->status === 'ditolak' && $mine && $add ? '/expense-report/kasbon/'.$r->id_pengajuan.'/buat?asal=expense' : null,
                     'kembali_status' => $r->status === 'menunggu_pengembalian' ? null : $r->status, 'kembali_catatan' => $r->catatan_verifikasi,
                     'kembali_url' => $r->status === 'menunggu_pengembalian' && $own && $mine ? '/expense-report/'.$r->id.'/pengembalian?asal=expense' : $show,

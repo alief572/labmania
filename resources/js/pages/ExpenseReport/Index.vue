@@ -9,7 +9,7 @@ import { rupiah as money } from '../../composables/costing';
 import { rangeSingkat, tglPanjang, tglWaktu } from '../../composables/tanggal';
 import { erBadge } from '../../composables/expenseReportStatus';
 type Row = { id: number; id_pengajuan: number; nomor: string; tanggal: string; nomor_kasbon: string; program_nomor: string; judul: string; pemohon: string; approver: string | null; approved_date: string | null; keterangan: string; alasan_tolak: string | null; catatan_verifikasi: string | null;
-    total_realisasi: string; selisih: string; status: string; status_label: string; own: boolean; reimburse_date: string | null; reimburse_keterangan: string | null };
+    total_realisasi: string; selisih: string; status: string; status_label: string; own: boolean; reimburse_date: string | null; terlambat?: boolean; reimburse_keterangan: string | null };
 const props = defineProps<{ tab: string; filters: Record<string, string>; counts: Record<string, number>; canAdd: boolean; canPay: boolean }>();
 const tableCounts = shallowRef(props.counts);
 const f = reactive({ q: '', status: '', ...props.filters });
@@ -47,7 +47,7 @@ const tgl = (iso?: string | null) => (iso ? rangeSingkat(iso) : '—');
             </div>
             <ServerTable v-if="tab === 'laporan'" :url="appUrl('/expense-report/data')" label="Laporan Expense" :keyword="filters.q || ''" :filters="{ ...filters, tab }" :columns="cols(['No', 'No Expense / Tanggal', 'Nomor Program / No Kasbon', 'Nama Pemohon', 'Total Realisasi', 'Approval / Date', 'Keterangan', 'Status', 'Aksi'])" refresh-on-visit @loaded="loaded">
                 <template #cell-0="{ number }">{{ number }}</template>
-                <template #cell-1="{ row }"><span class="code er-no">{{ row.nomor }}</span><small>{{ tgl(row.tanggal) }}</small></template>
+                <template #cell-1="{ row }"><span class="code er-no">{{ row.nomor }}</span><small>{{ tgl(row.tanggal) }}</small><span v-if="row.terlambat" class="badge st-ditolak" title="Dilaporkan lebih dari 7 hari setelah acara selesai">Terlambat</span></template>
                 <template #cell-2="{ row }"><span class="code er-no">{{ row.program_nomor }}</span><br><span class="er-tag">{{ row.nomor_kasbon }}</span></template>
                 <template #cell-3="{ row }">{{ row.pemohon }}</template>
                 <template #cell-4="{ row }">{{ money(row.total_realisasi) }}</template>

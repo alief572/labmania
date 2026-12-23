@@ -20,7 +20,16 @@ class Quotation
         })
             ->whereIn('q.id', $rows->pluck('id_quotation'))->pluck('c.id', 'c.id_quotation');
 
-        return $rows->map(function ($p) use ($history, $companies) {
+        // Info untuk admin: peserta yang identitasnya sudah ada di Master Peserta (Q-QTN-23), satu query untuk semua baris.
+        $isi = fn (string $key) => $rows->pluck($key)->map(fn ($v) => trim((string) $v))->filter()->unique()->values()->all();
+        $phones = array_values(array_unique([...$isi('no_wa'), ...$isi('no_hp')]));
+        [$nik, $email] = [$isi('nik'), $isi('email')];
+        $masters = $nik || $email || $phones ? DB::table('ms_peserta')->whereNull('deleted_date')
+            ->where(fn ($w) => $w->whereIn('nik', $nik)->orWhereIn('email', $email)->orWhereIn('no_telp', $phones))->get(['kode', 'nik', 'email', 'no_telp']) : collect();
+        $sama = fn ($a, $b) => trim((string) $a) !== '' && mb_strtolower(trim((string) $a)) === mb_strtolower(trim((string) $b));
+
+        return $rows->map(function ($p) use ($history, $companies, $masters, $sama) {
+            $p->master_ada = $masters->first(fn ($m) => $sama($m->nik, $p->nik ?? '') || $sama($m->email, $p->email ?? '') || $sama($m->no_telp, $p->no_wa ?? '') || $sama($m->no_telp, $p->no_hp ?? ''))?->kode;
             $p->history = $history->get($p->id, collect());
             $p->company_confirmation_id = $companies->get($p->id_quotation);
             if (Schema::hasTable('quotation_peserta_konfirmasi_ulang')) {

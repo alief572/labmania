@@ -7,7 +7,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { rupiah as money } from '../../composables/costing';
 import type { OpsProgram } from '../../types/operations';
-type Kasbon = { id: number; nomor: string; deskripsi: string; tanggal: string; total: string; status: string; id_report: number | null; nomor_report: string | null };
+type Kasbon = { terlambat?: boolean; id: number; nomor: string; deskripsi: string; tanggal: string; total: string; status: string; id_report: number | null; nomor_report: string | null };
 defineProps<{ program: OpsProgram & { alamat_customer?: string | null }; cards: Record<string, { budget: string; on_process: string; rows: Kasbon[] }> }>();
 // Warna status mengikuti mockup kasStatus: New abu, Waiting Approval oranye, Rejected abu gelap, Approved hijau.
 const badge: Record<string, string> = { New: 'st-draft', 'Waiting Approval': 'st-menunggu', Approved: 'st-paid', Rejected: 'st-ditolak' };
@@ -36,7 +36,7 @@ const range = (a?: string | null, b?: string | null) => (!b || a === b ? tgl(a) 
                 <colgroup><col class="c-no"><col class="c-req"><col><col class="c-date"><col class="c-tot"><col class="c-st"><col class="c-opt"></colgroup>
                 <thead><tr><th class="num">No</th><th>Req. Number</th><th>Description</th><th>Date</th><th class="money">Total</th><th>Status</th><th class="act">Option</th></tr></thead>
                 <tbody>
-                    <tr v-for="(k, n) in card.rows" :key="k.id"><td class="num">{{ n + 1 }}</td><td class="nowrap"><span class="code">{{ k.nomor }}</span></td><td>{{ k.deskripsi }}</td><td class="nowrap">{{ tgl(k.tanggal) }}</td><td class="money">{{ money(k.total) }}</td><td class="nowrap"><span class="badge" :class="badge[k.status]">{{ k.status }}</span></td>
+                    <tr v-for="(k, n) in card.rows" :key="k.id"><td class="num">{{ n + 1 }}</td><td class="nowrap"><span class="code">{{ k.nomor }}</span><br v-if="k.terlambat"><span v-if="k.terlambat" class="badge st-ditolak" title="Lebih dari 7 hari setelah acara selesai">Terlambat</span></td><td>{{ k.deskripsi }}</td><td class="nowrap">{{ tgl(k.tanggal) }}</td><td class="money">{{ money(k.total) }}</td><td class="nowrap"><span class="badge" :class="badge[k.status]">{{ k.status }}</span></td>
                         <td class="act"><ActionMenu><Link v-if="k.status === 'New'" :href="appUrl(`/expense-report/kasbon/${k.id}/buat`)">Buat Expense Report</Link><Link v-else-if="k.status === 'Rejected'" :href="appUrl(`/expense-report/kasbon/${k.id}/buat`)">Revisi Expense Report</Link><Link v-else-if="k.id_report" :href="appUrl(`/expense-report/${k.id_report}`)">Lihat Expense ({{ k.nomor_report }})</Link></ActionMenu></td></tr>
                     <tr v-if="!card.rows.length"><td colspan="7" class="empty">Belum ada kasbon Paid di kategori ini.</td></tr>
                 </tbody>

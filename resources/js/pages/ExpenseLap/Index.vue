@@ -36,7 +36,7 @@ const subs = [['belum', 'Belum Diproses'], ['proses', 'Diproses'], ['selesai', '
 const lebihColumns = ['No', 'No. Expense / No. Kasbon', 'Sumber', 'Keperluan / Pemohon', 'Tanggal Approval', 'Hutang Expense', 'Status', 'Aksi'].map((t, i) => ({ title: t, orderable: false, className: i === 5 ? 'dt-right' : undefined }));
 // Disetujui berwarna hijau seperti mockup; dokumen ditolak yang boleh diubah pemohon menampilkan Revisi.
 const statusCls = (row: { pill: string; phase_label: string }) => (row.phase_label === 'Disetujui' ? 'st-paid' : row.pill);
-const revisiUrl = (row: { revisi_url?: string | null; can_edit: boolean; edit_url: string | null; phase: string }) => row.revisi_url || (row.can_edit && row.phase.startsWith('ditolak') ? row.edit_url : null);
+const revisiUrl = (row: { revisi_url?: string | null; can_edit: boolean; terlambat?: boolean; edit_url: string | null; phase: string }) => row.revisi_url || (row.can_edit && row.phase.startsWith('ditolak') ? row.edit_url : null);
 </script>
 
 <template>
@@ -97,7 +97,7 @@ const revisiUrl = (row: { revisi_url?: string | null; can_edit: boolean; edit_ur
                 <template #cell-4="{ row }">{{ rupiah(Number(row.total_expense)) }}</template>
                 <template #cell-5="{ row }">{{ row.approver || '-' }}<small v-if="row.approver && row.approval_date" class="el-sub">{{ tanggal(row.approval_date) }}</small></template>
                 <template #cell-6="{ row }">{{ row.informasi }}<small v-if="row.tolak_alasan && row.phase.startsWith('ditolak')" class="el-sub el-bad">Alasan ditolak: {{ row.tolak_alasan }}</small></template>
-                <template #cell-7="{ row }"><span class="badge" :class="statusCls(row)">{{ row.phase_label }}</span>
+                <template #cell-7="{ row }"><span class="badge" :class="statusCls(row)">{{ row.phase_label }}</span><span v-if="row.terlambat" class="badge st-ditolak" title="Dilaporkan lebih dari 7 hari setelah acara selesai">Terlambat</span>
                     <RpState :rp="row.rp" /><small v-if="row.selisih_note && !row.rp" class="el-sub">{{ row.selisih_note }} {{ rupiah(Math.abs(Number(row.selisih))) }}</small></template>
                 <template #cell-8="{ row }"><Link v-if="revisiUrl(row)" data-tour="row-action" class="btn btn-accent sm" :href="appUrl(revisiUrl(row)!)" :aria-label="`Revisi ${row.no_doc}`">Revisi</Link>
                     <Link v-else data-tour="row-action" class="btn btn-outline sm" :href="appUrl(row.view_url)" :aria-label="`Lihat ${row.no_doc}`">Lihat</Link></template>

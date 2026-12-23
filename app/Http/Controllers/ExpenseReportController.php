@@ -9,6 +9,7 @@ use App\Support\ExpenseReports;
 use App\Support\Expenses;
 use App\Support\Permissions;
 use App\Support\QuotationFiles;
+use App\Support\MonitoringBudget;
 use App\Support\Sales;
 use App\Support\ServerDataTable;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class ExpenseReportController extends Controller
     {
         return $q->select('r.id', 'r.id_pengajuan', 'r.nomor', 'r.tanggal', 'r.keterangan', 'r.alasan_tolak', 'r.total_kasbon', 'r.total_realisasi', 'r.selisih', 'r.tipe', 'r.status', 'r.request_by', 'r.approved_date', 'r.catatan_verifikasi',
             'r.kembali_upload_date', 'r.reimburse_date', 'r.reimburse_keterangan', 'k.nomor as nomor_kasbon', 'k.tipe_biaya', 'p.id as id_penjualan', 'p.nomor as program_nomor', 'p.jenis as jenis_program', 'p.id_master_program',
-            'u.nm_lengkap as pemohon', 'a.nm_lengkap as approver');
+            'u.nm_lengkap as pemohon', 'a.nm_lengkap as approver', 'p.tgl_selesai as program_selesai');
     }
 
     private function decorate($rows)
@@ -49,6 +50,7 @@ class ExpenseReportController extends Controller
             $r->judul = $titles[$r->id_master_program] ?? '';
             $r->status_label = ExpenseReports::LABEL[$r->status];
             $r->own = (int) $r->request_by === (int) Auth::id();
+            $r->terlambat = MonitoringBudget::terlambat($r->program_selesai, $r->tanggal);
 
             return $r;
         });
@@ -140,7 +142,8 @@ class ExpenseReportController extends Controller
         $budgets = Expenses::budgets([$id])[$id];
         $cards = [];
         foreach (['fixed', 'variable'] as $cat) {
-            $rows = $kasbon->where('tipe_biaya', $cat)->values()->map(function ($k) {
+            $rows = $kasbon->where('tipe_biaya', $cat)->values()->map(function ($k) use ($p) {
+                $k->terlambat = ! $k->id_report && MonitoringBudget::terlambat($p->tgl_selesai, today());
                 $k->status = ! $k->id_report ? 'New' : ($k->status_report === 'menunggu' ? 'Waiting Approval' : ($k->status_report === 'ditolak' ? 'Rejected' : 'Approved'));
 
                 return $k;

@@ -104,6 +104,24 @@ class ConfirmationController extends Controller
         return $in;
     }
 
+    /**
+     * Peserta tidak boleh ganda dalam satu quotation (Q-QTN-23): NIK, email, atau No. WhatsApp yang sama ditolak. Pesan tidak menyebut
+     * nama pemilik data karena link ini publik.
+     */
+    private function tolakGanda(int $quotation, array $data): void
+    {
+        $angka = fn ($v) => preg_replace('/\D/', '', (string) $v);
+        $kunci = ['nik' => ['NIK', $angka], 'email' => ['Email', fn ($v) => mb_strtolower(trim((string) $v))], 'no_wa' => ['No. WhatsApp', $angka]];
+        foreach (DB::table('quotation_peserta')->where('id_quotation', $quotation)->whereIn('status', ['menunggu', 'deal'])->get(array_keys($kunci)) as $row) {
+            foreach ($kunci as $field => [$label, $normal]) {
+                $baru = $normal($data[$field] ?? '');
+                if ($baru !== '' && $baru === $normal($row->$field)) {
+                    throw ValidationException::withMessages([$field === 'no_wa' ? 'wa' : $field => $label.' ini sudah terdaftar pada quotation ini. Hubungi Sales bila perlu mengubah data.']);
+                }
+            }
+        }
+    }
+
     private function rowData(array $in): array
     {
         $map = ['nama' => 'nama', 'nik' => 'nik', 'jabatan' => 'jabatan', 'instansi' => 'instansi', 'alamat' => 'alamat_instansi', 'hp' => 'no_hp', 'wa' => 'no_wa', 'email' => 'email', 'pengalaman' => 'pengalaman', 'lsp' => 'lsp', 'habis' => 'tgl_habis_sertifikat'];
@@ -148,6 +166,7 @@ class ConfirmationController extends Controller
                     $n = count($in['peserta']);
                 } else {
                     $data = $this->rowData($in);
+                    $this->tolakGanda($q->id, $data);
                     if ($q->tujuan === 'company') {
                         $data['instansi'] = DB::table('master_customer')->where('id_customer', $q->id_customer)->value('name_customer');
                     }

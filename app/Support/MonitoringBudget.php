@@ -15,6 +15,12 @@ class MonitoringBudget
     /** Terlambat dilaporkan: kasbon Paid yang laporannya belum disetujui lebih dari 7 hari setelah tanggal selesai acara ([USULAN], Q-MB-02). */
     public const LATE_DAYS = 7;
 
+    /** Lewat batas lapor: $saat lebih dari LATE_DAYS hari setelah acara selesai (Q-ER-05, Q-MB-02). Hanya tanda, tidak memblokir. */
+    public static function terlambat(?string $selesai, \Carbon\CarbonInterface|string $saat): bool
+    {
+        return $selesai !== null && \Carbon\Carbon::parse($saat)->startOfDay()->gt(\Carbon\Carbon::parse($selesai)->startOfDay()->addDays(self::LATE_DAYS));
+    }
+
     public const PAGE = 25;
 
     private const ACTIVE = ['menunggu', 'disetujui', 'paid'];
@@ -106,7 +112,7 @@ class MonitoringBudget
         $perProgram = [];
         foreach ($kasbonRows as $k) {
             $approved = $k->id_er && in_array($k->status_er, ExpenseReports::APPROVED, true);
-            $late = ! $k->id_er && $k->tgl_selesai && $today->gt(\Carbon\Carbon::parse($k->tgl_selesai)->addDays(self::LATE_DAYS));
+            $late = ! $k->id_er && self::terlambat($k->tgl_selesai, $today);
             $row = ['id' => $k->id, 'nomor' => $k->nomor, 'pemohon' => $k->pemohon, 'paid_date' => $k->paid_date, 'id_penjualan' => $k->id_penjualan, 'program' => $info[$k->id_penjualan]['nomor'], 'judul' => $info[$k->id_penjualan]['judul'],
                 'kategori' => $k->tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost', 'deskripsi' => $k->deskripsi, 'kasbon' => self::n($k->total), 'realisasi' => $approved ? self::n($k->total_realisasi) : null,
                 'selisih' => $approved ? self::n($k->selisih) : null, 'tipe' => $approved ? ($k->tipe_er === 'lebih_kasbon' ? 'Lebih Kasbon' : ($k->tipe_er === 'lebih_expense' ? 'Lebih Expense' : 'Balance')) : null,
