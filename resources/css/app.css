@@ -157,6 +157,8 @@ summary { min-height: 44px; padding: 8px 0; color: #14304F; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .form-grid label, .field { display: block; }
 .form-grid label span, .field > span { display: block; margin-bottom: 6px; font-weight: 600; }
+/* Bintang wajib tetap sebaris dengan judul isian (aturan di atas menjadikan span judul satu baris penuh). */
+.form-grid label span.req, .field > span.req { display: inline; margin: 0; }
 .field > label { margin-bottom: 6px; }
 .field > label > span { display: inline; margin-bottom: 0; }
 .form-grid .wide { grid-column: 1 / -1; }
