@@ -22,6 +22,8 @@
     $sub = $harga * $jumlah;
     $tanggal = $pajak ? \Carbon\Carbon::parse($invoice->tanggal)->locale('id')->translatedFormat('d M Y') : $pdf->tgl($invoice->tanggal);
     $wapu = $pajak && $invoice->perlakuan_ppn === 'WAPU' && $invoice->ppn > 0;
+    // PPh 23 hanya informasi di cetak: 2% x penjualan (sesudah diskon), tidak mengurangi Jumlah Dibayar, piutang, atau jurnal.
+    $pph = $pajak && $q['tujuan'] === 'company' && $invoice->perlakuan_ppn !== 'NONPKP' ? (int) round($invoice->penjualan * 0.02) : 0;
     $subjek = 'Bukti Pembayaran ('.$judul.') - ('.$kepada.')';
     $garis = '0.3mm solid #111';
     $kotak = 'border:'.$garis.';';
@@ -70,7 +72,7 @@
 </table>
 @php
     $baris = $pajak
-        ? ['Sub Total (DPP)' => $angka($sub), 'Diskon' => $diskon ? '-'.$angka($diskon) : '0', 'PPN' => $angka($invoice->ppn), 'Biaya Lain-lain' => $angka($invoice->biaya_lain), 'Total (DPP+PPN)' => $angka($invoice->total_tagihan), 'Jumlah Dibayar' => $angka($invoice->piutang)]
+        ? ['Sub Total (DPP)' => $angka($sub), 'Diskon' => $diskon ? '-'.$angka($diskon) : '0', 'PPN' => $angka($invoice->ppn), ...($pph ? ['PPh 23' => $angka($pph)] : []), 'Biaya Lain-lain' => $angka($invoice->biaya_lain), 'Total (DPP+PPN)' => $angka($invoice->total_tagihan), 'Jumlah Dibayar' => $angka($invoice->piutang)]
         : ['Sub Total' => 'Rp '.$angka($sub), 'Diskon' => $diskon ? '-'.$angka($diskon) : '0', 'PPN 11% (11%)' => '0', 'Biaya Lain-Lain' => $angka($invoice->biaya_lain), 'Total' => 'Rp '.$angka($invoice->total_tagihan)];
 @endphp
 <table width="100%" style="margin-top:5mm;border-collapse:collapse;page-break-inside:avoid;"><tr>
@@ -84,6 +86,9 @@
                 }
                 if ($invoice->perlakuan_ppn === 'KB') {
                     $catatan[] = 'PPN tidak dipungut (Kawasan Berikat).';
+                }
+                if ($pph) {
+                    $catatan[] = 'PPh 23 hanya sebagai informasi dan tidak mengurangi Jumlah Dibayar.';
                 }
                 $catatan[] = 'Bukti pembayaran'.($wapu ? ' dan bukti pajak' : '').' harap dikirimkan melalui nomor WhatsApp '.($issuer['wa'] ?? '').' atau email '.($issuer['email'] ?? '').' dengan subject email '.$subjek.'.';
             } else {

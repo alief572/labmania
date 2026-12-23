@@ -139,6 +139,17 @@ trait TopScenarios
         DB::table('quotation_termin')->where('urutan', 1)->update(['keterangan' => 'Master berubah']);
         $this->assertStringContainsString('(Termin 1)', view('pdf.invoice', ['invoice' => $invoice, 'snapshot' => $snapshot, 'issuer' => $print])->render());
 
+        // PPh 23 2% tercetak sebagai informasi; Jumlah Dibayar tetap sebesar piutang. Personal dan Non PKP tanpa PPh.
+        $cetak = fn (string $tujuan, string $perlakuan) => view('pdf.invoice', [
+            'invoice' => (object) (array_replace((array) $invoice, ['perlakuan_ppn' => $perlakuan, 'penjualan' => '1000000', 'piutang' => '1234567'])),
+            'snapshot' => array_replace_recursive($snapshot, ['quotation' => ['is_ppn' => 1, 'tujuan' => $tujuan]]), 'issuer' => $print])->render();
+        $company = $cetak('company', 'PKP');
+        $this->assertStringContainsString('PPh 23', $company);
+        $this->assertStringContainsString('>20.000<', $company);
+        $this->assertStringContainsString('>1.234.567<', $company);
+        $this->assertStringNotContainsString('PPh 23', $cetak('personal', 'PKP'));
+        $this->assertStringNotContainsString('PPh 23', $cetak('company', 'NONPKP'));
+
         // Invoice Full payment tidak menulis baris termin.
         $fullHtml = view('pdf.invoice', ['invoice' => (object) (array_replace((array) $invoice, ['termin_ke' => null])), 'snapshot' => array_diff_key($snapshot, ['termin' => 1]), 'issuer' => $print])->render();
         $this->assertStringNotContainsString('Termin : ', $fullHtml);
