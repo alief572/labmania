@@ -51,7 +51,8 @@
   db.pb = []; db.ob = []; db.er = [];
   // Aktual per item: kasbon yang Expense Report-nya sudah disetujui dihitung dari realisasi, bukan nominal kasbon (ER-FR-10).
   function pbUsedRows(p) { const e = p.jenis === 'kasbon' && db.er.find(x => x.kas === p.id && ['kembali', 'verif', 'reimburse', 'selesai'].includes(x.status)); return e ? e.rows : p.items; }
-  const pbQtyEst = (pj, b) => { const d = Number(pj.durasi) || 0, n = nPeserta(pj);
+  // [LTP] item biaya Master Program (b.mpi) memakai durasi dan target Master Program-nya.
+  const pbQtyEst = (pj, b) => { const m = pjMulti(pj) && b.mpi != null ? pj.mps[b.mpi] : null, d = Number(m ? m.durasi : pj.durasi) || 0, n = m ? mpTarget(pj, m) : nPeserta(pj);
     return b.satuan === 'Event' ? 1 : b.satuan === 'Day' ? d : b.satuan === 'Peserta/Event' ? n : n * d; };
   // Item = item costing (key c<index>) + item di luar costing dari pengajuan (key n<id>). Budget item bertambah sebesar bagian
   // overbudget (field ob per baris) dari pengajuan yang sudah disetujui (PB-FR-12, keputusan 01-12-2026).
@@ -201,7 +202,7 @@
       ${r('No. Program', `<span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)}`)}${r('Sales (quotation)', t.sales.length ? esc(t.sales.map(userName).join(', ')) : '<span class="muted">Belum ada quotation</span>')}
       ${r('Customer', pj.jenis === 'b2b' ? esc((c || {}).nama || '—') : 'Public')}${r('Trainer', t.trainer ? `${esc(t.trainer.nama)} <span class="muted">· ${trU ? `akun ${esc(trU)}` : 'belum punya akun login'}${QPB(13, 'Trainer perlu akun login (field Akun login di Master Trainer, usulan) agar dapat mengajukan.')}</span>` : '—')}
       ${r('Program', esc(paketOf(mpOf(pj)).judul))}${r('Waktu', `${fmtRange(pj.tglMulai, pj.tglSelesai)}${pj.waktu ? ` · ${esc(pj.waktu)}` : ''}`)}
-      ${r('Lokasi', esc(pj.lokasi || '—'))}${r('Durasi · Target peserta', `${pj.durasi} hari · ${pj.targetPeserta} peserta`)}</div></section>`; };
+      ${r('Lokasi', esc(pj.lokasi || '—'))}${r('Durasi · Target peserta', `${pj.durasi} hari · ${pjMulti(pj) ? pj.mps.map(m => `${esc(mprogById(m.mp).nomor)} ${mpTarget(pj, m)}`).join(' / ') : pj.targetPeserta} peserta`)}</div></section>`; };
   const kpi3 = s => `<div class="kpis pb-kpis"><div class="kpi"><div class="kpi-l">Budget</div><div class="kpi-v">${rp(s.budget)}</div>${s.ob ? `<div class="kpi-s">termasuk overbudget disetujui ${rp(s.ob)}</div>` : ''}</div>
     <div class="kpi"><div class="kpi-l">Aktual</div><div class="kpi-v">${rp(s.used)}</div><div class="kpi-s">waiting approval + waiting payment + paid${s.lebihExp ? ` · termasuk <span class="er-sel exp">Lebih Expense</span> ${rp(s.lebihExp)}` : ''}</div></div>
     <div class="kpi ${s.sisa <= 0 ? 'bad' : 'good'}"><div class="kpi-l">Sisa Budget</div><div class="kpi-v">${rp(s.sisa)}</div>${s.obWait ? `<div class="kpi-s"><span class="tag tag-ob">Overbudget</span> menunggu approval ${rp(s.obWait)}</div>` : ''}</div></div>`;
@@ -261,7 +262,7 @@
       ${items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.item)}${it.baru ? ' <span class="tag tag-ob">di luar costing</span>' : `<br><span class="muted">${esc(it.satuan)}</span>`}</td><td class="money">${it.baru ? '—' : fmtQty(it.qty)}</td><td class="money">${rp(it.harga)}</td><td class="money">${it.baru ? '—' : rp(it.est)}</td>
         <td class="money">${fmtQty(it.usedQty)}</td><td class="money">${it.usedTot ? rp(it.usedTot) : '—'}</td><td class="money">${it.obTot ? rp(it.obTot) : '—'}</td><td class="money"><b class="${it.sisa <= 0 ? 'neg' : ''}">${rp(it.sisa)}</b></td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="4"><b>Total</b></td><td class="money"><b>${rp(sumBy(items, 'est'))}</b></td><td></td><td class="money"><b>${rp(sumBy(items, 'usedTot'))}</b></td><td class="money"><b>${rp(sumBy(items, 'obTot'))}</b></td><td class="money"><b>${rp(sumBy(items, 'sisa'))}</b></td></tr></tfoot></table></div>
-      <span class="hint">Budget dari Penjualan Program Final — Event = 1, Day = durasi, Peserta/Event = target peserta, Peserta/Day = peserta × durasi. Terpakai = pengajuan Menunggu Approval + Disetujui. Overbudget disetujui menambah budget item.</span>`);
+      <span class="hint">Budget dari Penjualan Program Final — Event = 1, Day = durasi, Peserta/Event = target peserta, Peserta/Day = peserta × durasi; program dengan beberapa Master Program memakai durasi dan target Master Program pemilik item. Terpakai = pengajuan Menunggu Approval + Disetujui. Overbudget disetujui menambah budget item.</span>`);
     const calc = pbObCalc(items, d);
     const s3 = sec(3, 'Pengajuan', `isi Qty; Price / Unit boleh berbeda. Sisa ${PB_KAT[F.kat]} ${rp(katSisa)}`, `<div class="table-wrap"><table class="table pb-in"><thead><tr><th>No.</th><th>Item</th><th class="money">Sisa</th><th class="money">Qty</th><th class="money">Price / Unit</th><th class="money">Total Pengajuan</th></tr></thead><tbody>
       ${pilih.map((it, i) => { const r = d.rows[it.key] || {}, c = pbRowCalc(it, r);

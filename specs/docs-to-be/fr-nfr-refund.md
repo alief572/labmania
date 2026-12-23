@@ -79,7 +79,7 @@ otomatis dari proses lain. Invoice tidak diedit; jurnal pengembalian dikerjakan 
 | Q-RF-02 | ~~Refund ditolak: apa yang terjadi?~~ **Terjawab** `[JMR-5]`: kembali ke menu Refund, Sales/Marketing memperbaiki sesuai alasan lalu mengajukan ulang (RF-FR-07). | RF-FR-05, RF-FR-07 |
 | Q-RF-03 | ~~Program batal, peserta sudah bayar?~~ **Terjawab** `[JMR-3]`: Refund. | RF-FR-02 |
 | Q-RF-04 | ~~Refund TOP?~~ **Terjawab** `[JMR-7]`: dari termin yang sudah dibayar; termin belum dibayar dibatalkan. | RF-FR-02, QTN-FR-44 |
-| Q-RF-05 | Faktur pajak / nota retur untuk refund: ditunda ("faktur belakangan", 13-11-2026). | RF-NFR-02 |
+| Q-RF-05 | Faktur pajak / nota retur untuk refund: ditunda ("faktur belakangan", 13-11-2026). **Keputusan BA 21-12-2026** (`input/Invoice & Pengajuan/2026-12-21-keputusan-pertanyaan-terbuka/` butir 1): Invoicing → Penerimaan Piutang tetap seperti alur sekarang; Refund punya **jurnal sendiri**, terpisah dan tidak berkaitan dengan invoice. **Selesai** (COA jurnal refund menunggu COA Labmania, lihat Q-IVC-14). | RF-NFR-02|
 
 ## 8. Riwayat Perubahan
 

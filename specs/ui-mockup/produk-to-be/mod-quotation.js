@@ -40,6 +40,31 @@
   const akhirTahun = iso => `${String(iso).slice(0, 4)}-12-31`;
   const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const pjOfQtn = k => db.quot.find(x => x.id === k.pj);
+  // Cakupan quotation (input/Master - Buat Program/2026-12-22-cakupan-quotation-paket-atau-program/ [CQP]): event Public berisi lebih
+  // dari satu Master Program dijual sebagai Paket event (semua program, harga dijumlah) atau Per program (k.pjm = indeks di pj.mps,
+  // harga, jadwal, dan judul mengikuti program itu). B2B tetap paket.
+  const bisaPerProgram = pj => !!(pj && pj.jenis === 'public' && pjMulti(pj));
+  const pilihanOf = k => { const pj = pjOfQtn(k); return bisaPerProgram(pj) && k.pjm !== '' && k.pjm != null ? pj.mps[k.pjm] || null : null; };
+  const hargaPj = (pj, pjm) => (bisaPerProgram(pj) && pjm !== '' && pjm != null && pj.mps[pjm] ? Number(pj.mps[pjm].hargaJual) || 0 : Number(pj.hargaJual) || 0);
+  const pjmNama = m => { const pk = paketOf(mprogById(m.mp)); return `${pk.judul} · ${findRec('varian', pk.varian).nama}`; };
+  const pilihanTag = k => { const m = pilihanOf(k); return m ? `<span class="tag">Per program: ${esc(pjmNama(m))}</span>` : ''; };
+  // Target per Master Program (input/Master - Buat Program/2026-12-22-lokasi-jam-target-per-program/ [LTP]): peserta quotation Paket event
+  // dihitung di setiap Master Program, peserta Per program hanya di program pilihannya.
+  const pilIdx = k => (pilihanOf(k) ? +k.pjm : null);
+  // Surat / Formulir Konfirmasi dan link (input/Master - Buat Program/2026-12-22-konfirmasi-ikut-lokasi-program/ [KLP]): quotation Per program
+  // memakai judul, tanggal, durasi, lokasi, dan waktu Master Program pilihan; Paket event dengan lokasi / waktu berbeda menyebut
+  // lokasi dan waktu tiap Master Program; selain itu lokasi dan waktu program.
+  function pjKonf(pj, pjm) {
+    if (!pj) return pj;
+    const pil = bisaPerProgram(pj) && pjm !== '' && pjm != null ? pj.mps[pjm] : null;
+    if (pil) return Object.assign({}, pj, { kfJudul: paketOf(mprogById(pil.mp)).judul, tglMulai: pil.tglMulai, tglSelesai: pil.tglSelesai, durasi: pil.durasi, waktu: mpWaktu(pj, pil), lokasi: mpLokasi(pj, pil) });
+    if (!lokSama(pj)) return Object.assign({}, pj, { waktu: pj.waktu || '', lokasi: pj.mps.map(m => `${paketOf(mprogById(m.mp)).judul}: ${[m.lokasi, m.waktu].filter(Boolean).join(', ') || '—'}`).join('; ') });
+    return pj;
+  }
+  const ikutMp = (k, i) => pilIdx(k) === null || pilIdx(k) === i;
+  const dealMp = (pj, i) => qtnOfPj(pj).reduce((t, k) => t + (ikutMp(k, i) ? dealRows(k).length : 0), 0);
+  const kuotaMp = (pjId, i, kecuali) => db.qtn.filter(k => k.pj === pjId && k.id !== kecuali && k.status !== 'batal' && ikutMp(k, i)).reduce((t, k) => t + (Number(k.kuota) || 0), 0);
+  const targetDealTxt = (pj, sep = '<br>') => pj.mps.map((m, i) => `<span class="code">${esc(mprogById(m.mp).nomor)}</span> deal <b>${dealMp(pj, i)}</b> / ${mpTarget(pj, m)}`).join(sep);
   // Peserta quotation (hasil Konfirmasi Kehadiran lewat link) disimpan di db.qps, terpisah dari Master Peserta.
   // Modul hilir (Invoice, Manage Peserta) tetap memanggil pesertaById.
   db.qps = [];
@@ -54,7 +79,7 @@
   // To be: tanpa rows = Kuota peserta (penawaran); dengan rows = peserta tertentu (mis. peserta Deal untuk invoice).
   // B2B all-in (QTN-FR-20): satu harga untuk seluruh peserta; diskon Rupiah total.
   function qtnNilai(k, rows) {
-    const pj = pjOfQtn(k), harga = pj ? Number(pj.hargaJual) || 0 : 0, n = rows ? rows.length : Math.max(Number(k.kuota) || 0, 0);
+    const pj = pjOfQtn(k), harga = pj ? hargaPj(pj, k.pjm) : 0, n = rows ? rows.length : Math.max(Number(k.kuota) || 0, 0);
     const lain = Math.max(Number(k.lain) || 0, 0);
     if (isAllin(k)) {
       // Paket s.d. maks peserta; kelebihan × tarif masuk Sub Total (diskon hanya dari harga paket).
@@ -348,11 +373,19 @@
 
   // ---------- Quotation: daftar per Penjualan Program & detail (QTN-FR-01 – QTN-FR-03) ----------
   const bepTxt = pj => {
-    const bep = calc(pj).bepPeserta, deal = dealOf(pj);
+    const c = calc(pj);
+    if (c.multi) { const sisa = c.fixed - c.parts.reduce((t, x, i) => t + dealMp(pj, i) * (x.h - x.v), 0); // [LTP], [DCQ-4] satu event gabungan
+      return sisa <= 0 ? '<span class="pos">Lewat BEP</span>' : `Belum BEP, kurang margin ${rp(sisa)}`; }
+    const bep = c.bepPeserta, deal = dealOf(pj);
     return bep === null ? '<span class="neg">BEP tidak tercapai</span>' : deal >= bep ? `<span class="pos">Lewat BEP (${bep})</span>` : `BEP ${bep}, kurang ${bep - deal}`;
   };
   function qtnBar(pj, big) {
-    const t = Math.max(nPeserta(pj), 1), deal = dealOf(pj), pend = pendOf(pj), bep = calc(pj).bepPeserta;
+    // Beberapa Master Program [LTP]: bar dihitung dalam kursi program (target dijumlah; peserta Paket event mengisi satu kursi di tiap Master Program).
+    const multi = pjMulti(pj), kursi = k => (multi && pilIdx(k) === null ? pj.mps.length : 1);
+    const t = Math.max(multi ? pj.mps.reduce((s, m) => s + mpTarget(pj, m), 0) : nPeserta(pj), 1);
+    const deal = multi ? pj.mps.reduce((s, m, i) => s + dealMp(pj, i), 0) : dealOf(pj);
+    const pend = multi ? qtnOfPj(pj).filter(k => k.status === 'terkirim').reduce((s, k) => s + (Number(k.kuota) || 0) * kursi(k), 0) : pendOf(pj);
+    const bep = multi ? null : calc(pj).bepPeserta;
     const scale = big ? Math.max(t, deal + pend, bep || 0) : t;
     const pct = v => `${Math.min(100, v / scale * 100).toFixed(1)}%`;
     return `<div class="qbar ${big ? 'big' : ''}"><div class="qb-fill"><span class="qb-deal" style="width:${pct(deal)}"></span><span class="qb-pend" style="width:${pct(pend)}"></span></div>
@@ -381,7 +414,7 @@
     if (pj) {
       const add = canAddQtn(pj);
       const info = `${jenisTag(pj.jenis)} <b>${esc(paketOf(mpOf(pj)).judul)}</b> · ${esc(varianTxt(pj))} · ${fmtRange(pj.tglMulai, pj.tglSelesai)} · ${esc(pj.lokasi || '—')} · ${rp(pj.hargaJual)} / peserta${pj.jenis === 'b2b' ? ` · ${esc((db.company.find(x => x.id === pj.company) || {}).nama || '—')}` : ''}
-        <br>Peserta deal <b>${dealOf(pj)}</b> / ${nPeserta(pj)}${pendOf(pj) ? ` · kuota ${pendOf(pj)} menunggu` : ''} · ${bepTxt(pj)}`;
+        <br>Peserta deal ${pjMulti(pj) ? targetDealTxt(pj, ' · ') : `<b>${dealOf(pj)}</b> / ${nPeserta(pj)}`}${pendOf(pj) ? ` · kuota ${pendOf(pj)} menunggu` : ''} · ${bepTxt(pj)}`;
       const createBtn = add
         ? `<button class="btn btn-accent" data-act="qtn-from-pj" data-id="${pj.id}">+ Create Quotation</button>`
         : `<button class="btn btn-accent" disabled title="Penjualan B2B sudah punya quotation aktif">+ Create Quotation</button>${q('Q-QTN-08', 'B2B boleh lebih dari satu quotation seperti Public? Usulan: satu quotation aktif; quotation baru setelah yang lama Batal.')}`;
@@ -562,7 +595,7 @@
         ${invSec}
         ${k.status === 'deal' ? sec(6, 'Dokumen Deal', 'diunggah saat Deal; juga tampil di Sales Order', dokList(k)) : ''}`;
     return `<div class="pf-formbar"><button type="button" class="btn btn-ghost sm" data-act="qv-back">← Kembali</button><h2>Quotation <span class="code">${esc(k.nomor)}</span></h2>${qtnBadge(k.status)}<span class="ref">QTN-FR-22</span></div>
-      <div class="notice ivc-ctx"><span>No. Program <span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)} · ${esc(pk.judul)} · ${rangePanjang(pj.tglMulai, pj.tglSelesai)} · ${esc(pj.lokasi || '—')}</span></div>
+      <div class="notice ivc-ctx"><span>No. Program <span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)} · ${esc(pk.judul)}${pilihanOf(k) ? ` · <b>Per program: ${esc(pjmNama(pilihanOf(k)))}</b>` : ''} · ${rangePanjang((pilihanOf(k) || pj).tglMulai, (pilihanOf(k) || pj).tglSelesai)} · ${esc(pj.lokasi || '—')}</span></div>
       ${panel}${k.rev ? revNotice(k) : ''}${tabs}${body}`;
   }
 
@@ -635,7 +668,7 @@
       return listBlock(rows, [
         NO_COL,
         { label: 'Penjualan Program', cls: 'title', render: pj => `<span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)}<br>${esc(paketOf(mpOf(pj)).judul)}<br><span class="muted">${esc(varianTxt(pj))} · ${fmtRange(pj.tglMulai, pj.tglSelesai)} · ${esc(pj.lokasi || '—')}</span>${rsProgInfo(pj)}` },
-        { label: 'Peserta deal', cls: 'money', render: pj => `<b>${dealOf(pj)}</b> / ${nPeserta(pj)}${pendOf(pj) ? `<br><span class="muted">kuota ${pendOf(pj)} menunggu</span>` : ''}` },
+        { label: 'Peserta deal', cls: 'money', render: pj => `${pjMulti(pj) ? targetDealTxt(pj) : `<b>${dealOf(pj)}</b> / ${nPeserta(pj)}`}${pendOf(pj) ? `<br><span class="muted">kuota ${pendOf(pj)} menunggu</span>` : ''}` },
         { label: 'Progres', render: pj => `${qtnBar(pj)}<span class="muted">${bepTxt(pj)}</span>` },
         { label: 'Quotation', render: pj => { const l = qtnOfPj(pj);
           return `<b>${l.length}</b> quotation<br><span class="muted">${Object.keys(QTN_STATUS).map(s => { const n = l.filter(k => k.status === s).length; return n ? `${n} ${QTN_STATUS[s].toLowerCase()}` : ''; }).filter(Boolean).join(', ') || 'belum ada'}</span>`; } },
@@ -648,7 +681,7 @@
     return listBlock(rows, [
       NO_COL,
       { label: 'Quotation' + QQTN, cls: 'nowrap', render: k => `<button class="btn btn-ghost sm code" data-act="qtn-view" data-id="${k.id}">${esc(k.nomor)}</button><br><span class="muted">${fmtTgl(k.tanggal)}${k.berlaku ? ` s.d. ${fmtTgl(k.berlaku)}` : ''}<br>Sales: ${esc((salesOf(k) || {}).nama || '—')}${k.sumber ? `, ${esc(k.sumber)}` : ''}</span>` },
-      { label: 'Kepada', render: k => `${tujuanTag(k.tujuan)} ${esc(kepadaOf(k))}${k.up ? `<br><span class="muted">u.p. ${esc(k.up)}</span>` : ''}` },
+      { label: 'Kepada', render: k => `${tujuanTag(k.tujuan)} ${pilihanTag(k)} ${esc(kepadaOf(k))}${k.up ? `<br><span class="muted">u.p. ${esc(k.up)}</span>` : ''}` },
       { label: 'Peserta', render: psRingkas },
       { label: 'Nilai', cls: 'money', render: k => { const v = qtnNilai(k); return `${rp(v.total)}<br><span class="muted">kuota ${v.n} · ${v.allin ? `All-in ${rp(v.paket)}${v.tambah ? ` + ${v.lebih} × ${rp(v.tarif)}` : ''}${v.diskTot ? ` − diskon ${rp(v.diskTot)}` : ''}` : `${rp(v.net)} / peserta${v.disk ? ` (diskon ${rp(v.disk)})` : ''}`}${k.ppn ? ` + PPN ${PPN_RATE}%` : ''}</span>`; } },
       { label: 'Status', cls: 'nowrap', render: k => qtnBadge(k.status) + (k.batalProgram ? '<br><span class="muted">program dibatalkan</span>' : k.status === 'deal' ? `<br><span class="muted">${dealRows(k).length} dari ${k.peserta.length} peserta deal</span>` : `<br><span class="muted">Link ${linkBuka(k) || ulangBuka(k) ? 'terbuka' : 'tertutup'}</span>`) + rsPenanda(k) },
@@ -661,7 +694,7 @@
   const b2bHargaRows = v => `<div class="tr"><span>Harga all-in <span class="muted">paket s.d. ${v.maks} peserta</span></span><span>${rp(v.paket)}</span></div>
     <div class="tr"><span>Tambahan peserta <span class="muted">${v.lebih ? `${v.lebih} peserta di atas ${v.maks} × ${rp(v.tarif)}` : `tidak ada (${v.n} peserta, s.d. ${v.maks})`}</span></span><span>${rp(v.tambah)}</span></div>`;
   function qtnTotals(d) {
-    const pj = db.quot.find(x => x.id === d.pj), v = qtnNilai({ pj: d.pj, ppn: d.ppn, diskon: d.diskon, lain: d.lain, skema: d.skema, allin: d.allin, kuota: d.kuota, paketMaks: d.paketMaks, tambahPs: d.tambahPs });
+    const pj = db.quot.find(x => x.id === d.pj), v = qtnNilai({ pj: d.pj, pjm: d.pjm, ppn: d.ppn, diskon: d.diskon, lain: d.lain, skema: d.skema, allin: d.allin, kuota: d.kuota, paketMaks: d.paketMaks, tambahPs: d.tambahPs });
     const bepH = pj ? calc(pj).bepHarga : null;
     if (v.allin) {
       const low = bepH !== null && v.n && v.net < bepH;
@@ -684,6 +717,10 @@
   }
 
   // Kuota yang sudah ditawarkan di quotation lain (selain Batal) untuk Penjualan Program yang sama.
+  // [LTP] kuota per Master Program: Per program hanya program pilihannya; Paket event menampilkan setiap Master Program.
+  const kqStatMulti = (pj, d) => { const pil = bisaPerProgram(pj) && d.pjm !== '' && d.pjm != null ? +d.pjm : null;
+    return `<dl class="kq-stat">${pj.mps.map((m, i) => ({ m, i })).filter(({ i }) => pil === null || i === pil).map(({ m, i }) => { const t = mpTarget(pj, m), l = kuotaMp(pj.id, i, d.id);
+      return `<div><dt>Sisa ${esc(mprogById(m.mp).nomor)} (target ${t}, ${l} di quotation lain)</dt><dd>${Math.max(t - l, 0)}</dd></div>`; }).join('')}</dl>`; };
   const kuotaLain = (pj, kecuali) => db.qtn.filter(k => k.pj === pj && k.id !== kecuali && k.status !== 'batal').reduce((t, k) => t + (Number(k.kuota) || 0), 0);
 
   function qtnStep1(d) {
@@ -693,12 +730,20 @@
       return `<option value="${x.id}" ${x.id === d.pj ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(x.nomor)} · ${esc(paketOf(mpOf(x)).judul)} · ${esc(varianTxt(x))} · ${JENIS[x.jenis]} · ${fmtRange(x.tglMulai, x.tglSelesai)}${ok ? '' : x.closed ? ' (program sudah Closed)' : pjLewatHariH(x) ? ' (hari H sudah lewat)' : ' (sudah ada quotation)'}</option>`; }).join('');
     const salesOpts = db.user.filter(u => u.aktif || u.id === d.sales).map(u => `<option value="${u.id}" ${u.id === d.sales ? 'selected' : ''}>${esc(u.nama)}</option>`).join('');
     const coOpts = db.company.filter(c => c.aktif || c.id === d.company).map(c => `<option value="${c.id}" ${c.id === d.company ? 'selected' : ''}>${esc(c.nama)}</option>`).join('');
-    const pjInfo = pj ? `${jenisTag(pj.jenis)} ${esc(pj.lokasi || '—')} · harga ${rp(pj.hargaJual)} / peserta · target ${nPeserta(pj)} peserta` : 'Hanya Penjualan Program berstatus Final.';
+    const pilD = pj && bisaPerProgram(pj) && d.pjm !== '' && d.pjm != null ? pj.mps[d.pjm] : null;
+    const pjInfo = pj ? `${jenisTag(pj.jenis)} ${esc(mpLokasi(pj, pilD) || '—')} · harga ${rp(hargaPj(pj, d.pjm))} / peserta · target ${pilD ? mpTarget(pj, pilD) : pjMulti(pj) ? pj.mps.map(m => mpTarget(pj, m)).join(' / ') : nPeserta(pj)} peserta` : 'Hanya Penjualan Program berstatus Final.';
+    // Cakupan [CQP]: terkunci setelah quotation Terkirim karena harga sudah dikirim ke customer.
+    const cakLock = d.isEdit && d.status && d.status !== 'draft';
+    const cakupan = bisaPerProgram(pj) ? field('Cakupan quotation' + req, `<select class="input" name="pjm" ${cakLock ? 'disabled' : ''}>
+        <option value="" ${d.pjm === '' || d.pjm == null ? 'selected' : ''}>Paket event: semua program · ${rp(pj.hargaJual)} / peserta</option>${pj.mps.map((m, i) =>
+        `<option value="${i}" ${d.pjm === i ? 'selected' : ''}>Per program: ${esc(pjmNama(m))} · ${rp(m.hargaJual)} / peserta · ${fmtRange(m.tglMulai, m.tglSelesai)}</option>`).join('')}</select>
+      <span class="hint">${cakLock ? 'Terkunci: quotation sudah dikirim.' : 'Paket event: peserta ikut semua program, harga dijumlah. Per program: peserta ikut satu program saja, harga mengikuti program itu.'}</span>`, E.pjm, 'span3') : '';
 
     const top = `<p class="qtn-h">Data Quotation</p>
       <div class="grid4 qtn-top">
         ${field('Penjualan Program' + req, `<select class="input" name="pj"><option value="">— Pilih Penjualan Program Final —</option>${pjOpts}</select><span class="hint">${pjInfo}</span>`, E.pj, 'span3')}
         ${field('Nomor Quotation' + QQTN, `<input class="input" value="${esc(d.nomor || qtnNo(d.tanggal, true))}" readonly><span class="hint">Otomatis oleh sistem saat Simpan</span>`)}
+        ${cakupan}
         ${field('Tanggal quotation' + req, `<input class="input" type="date" name="tanggal" value="${esc(d.tanggal)}">`, E.tanggal)}
         ${field('Berlaku sampai', `<input class="input" type="date" name="berlaku" value="${esc(d.berlaku)}"><span class="hint">Default 31 Desember tahun quotation</span>`, E.berlaku)}
         ${field('Sales / marketing' + req, `<select class="input" name="sales"><option value="">— Pilih —</option>${salesOpts}</select><span class="hint">Dari Master User aktif</span>`, E.sales)}
@@ -726,7 +771,7 @@
     const right = `<p class="qtn-h">Kuota peserta</p>
       ${field('Kuota peserta' + req + QTB1, `<div class="kq-input"><input class="input" type="number" name="kuota" min="${b2b ? B2B_MIN : 1}" step="1" inputmode="numeric" value="${esc(d.kuota === '' || d.kuota === undefined ? '' : d.kuota)}" placeholder="${b2b ? B2B_MIN : 1}" aria-describedby="kq-help"><span>peserta</span></div>
         <span class="hint" id="kq-help">${b2b ? `Penjualan B2B minimal ${B2B_MIN} peserta. Harga paket mencakup s.d. ${B2B_PAKET} peserta; peserta ke-${B2B_PAKET + 1} dan seterusnya + ${rp(B2B_TAMBAH)}/orang.${QB2B} ` : ''}${sudah ? `Sudah terisi ${sudah}; kuota tidak boleh kurang dari itu.` : 'Jumlah kursi yang ditawarkan di quotation ini.'}</span>`, E.kuota)}
-      ${pj ? `<dl class="kq-stat"><div><dt>Target program</dt><dd>${target}</dd></div><div><dt>Di quotation lain</dt><dd>${lain}</dd></div><div><dt>Sisa target</dt><dd>${Math.max(target - lain, 0)}</dd></div></dl>` : ''}
+      ${pj ? (pjMulti(pj) ? kqStatMulti(pj, d) : `<dl class="kq-stat"><div><dt>Target program</dt><dd>${target}</dd></div><div><dt>Di quotation lain</dt><dd>${lain}</dd></div><div><dt>Sisa target</dt><dd>${Math.max(target - lain, 0)}</dd></div></dl>`) : ''}
       <p class="kq-info">Peserta tidak dipilih di sini. Setelah disimpan, sistem membuat <b>link Konfirmasi Kehadiran</b>. Calon peserta mengisi data dirinya lewat link; hasilnya masuk tab <b>Data Peserta</b>. Tidak ada tambah peserta manual.</p>`;
     // B2B hanya all-in (input/Master - Buat Program/2026-11-10-b2b-paket-25-konfirmasi-company/); pilihan skema per peserta dihapus.
     const allin = b2b;
@@ -755,7 +800,7 @@
   const topSum = t => r2((t || []).reduce((s, x) => s + (Number(x.persen) || 0), 0));
   const topNom = (t, total) => (t.base === total && t.nominal !== '' && t.nominal != null ? Number(t.nominal) : Math.round(total * (Number(t.persen) || 0) / 100));
   const pctTxt = p => String(r2(Number(p) || 0)).replace('.', ',');
-  const qtnDraftTotal = d => qtnNilai({ pj: d.pj, ppn: d.ppn, diskon: d.diskon, lain: d.lain, skema: d.skema, allin: d.allin, kuota: d.kuota, paketMaks: d.paketMaks, tambahPs: d.tambahPs }).total;
+  const qtnDraftTotal = d => qtnNilai({ pj: d.pj, pjm: d.pjm, ppn: d.ppn, diskon: d.diskon, lain: d.lain, skema: d.skema, allin: d.allin, kuota: d.kuota, paketMaks: d.paketMaks, tambahPs: d.tambahPs }).total;
   const tpSumTxt = (d, total) => { const n = d.termin.reduce((s, t) => s + topNom(t, total), 0);
     return `Total ${rp(n)} (${pctTxt(topSum(d.termin))}%) dari Grand total ${rp(total)}${Math.abs(topSum(d.termin) - 100) > 0.05 ? ` · selisih ${rp(total - n)}` : ''}`; };
   const bayarTxt = k => (isTop(k) ? `TOP ${k.termin.length} termin: ${k.termin.map((t, i) => `Termin ${i + 1} ${t.nominal ? `${rp(t.nominal)} / ` : ''}${pctTxt(t.persen)}% (${t.ket})`).join('; ')}` : 'Full payment');
@@ -780,13 +825,14 @@
   function qtnChange(d, form, t) {
     const n = t.name, val = t.value;
     if (n === 'pj') {
-      d.pj = Number(val) || ''; d.err = {}; d.skema = 'peserta'; d.allin = ''; d.kolomB2b = d.kolomB2b || [];
+      d.pj = Number(val) || ''; d.pjm = ''; d.err = {}; d.skema = 'peserta'; d.allin = ''; d.kolomB2b = d.kolomB2b || [];
       const pj = db.quot.find(x => x.id === d.pj);
       if (!d.ketTouched) d.ketItems = pj ? ketItems(pj.jenis, null) : null;
       if (!d.kfTouched) d.kf = pj ? kfNew(kfDefaultFor(pj)) : null;
       if (pj && pj.jenis === 'b2b') { qtnSetCompany(d, pj.company, 'company'); if ((Number(d.kuota) || 0) < B2B_MIN) d.kuota = B2B_MIN; b2bAllinDefault(d, pj); }
       else { d.tujuan = d.tujuan || ''; if (d.tujuan === 'company' && d.company) qtnSetCompany(d, d.company, 'company'); }
-    } else if (n === 'tujuan') { d.tujuan = val; d.company = ''; d.up = ''; d.alamat = ''; d.kepada = ''; }
+    } else if (n === 'pjm') { d.pjm = val === '' ? '' : Number(val); }
+    else if (n === 'tujuan') { d.tujuan = val; d.company = ''; d.up = ''; d.alamat = ''; d.kepada = ''; }
     else if (n === 'company') qtnSetCompany(d, Number(val) || '', 'company');
     else if (n === 'kuota') { d.kuota = val === '' ? '' : Math.max(Math.floor(Number(val) || 0), 0); if (d.err) delete d.err.kuota; form.querySelector('#qtn-totals').innerHTML = qtnTotals(d); return; }
     else if (n === 'ppn') { d.ppn = t.checked; form.querySelector('#qtn-totals').innerHTML = qtnTotals(d); return; }
@@ -871,7 +917,7 @@
     else if (b2b && kuota < B2B_MIN) E.kuota = `Penjualan B2B minimal ${B2B_MIN} peserta`;
     else if (d.isEdit && kuota < (d.terisi || 0)) E.kuota = `Sudah ${d.terisi} peserta mengisi; kuota tidak boleh kurang dari itu`;
     if (allin && !(Number(d.allin) > 0)) E.allin = 'Harga all-in wajib diisi';
-    if (pj && !allin && (Number(d.diskon) || 0) > (Number(pj.hargaJual) || 0)) E.diskon = 'Diskon tidak boleh melebihi harga / peserta';
+    if (pj && !allin && (Number(d.diskon) || 0) > hargaPj(pj, d.pjm)) E.diskon = 'Diskon tidak boleh melebihi harga / peserta';
     if (allin && (Number(d.diskon) || 0) > (Number(d.allin) || 0)) E.diskon = 'Diskon tidak boleh melebihi harga all-in';
     if (d.bayarCara === 'top') {
       const t = d.termin || [];
@@ -883,8 +929,8 @@
   }
   // Data header quotation (tanpa peserta: peserta datang dari link).
   function qtnData(d) {
-    const jenis = (db.quot.find(x => x.id === d.pj) || {}).jenis || 'public';
-    return { pj: d.pj, tanggal: d.tanggal, berlaku: d.berlaku, sales: d.sales, sumber: d.sumber, tujuan: d.tujuan,
+    const pjD = db.quot.find(x => x.id === d.pj) || {}, jenis = pjD.jenis || 'public';
+    return { pj: d.pj, pjm: bisaPerProgram(pjD) && d.pjm !== '' && d.pjm != null ? d.pjm : null, tanggal: d.tanggal, berlaku: d.berlaku, sales: d.sales, sumber: d.sumber, tujuan: d.tujuan,
       company: d.tujuan === 'company' ? d.company : '', up: d.tujuan === 'company' ? (d.up || '').trim() : '', kepada: d.tujuan === 'personal' ? (d.kepada || '').trim() : '',
       alamat: (d.alamat || '').trim(), ppn: d.ppn, kuota: Number(d.kuota) || 0,
       skema: jenis === 'b2b' ? 'allin' : 'peserta', allin: jenis === 'b2b' ? Number(d.allin) || 0 : 0,
@@ -965,7 +1011,7 @@
           if (t.name === 'up' || t.name === 'alamat' || t.name === 'kepada') d[t.name] = t.value;
           if (t.dataset.cn && d.coNew) d.coNew[t.dataset.cn] = t.value;
           if (t.name === 'kuota') { d.kuota = t.value === '' ? '' : Math.max(Math.floor(Number(t.value) || 0), 0); form.querySelector('#qtn-totals').innerHTML = qtnTotals(d); }
-          if (t.name === 'kfPernyataan') { d.kf.pernyataan = t.value; d.kfTouched = true; const pj = db.quot.find(x => x.id === d.pj), pv = form.querySelector('#kf-prev'); if (pj && pv) pv.innerHTML = kfText(t.value, pj); }
+          if (t.name === 'kfPernyataan') { d.kf.pernyataan = t.value; d.kfTouched = true; const pj = db.quot.find(x => x.id === d.pj), pv = form.querySelector('#kf-prev'); if (pj && pv) pv.innerHTML = kfText(t.value, pjKonf(pj, d.pjm)); }
           if (t.name === 'lain') { d.lain = num(t.value.replace(/\D/g, '')); form.querySelector('#qtn-totals').innerHTML = qtnTotals(d); }
           // Termin: nominal ↔ persen saling menghitung ([JMR-6]).
           if (t.dataset.tpPct !== undefined || t.dataset.tpRp !== undefined) {
@@ -1048,7 +1094,7 @@
   // Judul yang sudah diawali nama jenisnya tidak ditulis ulang (keputusan BA 16-12-2026, input/Invoice & Pengajuan/2026-12-16-keputusan-pph23-nonpkp-nilai-total-item/): "Pelatihan ISO..." bukan "Pelatihan - Pelatihan ISO...".
   const pdfItem = pk => (pk.list || [pk]).map(x => { const j = findRec('jenisProduk', x.produk); return j && !x.judul.toLowerCase().startsWith(j.nama.toLowerCase()) ? `${j.nama} - ${x.judul}` : x.judul; }).join(' + ');
   function pagePenawaran(k) {
-    const pj = pjOfQtn(k), pk = paketOf(mpOf(pj)), deal = k.status === 'deal', v = deal ? qtnNilai(k, dealRows(k)) : qtnNilai(k), s = salesOf(k) || {};
+    const pj = pjOfQtn(k), pil = pilihanOf(k), pk = pil ? paketOf(mprogById(pil.mp)) : paketOf(mpOf(pj)), jd = pil || pj, deal = k.status === 'deal', v = deal ? qtnNilai(k, dealRows(k)) : qtnNilai(k), s = salesOf(k) || {};
     const up = k.tujuan === 'company' ? k.up : kepadaOf(k);
     const ket = k.ket || ketKosong();
     const nama = deal ? dealRows(k).map(r => (pesertaById(r.id) || {}).nama).filter(Boolean) : [];
@@ -1060,7 +1106,7 @@
       </div>
       <table class="pdf-tbl"><thead><tr><th>No Catalog</th><th>Item</th><th>Deskripsi</th><th class="r">Kts.</th><th class="r">Harga</th><th class="r">Diskon</th><th class="r">Total Harga</th></tr></thead>
         <tbody><tr><td>${esc(pk.nomor)}</td><td>${esc(pdfItem(pk))}</td>
-          <td>${pj.durasi} hari${pj.jamPembelajaran ? ` · ${pj.jamPembelajaran} JP` : ''}<br>${rangePanjang(pj.tglMulai, pj.tglSelesai)}<br>${esc(pj.waktu || '—')}<br>${esc(pj.lokasi || '—')}${pjMulti(pj) ? `<br><span class="pdf-mut">Terdiri dari: ${pj.mps.map(m => `${esc(paketOf(mprogById(m.mp)).judul)} (${rangePanjang(m.tglMulai, m.tglSelesai)}${m.jamPembelajaran ? `, ${m.jamPembelajaran} JP` : ''})`).join('; ')}</span>` : ''}${nama.length ? `<br><span class="pdf-mut">Peserta: ${esc(nama.join(', '))}</span>` : ''}</td>
+          <td>${jd.durasi} hari${jd.jamPembelajaran ? ` · ${jd.jamPembelajaran} JP` : ''}<br>${rangePanjang(jd.tglMulai, jd.tglSelesai)}<br>${esc(mpWaktu(pj, pil) || '—')}<br>${esc(mpLokasi(pj, pil) || '—')}${pjMulti(pj) && !pil ? `<br><span class="pdf-mut">Terdiri dari: ${pj.mps.map(m => `${esc(paketOf(mprogById(m.mp)).judul)} (${rangePanjang(m.tglMulai, m.tglSelesai)}${m.jamPembelajaran ? `, ${m.jamPembelajaran} JP` : ''}${lokSama(pj) ? '' : `, ${esc([m.waktu, m.lokasi].filter(Boolean).join(', ') || '—')}`})`).join('; ')}</span>` : ''}${nama.length ? `<br><span class="pdf-mut">Peserta: ${esc(nama.join(', '))}</span>` : ''}</td>
           ${v.allin ? `<td class="r">1 paket<br><span class="pdf-mut">s.d. ${v.maks} peserta</span></td><td class="r">${rp(v.paket)}<br><span class="pdf-mut">all-in</span></td><td class="r">${v.diskTot ? rp(v.diskTot) : '0'}</td><td class="r">${rp(v.paket)}</td></tr>
           ${v.tambah ? `<tr><td></td><td>Tambahan peserta</td><td>Peserta di atas ${v.maks} (${v.n} peserta)</td><td class="r">${v.lebih} peserta</td><td class="r">${rp(v.tarif)}</td><td class="r">0</td><td class="r">${rp(v.tambah)}</td></tr>` : ''}`
             : `<td class="r">${v.n} peserta</td><td class="r">${rp(v.harga)}</td><td class="r">${v.disk ? rp(v.disk) : '0'}</td><td class="r">${rp(v.sub)}</td></tr>`}</tbody></table>
@@ -1128,12 +1174,12 @@
   // Template ini dicetak calon peserta dari link, ditandatangani basah, lalu diunggah (input/Master - Buat Program/2026-11-10-surat-konfirmasi-ttd-basah/):
   // tempat dan tanda tangan diisi tangan; tanggal = tanggal cetak (tgl dapat diganti token untuk konfirmasi.html).
   function pageKonfirmasi(k, p, tgl = tglPanjang(todayIso)) {
-    const pj = pjOfQtn(k), pk = paketOf(mpOf(pj)), s = salesOf(k) || {};
+    const pj = pjKonf(pjOfQtn(k), k.pjm), pk = paketOf(mpOf(pj)), s = salesOf(k) || {};
     const kf = k.kf || kfNew(kfDefaultFor(pj)), t = kfTplById(kf.tpl) || kfDefaultFor(pj);
     const terisi = !!(p && p.data);
     const isi = KF_FIELDS.filter(([key]) => kf.isian.includes(key) || key === 'nama').map(([key, l]) => [l, kfValue(key, p)])
       .concat((kf.extra || []).map(l => [l, terisi ? p.data[`x:${l}`] || '' : '']));
-    const cat = { email: s.email || '—', telp: s.telp || '—', kegiatan: t.kegiatan, judul: pk.judul };
+    const cat = { email: s.email || '—', telp: s.telp || '—', kegiatan: t.kegiatan, judul: pj.kfJudul || pk.judul };
     const sign = terisi
       ? `<div class="pdf-sign1">..........................., ${tgl}<div class="pdf-ttd"></div>(${esc(p.nama)})<br><b>Jabatan:</b> ${esc((p.data && p.data.jabatan) || '')}</div>`
       : `<div class="pdf-sign1">..........., ...................... 20.....<div class="pdf-ttd"></div>(..........................................................)<br><b>Jabatan:</b></div>`;
@@ -1150,7 +1196,7 @@
   // Surat konfirmasi B2B atas nama company + lampiran daftar peserta (input/Master - Buat Program/2026-11-10-b2b-paket-25-konfirmasi-company/, format usulan).
   // c = data company/PIC (null = kosong); list = peserta [{nama, ...kolom}]; rowsRaw/nRaw = token untuk konfirmasi.html.
   function pageKonfirmasiB2b(k, c, list, tgl, rowsRaw, nRaw) {
-    const pj = pjOfQtn(k), pk = paketOf(mpOf(pj)), sl = salesOf(k) || {}, v = kfVars(pj), kol = kolomOf(k);
+    const pj = pjOfQtn(k), pk = paketOf(mpOf(pj)), sl = salesOf(k) || {}, v = kfVars(pjKonf(pj, k.pjm)), kol = kolomOf(k);
     const x = key => c ? esc(c[key] || '') : '';
     const n = nRaw || (list.length ? String(list.length) : '......');
     const isi = [['Nama Perusahaan', x('nama')], ['Alamat Perusahaan', x('alamat')], ['Nama PIC', x('pic')], ['Jabatan', x('jab')], ['Nomor HP / WhatsApp', x('hp')], ['Email', x('email')]];
@@ -1403,14 +1449,14 @@
   // Konfigurasi yang dibaca konfirmasi.html (halaman calon peserta): program, isian, pernyataan, sisa kuota, status.
   function linkPublish(k) {
     if (!k.link) return;
-    const pj = pjOfQtn(k), pk = paketOf(mpOf(pj)), b2b = isB2bQtn(k), co = k.tujuan === 'company' ? db.company.find(c => c.id === k.company) : null;
+    const pj = pjOfQtn(k), pil = pilihanOf(k), pk = pil ? paketOf(mprogById(pil.mp)) : paketOf(mpOf(pj)), jd = pil || pj, b2b = isB2bQtn(k), co = k.tujuan === 'company' ? db.company.find(c => c.id === k.company) : null;
     lsSet(LINK_KEY(k.link.token), {
-      token: k.link.token, nomor: k.nomor, kepada: kepadaOf(k), judul: pk.judul, jadwal: rangePanjang(pj.tglMulai, pj.tglSelesai),
-      waktu: pj.waktu || '', lokasi: pj.lokasi || '', kuota: Number(k.kuota) || 0, terisi: psAktif(k).length,
+      token: k.link.token, nomor: k.nomor, kepada: kepadaOf(k), judul: pil ? pjmNama(pil) : pk.judul, jadwal: rangePanjang(jd.tglMulai, jd.tglSelesai),
+      waktu: pjKonf(pj, k.pjm).waktu || '', lokasi: pjKonf(pj, k.pjm).lokasi || '', kuota: Number(k.kuota) || 0, terisi: psAktif(k).length,
       buka: k.status === 'draft' || k.status === 'terkirim', berlaku: k.berlaku || '', batas: linkBatasH(k), status: QTN_STATUS[k.status], b2b, sales: (salesOf(k) || {}).nama || '',
       instansi: co ? co.nama : '',
       isian: isianOf(k).map(([key, label]) => ({ key, label: label.replace('*', ''), type: ISIAN_TYPE[key] || 'text', wajib: true })), // semua isian link wajib (input/Master - Buat Program/2026-11-30-wajib-link-master-peserta-company/)
-      pernyataan: kfText((k.kf || kfNew(kfDefaultFor(pj))).pernyataan, pj),
+      pernyataan: kfText((k.kf || kfNew(kfDefaultFor(pj))).pernyataan, pjKonf(pj, k.pjm)),
       surat: b2b ? suratTemplateB2b(k) : suratTemplate(k),
       ulang: ulangCfg(k), diganti: false,
       ...(b2b ? { kolom: kolomOf(k).map(([key, label]) => ({ key, label, type: ISIAN_TYPE[key] || 'text' })), sudahKirim: !!k.konfCo, paketMaks: Number(k.paketMaks) || B2B_PAKET, tambahPs: k.tambahPs == null ? B2B_TAMBAH : Number(k.tambahPs),
@@ -1525,7 +1571,7 @@
   // Form quotation (modal 4 langkah)
   TOUR.qtnModal = () => [
     tS('#modal-root .modal header', 'Form quotation', 'Empat langkah: <b>1 Data Quotation</b>, <b>2 Keterangan</b>, <b>3 Formulir Konfirmasi (link)</b>, <b>4 Preview</b>. Penanda langkah dapat diklik.'),
-    tS('#modal-root .modal-body', '1. Data Quotation', 'Penjualan Program, tanggal, berlaku sampai, sales, tujuan <b>Company / Personal</b>, <b>Kuota peserta</b>, diskon, PPN, biaya lain. B2B: harga all-in.'),
+    tS('#modal-root .modal-body', '1. Data Quotation', 'Penjualan Program, tanggal, berlaku sampai, sales, tujuan <b>Company / Personal</b>, <b>Kuota peserta</b>, diskon, PPN, biaya lain. B2B: harga all-in. Program Public dengan beberapa Master Program: pilih <b>Cakupan quotation</b>, Paket event (semua program, harga dijumlah) atau Per program (satu program, harga, jadwal, dan lokasi program itu). Panel kuota menampilkan sisa target tiap Master Program.'),
     tS('#modal-root .qtn-pay', 'Cara pembayaran', '<b>Full payment</b>: satu invoice setelah Deal. <b>TOP</b>: beberapa termin; isi <b>nominal rupiah</b> (persen otomatis) atau <b>persen</b> (nominal otomatis), plus keterangan. Total harus sama dengan Grand total. <b>Satu termin = satu invoice</b>. Tercetak di Penawaran.'),
     tS('#modal-root footer [type=submit]', 'Lanjut sampai Preview', 'Isi tiap langkah lalu <b>Lanjut</b>. Di langkah 4 klik <b>Simpan Draft & Buat Link</b>: link Konfirmasi Kehadiran dibuat otomatis.'),
     (() => { const k = db.qtn.find(x => x.rev && x.status === 'deal') || db.qtn.find(x => x.status === 'deal'); return k && { popover: { title: 'Setelah disimpan', description: 'Detail quotation terbuka: bagikan link, kirim PDF, lalu tandai Deal. Lihat contoh quotation yang sudah Deal.' },

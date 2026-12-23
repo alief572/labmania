@@ -12,7 +12,9 @@
     [['Andi Pratama', 'Laki-laki', 'Laboratorium Klinik Sehat Sentosa'], ['Siti Rahmawati', 'Perempuan', 'PT Mutu Pangan Lestari'], ['Dewi Lestari', 'Perempuan', 'PT Mutu Pangan Lestari'],
      ['Rudi Hartono', 'Laki-laki', 'Laboratorium Lingkungan Bekasi'], ['Fajar Nugroho', 'Laki-laki', co2.nama], ['Maya Sari', 'Perempuan', co2.nama], ['Agus Setiawan', 'Laki-laki', co2.nama],
      ['Nina Kurnia', 'Perempuan', 'Laboratorium Kalibrasi Prima'], ['Hendra Wijaya', 'Laki-laki', 'Laboratorium Kalibrasi Prima'], ['Lina Marlina', 'Perempuan', 'PT Analitika Jaya'],
-     ['Dimas Prakoso', 'Laki-laki', 'Laboratorium Kalibrasi Prima'], ['Yusuf Hidayat', 'Laki-laki', 'PT Air Bersih Nusantara'], ['Rizky Ramadhan', 'Laki-laki', 'PT Air Bersih Nusantara'], ['Putri Ayu', 'Perempuan', 'Laboratorium Klinik Sehat Sentosa'], ['Bayu Saputra', 'Laki-laki', co2.nama]]
+     ['Dimas Prakoso', 'Laki-laki', 'Laboratorium Kalibrasi Prima'], ['Yusuf Hidayat', 'Laki-laki', 'PT Air Bersih Nusantara'], ['Rizky Ramadhan', 'Laki-laki', 'PT Air Bersih Nusantara'], ['Putri Ayu', 'Perempuan', 'Laboratorium Klinik Sehat Sentosa'], ['Bayu Saputra', 'Laki-laki', co2.nama],
+     ['Wulan Sari', 'Perempuan', 'PT Analitika Jaya'], ['Arif Budiman', 'Laki-laki', 'Laboratorium Lingkungan Bekasi'], ['Sinta Dewi', 'Perempuan', 'PT Mutu Pangan Lestari'], ['Galih Permana', 'Laki-laki', 'PT Air Bersih Nusantara'],
+     ['Taufik Hidayat', 'Laki-laki', 'Laboratorium Kalibrasi Prima'], ['Rina Wulandari', 'Perempuan', 'PT Analitika Jaya'], ['Eko Prasetyo', 'Laki-laki', 'PT Mutu Pangan Lestari']]
       .forEach(([nama, gender, instansi], i) => db.peserta.push({ id: uid(), kode: nextCode('PS'), nama, gender, company: instansi === co2.nama ? co2.id : '', alamat: instansi === co2.nama ? '' : `${instansi}, Kota Bekasi`, instansi, bidang,
         provinsi: instansi === co2.nama ? co2.provinsi : 'Jawa Barat', kota: instansi === co2.nama ? co2.kota : 'Kota Bekasi', telp: `08121000${String(20 + i).padStart(4, '0')}`,
         email: `${nama.toLowerCase().replace(/[^a-z]+/g, '.')}@contoh.id` }));
@@ -62,6 +64,35 @@
     // Sudah di-reschedule dan sudah Deal ulang: SO lama di tab SO Batal, SO -rev1 berlaku, invoice dibayar tetap (penanda ikut jadwal baru).
     const pjDu = mkPj('Hotel Harris Bekasi', hari(25));
     const qDu = mkQ(pjDu, ['Dimas Prakoso'], { tanggal: hari(-15) });
+    // Cakupan quotation (input/Master - Buat Program/2026-12-22-cakupan-quotation-paket-atau-program/ [CQP]): event berisi dua Master Program.
+    const mkPjMulti = (lokasi, jadwal, jenis = 'public', extra = {}) => {
+      const pj = seedQT(Object.assign(fromMPs([mp1, mp4], jenis, jadwal), { status: 'final', lokasi }, tim, extra));
+      pj.mps.forEach(m => Object.assign(m, { trainer: tim.trainer, asisten: tim.asisten }));
+      return pj;
+    };
+    // Berurutan (pelatihan lalu sertifikasi), belum ada quotation: uji Paket event dan Per program dari awal.
+    mkPjMulti('Hotel Aston Bogor', [{ tglMulai: hari(50), tglSelesai: hari(51) }, { tglMulai: hari(52), tglSelesai: hari(53) }]);
+    // Dua program di tanggal yang sama (peserta memilih salah satu), sudah ada satu quotation Draft Per program.
+    const pjSama = mkPjMulti('Hotel Santika Bandung', [{ tglMulai: hari(55), tglSelesai: hari(56) }, { tglMulai: hari(55), tglSelesai: hari(56) }]);
+    mkQ(pjSama, [], { status: 'draft', pjm: 1, kuota: 5, tanggal: hari(-1) });
+    // B2B dua program: field Cakupan quotation tidak tampil (B2B tetap paket).
+    mkPjMulti('In house Cikarang', [{ tglMulai: hari(60), tglSelesai: hari(61) }, { tglMulai: hari(62), tglSelesai: hari(63) }], 'b2b', { company: co2.id, targetPeserta: 15 });
+    // Sertifikat per Master Program (input/Master - Buat Program/2026-12-22-sertifikat-disediakan-semua-program/ [SDS]); acara sudah lewat,
+    // nama belum dikonfirmasi (sertManual) supaya penguji menjalankan Konfirmasi nama lalu Buat Sertifikat sendiri.
+    // Dua program berurutan: peserta Paket dapat 2 sertifikat, peserta Per program 1.
+    const pjSrt = mkPjMulti('Hotel Grand Zuri Bekasi', [{ tglMulai: hari(-9), tglSelesai: hari(-8) }, { tglMulai: hari(-7), tglSelesai: hari(-6) }], 'public', { sertManual: true });
+    mkQ(pjSrt, ['Wulan Sari']); mkQ(pjSrt, ['Arif Budiman'], { pjm: 1 });
+    // Dua program paralel di hari yang sama (mis. offline dan online): uji pilihan Cetak satu Master Program saja.
+    const pjSrt1 = mkPjMulti('Hotel Amaris Bekasi', [{ tglMulai: hari(-5), tglSelesai: hari(-4) }, { tglMulai: hari(-5), tglSelesai: hari(-4) }], 'public', { sertManual: true });
+    mkQ(pjSrt1, ['Sinta Dewi']); mkQ(pjSrt1, ['Galih Permana'], { pjm: 1 });
+    // Lokasi, jam, dan target per Master Program (input/Master - Buat Program/2026-12-22-lokasi-jam-target-per-program/ [LTP]):
+    // dua program paralel di hari yang sama, offline pagi dan online siang; target 20 dan 15; satu quotation Deal Paket event
+    // dan satu Deal Per program, supaya target, deal per program, dan BEP gabungan terlihat.
+    const pjBeda = mkPjMulti('Hotel Ibis Bekasi', [{ tglMulai: hari(70), tglSelesai: hari(71) }, { tglMulai: hari(70), tglSelesai: hari(71) }], 'public', { lokasiSama: false });
+    Object.assign(pjBeda.mps[0], { lokasi: 'Hotel Ibis Bekasi', waktu: '08.00–12.00 WIB', targetPeserta: 20 });
+    Object.assign(pjBeda.mps[1], { lokasi: 'Online (Zoom)', waktu: '13.00–16.00 WIB', targetPeserta: 15 });
+    pjJadwalAgg(pjBeda, pjBeda.mps);
+    mkQ(pjBeda, ['Taufik Hidayat'], { tanggal: hari(-2) }); mkQ(pjBeda, ['Rina Wulandari', 'Eko Prasetyo'], { pjm: 1, tanggal: hari(-2) });
     // Siap dibuatkan quotation: Public dan B2B Final tanpa quotation.
     mkPj('Hotel Ibis Jakarta Cawang', hari(40));
     mkPj('In house — Sidoarjo', hari(35), mp2, 'b2b', { company: co2.id, targetPeserta: 15 });

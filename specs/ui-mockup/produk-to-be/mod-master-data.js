@@ -1226,7 +1226,7 @@
   const kfDefaultFor = pj => { const pk = paketOf(mpOf(pj)); return db.kfTpl.find(t => t.aktif && t.produk && t.produk === pk.produk) || db.kfTpl.find(t => t.aktif) || db.kfTpl[0]; };
   const kfNew = t => ({ tpl: t.id, isian: t.isian.slice(), extra: [], pernyataan: t.pernyataan });
   // Nilai mentah; kfMark yang meng-escape seluruh kalimat.
-  const kfVars = pj => ({ judul: paketOf(mpOf(pj)).judul, tanggal: rangePanjang(pj.tglMulai, pj.tglSelesai), waktu: pj.waktu || '..........', durasi: pj.durasi, lokasi: pj.lokasi || '—' });
+  const kfVars = pj => ({ judul: pj.kfJudul || paketOf(mpOf(pj)).judul, tanggal: rangePanjang(pj.tglMulai, pj.tglSelesai), waktu: pj.waktu || '..........', durasi: pj.durasi, lokasi: pj.lokasi || '—' });
   const kfText = (s, pj) => kfMark(kfFill(s, kfVars(pj)));
   // Nilai isian dari Master Peserta; yang tidak ada di master dikosongkan untuk diisi peserta.
   function kfValue(key, p) {
@@ -1315,7 +1315,7 @@
         <p class="hint">Semua isian diisi calon peserta sendiri di link; tidak diambil dari Master Peserta. Semua isian yang dipilih wajib diisi calon peserta.</p>
       </div><div>
         ${field('Pernyataan 1', `<textarea class="input" name="kfPernyataan" rows="4">${esc(d.kf.pernyataan)}</textarea><span class="hint">Penanda: {judul} {tanggal} {waktu} {durasi} {lokasi} · **teks** = tebal</span>`)}
-        <div class="kf-prev"><span class="muted">Tampil di link dan Confirmation Letter:</span> <span id="kf-prev">${pj ? kfText(d.kf.pernyataan, pj) : ''}</span></div>
+        <div class="kf-prev"><span class="muted">Tampil di link dan Confirmation Letter:</span> <span id="kf-prev">${pj ? kfText(d.kf.pernyataan, typeof pjKonf === 'function' ? pjKonf(pj, d.pjm) : pj) : ''}</span></div>
         <p class="hint">Pernyataan 2 (membaca &amp; menyetujui S&amp;K) dan ${(t.catatan || []).length} butir catatan dicetak dari template — diubah lewat Master Data.</p>
       </div></div>`;
   }

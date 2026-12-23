@@ -25,11 +25,16 @@
     // Keterangan selisih pendapatan (Q-PL-18, input/Laporan Profit Loss/2026-12-10-keterangan-selisih-diskon/): karena jumlah peserta,
     // karena diskon quotation (dari quotation yang di-invoice; aplikasi: snapshot invoice), dan sisanya (mis. harga paket B2B all-in).
     const diskon = [...new Set(inv.map(i => i.qtn))].map(id => db.qtn.find(k => k.id === id)).filter(Boolean).reduce((t, k) => t + qtnNilai(k, dealRows(k)).diskTot, 0);
-    const dPeserta = (peserta - c.target) * c.harga, dDiskon = -diskon, dLain = (pendapatan - c.pendapatan) - dPeserta - dDiskon;
+    // [LTP] beberapa Master Program: peserta dihitung per Master Program (kursi program; peserta Paket event di tiap Master Program,
+    // Per program di program pilihannya) dan selisihnya × harga Master Program itu.
+    const qOf = i => db.qtn.find(k => k.id === i.qtn);
+    const aktMp = c.multi ? c.parts.map((x, m) => inv.reduce((t, i) => t + (qOf(i) && ikutMp(qOf(i), m) ? i.peserta.length : 0), 0)) : null;
+    const pesPlan = c.multi ? c.parts.reduce((t, x) => t + x.n, 0) : c.target, pesAkt = c.multi ? aktMp.reduce((t, v) => t + v, 0) : peserta;
+    const dPeserta = c.multi ? c.parts.reduce((t, x, m) => t + (aktMp[m] - x.n) * x.h, 0) : (peserta - c.target) * c.harga, dDiskon = -diskon, dLain = (pendapatan - c.pendapatan) - dPeserta - dDiskon;
     return {
       pj,
-      plan: { peserta: c.target, pendapatan: c.pendapatan, diskon: 0, refund: 0, bersih: c.pendapatan, fixed: c.fixed, variable: c.totalVar, biaya: c.hpp, profit: c.profit, dPeserta: 0, dDiskon: 0, dLain: 0 },
-      akt: { peserta, pendapatan, diskon, refund, bersih, fixed, variable, biaya, profit, dPeserta, dDiskon, dLain }
+      plan: { peserta: pesPlan, pendapatan: c.pendapatan, diskon: 0, refund: 0, bersih: c.pendapatan, fixed: c.fixed, variable: c.totalVar, biaya: c.hpp, profit: c.profit, dPeserta: 0, dDiskon: 0, dLain: 0 },
+      akt: { peserta: pesAkt, pendapatan, diskon, refund, bersih, fixed, variable, biaya, profit, dPeserta, dDiskon, dLain }
     };
   }
   // Satu kalimat keterangan selisih pendapatan plan vs aktual.
@@ -121,7 +126,7 @@
       title: `Profit Loss ${esc(pj.nomor)}`, wide: 'x', cancelLabel: 'Tutup', saveLabel: 'Cetak',
       onSave: () => { setTimeout(() => plPrint(pj)); },
       body: `<p class="hint" style="margin-top:0">${esc(plJudul(pj))} · ${jenisTag(pj.jenis)} ${fmtRange(pj.tglMulai, pj.tglSelesai)} · ${esc(plCust(pj))} · Closed oleh ${esc(pj.closed.by)}, ${plWaktu(pj.closed.at)}</p>
-        <h3 class="pl-h">1. Plan vs Aktual</h3>${plPva(r, Number(pj.hargaJual) || 0)}
+        <h3 class="pl-h">1. Plan vs Aktual</h3>${plPva(r, pjMulti(pj) ? 0 : Number(pj.hargaJual) || 0)}
         <h3 class="pl-h">2. Invoice</h3>${tbl([['No. Invoice'], ['Tanggal'], ['Peserta', 'money'], ['Penjualan', 'money'], ['PPN', 'money'], ['Biaya lain-lain', 'money'], ['Total Tagihan', 'money'], ['Pembayaran']], invRows, 'Belum ada invoice.')}
         <p class="hint">Pendapatan = kolom <b>Penjualan</b> (sebelum PPN). PPN dan biaya lain-lain tidak dihitung sebagai pendapatan.</p>
         <h3 class="pl-h">3. Refund selesai</h3>${tbl([['No. Refund'], ['Peserta / Company'], ['Invoice'], ['Nominal', 'money']], rfRows, 'Tidak ada Refund pada program ini.')}
@@ -133,7 +138,7 @@
   // Cetak Profit Loss per program (PL-FR-14, permintaan BA 11-12-2026): format cetak Labmania (kop, pdf-tbl), dua halaman.
   // Hal. 1: identitas program, Plan vs Aktual, keterangan selisih, invoice, refund. Hal. 2: biaya per item dan dokumen biaya.
   function plPages(pj) {
-    const r = plCalc(pj), P = r.plan, A = r.akt, inv = plInvAll(pj), rf = plRf(pj), docs = plDocs(pj), harga = Number(pj.hargaJual) || 0;
+    const r = plCalc(pj), P = r.plan, A = r.akt, inv = plInvAll(pj), rf = plRf(pj), docs = plDocs(pj), harga = pjMulti(pj) ? 0 : Number(pj.hargaJual) || 0; // [LTP] multi: selisih peserta per Master Program
     const sg = d => (d > 0 ? '+' : d < 0 ? '− ' : '') + rp(Math.abs(d)), sgN = d => (d > 0 ? '+' : d < 0 ? '− ' : '') + Math.abs(d);
     const foot = hal => `<div class="pdf-foot"><span>Profit Loss Penjualan</span><span><i>Halaman ${hal} dari 2</i></span><span>Dicetak ${tglPanjang(todayIso)} oleh ${esc(meName())}</span></div>`;
     const dPs = A.peserta - P.peserta;
