@@ -61,11 +61,11 @@ class QuotationController extends Controller
         $ids = $rows->pluck('id')->all();
         $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
         $costs = Sales::costsFor($ids);
-        $durations = Sales::durationsFor($ids);
+        $parts = Sales::partsFor($ids);
         $statuses = DB::table('quotation')->whereIn('id_penjualan', $ids)->selectRaw('id_penjualan, status, COUNT(*) as jumlah, SUM(kuota_peserta) as kuota')->groupBy('id_penjualan', 'status')->get()->groupBy('id_penjualan');
         $deals = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $ids)->where('x.status', 'deal')->selectRaw('q.id_penjualan, COUNT(*) as jumlah')->groupBy('q.id_penjualan')->pluck('jumlah', 'id_penjualan');
         $canAdd = Gate::allows('menu', [self::MENU, 'Add']);
-        $rows->through(function ($p) use ($titles, $costs, $statuses, $deals, $canAdd, $durations) {
+        $rows->through(function ($p) use ($titles, $costs, $statuses, $deals, $canAdd, $parts) {
             $p->nomor = Sales::display($p);
             $p->judul = $titles[$p->id_master_program] ?? '';
             $groups = $statuses->get($p->id, collect());
@@ -73,7 +73,7 @@ class QuotationController extends Controller
             $p->jumlah_quotation = $p->quotation_status->sum();
             $p->deal = (int) ($deals[$p->id] ?? 0);
             $p->menunggu = (int) ($groups->firstWhere('status', 'terkirim')?->kuota ?? 0);
-            $p->bep = Sales::costingOf($p, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all(), $durations)['bep_peserta'];
+            $p->bep = Sales::costingOf($p, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all(), $parts)['bep_peserta'];
             $p->can_add = ! $p->closed_date && ! Sales::lewatHariH($p) && $canAdd && ($p->jenis !== 'b2b' || $groups->where('status', '!=', 'batal')->isEmpty());
 
             return $p;
@@ -152,7 +152,7 @@ class QuotationController extends Controller
         $perStatus = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->where('q.id_penjualan', $id)->groupBy('x.status')->selectRaw('x.status, COUNT(*) as n')->pluck('n', 'x.status');
         $summary = ['deal' => (int) ($perStatus['deal'] ?? 0), 'menunggu' => (int) ($perStatus['menunggu'] ?? 0), 'batal' => (int) ($perStatus['batal'] ?? 0), 'keluar' => (int) ($perStatus['keluar'] ?? 0),
             'quotation' => DB::table('quotation')->where('id_penjualan', $id)->count(), 'harga' => (float) $p->harga_jual_peserta,
-            'bep' => Sales::costingOf($p, Sales::costsFor([$id])->get($id, collect())->map(fn ($b) => (array) $b)->all(), Sales::durationsFor([$id]))['bep_peserta']];
+            'bep' => Sales::costingOf($p, Sales::costsFor([$id])->get($id, collect())->map(fn ($b) => (array) $b)->all(), Sales::partsFor([$id]))['bep_peserta']];
         $summary['total'] = $summary['deal'] + $summary['menunggu'] + $summary['batal'] + $summary['keluar'];
         $summary['aktif'] = $summary['deal'] + $summary['menunggu'];
 

@@ -70,7 +70,8 @@ class Sales
     {
         return ['id' => null, 'id_penjualan' => $p->id, 'id_master_program' => $p->id_master_program, 'urutan' => 1, 'tgl_mulai' => $p->tgl_mulai, 'tgl_selesai' => $p->tgl_selesai,
             'durasi_hari' => $p->durasi_hari, 'jam_pembelajaran' => $p->jam_pembelajaran, 'id_trainer' => $p->id_trainer, 'id_asisten' => $p->id_asisten,
-            'harga_jual_peserta' => $p->harga_jual_peserta, 'target_profit' => $p->target_profit ?? 0, 'biaya' => self::costs($p->id)];
+            'harga_jual_peserta' => $p->harga_jual_peserta, 'target_profit' => $p->target_profit ?? 0, 'biaya' => self::costs($p->id),
+            'target_peserta' => $p->target_peserta, 'lokasi' => $p->lokasi ?? null, 'waktu' => $p->waktu ?? null];
     }
 
     /**
@@ -97,26 +98,43 @@ class Sales
     }
 
     /**
-     * Costing seluruh program (PJ-FR-32): biaya per hari memakai durasi Master Program masing-masing, bukan rentang program; sisanya dijumlah.
-     * Satu Master Program menghasilkan angka yang sama dengan Costing::calculate biasa.
+     * Costing seluruh program (PJ-FR-32, PJ-FR-40): biaya per hari memakai durasi Master Program masing-masing, biaya variable dan
+     * pendapatan memakai target Master Program masing-masing ($target dipakai bila Master Program tidak punya target sendiri).
      */
     public static function costing(array $masters, int|string $target): array
     {
-        $fixed = 0.0;
+        return self::combine(array_map(function ($m) use ($target) {
+            $c = Costing::calculate($m['durasi_hari'], 1, 0, $m['biaya']);
+
+            return ['fixed' => $c['total_fixed'], 'var' => $c['var_per_pax'], 'harga' => (float) ($m['harga_jual_peserta'] ?? 0),
+                'target' => (int) ($m['target_peserta'] ?? $target)];
+        }, $masters), (int) $target);
+    }
+
+    /**
+     * Gabungan beberapa Master Program (port calc mockup, [LTP]): satu "peserta" simulasi = campuran sebanding target tiap Master Program.
+     * Pada n = target terbesar, pendapatan = jumlah target x harga dan biaya variable = jumlah target x biaya per peserta.
+     * Target sama di semua Master Program menghasilkan angka yang sama dengan rumus sebelumnya (PJ-NFR-12).
+     *
+     * @param  array<int, array{fixed: float, var: float, harga: float, target: int}>  $parts
+     */
+    private static function combine(array $parts, int $header): array
+    {
+        $n = count($parts) > 1 ? max(array_column($parts, 'target')) : $header;
+        $weight = fn (array $x) => count($parts) > 1 && $n > 0 ? $x['target'] / $n : 1;
+        $fixed = (float) array_sum(array_column($parts, 'fixed'));
         $variable = 0.0;
-        foreach ($masters as $m) {
-            $part = Costing::calculate($m['durasi_hari'], 1, 0, $m['biaya']);
-            $fixed += $part['total_fixed'];
-            $variable += $part['var_per_pax'];
+        $price = 0.0;
+        foreach ($parts as $x) {
+            $variable += $x['var'] * $weight($x);
+            $price += $x['harga'] * $weight($x);
         }
-        $target = (int) $target;
-        $price = array_sum(array_map(fn ($m) => (float) ($m['harga_jual_peserta'] ?? 0), $masters));
-        $totalVar = $variable * $target;
+        $totalVar = $variable * $n;
         $hpp = $fixed + $totalVar;
-        $income = $price * $target;
+        $income = $price * $n;
         $contribution = $price - $variable;
 
-        return ['total_fixed' => $fixed, 'var_per_pax' => $variable, 'total_var' => $totalVar, 'total_hpp' => $hpp, 'hpp_per_pax' => $target > 0 ? $hpp / $target : 0,
+        return ['total_fixed' => $fixed, 'var_per_pax' => $variable, 'total_var' => $totalVar, 'total_hpp' => $hpp, 'hpp_per_pax' => $n > 0 ? $hpp / $n : 0,
             'pendapatan' => $income, 'profit' => $income - $hpp, 'margin' => $income > 0 ? round((($income - $hpp) / $income) * 100, 1) : 0,
             'bep_peserta' => $contribution > 0 ? max(1, (int) ceil(round($fixed / $contribution, 6))) : null];
     }
@@ -141,53 +159,44 @@ class Sales
     }
 
     /**
-     * Durasi tiap Master Program, dikelompokkan per Penjualan Program (satu query). Dipakai daftar dan dashboard agar biaya per hari
-     * dihitung dengan durasi Master Program asalnya (PJ-FR-32), tidak dengan rentang seluruh program.
+     * Durasi, target, dan harga tiap Master Program untuk banyak Penjualan Program (satu query). Dipakai daftar, dashboard, budget, dan
+     * report agar biaya dihitung dengan durasi dan target Master Program asalnya (PJ-FR-32, PJ-FR-40).
+     *
+     * @return array<int, object> id penjualan_program_master => baris
      */
-    public static function durationsFor(array $ids): array
+    public static function partsFor(array $ids): array
     {
         if (! $ids) {
             return [];
         }
 
-        return DB::table('penjualan_program_master')->whereIn('id_penjualan', $ids)->pluck('durasi_hari', 'id')->all();
+        return DB::table('penjualan_program_master')->whereIn('id_penjualan', $ids)->orderBy('urutan')->get()->keyBy('id')->all();
     }
 
     /**
-     * Costing satu Penjualan Program dari biaya dan durasi per Master Program. Biaya tanpa baris master (data sebelum migrasi) memakai durasi header.
-     * Satu Master Program menghasilkan angka yang sama dengan Costing::calculate biasa.
+     * Costing satu Penjualan Program dari biaya (tabel penjualan_program_biaya) dan baris partsFor(). Penjualan dengan satu Master
+     * Program, atau data tanpa baris master, memakai header sehingga sama dengan Costing::calculate biasa.
      *
      * @param  array<int, array<string, mixed>>  $costs
-     * @param  array<int, int|string>  $durations  id penjualan_program_master => durasi hari
+     * @param  array<int, object>  $parts
      */
-    public static function costingOf(object $p, array $costs, array $durations): array
+    public static function costingOf(object $p, array $costs, array $parts): array
     {
+        $own = array_values(array_filter($parts, fn ($m) => (int) $m->id_penjualan === (int) $p->id));
+        if (count($own) <= 1) {
+            return Costing::calculate($own[0]->durasi_hari ?? $p->durasi_hari, $p->target_peserta, $p->harga_jual_peserta, $costs);
+        }
         $groups = [];
         foreach ($costs as $b) {
             $groups[(int) ($b['id_penjualan_master'] ?? 0)][] = $b;
         }
-        if (count($groups) <= 1) {
-            $key = (int) array_key_first($groups);
-            $days = $key ? ($durations[$key] ?? $p->durasi_hari) : $p->durasi_hari;
 
-            return Costing::calculate($days, $p->target_peserta, $p->harga_jual_peserta, $costs);
-        }
-        $fixed = 0.0;
-        $variable = 0.0;
-        foreach ($groups as $key => $group) {
-            $part = Costing::calculate($durations[$key] ?? $p->durasi_hari, 1, 0, $group);
-            $fixed += $part['total_fixed'];
-            $variable += $part['var_per_pax'];
-        }
-        $target = (int) $p->target_peserta;
-        $price = (float) $p->harga_jual_peserta;
-        $hpp = $fixed + $variable * $target;
-        $income = $price * $target;
-        $contribution = $price - $variable;
+        return self::combine(array_map(function ($m) use ($p, $groups) {
+            $c = Costing::calculate($m->durasi_hari, 1, 0, $groups[(int) $m->id] ?? []);
 
-        return ['total_fixed' => $fixed, 'var_per_pax' => $variable, 'total_var' => $variable * $target, 'total_hpp' => $hpp, 'hpp_per_pax' => $target > 0 ? $hpp / $target : 0,
-            'pendapatan' => $income, 'profit' => $income - $hpp, 'margin' => $income > 0 ? round((($income - $hpp) / $income) * 100, 1) : 0,
-            'bep_peserta' => $contribution > 0 ? max(1, (int) ceil(round($fixed / $contribution, 6))) : null];
+            return ['fixed' => $c['total_fixed'], 'var' => $c['var_per_pax'], 'harga' => (float) $m->harga_jual_peserta,
+                'target' => (int) ($m->target_peserta ?? $p->target_peserta)];
+        }, $own), (int) $p->target_peserta);
     }
 
     public static function costsFor(array $ids)

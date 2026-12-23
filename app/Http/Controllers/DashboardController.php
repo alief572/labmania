@@ -50,12 +50,12 @@ class DashboardController extends Controller
         $rows = $this->saring(DB::table('penjualan_program as pj'), $periode, 'pj.tgl_mulai')->leftJoin('master_customer as c', 'c.id_customer', '=', 'pj.id_customer')
             ->whereIn('pj.status', $statuses)->when($ids !== null, fn ($q) => $q->whereIn('pj.id', $ids))->orderBy('pj.tgl_mulai')->orderBy('pj.id')->get(['pj.*', 'c.name_customer']);
         $costs = $this->costsFor($rows->pluck('id')->all());
-        $durations = Sales::durationsFor($rows->pluck('id')->all());
+        $parts = Sales::partsFor($rows->pluck('id')->all());
 
-        return $rows->map(function ($r) use ($costs, $durations) {
+        return $rows->map(function ($r) use ($costs, $parts) {
             $r->judul = $this->title((int) $r->id_master_program);
             $r->tampil = Sales::display($r);
-            $r->c = Sales::costingOf($r, $costs[$r->id] ?? [], $durations);
+            $r->c = Sales::costingOf($r, $costs[$r->id] ?? [], $parts);
 
             return $r;
         })->all();

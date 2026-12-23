@@ -14,12 +14,12 @@
 @php
     // Beberapa Master Program (SO-FR-25): setiap trainer dan asisten didaftar dengan judul Product dan tanggal Master Program-nya.
     $rows = collect($tim ?? [])->flatMap(fn ($m) => [
-        ['nama' => $m['trainer']['nama'] ?? '', 'jabatan' => 'Trainer '.$m['judul'], 'tanggal' => $m['tgl_mulai']],
-        ['nama' => $m['asisten']['nama'] ?? '', 'jabatan' => 'Asisten Trainer '.$m['judul'], 'tanggal' => $m['tgl_mulai']],
+        ['nama' => $m['trainer']['nama'] ?? '', 'jabatan' => 'Trainer '.$m['judul'], 'tanggal' => $m['tgl_mulai'], 'jam_lokasi' => $m['jam_lokasi'] ?? ''],
+        ['nama' => $m['asisten']['nama'] ?? '', 'jabatan' => 'Asisten Trainer '.$m['judul'], 'tanggal' => $m['tgl_mulai'], 'jam_lokasi' => $m['jam_lokasi'] ?? ''],
     ])->values();
 @endphp
 @if($rows->isNotEmpty())
-@foreach($rows as $n => $r)<tr><td style="border:0.3mm solid #111;padding:2mm" width="8%">{{ $n + 1 }}</td><td style="border:0.3mm solid #111;padding:2mm" width="40%">{{ $r['nama'] }}</td><td style="border:0.3mm solid #111;padding:2mm" width="25%">........................</td><td style="border:0.3mm solid #111;padding:2mm">{{ $r['jabatan'] }} ({{ \Carbon\Carbon::parse($r['tanggal'])->locale('id')->translatedFormat('j F Y') }})</td></tr>@endforeach
+@foreach($rows as $n => $r)<tr><td style="border:0.3mm solid #111;padding:2mm" width="8%">{{ $n + 1 }}</td><td style="border:0.3mm solid #111;padding:2mm" width="40%">{{ $r['nama'] }}</td><td style="border:0.3mm solid #111;padding:2mm" width="25%">........................</td><td style="border:0.3mm solid #111;padding:2mm">{{ $r['jabatan'] }} ({{ \Carbon\Carbon::parse($r['tanggal'])->locale('id')->translatedFormat('j F Y') }}{{ $r['jam_lokasi'] !== '' ? ', '.$r['jam_lokasi'] : '' }})</td></tr>@endforeach
 @else
 @for($i=1;$i<=10;$i++)<tr><td style="border:0.3mm solid #111;padding:2mm" width="8%">{{ $i <= 2 ? $i : '' }}</td><td style="border:0.3mm solid #111;padding:2mm" width="40%">{{ $i === 1 ? $trainer['nama'] : ($i === 2 ? $asisten['nama'] : '') }}</td><td style="border:0.3mm solid #111;padding:2mm" width="25%">{{ $i <= 2 ? '........................' : '' }}</td><td style="border:0.3mm solid #111;padding:2mm">{{ $i === 1 ? 'Trainer' : ($i === 2 ? 'Asisten Trainer' : '') }}</td></tr>@endfor
 @endif

@@ -61,6 +61,38 @@ trait MultiMasterScenarios
         $this->get('/penjualan-program/'.$p->id)->assertInertia(fn ($page) => $page->component('Sales/Form')->has('program.masters', 2)->where('program.masters.1.judul', fn ($v) => str_contains($v, 'Program Kedua')));
     }
 
+    public function test_target_lokasi_dan_waktu_per_master_program(): void
+    {
+        $this->login($this->admin());
+        $second = $this->multiSecondMaster();
+        $perPax = DB::table('ms_satuan')->insertGetId(['category' => 'rate_variable', 'code' => 'peserta_event', 'nama' => 'Peserta/Event', 'deleted' => '0']);
+        $variable = fn (int $harga) => [['id_rate' => null, 'tipe' => 'variable', 'item' => 'Modul', 'id_satuan' => $perPax, 'harga' => $harga, 'is_manual' => true]];
+        $rows = fn (mixed $target) => [
+            $this->multiRow($this->master, ['target_peserta' => 20, 'lokasi' => 'Hotel A', 'waktu' => '08.00', 'biaya' => $variable(100000)]),
+            $this->multiRow($second, ['target_peserta' => $target, 'lokasi' => 'Online', 'waktu' => '13.00', 'harga_jual_peserta' => '2.000.000', 'biaya' => $variable(300000)]),
+        ];
+        // PJ-NFR-11: target Master Program kedua kosong ditolak dengan nama programnya.
+        $this->post('/penjualan-program', $this->multiPayload($rows(''), ['lokasi_sama' => false]))->assertSessionHasErrors('masters.1.target_peserta');
+        $this->post('/penjualan-program', $this->multiPayload($rows(10), ['lokasi_sama' => false]))->assertSessionHasNoErrors();
+
+        $p = DB::table('penjualan_program')->first();
+        $this->assertSame(20, (int) $p->target_peserta, 'Target program = target terbesar');
+        $this->assertSame('Hotel A / Online', $p->lokasi);
+        $this->assertSame('08.00 / 13.00', $p->waktu);
+        $masters = DB::table('penjualan_program_master')->where('id_penjualan', $p->id)->orderBy('urutan')->get();
+        $this->assertSame([20, 10], $masters->pluck('target_peserta')->map(fn ($v) => (int) $v)->all());
+
+        // PJ-FR-40: pendapatan = 20 x 1 juta + 10 x 2 juta; variable = 20 x 100 ribu + 10 x 300 ribu.
+        $c = Sales::costing(Sales::masters($p), $p->target_peserta);
+        $this->assertEqualsWithDelta(40000000, $c['pendapatan'], 0.01);
+        $this->assertEqualsWithDelta(5000000, $c['total_var'], 0.01);
+        $costs = Sales::costsFor([$p->id])->get($p->id)->map(fn ($b) => (array) $b)->all();
+        $this->assertEqualsWithDelta($c['total_hpp'], Sales::costingOf($p, $costs, Sales::partsFor([$p->id]))['total_hpp'], 0.01);
+
+        // Finalkan memvalidasi ulang baris tersimpan.
+        $this->post('/penjualan-program/'.$p->id.'/finalkan')->assertSessionHasNoErrors();
+    }
+
     public function test_biaya_per_hari_memakai_durasi_tiap_master_program(): void
     {
         $this->login($this->admin());
@@ -141,6 +173,7 @@ trait MultiMasterScenarios
 
         // Migrasi menyalin header menjadi satu Master Program dan menghubungkan biayanya.
         (require base_path('database/migrations/2026_11_19_110000_penjualan_multi_master.php'))->up();
+        (require base_path('database/migrations/2027_01_25_090000_penjualan_lokasi_target_master.php'))->up();
         $this->assertSame(1, DB::table('penjualan_program_master')->where('id_penjualan', $id)->count());
         $this->assertNotNull(DB::table('penjualan_program_biaya')->where('id_penjualan', $id)->value('id_penjualan_master'));
     }
@@ -289,9 +322,10 @@ trait MultiMasterScenarios
         [$id] = $this->finalMulti();
         $this->get('/penjualan-program/'.$id.'/pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $html = view('pdf.program-offer', ['p' => Sales::program($id), 'title' => 'Judul', 'company' => null, 'trainer' => 'T',
-            'parts' => [['judul' => 'Program A', 'tgl_mulai' => '2026-12-20', 'tgl_selesai' => '2026-12-21', 'jam_pembelajaran' => 16, 'trainer' => 'Budi']]])->render();
+            'parts' => [['judul' => 'Program A', 'tgl_mulai' => '2026-12-20', 'tgl_selesai' => '2026-12-21', 'jam_pembelajaran' => 16, 'trainer' => 'Budi', 'target' => 20, 'harga' => 1000000, 'lokasi' => null, 'waktu' => null]]])->render();
         $this->assertStringContainsString('Terdiri dari', $html);
         $this->assertStringContainsString('Program A', $html);
+        $this->assertStringContainsString('Rp 20.000.000', $html); // total = target x harga Master Program
         $single = view('pdf.program-offer', ['p' => Sales::program($id), 'title' => 'Judul', 'company' => null, 'trainer' => 'Budi', 'parts' => []])->render();
         $this->assertStringNotContainsString('Terdiri dari', $single);
     }
@@ -310,7 +344,7 @@ trait MultiMasterScenarios
         $this->assertGreaterThan(50, (int) $p->durasi_hari, 'Rentang program jauh lebih panjang dari jumlah hari Master Program');
 
         $costs = Sales::costsFor([$p->id])->get($p->id)->map(fn ($b) => (array) $b)->all();
-        $row = Sales::costingOf($p, $costs, Sales::durationsFor([$p->id]));
+        $row = Sales::costingOf($p, $costs, Sales::partsFor([$p->id]));
         $this->assertEquals(500000, $row['total_fixed'], '100.000 x 2 hari + 100.000 x 3 hari');
         $this->assertEquals(Sales::costing(Sales::masters($p), 10)['total_hpp'], $row['total_hpp'], 'Sama dengan costing form');
 

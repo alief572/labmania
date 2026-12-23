@@ -61,8 +61,8 @@ class Expenses
     {
         $programs = DB::table('penjualan_program')->whereIn('id', $ids)->get()->keyBy('id');
         $costs = Sales::costsFor($ids);
-        // Durasi tiap Master Program (PJ-FR-32): biaya per hari dihitung dengan durasi Master Program asalnya, bukan rentang program.
-        $durations = DB::table('penjualan_program_master')->whereIn('id_penjualan', $ids)->pluck('durasi_hari', 'id');
+        // Durasi dan target tiap Master Program (PJ-FR-32, PJ-FR-40): item milik Master Program dihitung dengan nilai Master Program itu.
+        $parts = Sales::partsFor($ids);
         $used = DB::table('pengajuan_biaya_detail as d')->join('pengajuan_biaya as h', 'h.id', '=', 'd.id_pengajuan')
             ->leftJoin('expense_report_detail as ed', 'ed.id_pengajuan_detail', '=', 'd.id')
             ->leftJoin('expense_report as er', fn ($j) => $j->on('er.id', '=', 'ed.id_expense_report')->whereIn('er.status', ExpenseReports::APPROVED))
@@ -79,7 +79,7 @@ class Expenses
         foreach ($ids as $id) {
             $program = $programs[$id] ?? abort(404);
             foreach (['fixed', 'variable'] as $category) {
-                $result[$id][$category] = self::calculateBudget($program, $category, ($costs[$id] ?? collect())->map(fn ($row) => (array) $row), $used[$id][$category] ?? [], $durations, $extra[$id][$category] ?? []);
+                $result[$id][$category] = self::calculateBudget($program, $category, ($costs[$id] ?? collect())->map(fn ($row) => (array) $row), $used[$id][$category] ?? [], $parts, $extra[$id][$category] ?? []);
                 $result[$id][$category]['lebih_expense'] = self::money($lebih[$id][$category] ?? 0);
             }
         }
@@ -91,7 +91,7 @@ class Expenses
      * Budget satu kategori (PB-FR-06/13, [SOL]). Total Budget item = estimasi costing + Request Over Budget Disetujui (+ overbudget pada
      * pengajuan lama sebelum 21-12-2026). Item baru dari request disetujui ('o…') dapat dipilih; item luar costing lama ('x…') tidak.
      */
-    private static function calculateBudget(object $p, string $category, $costs, $used, $durations = null, $extra = []): array
+    private static function calculateBudget(object $p, string $category, $costs, $used, array $parts = [], $extra = []): array
     {
         $items = [];
         foreach ($costs as $b) {
@@ -99,10 +99,12 @@ class Expenses
                 continue;
             }
             // Biaya tanpa Master Program (data sebelum migrasi) memakai durasi program, yang sama dengan durasi satu-satunya Master Program.
-            $days = (int) ($durations[$b['id_penjualan_master'] ?? 0] ?? $p->durasi_hari);
+            $mp = $parts[$b['id_penjualan_master'] ?? 0] ?? null;
+            $days = (int) ($mp->durasi_hari ?? $p->durasi_hari);
+            $pax = (int) ($mp->target_peserta ?? $p->target_peserta);
             $qty = match ($b['nama_satuan']) {
-                'Day' => $days, 'Peserta/Event' => $p->target_peserta,
-                'Peserta/Day' => $p->target_peserta * $days, default => 1,
+                'Day' => $days, 'Peserta/Event' => $pax,
+                'Peserta/Day' => $pax * $days, default => 1,
             };
             $items['c'.$b['id']] = ['key' => 'c'.$b['id'], 'id_penjualan_biaya' => $b['id'], 'id_ob_detail' => null, 'di_luar_costing' => false,
                 'item' => $b['item'], 'satuan' => $b['nama_satuan'], 'qty' => self::money($qty), 'harga' => self::money($b['harga']),

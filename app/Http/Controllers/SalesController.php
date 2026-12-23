@@ -43,10 +43,10 @@ class SalesController extends Controller
         $quoted = DB::table('quotation')->whereIn('id_penjualan', $rows->pluck('id'))->where('status', '!=', 'batal')->distinct()->pluck('id_penjualan')->flip();
         $deals = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $rows->pluck('id'))->where('x.status', 'deal')->selectRaw('q.id_penjualan, COUNT(*) as total')->groupBy('q.id_penjualan')->pluck('total', 'id_penjualan');
         $costs = Sales::costsFor($rows->pluck('id')->all());
-        $durations = Sales::durationsFor($rows->pluck('id')->all());
+        $parts = Sales::partsFor($rows->pluck('id')->all());
         $listed = DB::table('penjualan_program_master as m')->join('master_program as mp', 'mp.id', '=', 'm.id_master_program')->leftJoin('ms_trainer as tr', 'tr.id', '=', 'm.id_trainer')
-            ->whereIn('m.id_penjualan', $rows->pluck('id'))->orderBy('m.urutan')->get(['m.id_penjualan', 'mp.nomor', 'm.tgl_mulai', 'm.tgl_selesai', 'tr.nama as trainer_nama'])->groupBy('id_penjualan');
-        $rows->through(function ($p) use ($titles, $reschedules, $deals, $costs, $listed, $durations, $quoted) {
+            ->whereIn('m.id_penjualan', $rows->pluck('id'))->orderBy('m.urutan')->get(['m.id_penjualan', 'mp.nomor', 'm.tgl_mulai', 'm.tgl_selesai', 'tr.nama as trainer_nama', 'm.target_peserta', 'm.lokasi', 'm.waktu'])->groupBy('id_penjualan');
+        $rows->through(function ($p) use ($titles, $reschedules, $deals, $costs, $listed, $parts, $quoted) {
             $p->masters = $listed->get($p->id, collect())->values();
             $p->judul = $titles[$p->id_master_program] ?? '';
             $p->nomor = Sales::display($p);
@@ -54,7 +54,7 @@ class SalesController extends Controller
             $p->peserta_deal = (int) ($deals[$p->id] ?? 0);
             $p->reschedulable = Reschedule::reason($p, $quoted->has($p->id)) === null;
             $p->ubah_jadwal = Reschedule::directReason($p, $quoted->has($p->id)) === null;
-            $p->costing = Sales::costingOf($p, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all(), $durations);
+            $p->costing = Sales::costingOf($p, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all(), $parts);
             $p->warnings = Costing::warnings($p->costing, $p->target_peserta);
             $p->lewat_hari_h = Sales::lewatHariH($p);
 
@@ -126,7 +126,7 @@ class SalesController extends Controller
             $m->biaya = DB::table('master_program_biaya as b')->leftJoin('ms_satuan as s', 's.id', '=', 'b.id_satuan')->where('id_master_program', $m->id)->select('b.*', 's.nama as nama_satuan')->get();
         }
         $program = $p ? (array) $p : ['id' => null, 'nomor' => '', 'status' => 'draft', 'jenis' => 'public', 'id_master_program' => '', 'id_customer' => '', 'id_trainer' => '', 'id_asisten' => '',
-            'tgl_mulai' => '', 'tgl_selesai' => '', 'waktu' => '', 'lokasi' => '', 'jam_pembelajaran' => '', 'target_peserta' => 10, 'harga_jual_peserta' => 0, 'target_profit' => 0, 'durasi_hari' => 1, 'closed_date' => null];
+            'tgl_mulai' => '', 'tgl_selesai' => '', 'waktu' => '', 'lokasi' => '', 'jam_pembelajaran' => '', 'target_peserta' => 10, 'lokasi_sama' => true, 'harga_jual_peserta' => 0, 'target_profit' => 0, 'durasi_hari' => 1, 'closed_date' => null];
         if ($p) {
             $program['nomor'] = Sales::display($p);
         }
@@ -178,13 +178,14 @@ class SalesController extends Controller
             }
             $r->merge(['masters' => $masters]);
         }
-        $in = $r->validate(['jenis' => 'required|in:public,b2b', 'id_customer' => 'nullable|string|max:20', 'waktu' => 'nullable|string|max:50', 'lokasi' => 'nullable|string|max:150',
+        $in = $r->validate(['jenis' => 'required|in:public,b2b', 'id_customer' => 'nullable|string|max:20', 'waktu' => 'nullable|string|max:255', 'lokasi' => 'nullable|string|max:500', 'lokasi_sama' => 'nullable|boolean',
             'target_peserta' => 'required|integer|min:1|max:100000',
             'masters' => 'required|array|min:1|max:50',
             'masters.*.id_master_program' => 'required|integer|exists:master_program,id', 'masters.*.id_trainer' => 'required|integer', 'masters.*.id_asisten' => 'required|integer',
             'masters.*.tgl_mulai' => 'required|date_format:Y-m-d', 'masters.*.tgl_selesai' => 'required|date_format:Y-m-d|after_or_equal:masters.*.tgl_mulai',
             'masters.*.jam_pembelajaran' => 'required|integer|min:1|max:10000', 'masters.*.harga_jual_peserta' => 'required|integer|min:0|max:9999999999999',
-            'masters.*.target_profit' => 'nullable|integer|min:0|max:9999999999999', 'masters.*.biaya' => 'present|array|max:200']);
+            'masters.*.target_profit' => 'nullable|integer|min:0|max:9999999999999', 'masters.*.biaya' => 'present|array|max:200',
+            'masters.*.target_peserta' => 'nullable|integer|min:1|max:100000', 'masters.*.lokasi' => 'nullable|string|max:150', 'masters.*.waktu' => 'nullable|string|max:50']);
         $ids = array_map(fn ($m) => (int) $m['id_master_program'], $in['masters']);
         if (count($ids) !== count(array_unique($ids))) {
             throw ValidationException::withMessages(['masters' => 'Master Program yang sama tidak dapat dipilih dua kali.']);
@@ -196,6 +197,8 @@ class SalesController extends Controller
         $oldRates = $old ? DB::table('penjualan_program_biaya')->where('id_penjualan', $old->id)->pluck('id_rate')->filter()->all() : [];
         $dropped = 0;
         $rows = [];
+        $multi = count($in['masters']) > 1;
+        $sama = ! $multi || (bool) ($in['lokasi_sama'] ?? true);
         foreach ($in['masters'] as $n => $m) {
             $master = DB::table('master_program')->where('id', $m['id_master_program'])->first();
             // Master Program yang sudah ada di penjualan ini boleh tetap walau statusnya berubah; yang baru harus Final.
@@ -208,6 +211,11 @@ class SalesController extends Controller
             if (! DB::table('ms_user_karyawan')->where('id', $m['id_asisten'])->where('aktif', 1)->exists()) {
                 throw ValidationException::withMessages(['masters.'.$n.'.id_asisten' => 'Pilih asisten trainer aktif.']);
             }
+            // PJ-NFR-11: target tiap Master Program wajib bila lebih dari satu; request tanpa isian ini memakai target program.
+            $target = (int) ($multi ? (array_key_exists('target_peserta', $m) ? $m['target_peserta'] : $in['target_peserta']) : $in['target_peserta']);
+            if ($multi && $target < ($in['jenis'] === 'b2b' ? 10 : 1)) {
+                throw ValidationException::withMessages(['masters.'.$n.'.target_peserta' => 'Target peserta '.Sales::title((int) $m['id_master_program']).' wajib diisi'.($in['jenis'] === 'b2b' ? ' (B2B minimal 10).' : '.')]);
+            }
             [$costs, $errors, $drop] = Costing::cleanRows($m['biaya'], $oldRates);
             if ($errors) {
                 throw ValidationException::withMessages(collect($errors)->mapWithKeys(fn ($v, $k) => ['masters.'.$n.'.'.$k => $v])->all());
@@ -215,13 +223,17 @@ class SalesController extends Controller
             $dropped += $drop;
             $rows[] = ['id_master_program' => (int) $m['id_master_program'], 'urutan' => $n + 1, 'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'],
                 'durasi_hari' => (int) Carbon::parse($m['tgl_mulai'])->diffInDays(Carbon::parse($m['tgl_selesai'])) + 1, 'jam_pembelajaran' => (int) $m['jam_pembelajaran'],
-                'id_trainer' => (int) $m['id_trainer'], 'id_asisten' => (int) $m['id_asisten'], 'harga_jual_peserta' => (int) $m['harga_jual_peserta'], 'target_profit' => (int) ($m['target_profit'] ?? 0), 'biaya' => $costs];
+                'id_trainer' => (int) $m['id_trainer'], 'id_asisten' => (int) $m['id_asisten'], 'harga_jual_peserta' => (int) $m['harga_jual_peserta'], 'target_profit' => (int) ($m['target_profit'] ?? 0), 'biaya' => $costs,
+                'target_peserta' => $target, 'lokasi' => $sama ? ($in['lokasi'] ?? null) : ($m['lokasi'] ?? null), 'waktu' => $sama ? ($in['waktu'] ?? null) : ($m['waktu'] ?? null)];
         }
         if ($in['jenis'] === 'b2b' && ($in['target_peserta'] < 10 || ! DB::table('master_customer')->where('id_customer', $in['id_customer'] ?? '')->whereIn('activation', ['aktif', 'active', '1'])->exists())) {
             throw ValidationException::withMessages(['id_customer' => 'B2B wajib Company aktif dan target minimal 10.']);
         }
-        $header = ['jenis' => $in['jenis'], 'id_customer' => $in['jenis'] === 'b2b' ? $in['id_customer'] : null, 'waktu' => $in['waktu'] ?? null, 'lokasi' => $in['lokasi'] ?? null,
-            'target_peserta' => (int) $in['target_peserta']] + Sales::aggregate($rows);
+        // Lokasi/waktu berbeda per Master Program: nilai program = gabungan yang berbeda (PJ-FR-39).
+        $gabung = fn (string $key) => implode(' / ', array_unique(array_filter(array_map(fn ($r) => trim((string) $r[$key]), $rows)))) ?: null;
+        $header = ['jenis' => $in['jenis'], 'id_customer' => $in['jenis'] === 'b2b' ? $in['id_customer'] : null, 'lokasi_sama' => $sama,
+            'waktu' => $sama ? ($in['waktu'] ?? null) : $gabung('waktu'), 'lokasi' => $sama ? ($in['lokasi'] ?? null) : $gabung('lokasi'),
+            'target_peserta' => max(array_column($rows, 'target_peserta'))] + Sales::aggregate($rows);
 
         return [$header, $rows, $dropped];
     }
@@ -299,6 +311,7 @@ class SalesController extends Controller
                 $input = (array) $old;
                 $input['masters'] = array_map(fn ($m) => array_replace($m, [
                     'harga_jual_peserta' => (int) $m['harga_jual_peserta'], 'target_profit' => (int) $m['target_profit'],
+                    'target_peserta' => (int) ($m['target_peserta'] ?? $old->target_peserta),
                     'biaya' => array_map(fn ($b) => array_replace($b, ['harga' => (int) $b['harga']]), $m['biaya']),
                 ]), Sales::masters($old));
                 $this->validated(new Request($input), $old);
