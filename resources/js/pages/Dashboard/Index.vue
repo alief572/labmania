@@ -85,7 +85,7 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
 
         <div class="dash-grid">
             <section class="panel dash-card" aria-labelledby="jadwal"><h2 id="jadwal">{{ filtered ? `Jadwal pelaksanaan · ${periodeLabel}` : 'Jadwal pelaksanaan' }} <small class="muted">Penjualan Program Final · klik baris untuk membuka</small></h2>
-                <div v-if="jadwal.length" class="table-wrap"><table>
+                <div v-if="jadwal.length" class="table-wrap"><table class="dash-jadwal">
                     <caption class="sr-only">Lima jadwal pelaksanaan</caption>
                     <thead><tr><th scope="col">Tanggal</th><th scope="col">Program</th><th scope="col">Jenis</th><th scope="col" class="money">Peserta</th></tr></thead>
                     <tbody><tr v-for="p in jadwal" :key="p.id" :class="{ 'dash-link': can.sales }" @click="can.sales && router.visit(appUrl(`/sales/${p.id}`))">
@@ -168,4 +168,15 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
 .dash-lewat { display: block; }
 .dash-periode { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .dash-periode label { flex: 0 1 200px; margin: 0; }
+/* HP: tiap jadwal jadi kartu supaya Jenis dan Peserta tidak tersembunyi di luar layar. */
+@media (max-width: 600px) {
+    .dash-jadwal, .dash-jadwal tbody { display: block; }
+    .dash-jadwal thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dash-jadwal tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .dash-jadwal tr:last-child { border-bottom: 0; }
+    .dash-jadwal td { padding: 0; border: 0; }
+    .dash-jadwal td.title { order: -1; flex-basis: 100%; min-width: 0; }
+    .dash-jadwal td.money { margin-left: auto; }
+    .dash-jadwal td.money::after { content: ' peserta'; }
+}
 </style>
