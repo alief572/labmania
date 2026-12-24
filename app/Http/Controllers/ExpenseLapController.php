@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ExpenseGabungan;
 use App\Support\ExpenseLap;
 use App\Support\ExpenseLapPdf;
+use App\Support\ExpenseLapReturn;
+use App\Support\ExpensePajak;
 use App\Support\QuotationPdf;
 use App\Support\ServerDataTable;
 use Illuminate\Database\QueryException;
@@ -23,35 +26,47 @@ class ExpenseLapController extends Controller
 
     private const LIST_MENU = 'expense_lap_list';
 
-    private const FIELDS = ['jenis', 'id_kasbon', 'tgl_doc', 'informasi', 'bank', 'no_rekening', 'nama_rekening', 'keterangan_selisih', 'lines'];
+    private const FIELDS = ['jenis', 'id_kasbon', 'tgl_doc', 'informasi', 'bank', 'no_rekening', 'nama_rekening', 'keterangan_selisih', 'ppn', 'pph', 'pph_jenis', 'lines'];
 
-    /** Daftar server-side bersama untuk Input Expense (dokumen sendiri; Superadmin semua) dan Expense List (semua). */
+    /** Daftar gabungan untuk Input Expense (dokumen sendiri; Superadmin semua) dan Expense List (semua): laporan Non Operation dan program (ESP-FR-10). */
     private function listing(Request $r, string $menu, bool $own, string $mode)
     {
         Gate::authorize('menu', [$menu, 'View']);
         if ($r->route('datatable')) {
             ServerDataTable::prepare($r);
-            $f = $r->validate(['q' => 'nullable|string|max:100']);
-            $q = ExpenseLap::listQuery();
-            if ($own && ! ExpenseLap::superadmin()) {
-                $q->where('e.created_by', Auth::id());
-            }
-            ServerDataTable::scope($r, $q);
-            ExpenseLap::search($q, $f['q'] ?? null);
-            $q->orderByDesc('e.id');
-            $manage = Gate::allows('menu', [self::MENU, 'Manage']);
-            $delete = Gate::allows('menu', [self::MENU, 'Delete']);
-            $page = ServerDataTable::page($r, $q, array_fill(0, 10, null), 'e.id');
-            $page->through(function ($row) use ($manage, $delete) {
-                $mine = (ExpenseLap::own($row) || ExpenseLap::superadmin()) && ExpenseLap::editable($row->phase);
+            $f = $r->validate(['q' => 'nullable|string|max:100', 'jenis' => 'nullable|in:'.implode(',', ExpenseGabungan::JENIS)]);
 
-                return ExpenseLap::rowView($row) + ['can_edit' => $manage && $mine, 'can_cancel' => $delete && $mine];
-            });
-
-            return ServerDataTable::result($r, $page);
+            return $this->table($r, ExpenseGabungan::laporan($own, $f['jenis'] ?? null, $f['q'] ?? null), $own);
         }
+        $count = fn ($q) => $q->reorder()->count();
+        $program = ExpenseGabungan::program();
 
-        return Inertia::render('ExpenseLap/Index', ['mode' => $mode, 'canAdd' => $mode === 'own' && Gate::allows('menu', [self::MENU, 'Add'])]);
+        return Inertia::render('ExpenseLap/Index', ['mode' => $mode, 'canAdd' => $own && Gate::allows('menu', [self::MENU, 'Add']),
+            'canReport' => $own && Gate::allows('menu', ['expense_report', 'Add']),
+            'program' => $program,
+            'lebih' => collect(ExpenseLap::LEBIH_SUB)->mapWithKeys(fn ($s) => [$s => $count(ExpenseGabungan::lebih($own, $s, null))]),
+            'kembali' => ExpenseLapReturn::ready() || $program ? collect(ExpenseLapReturn::SUB)->mapWithKeys(fn ($s) => [$s => $count(ExpenseGabungan::kembali($own, $s, null))]) : null,
+            'awal' => ['tab' => $r->query('tab'), 'sub' => $r->query('sub')],
+            'laporan' => $own && Gate::allows('menu', ['expense_report', 'View']) ? session('laporan_program') : null]);
+    }
+
+    private function table(Request $r, $query, bool $own)
+    {
+        $page = ServerDataTable::page($r, $query, array_fill(0, 10, null), 'g.id');
+        $page->setCollection(collect(ExpenseGabungan::rows($page->getCollection(), $own)));
+
+        return ServerDataTable::result($r, $page);
+    }
+
+    /** Daftar tab Lebih Expense; mode all memerlukan hak Expense List. */
+    public function selisih(Request $r)
+    {
+        $in = $r->validate(['mode' => 'required|in:own,all', 'sub' => 'required|in:'.implode(',', ExpenseLap::LEBIH_SUB), 'q' => 'nullable|string|max:100']);
+        Gate::authorize('menu', [$in['mode'] === 'own' ? self::MENU : self::LIST_MENU, 'View']);
+        ServerDataTable::prepare($r);
+        $term = $r->input('q');
+
+        return $this->table($r, ExpenseGabungan::lebih($in['mode'] === 'own', $in['sub'], $term), $in['mode'] === 'own');
     }
 
     public function index(Request $r)
@@ -71,7 +86,14 @@ class ExpenseLapController extends Controller
         // Expense Report dibuka dari modal pilih kasbon di Input Expense; tanpa kasbon yang layak halaman ini tidak berarti (kasbon dicek server: Approved, milik pengaju, belum dilaporkan).
         $kasbon = $jenis === 'kasbon' ? ExpenseLap::kasbonDetail((int) $r->query('kasbon')) : null;
 
-        return Inertia::render('ExpenseLap/Form', ['expense' => null, 'jenis' => $jenis, 'kasbon' => $kasbon, 'today' => now()->toDateString(), 'maxLines' => ExpenseLap::MAX_LINES, 'maxFiles' => ExpenseLap::MAX_FILES]);
+        return Inertia::render('ExpenseLap/Form', ['pajakSiap' => ExpenseLap::pajakSiap(), 'jurnal' => $this->jurnalProps(), 'expense' => null, 'jenis' => $jenis, 'kasbon' => $kasbon, 'today' => now()->toDateString(), 'maxLines' => ExpenseLap::MAX_LINES, 'maxFiles' => ExpenseLap::MAX_FILES]);
+    }
+
+    /** Nama company dan akun hutang untuk preview jurnal form; nilainya sama dengan ExpenseLap::journal. */
+    private function jurnalProps(): array
+    {
+        return ['company' => config('labmania.expense_coa.company'), 'hutang' => (string) config('labmania.payment.coa.hutang_reimburse', '9999-99-99'),
+            'pajak' => ['ppn' => ExpensePajak::coaPpn(), 'pph21' => ExpensePajak::coaPph('21'), 'pph23' => ExpensePajak::coaPph('23')]];
     }
 
     /** Kasbon PR Approved milik pengaju yang belum dilaporkan (JSON untuk dropdown No. Kasbon). */
@@ -133,7 +155,7 @@ class ExpenseLapController extends Controller
         abort_unless(ExpenseLap::own($e) || ExpenseLap::superadmin(), 403);
         abort_unless(ExpenseLap::editable($e['phase']), 422, 'Dokumen ini sudah lolos Finance atau sudah dibatalkan sehingga tidak bisa diubah lagi.');
 
-        return Inertia::render('ExpenseLap/Form', ['expense' => $e, 'jenis' => $e['jenis'], 'kasbon' => $e['id_kasbon'] ? ExpenseLap::kasbonDetail($e['id_kasbon'], $id) : null,
+        return Inertia::render('ExpenseLap/Form', ['pajakSiap' => ExpenseLap::pajakSiap(), 'jurnal' => $this->jurnalProps(), 'expense' => $e, 'jenis' => $e['jenis'], 'kasbon' => $e['id_kasbon'] ? ExpenseLap::kasbonDetail($e['id_kasbon'], $id) : null,
             'today' => now()->toDateString(), 'maxLines' => ExpenseLap::MAX_LINES, 'maxFiles' => ExpenseLap::MAX_FILES]);
     }
 

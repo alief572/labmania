@@ -48,7 +48,11 @@
       <tr>
         <td class="c">{{ $i + 1 }}</td>
         <td>{{ $r['tanggal'] }}</td>
-        <td>{{ $r['deskripsi'] }}@if ($r['keterangan'])<br><i>{{ $r['keterangan'] }}</i>@endif</td>
+        <td>{{ $r['deskripsi'] }}
+          @if ($r['spesifikasi'])<br>Spesifikasi: {{ $r['spesifikasi'] }} @endif
+          @if ($r['kasbon_awal'])<br>Kasbon awal: {{ $r['kasbon_awal'] }} @endif
+          @if ($r['keterangan'])<br><i>{{ $r['keterangan'] }}</i> @endif
+        </td>
         <td>{{ $r['coa'] }}</td>
         <td class="n">{{ $r['qty'] }}</td>
         <td class="n">{{ $r['harga'] }}</td>
@@ -56,6 +60,11 @@
       </tr>
     @endforeach
     <tr><td colspan="6" style="text-align:right;font-weight:bold;">Total Expense</td><td class="n"><b>{{ $total_expense }}</b></td></tr>
+    @if ($ppn || $pph)
+      <tr><td colspan="6" style="text-align:right;">PPN</td><td class="n">{{ $ppn ?: '0.00' }}</td></tr>
+      <tr><td colspan="6" style="text-align:right;">PPh {{ $pph_jenis }} (dipotong)</td><td class="n">{{ $pph ?: '0.00' }}</td></tr>
+      <tr><td colspan="6" style="text-align:right;font-weight:bold;">Total Dibayar ke Vendor</td><td class="n"><b>{{ $dibayar }}</b></td></tr>
+    @endif
     @if ($ada_kasbon)
       <tr><td colspan="6" style="text-align:right;font-weight:bold;">Total Kasbon</td><td class="n"><b>{{ $total_kasbon }}</b></td></tr>
       <tr><td colspan="6" style="text-align:right;font-weight:bold;">Selisih (Kasbon - Expense)</td><td class="n"><b>{{ $selisih }}</b></td></tr>

@@ -27,12 +27,14 @@ class SalesOrder
         // Beberapa Master Program (SO-FR-25): satu surat per program berisi tim tiap Master Program. Hanya untuk program lebih dari satu Master Program,
         // sehingga snapshot dan cetakan program satu Master Program tidak berubah.
         $masters = Sales::masters($p);
-        $team = count($masters) > 1 ? array_map(function ($m) {
+        // SO-FR-26: baris jadwal memuat waktu dan lokasi Master Program hanya bila tidak sama untuk semua.
+        $beda = ! ($p->lokasi_sama ?? true);
+        $team = count($masters) > 1 ? array_map(function ($m) use ($beda) {
             $t = DB::table('ms_trainer')->where('id', $m['id_trainer'])->first(['id', 'nama', 'bidang_keahlian']);
             $a = DB::table('ms_user_karyawan')->where('id', $m['id_asisten'])->first(['id', 'nama', 'jabatan']);
 
             return ['id_master_program' => (int) $m['id_master_program'], 'nomor' => DB::table('master_program')->where('id', $m['id_master_program'])->value('nomor'), 'judul' => Sales::title((int) $m['id_master_program']),
-                'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'], 'trainer' => $t, 'asisten' => $a];
+                'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'], 'trainer' => $t, 'asisten' => $a] + ($beda ? ['jam_lokasi' => implode(', ', array_filter([$m['waktu'] ?? null, $m['lokasi'] ?? null]))] : []);
         }, $masters) : null;
 
         return ['program' => array_replace(array_intersect_key((array) $p, array_flip(['id', 'nomor', 'jenis', 'id_master_program', 'tgl_mulai', 'tgl_selesai', 'waktu', 'lokasi', 'durasi_hari', 'jam_pembelajaran', 'id_trainer', 'id_asisten'])), ['nomor' => Sales::display($p)]),

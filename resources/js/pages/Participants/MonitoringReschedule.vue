@@ -30,8 +30,8 @@ const range = (r?: [string, string] | null) => (!r ? '—' : !r[1] || r[0] === r
     <AppLayout title="Monitoring Peserta" full-width>
         <PageHead title="Monitoring Peserta" />
         <div class="batch-card">
-            <nav class="tabs" aria-label="Monitoring Peserta"><Link :href="appUrl('/manage-peserta/monitoring')">Peserta</Link><Link :href="appUrl('/manage-peserta/monitoring/reschedule')" aria-current="page">Reschedule</Link></nav>
-            <p v-if="!rows.length" class="hint-line">Belum ada peserta reschedule. Peserta muncul di sini setelah tanggal Penjualan Program diubah dan quotation naik revisi.</p>
+            <nav class="tabs" aria-label="Monitoring Peserta"><Link :href="appUrl('/manage-peserta/monitoring')">Peserta</Link><Link :href="appUrl('/manage-peserta/monitoring/reschedule')" aria-current="page">Reschedule<span v-if="rows.length" class="nav-count">{{ rows.length }}</span></Link></nav>
+            <p v-if="!rows.length" class="dash-empty">Belum ada peserta reschedule. Peserta muncul di sini setelah tanggal Penjualan Program diubah dan quotation naik revisi.</p>
             <template v-else>
                 <div class="mon-kpis"><button v-for="[key, label] in ringkasan" :key="key" type="button" class="mon-kpi" :class="{ on: kelompok === key }" :aria-pressed="kelompok === key" @click="kelompok = kelompok === key ? '' : key"><b>{{ dasar.filter((r) => r.kelompok === key).length }}</b><span>{{ label }}</span></button></div>
                 <form class="filters" @submit.prevent><label class="grow">Cari<input v-model="q" type="search" maxlength="100" placeholder="Cari peserta, instansi, program, quotation, Sales, atau nomor refund…" /></label><label>Program<select v-model="program"><option value="">Semua program</option><option v-for="[id, label] in programs" :key="id" :value="id">{{ label }}</option></select></label></form>

@@ -1,147 +1,129 @@
 <script setup lang="ts">
-// Input Expense (dokumen sendiri) dan Expense List (semua) (RE expense/index tab Laporan Expense): daftar server-side, badge status, aksi Print, View, Edit, dan Batalkan.
+// Input Expense (dokumen sendiri) dan Expense List (semua): daftar server-side mengikuti mockup to-be. Cetak, Edit, dan Batalkan ada di halaman Lihat.
 // Satu halaman untuk dua menu: mode 'own' (tombol Tambah Expense dan Tambah Expense Report) dan mode 'all' (tanpa tombol Tambah).
 import { appUrl } from '../../composables/appUrl';
-import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import { rupiah } from '../../composables/costing';
 import PageHead from '../../components/PageHead.vue';
 import ServerTable from '../../components/ServerTable.vue';
 import RpState, { type RpStateInfo } from '../../components/RpState.vue';
-import ConfirmDialog from '../../components/ConfirmDialog.vue';
+import PilihKasbonDialog from './PilihKasbonDialog.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { tanggal } from '../../types/prDepartemen';
 
-const props = defineProps<{ mode: 'own' | 'all'; canAdd: boolean }>();
-const confirmation = useConfirmedMutation();
-const { pending: confirming } = confirmation;
+const props = defineProps<{ mode: 'own' | 'all'; canAdd: boolean; canReport: boolean; lebih: Record<'belum' | 'proses' | 'selesai', number>; laporan: { id: number; nomor: string } | null;
+    kembali: Record<'perlu' | 'verif' | 'selesai', number> | null; program: boolean; awal: { tab: string | null; sub: string | null } }>();
 const keyword = ref('');
-const table = ref<InstanceType<typeof ServerTable> | null>(null);
-const cancelling = ref<{ id: number; no: string } | null>(null);
-const form = useForm({ alasan: '' });
-const error = ref('');
 const all = computed(() => props.mode === 'all');
 const title = computed(() => (all.value ? 'Expense List' : 'Input Expense'));
 const url = computed(() => (all.value ? '/expense/semua/data' : '/expense/data'));
-const columns = computed(() => ['#', 'No Dokumen', 'Tanggal', 'Nama Pemohon', 'Total Realisasi', 'Approval', 'Approval Date', 'Keterangan', 'Status', 'Aksi'].map((t, i) => ({ title: t, orderable: false, className: i === 4 ? 'dt-right' : undefined })));
-const pill = (phase: string) => (phase === 'disetujui' ? 'st-disetujui' : phase.startsWith('ditolak') ? 'st-ditolak' : 'st-menunggu');
+// Filter Jenis laporan hanya berarti bila laporan program ikut tampil (ESP-FR-10).
+const jenis = ref('');
+const columns = computed(() => ['No', 'No Dokumen', 'Tanggal', 'Nama Pemohon', 'Total Realisasi', 'Approval', 'Keterangan', 'Status', 'Aksi'].map((t, i) => ({ title: t, orderable: false, className: i === 4 ? 'dt-right' : undefined })));
 
-// Modal "Pilih Kasbon untuk Dibuatkan Expense Report" (RE expense/index data_add_report): kasbon Approved milik pengaju yang belum dilaporkan, cari + urut terbaru + 10 baris per halaman.
-type Kasbon = { id: number; no_doc: string; no_pr: string; keperluan: string; keterangan: string; nominal: string; tgl_doc: string };
 const picking = ref(false);
-const kasbon = ref<Kasbon[]>([]);
-const kasbonLoading = ref(false);
-const kasbonError = ref('');
-const kasbonQ = ref('');
-const kasbonPage = ref(1);
-const PER_PAGE = 10;
-const kasbonRows = computed(() => {
-    const q = kasbonQ.value.trim().toLowerCase();
-    return kasbon.value.filter(k => !q || [k.no_doc, k.no_pr, k.keperluan, k.keterangan, k.tgl_doc].some(v => (v ?? '').toLowerCase().includes(q)))
-        .sort((a, b) => b.tgl_doc.localeCompare(a.tgl_doc) || b.no_doc.localeCompare(a.no_doc));
-});
-const kasbonPages = computed(() => Math.max(1, Math.ceil(kasbonRows.value.length / PER_PAGE)));
-const kasbonShown = computed(() => kasbonRows.value.slice((kasbonPage.value - 1) * PER_PAGE, kasbonPage.value * PER_PAGE));
-async function openPicker() {
-    picking.value = true; kasbonQ.value = ''; kasbonPage.value = 1; kasbonError.value = ''; kasbonLoading.value = true;
-    try {
-        const res = await fetch(appUrl('/expense/kasbon'), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-        if (!res.ok) throw new Error(String(res.status));
-        kasbon.value = (await res.json()).data as Kasbon[];
-    } catch { kasbonError.value = 'Gagal mengambil data kasbon dari server.'; } finally { kasbonLoading.value = false; }
-}
-const proses = (k: Kasbon) => router.get(appUrl('/expense/create'), { jenis: 'kasbon', kasbon: k.id });
-function startCancel(row: { id: number; no_doc: string }) { cancelling.value = { id: row.id, no: row.no_doc }; form.alasan = ''; error.value = ''; form.clearErrors(); }
-function send() {
-    error.value = '';
-    if (!form.alasan.trim()) { error.value = 'Alasan pembatalan wajib diisi.'; return; }
-    return confirmation.form(form, 'post', `/expense/${cancelling.value!.id}/batal`, { title: `Batalkan expense ${cancelling.value!.no}?`,
-        text: 'Dokumen dibatalkan dan tidak dapat dibuka kembali; kasbon yang dilaporkan dilepas sehingga dapat dilaporkan ulang.', confirmLabel: 'Ya, batalkan', danger: true },
-    { preserveScroll: true, onSuccess: () => { cancelling.value = null; table.value?.reload(); } });
-}
+
+// Tab Lebih Expense (ESP-FR-24): hanya memantau Request Payment.
+const tab = ref<'laporan' | 'kembali' | 'lebih'>(props.awal.tab === 'kembali' && props.kembali ? 'kembali' : props.awal.tab === 'lebih' ? 'lebih' : 'laporan');
+// Tab Pengembalian Kasbon (ESP-FR-21).
+const subKembali = ref<'perlu' | 'verif' | 'selesai'>(props.awal.sub === 'verif' || props.awal.sub === 'selesai' ? props.awal.sub : 'perlu');
+const subsKembali = [['perlu', 'Perlu Upload'], ['verif', 'Menunggu Verifikasi'], ['selesai', 'Selesai']] as const;
+const kembaliColumns = ['No', 'No. Expense / No. Kasbon', 'Sumber', 'Keperluan / Pemohon', 'Tanggal Approval', 'Kelebihan Kasbon', 'Status', 'Aksi'].map((t, i) => ({ title: t, orderable: false, className: i === 5 ? 'dt-right' : undefined }));
+const statusKembali = (s: string | null) => (s === 'selesai' ? { cls: 'st-disetujui', text: 'Selesai' } : s ? { cls: 'st-menunggu', text: 'Menunggu Verifikasi' } : { cls: 'st-menunggu', text: 'Menunggu Pengembalian' });
+const sub = ref<'belum' | 'proses' | 'selesai'>('belum');
+const subs = [['belum', 'Belum Diproses'], ['proses', 'Diproses'], ['selesai', 'Dibayar']] as const;
+const lebihColumns = ['No', 'No. Expense / No. Kasbon', 'Sumber', 'Keperluan / Pemohon', 'Tanggal Approval', 'Hutang Expense', 'Status', 'Aksi'].map((t, i) => ({ title: t, orderable: false, className: i === 5 ? 'dt-right' : undefined }));
+// Disetujui berwarna hijau seperti mockup; dokumen ditolak yang boleh diubah pemohon menampilkan Revisi.
+const statusCls = (row: { pill: string; phase_label: string }) => (row.phase_label === 'Disetujui' ? 'st-paid' : row.pill);
+const revisiUrl = (row: { revisi_url?: string | null; can_edit: boolean; terlambat?: boolean; edit_url: string | null; phase: string }) => row.revisi_url || (row.can_edit && row.phase.startsWith('ditolak') ? row.edit_url : null);
 </script>
 
 <template>
     <Head :title="title" /><AppLayout :title="title" full-width>
-        <PageHead :title="title">
-            <Link v-if="canAdd" class="btn btn-accent" :href="appUrl('/expense/create')">+ Tambah Expense</Link>
-            <button v-if="canAdd" type="button" class="btn btn-outline" @click="openPicker">+ Tambah Expense Report</button>
+        <PageHead :title="title" :description="all ? 'Expense dan Expense Report dari semua pengaju.' : 'Expense dan Expense Report yang Anda ajukan.'">
+            <Link v-if="canAdd" class="btn btn-outline" :href="appUrl('/expense/create')">+ Tambah Expense</Link>
+            <button v-if="canAdd || canReport" type="button" class="btn btn-accent" @click="picking = true">+ Tambah Expense Report</button>
         </PageHead>
-        <p class="notice">{{ all ? 'Seluruh Direct Expense dan Expense Report beserta status approval Finance dan Management.' : 'Direct Expense dan Expense Report kasbon yang Anda ajukan. Dokumen yang ditolak dapat direvisi dan diajukan ulang; yang sudah lolos Finance tidak dapat diubah.' }}</p>
-        <div class="batch-card">
-            <div class="el-bar"><label class="el-search"><span class="sr-only">Cari</span><input v-model="keyword" type="search" maxlength="100" placeholder="Cari no dokumen, no kasbon, informasi, nama…" aria-label="Cari expense" /></label></div>
-            <ServerTable ref="table" :url="appUrl(url)" :label="title" :keyword="keyword" :filters="{}" :columns="columns" refresh-on-visit>
+        <p v-if="laporan" class="notice el-saved" role="status"><span><b>{{ laporan.nomor }} tersimpan</b> dan menunggu approval Finance.</span>
+            <Link class="btn btn-outline" :href="appUrl(`/expense-report/${laporan.id}?dari=expense`)">Lihat Laporan</Link></p>
+        <div class="batch-card list-card">
+            <div class="el-tabs" role="group" aria-label="Jenis daftar" data-tour="tabs">
+                <button type="button" :class="{ on: tab === 'laporan' }" :aria-pressed="tab === 'laporan'" @click="tab = 'laporan'">Laporan Expense</button>
+                <button v-if="kembali" type="button" :class="{ on: tab === 'kembali' }" :aria-pressed="tab === 'kembali'" @click="tab = 'kembali'">Pengembalian Kasbon <span v-if="kembali.perlu" class="el-count">{{ kembali.perlu }}</span></button>
+                <button type="button" :class="{ on: tab === 'lebih' }" :aria-pressed="tab === 'lebih'" @click="tab = 'lebih'">Lebih Expense <span v-if="lebih.belum + lebih.proses" class="el-count">{{ lebih.belum + lebih.proses }}</span></button>
+            </div>
+            <div v-if="tab === 'kembali' && kembali" class="el-subs" role="group" aria-label="Status pengembalian">
+                <button v-for="[k, label] in subsKembali" :key="k" type="button" :class="{ on: subKembali === k }" :aria-pressed="subKembali === k" @click="subKembali = k">{{ label }} ({{ kembali[k] }})</button>
+            </div>
+            <div v-if="tab === 'lebih'" class="el-subs" role="group" aria-label="Tahap pembayaran">
+                <button v-for="[k, label] in subs" :key="k" type="button" :class="{ on: sub === k }" :aria-pressed="sub === k" @click="sub = k">{{ label }} ({{ lebih[k] }})</button>
+            </div>
+            <div class="filters filters-compact el-bar">
+                <label class="search"><span class="sr-only">Cari</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg><input v-model="keyword" type="search" maxlength="100" placeholder="Cari no dokumen, no kasbon, keterangan, nama…" aria-label="Cari expense" /></label>
+                <label v-if="program && tab === 'laporan'"><span class="sr-only">Jenis laporan</span><select v-model="jenis"><option value="">Semua jenis</option><option value="direct">Direct Expense</option><option value="kasbon">Kasbon PR</option><option value="program">Pengajuan Biaya</option></select></label>
+            </div>
+            <template v-if="tab === 'kembali'">
+                <ServerTable key="kembali" :url="appUrl('/expense/pengembalian/data')" label="Pengembalian Kasbon" :keyword="keyword" :filters="{ mode: props.mode, sub: subKembali }" :columns="kembaliColumns" refresh-on-visit>
+                    <template #cell-0="{ number }">{{ number }}</template>
+                    <template #cell-1="{ row }"><span class="code"><b>{{ row.no_doc }}</b></span><small class="el-sub">{{ row.no_kasbon }}</small></template>
+                    <template #cell-2="{ row }">{{ row.sumber === 'program' ? 'Pengajuan Biaya' : 'Kasbon PR' }}<small v-if="row.program_nomor" class="el-sub">{{ row.program_nomor }}</small></template>
+                    <template #cell-3="{ row }">{{ row.informasi }}<small class="el-sub">{{ row.nama }}</small><small v-if="row.kembali_catatan && !row.kembali_status" class="el-sub el-bad">Ditolak Finance: {{ row.kembali_catatan }}</small></template>
+                    <template #cell-4="{ row }">{{ tanggal(row.approval_date) }}</template>
+                    <template #cell-5="{ row }">{{ rupiah(Number(row.selisih)) }}</template>
+                    <template #cell-6="{ row }"><span class="badge" :class="statusKembali(row.kembali_status).cls">{{ statusKembali(row.kembali_status).text }}</span></template>
+                    <template #cell-7="{ row }"><Link class="btn sm" :class="row.can_send ? 'btn-accent' : 'btn-outline'" :href="appUrl(row.kembali_url)">{{ row.can_send ? 'Upload Bukti' : 'Lihat' }}</Link></template>
+                </ServerTable>
+                <p class="el-note">Laporan muncul di sini setelah disetujui dengan sisa kasbon: Kasbon PR oleh Management, Pengajuan Biaya oleh Finance.</p>
+            </template>
+            <template v-else-if="tab === 'lebih'">
+                <ServerTable key="lebih" :url="appUrl('/expense/selisih/data')" label="Lebih Expense" :keyword="keyword" :filters="{ mode: props.mode, sub }" :columns="lebihColumns" refresh-on-visit>
+                    <template #cell-0="{ number }">{{ number }}</template>
+                    <template #cell-1="{ row }"><span class="code"><b>{{ row.no_doc }}</b></span><small class="el-sub">{{ row.no_kasbon }}</small></template>
+                    <template #cell-2="{ row }">{{ row.sumber === 'program' ? 'Pengajuan Biaya' : 'Kasbon PR' }}<small v-if="row.program_nomor" class="el-sub">{{ row.program_nomor }}</small></template>
+                    <template #cell-3="{ row }">{{ row.informasi }}<small class="el-sub">{{ row.nama }}</small></template>
+                    <template #cell-4="{ row }">{{ tanggal(row.approval_date) }}</template>
+                    <template #cell-5="{ row }">{{ rupiah(Math.abs(Number(row.selisih))) }}</template>
+                    <template #cell-6="{ row }"><template v-if="row.sumber === 'program'"><span class="badge" :class="row.pill">{{ row.phase === 'selesai' ? 'Dibayar' : 'Menunggu Dibayar' }}</span><small v-if="row.reimburse_date" class="el-sub">{{ tanggal(row.reimburse_date) }}</small></template><template v-else><RpState :rp="row.rp" /><small v-if="row.rp?.alasan" class="el-sub el-bad">{{ row.rp.alasan }}</small></template></template>
+                    <template #cell-7="{ row }"><Link class="btn sm" :class="row.can_pay ? 'btn-accent' : 'btn-outline'" :href="appUrl(row.view_url)">{{ row.can_pay ? 'Tandai Dibayar' : 'Lihat' }}</Link></template>
+                </ServerTable>
+                <p class="el-note">Lebih expense Kasbon PR dibayar Finance lewat Request Payment. Lebih expense Pengajuan Biaya ditandai dibayar oleh Finance di Expense List.</p>
+            </template>
+            <ServerTable v-else key="laporan" :url="appUrl(url)" :label="title" :keyword="keyword" :filters="{ jenis }" :columns="columns" refresh-on-visit>
                 <template #cell-0="{ number }">{{ number }}</template>
-                <template #cell-1="{ row }"><span class="code"><b>{{ row.no_doc }}</b></span><small class="el-sub">{{ row.jenis_label }}<template v-if="row.no_kasbon"> · {{ row.no_kasbon }}</template></small></template>
+                <template #cell-1="{ row }"><span class="code"><b>{{ row.no_doc }}</b></span><small class="el-sub">{{ row.jenis_label }}<template v-if="row.no_kasbon"> · {{ row.no_kasbon }}</template></small><small v-if="row.program_nomor" class="el-sub">{{ row.program_nomor }}</small></template>
                 <template #cell-2="{ row }">{{ tanggal(row.tgl_doc) }}</template>
-                <template #cell-3="{ row }">{{ row.nama || '—' }}</template>
+                <template #cell-3="{ row }">{{ row.nama || '-' }}</template>
                 <template #cell-4="{ row }">{{ rupiah(Number(row.total_expense)) }}</template>
-                <template #cell-5="{ row }">{{ row.approver || '—' }}</template>
-                <template #cell-6="{ row }">{{ tanggal(row.approval_date) }}</template>
-                <template #cell-7="{ row }">{{ row.informasi }}</template>
-                <template #cell-8="{ row }"><span class="badge" :class="pill(row.phase)">{{ row.phase_label }}</span>
-                    <RpState :rp="row.rp" /><small v-if="row.selisih_note && !row.rp" class="el-sub">{{ row.selisih_note }}: {{ rupiah(Math.abs(Number(row.selisih))) }}</small>
-                    <small v-if="row.phase.startsWith('ditolak') && row.tolak_alasan" class="el-sub el-bad">{{ row.tolak_alasan }}</small></template>
-                <template #cell-9="{ row }"><div class="el-actions">
-                    <a class="el-ic" :href="appUrl(`/expense/${row.id}/print`)" target="_blank" rel="noopener" title="Print" aria-label="Cetak expense">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z" /></svg></a>
-                    <Link class="el-ic" :href="appUrl(`/expense/${row.id}`)" title="View" aria-label="Lihat expense">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></svg></Link>
-                    <Link v-if="row.can_edit" class="el-ic" :href="appUrl(`/expense/${row.id}/edit`)" title="Edit" aria-label="Edit expense">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></Link>
-                    <button v-if="row.can_cancel" type="button" class="el-ic el-del" title="Batalkan" aria-label="Batalkan expense" :disabled="confirming" @click="startCancel(row)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
-                </div></template>
+                <template #cell-5="{ row }">{{ row.approver || '-' }}<small v-if="row.approver && row.approval_date" class="el-sub">{{ tanggal(row.approval_date) }}</small></template>
+                <template #cell-6="{ row }">{{ row.informasi }}<small v-if="row.tolak_alasan && row.phase.startsWith('ditolak')" class="el-sub el-bad">Alasan ditolak: {{ row.tolak_alasan }}</small></template>
+                <template #cell-7="{ row }"><span class="badge" :class="statusCls(row)">{{ row.phase_label }}</span><span v-if="row.terlambat" class="badge st-ditolak" title="Dilaporkan lebih dari 7 hari setelah acara selesai">Terlambat</span>
+                    <RpState :rp="row.rp" /><small v-if="row.selisih_note && !row.rp" class="el-sub">{{ row.selisih_note }} {{ rupiah(Math.abs(Number(row.selisih))) }}</small></template>
+                <template #cell-8="{ row }"><Link v-if="revisiUrl(row)" data-tour="row-action" class="btn btn-accent sm" :href="appUrl(revisiUrl(row)!)" :aria-label="`Revisi ${row.no_doc}`">Revisi</Link>
+                    <Link v-else data-tour="row-action" class="btn btn-outline sm" :href="appUrl(row.view_url)" :aria-label="`Lihat ${row.no_doc}`">Lihat</Link></template>
             </ServerTable>
         </div>
 
-        <ConfirmDialog v-if="picking" title="Pilih Kasbon untuk Dibuatkan Expense Report" size="xwide" info @cancel="picking = false">
-            <div class="el-pick-bar"><label class="el-search"><span class="sr-only">Cari kasbon</span><input v-model="kasbonQ" type="search" maxlength="100" placeholder="Cari no kasbon, no PR, keperluan…" aria-label="Cari kasbon" @input="kasbonPage = 1" /></label></div>
-            <p v-if="kasbonError" class="error" role="alert">{{ kasbonError }}</p>
-            <div class="el-pick-wrap"><table class="el-pick">
-                <thead><tr><th class="c">#</th><th>No. Kasbon</th><th>Tanggal</th><th>Keperluan</th><th>Keterangan</th><th class="r">Jumlah (Rp)</th><th class="c">Aksi</th></tr></thead>
-                <tbody>
-                    <tr v-if="kasbonLoading"><td colspan="7" class="c">Memuat…</td></tr>
-                    <tr v-else-if="!kasbonShown.length"><td colspan="7" class="c">Tidak ada kasbon Approved yang belum dilaporkan.</td></tr>
-                    <tr v-for="(k, i) in kasbonShown" :key="k.id"><td class="c">{{ (kasbonPage - 1) * PER_PAGE + i + 1 }}</td><td><b>{{ k.no_doc }}</b><small class="el-sub">PR {{ k.no_pr }}</small></td><td>{{ tanggal(k.tgl_doc) }}</td>
-                        <td>{{ k.keperluan }}</td><td>{{ k.keterangan }}</td><td class="r"><b class="el-amt">{{ Number(k.nominal).toLocaleString('id-ID') }}</b></td>
-                        <td class="c"><button type="button" class="btn btn-accent sm" @click="proses(k)">Proses Report</button></td></tr>
-                </tbody>
-            </table></div>
-            <div class="el-pick-foot"><span>{{ kasbonRows.length ? `Menampilkan ${(kasbonPage - 1) * PER_PAGE + 1} sampai ${Math.min(kasbonPage * PER_PAGE, kasbonRows.length)} dari ${kasbonRows.length} kasbon` : 'Tidak ada data' }}</span>
-                <span class="el-pager"><button type="button" :disabled="kasbonPage <= 1" @click="kasbonPage--">Sebelumnya</button><span>{{ kasbonPage }} / {{ kasbonPages }}</span><button type="button" :disabled="kasbonPage >= kasbonPages" @click="kasbonPage++">Berikutnya</button></span></div>
-        </ConfirmDialog>
+        <PilihKasbonDialog v-if="picking" :kasbon-pr="canAdd" :pengajuan="canReport" @close="picking = false" />
 
-        <ConfirmDialog v-if="cancelling" :title="`Batalkan expense ${cancelling.no}`" confirm-label="Batalkan expense" danger :busy="form.processing || confirming" @cancel="cancelling = null" @confirm="send">
-            <label class="el-reason">Alasan pembatalan <span class="req">*</span>
-                <textarea v-model="form.alasan" rows="4" maxlength="1000" placeholder="Mengapa dokumen ini dibatalkan?" :aria-invalid="!!(error || form.errors.alasan)" @input="error = ''" /></label>
-            <p v-if="error || form.errors.alasan" class="error" role="alert">{{ error || form.errors.alasan }}</p>
-        </ConfirmDialog>
     </AppLayout>
 </template>
 
 <style scoped>
-.el-bar { display: flex; justify-content: flex-end; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-.el-search input { width: 320px; max-width: 100%; margin: 0; }
+.el-bar { align-items: center; }
+.el-bar select { margin: 0; }
+/* app.css menjadikan tautan ".../create" tombol emas; di mockup tombol Tambah Expense bergaris saja. */
+.page-head-actions > a.btn-outline[href$="/create"] { background: #fff; border-color: var(--navy-100); }
+.page-head-actions > a.btn-outline[href$="/create"]:hover { background: var(--navy-50); border-color: var(--navy); }
 .el-sub { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-70); }
 .el-bad { color: #9C2636; }
-.el-actions { display: flex; gap: 6px; }
-.el-ic { box-sizing: border-box; display: inline-grid; place-items: center; width: 30px; height: 30px; min-width: 30px; min-height: 30px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--navy); cursor: pointer; text-decoration: none; }
-.el-ic:hover, .el-ic:focus-visible { background: var(--navy-50); border-color: var(--navy); }
-.el-del { color: #9C2636; border-color: #E3B4BA; }
-.el-del:hover, .el-del:focus-visible { background: #FBEDEF; border-color: #9C2636; }
-.el-pick-bar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
-.el-pick-bar input { width: 320px; max-width: 100%; margin: 0; }
-.el-pick-wrap { overflow-x: auto; }
-.el-pick { width: 100%; min-width: 760px; border-collapse: collapse; }
-.el-pick th { padding: 9px 10px; background: var(--navy); color: #fff; font-size: 12px; text-align: left; }
-.el-pick td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.el-pick .c { text-align: center; } .el-pick .r { text-align: right; }
-.el-amt { color: var(--navy); }
-.el-pick-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--ink-70); }
-.el-pager { display: inline-flex; align-items: center; gap: 10px; }
-.el-pager button { min-height: 36px; padding: 4px 14px; }
-.el-reason { display: grid; gap: 6px; font-weight: 600; }
-.el-reason textarea { width: 100%; margin: 0; }
+.el-saved { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.el-tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.el-tabs button { min-height: 44px; margin: 0; padding: 8px 16px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--ink-70); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.el-tabs button.on { border-bottom-color: var(--orange); color: var(--navy); }
+.el-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--navy-50); color: var(--navy); font-size: 12px; }
+.el-subs { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px 0; }
+.el-subs button { min-height: 36px; margin: 0; padding: 4px 14px; border: 1px solid var(--line); border-radius: 18px; background: #fff; color: var(--navy); cursor: pointer; }
+.el-subs button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.el-note { margin: 0; padding: 10px 16px 14px; font-size: 12px; color: var(--ink-70); }
 </style>

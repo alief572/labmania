@@ -56,7 +56,9 @@ class ParticipantController extends Controller
             $open = $canManage && ! $p->closed_date;
             $p->blockers = $open ? Participants::blockers($p) : [];
             $p->warnings = $open ? Participants::warnings($p->id) : [];
-            $p->operational_status = $p->closed_date ? 'Closed' : ($p->tgl_selesai < today()->toDateString() ? 'Acara selesai' : 'On going');
+            $p->operational_status = $p->closed_date ? 'Closed' : ($p->tgl_selesai < today()->toDateString() ? 'Acara selesai' : 'Berjalan');
+            // Penanda "siap Close": acara sudah lewat dan semua syarat Close terpenuhi (tampilan saja; Close tetap diperiksa ulang server).
+            $p->siap_close = ! $p->closed_date && $p->tgl_selesai < today()->toDateString() && ($open ? $p->blockers === [] : Participants::blockers($p) === []);
 
             return $p;
         });
@@ -83,15 +85,26 @@ class ParticipantController extends Controller
         $p->judul = Sales::title($p->id_master_program);
         $p->nomor = Sales::display($p);
         $p->trainer = DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama');
+        $masters = Sales::masters($p);
+        $p->master_programs = count($masters) > 1 ? array_map(fn ($m) => ['id' => (int) $m['id'], 'judul' => Sales::title((int) $m['id_master_program'])], $masters) : [];
         $p->company = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('name_customer') : 'Public';
         $f = $r->validate(['q' => 'nullable|string|max:100', 'tab' => 'nullable|in:peserta,sertifikat,survey']);
         $q = Participants::query($id);
         $p->peserta = (clone $q)->count();
+        $p->closed_nama = $p->closed_by ? DB::table('users')->where('id_user', $p->closed_by)->value('nm_lengkap') : null;
         $p->operational_status = $p->closed_date ? 'Closed' : ($p->tgl_selesai < today()->toDateString() ? 'Acara selesai' : 'Berjalan');
+        // Ringkasan tab Sertifikat (seluruh peserta program, bukan hanya satu halaman tabel).
+        $terbit = fn () => Participants::query($id)->whereNotNull('s.no_sertifikat')->where('s.no_sertifikat', '<>', '');
+        $dibuat = $terbit()->count();
+        $siap = Participants::query($id)->where(fn ($w) => $w->whereNull('s.no_sertifikat')->orWhere('s.no_sertifikat', ''))->whereNotNull('s.nama_konfirmasi_date')->count();
+        $sertifikat = ['total' => $p->peserta, 'dibuat' => $dibuat, 'siap' => $siap, 'cek' => max(0, $p->peserta - $dibuat - $siap)];
         ServerDataTable::scope($r, $q);
         $this->searchPerson($q, $f['q'] ?? '');
-        $props = ['program' => $p, 'rows' => $this->peoplePage($q),
-            'filters' => $f, 'blockers' => Participants::blockers($p), 'warnings' => Participants::warnings($id), 'canManage' => Gate::allows('menu', ['manage_peserta', 'Manage']), 'survey' => Survey::summary($id)];
+        $blockers = Participants::blockers($p);
+        // Aturan "siap Close" sama dengan daftar: acara sudah lewat dan semua syarat Close terpenuhi.
+        $p->siap_close = ! $p->closed_date && $p->tgl_selesai < today()->toDateString() && $blockers === [];
+        $props = ['program' => $p, 'sertifikat' => $sertifikat, 'rows' => $this->peoplePage($q),
+            'filters' => $f, 'blockers' => $blockers, 'warnings' => Participants::warnings($id), 'canManage' => Gate::allows('menu', ['manage_peserta', 'Manage']), 'survey' => Survey::summary($id)];
         if ($r->route('datatable')) {
             return ServerDataTable::result($r, $props['rows'], collect($props)->except('rows')->all());
         }
@@ -164,6 +177,7 @@ class ParticipantController extends Controller
 
         $years = $this->monitoringQuery([])->reorder()->distinct()->pluck('p.tgl_mulai')->filter()->map(fn ($date) => (int) substr($date, 0, 4))->unique()->sortDesc()->values();
         $props = ['rows' => $this->peoplePage($q), 'filters' => $f, 'counts' => $counts, 'years' => $years,
+            'rescheduleCount' => $r->route('datatable') ? null : count(RescheduleMonitor::rows()),
             'canManage' => Gate::allows('menu', ['monitoring_peserta', 'Manage']), 'canCertificates' => Gate::allows('menu', ['manage_peserta', 'View']), 'canBnsp' => Gate::allows('menu', ['manage_peserta', 'Manage']), 'canQuotation' => Gate::allows('menu', ['quotation_program', 'View'])];
         if ($r->route('datatable')) {
             return ServerDataTable::result($r, $props['rows'], collect($props)->except('rows')->all());
@@ -211,13 +225,13 @@ class ParticipantController extends Controller
     public function pdf(Request $r, int $id, string $kind)
     {
         Gate::authorize('menu', ['manage_peserta', 'View']);
-        $f = $r->validate(['peserta' => 'nullable|integer|min:1']);
+        $f = $r->validate(['peserta' => 'nullable|integer|min:1', 'program' => 'nullable|integer|min:1']);
         $p = Sales::program($id);
         abort_unless($p->status === 'final', 404);
         $q = Participants::query($id)->when($f['peserta'] ?? null, fn ($w, $v) => $w->where('x.id', $v))->orderBy('x.id');
         $people = $q->get();
         abort_if($people->isEmpty(), 404);
-        $bytes = ParticipantPdf::make($p, $people, $kind);
+        $bytes = ParticipantPdf::make($p, $people, $kind, isset($f['program']) ? (int) $f['program'] : null);
         write_log('Manage Peserta', 'Cetak', 'Cetak '.$kind.' '.Sales::display($p), null, 'penjualan_program', $id, Sales::display($p));
 
         return QuotationPdf::response($bytes, $kind.'-'.$id.'.pdf');

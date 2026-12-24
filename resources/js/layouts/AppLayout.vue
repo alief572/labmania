@@ -7,7 +7,8 @@ import { navigationBreadcrumb, navigationSections } from '../composables/navigat
 import Toast from '../components/Toast.vue';
 import Highlight from '../components/Highlight.vue';
 
-defineProps<{ title: string; fullWidth?: boolean }>();
+// activeUrl: halaman yang dibuka dari menu lain tetap menandai menu asalnya.
+const props = defineProps<{ title: string; fullWidth?: boolean; activeUrl?: string }>();
 const page = usePage<SharedProps>();
 const open = ref(false);
 const collapsed = ref(false);
@@ -28,9 +29,10 @@ watch(search, value => {
     else searchTimer = setTimeout(applySearch, 250);
 }, { flush: 'sync' });
 onBeforeUnmount(() => clearTimeout(searchTimer));
-const menus = computed(() => navigationSections(page.props.navigation, page.url, searchQuery.value));
-const currentSection = computed(() => navigationSections(page.props.navigation, page.url).find(section => section.groups.some(group => group.items.some(item => item.active))));
-const breadcrumb = computed(() => navigationBreadcrumb(page.props.navigation, page.url));
+const url = computed(() => props.activeUrl ?? page.url);
+const menus = computed(() => navigationSections(page.props.navigation, url.value, searchQuery.value));
+const currentSection = computed(() => navigationSections(page.props.navigation, url.value).find(section => section.groups.some(group => group.items.some(item => item.active))));
+const breadcrumb = computed(() => navigationBreadcrumb(page.props.navigation, url.value));
 const name = computed(() => page.props.auth?.nm_lengkap || page.props.auth?.username || '');
 const icons: Record<string, string> = {
     'Penjualan Program': 'M3 3v18h18M7 15l4-4 3 3 5-6',

@@ -25,7 +25,7 @@ const save = () => confirmation.form(form, 'post', '/master/product', { title: `
 <template>
     <Head title="Tambah Product" />
     <AppLayout title="Product" full-width>
-        <PageHead title="Tambah Product" />
+        <PageHead title="Tambah Product" description="Isi judul, lalu susun satu atau lebih kombinasi atribut. Saat disimpan, setiap baris menjadi satu paket produk dengan nomor sendiri." />
         <form class="product-form" @submit.prevent="save">
             <section class="panel">
             <FormField id="cf-judul" label="Judul" :error="form.errors.judul" v-slot="{ describedBy, invalid }">

@@ -10,15 +10,15 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import { rupiah as money } from '../../composables/costing';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 import type { OpsProgram } from '../../types/operations';
-type Detail = { id: number; item: string; qty_kasbon: string; harga_kasbon: string; total_kasbon: string; qty: string; harga: string; keterangan: string; nota: { id: number; nama_file: string }[] };
+type Detail = { id: number; item: string; qty_kasbon: string; harga_kasbon: string; total_kasbon: string; qty: string; harga: string; keterangan: string; coa: string; akun: string; nota: { id: number; nama_file: string }[] };
 type Coa = { coa: string; akun: string };
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 const props = defineProps<{ program: OpsProgram & { alamat_customer?: string | null }; kasbon: { id: number; nomor: string; tipe_biaya: string; pengaju: string; deskripsi: string };
     details: Detail[]; report: { nomor: string; keterangan: string; alasan_selisih: string | null; alasan_tolak: string | null } | null; today: string;
-    coa: Record<'biaya_fixed' | 'biaya_variable' | 'piutang_kasbon' | 'uang_muka_kasbon' | 'hutang_reimburse', Coa> & { company: string } }>();
+    coa: Record<'piutang_kasbon' | 'uang_muka_kasbon' | 'hutang_reimburse', Coa> & { company: string } }>();
 const form = useForm({ keterangan: props.report?.keterangan ?? '', alasan_selisih: props.report?.alasan_selisih ?? '',
-    items: props.details.map(d => ({ id: d.id, qty: String(Number(d.qty)), harga: String(Math.round(Number(d.harga))), keterangan: d.keterangan ?? '' })), bukti: {} as Record<number, File> });
+    items: props.details.map(d => ({ id: d.id, qty: String(Number(d.qty)), harga: String(Math.round(Number(d.harga))), keterangan: d.keterangan ?? '' })), bukti: {} as Record<number, File[]> });
 const kategori = props.kasbon.tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost';
 const tgl = (iso?: string | null) => { if (!iso) return '—'; const d = new Date(`${iso.slice(0, 10)}T00:00:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
 const range = (a?: string | null, b?: string | null) => (!b || a === b ? tgl(a) : `${tgl(a)} s.d. ${tgl(b)}`);
@@ -30,14 +30,24 @@ const totalReal = computed(() => form.items.reduce((s, _i, n) => s + line(n), 0)
 const diff = computed(() => totalKasbon.value - totalReal.value);
 const selTag = computed(() => diff.value > 0 ? { cls: 'kas', text: `Lebih Kasbon ${money(diff.value)}` } : diff.value < 0 ? { cls: 'exp', text: `Lebih Expense ${money(-diff.value)}` } : { cls: 'bal', text: 'Balance' });
 const selNote = computed(() => diff.value > 0 ? 'Sisa kasbon yang harus dikembalikan pemohon' : diff.value < 0 ? 'Kekurangan yang diganti perusahaan (reimburse)' : 'Pengeluaran aktual sama dengan kasbon');
-const hasNota = (n: number) => !!form.bukti[props.details[n].id] || props.details[n].nota.length > 0;
-const notaText = (n: number) => form.bukti[props.details[n].id]?.name ?? (props.details[n].nota.length ? '' : line(n) > 0 ? 'Bukti nota wajib diisi' : '-');
+const picked = (n: number) => form.bukti[props.details[n].id] ?? [];
+const hasNota = (n: number) => picked(n).length > 0 || props.details[n].nota.length > 0;
+const notaText = (n: number) => picked(n).map(f => f.name).join(', ') || (props.details[n].nota.length ? '' : line(n) > 0 ? 'Bukti nota wajib diisi' : '-');
 
 // Preview jurnal (mockup erJrows / erJtable).
 const journal = computed(() => {
-    const cost = props.kasbon.tipe_biaya === 'fixed' ? props.coa.biaya_fixed : props.coa.biaya_variable, d = diff.value, nomor = props.kasbon.nomor;
+    const d = diff.value, nomor = props.kasbon.nomor;
     const out: { coa: string; akun: string; desc: string; d: number; k: number; cls?: string }[] = [];
-    if (totalReal.value > 0) out.push({ ...cost, desc: `${cost.akun} (${nomor})`, d: totalReal.value, k: 0 });
+    // Satu baris debit per akun, seperti di server.
+    const biaya = new Map<string, { coa: string; akun: string; items: string[]; d: number }>();
+    props.details.forEach((x, i) => {
+        if (!(line(i) > 0)) return;
+        const g = biaya.get(x.coa) ?? { coa: x.coa, akun: x.akun, items: [], d: 0 };
+        g.items.push(x.item);
+        g.d += line(i);
+        biaya.set(x.coa, g);
+    });
+    out.push(...[...biaya.values()].map(g => ({ coa: g.coa, akun: g.akun, desc: `${g.items.join(', ')} (${nomor})`, d: g.d, k: 0 })));
     if (d > 0) out.push({ ...props.coa.piutang_kasbon, desc: 'Piutang kelebihan kasbon (menunggu pengembalian)', d, k: 0, cls: 'g' });
     out.push({ ...props.coa.uang_muka_kasbon, desc: `Penutupan uang muka ${nomor}`, d: 0, k: totalKasbon.value });
     if (d < 0) out.push({ ...props.coa.hutang_reimburse, desc: 'Lebih expense (reimburse ke pemohon)', d: 0, k: -d, cls: 'r' });
@@ -49,9 +59,11 @@ const jSum = (key: 'd' | 'k') => journal.value.reduce((s, x) => s + x[key], 0);
 const tried = ref(false), ketError = ref(''), itemError = ref('');
 const missing = computed(() => form.items.map((_i, n) => n).filter(n => line(n) > 0 && !hasNota(n)));
 const pick = (id: number, e: Event) => {
-    const input = e.target as HTMLInputElement, file = input.files?.[0];
-    if (file && file.size > 2 * 1024 * 1024) { itemError.value = `${file.name} lebih dari 2 MB.`; input.value = ''; return; }
-    if (file) form.bukti[id] = file; else delete form.bukti[id];
+    const input = e.target as HTMLInputElement, files = Array.from(input.files ?? []);
+    const big = files.find(f => f.size > 2 * 1024 * 1024);
+    input.value = '';
+    if (big) { itemError.value = `${big.name} lebih dari 2 MB.`; return; }
+    if (files.length) form.bukti[id] = [...(form.bukti[id] ?? []), ...files].slice(0, 10);
 };
 function submit() {
     tried.value = true; ketError.value = ''; itemError.value = '';
@@ -106,10 +118,12 @@ const back = appUrl(`/expense-report/program/${props.program.id}`);
                             <td class="money"><input v-model="form.items[n].qty" class="input sm er-qty" type="number" min="0" max="99999999.99" step="0.5" :aria-label="`Qty realisasi ${d.item}`" required /></td>
                             <td class="money"><MoneyInput v-model="form.items[n].harga" class="er-nom" :aria-label="`Nominal realisasi ${d.item}`" required /></td>
                             <td class="money"><b>{{ money(line(n)) }}</b></td>
-                            <td><label class="btn btn-outline sm er-upload">{{ hasNota(n) ? 'Ganti Nota' : 'Unggah Nota' }}<input class="sr-only" type="file" accept=".jpg,.jpeg,.png,.pdf" :aria-label="`Bukti nota ${d.item}`" @change="pick(d.id, $event)" /></label>
+                            <td><label class="btn btn-outline sm er-upload">{{ hasNota(n) ? 'Tambah Nota' : 'Unggah Nota' }}<input class="sr-only" type="file" multiple accept=".jpg,.jpeg,.png,.pdf" :aria-label="`Bukti nota ${d.item}`" @change="pick(d.id, $event)" /></label>
                                 <div v-if="notaText(n)" class="hint">{{ notaText(n) }}</div><FileLink v-for="f in (form.bukti[d.id] ? [] : d.nota)" :key="f.id" :href="`/documents/expense_report/${f.id}`" :name="f.nama_file" />
+                                <button v-if="form.bukti[d.id]" type="button" class="btn btn-ghost sm" @click="delete form.bukti[d.id]">Batal pilihan</button>
+                                <span v-if="form.bukti[d.id] && d.nota.length" class="hint">Unggahan baru menggantikan nota lama.</span>
                                 <span class="hint">JPG, PNG, PDF (maks. 2 MB)</span></td>
-                            <td><textarea v-model="form.items[n].keterangan" class="input sm er-ket" rows="2" maxlength="255" placeholder="Catatan pengeluaran…" :aria-label="`Keterangan ${d.item}`" /></td>
+                            <td><textarea v-model="form.items[n].keterangan" class="input sm er-ket" rows="2" maxlength="300" placeholder="Catatan pengeluaran…" :aria-label="`Keterangan ${d.item}`" /></td>
                         </tr>
                     </tbody>
                     <tfoot><tr><td colspan="4" class="money">Total Pagu Kasbon</td><td class="money"><b>{{ money(totalKasbon) }}</b></td><td colspan="2" class="money">Total Realisasi Expense</td><td class="money"><b>{{ money(totalReal) }}</b></td><td class="money">Selisih Netto</td><td class="money"><b>{{ money(diff) }}</b></td></tr></tfoot>
@@ -128,7 +142,7 @@ const back = appUrl(`/expense-report/program/${props.program.id}`);
                         <tbody><tr v-for="(j, n) in journal" :key="n" :class="j.cls ? `er-j-${j.cls}` : ''"><td class="nowrap">{{ tgl(today) }}</td><td class="code">{{ j.coa }}</td><td>{{ coa.company }}</td><td>{{ j.akun }}</td><td>{{ j.desc }}</td><td class="money">{{ money(j.d) }}</td><td class="money">{{ money(j.k) }}</td></tr></tbody>
                         <tfoot><tr><td colspan="5"><b>Total Balancing Jurnal</b></td><td class="money"><b>{{ money(jSum('d')) }}</b></td><td class="money"><b>{{ money(jSum('k')) }}</b></td></tr></tfoot>
                     </table></div>
-                    <p class="hint">Nomor COA masih placeholder.</p>
+                    <p class="hint">Akun biaya mengikuti COA di Master Rate.</p>
                 </div>
             </section>
 
@@ -170,7 +184,8 @@ const back = appUrl(`/expense-report/program/${props.program.id}`);
 .er-in .er-qty { width: 72px; min-width: 0; text-align: right; }
 .er-in :deep(.er-nom), .er-in :deep(.money-input) { width: 124px; min-width: 0; }
 .er-in .er-ket { width: 150px; min-width: 0; }
-.er-upload { cursor: pointer; white-space: nowrap; display: inline-flex; width: auto; }
+.er-upload { position: relative; cursor: pointer; white-space: nowrap; display: inline-flex; width: auto; }
+.er-upload input[type="file"] { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
 .er-upload:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
 .er-in .hint { display: block; margin: 4px 0 0; font-size: 12px; }
 .er-in tfoot td, .er-jt tfoot td { border-top: 2px solid var(--line); background: var(--navy-50); }

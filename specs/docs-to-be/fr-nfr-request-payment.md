@@ -181,3 +181,17 @@ Perubahan tabel yang sudah ada: tidak ada kolom baru di `pengajuan_biaya`; statu
 | Q-RP-09 | Kelebihan kasbon (selisih Expense Report positif, karyawan mengembalikan uang) dicatat di modul mana? Bukan sumber RP. |
 | Q-RP-10 | Cash/PR non-PO, Hutang Petty Cash VUCA/Sustain, dan Pengembalian PPh Sendigs belum ada di Labmania; ditambahkan sebagai sumber bila modulnya dikloning. |
 | Q-RP-11 | Plan Cash Flow per PGJ dan paket PDF dokumen (Record Sendigs) ditunda; perlu? |
+
+## 11. Draf 4: Tanggal Dibutuhkan sebagai batas bayar (RP-TDB) · 22-12-2026
+
+Sumber: `input/Invoice & Pengajuan/2026-12-22-tanggal-dibutuhkan-request-payment/` `[TDB]`. Tanpa migrasi.
+
+| ID | Kebutuhan | Sumber |
+|---|---|---|
+| RP-TDB-01 | Daftar Request Payment menampilkan baris **Dibutuhkan** paling bawah di kolom Tanggal. Urutan daftar tidak berubah | `[TDB-1]`, `[TDB-4]` |
+| RP-TDB-02 | Atur Pembayaran, Approval, dan Record per transaksi menampilkan baris yang sama (di bawah nomor dokumen; di Record di bawah tanggal bayar). Export Excel Request Payment mendapat kolom Tanggal Dibutuhkan | `[TDB-1]`; letak `[USULAN]` |
+| RP-TDB-03 | Penanda **Lewat** (merah) bila tanggal sudah terlewat, dan hitung mundur (oranye) bila tinggal 3 hari atau kurang; hanya untuk yang belum dibayar. Record tanpa penanda | `[TDB-2]`, `[TDB-3]` |
+| RP-TDB-04 | Sumber: Pengajuan Biaya (`tgl_dibutuhkan`); Kasbon PR dari PR asal (Departemen: `pr_departemen_detail.tanggal` paling awal; Stok: `pr_stok_header.tgl_dibutuhkan`; Asset: `pr_asset_detail.tgl_dibutuhkan` paling awal); Invoice PO dari PR item yang masuk PO, tanggal paling awal | `[TDB-4]`; tanggal paling awal `[USULAN]` |
+| RP-TDB-05 | Direct Expense, Reimburse Expense, Transport, Periodik, Refill, dan data lama tanpa tanggal tidak menampilkan baris Dibutuhkan | `[TDB-5]` |
+
+Halaman Payment tidak diubah `[TDB-6]`.

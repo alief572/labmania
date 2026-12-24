@@ -4,7 +4,7 @@ import { useConfirmedMutation } from "../../composables/confirmedMutation";
 import ServerTable from "../../components/ServerTable.vue";
 import ActionMenu from "../../components/ActionMenu.vue";
 import { computed, ref, watch } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import PageHead from '../../components/PageHead.vue';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
@@ -15,19 +15,31 @@ import StatusBadge from '../../components/StatusBadge.vue';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 
-type Row = { id: number; kode: string; nama: string; aktif: number };
+type Row = { id: number; kode: string; nama: string; aktif: number; created_date: string | null };
 const props = defineProps<{
-    slug: string; label: string; filters: { q: string; status: string };
+    slug: string; label: string; nextKode: string; filters: { q: string; status: string };
     can: { add: boolean; manage: boolean };
 }>();
 const filter = ref({ ...props.filters });
 const presentation = computed(() => ({
-    'jenis-produk': { code: 'Kode Jenis Produk', name: 'Jenis Produk' },
+    'jenis-produk': { code: 'Kode Jenis Product', name: 'Jenis Product' },
     'jenis-sertifikat': { code: 'Kode Sertifikat', name: 'Jenis Sertifikat' },
     'jenis-bidang': { code: 'Kode Bidang', name: 'Jenis Bidang' },
-    'varian-pelaksanaan': { code: 'Kode Varian', name: 'Varian' },
-} as Record<string, { code: string; name: string }>)[props.slug]);
+    'varian-pelaksanaan': { code: 'Kode Varian', name: 'Varian', form: 'Jenis Varian' },
+} as Record<string, { code: string; name: string; form?: string }>)[props.slug]);
 const usedIn = computed(() => 'form Product dan Peserta');
+// Subjudul halaman mengikuti mockup to-be (Varian Pelaksanaan kembali di to-be, 06-11-2026).
+const description = computed(() => ({
+    'jenis-produk': 'Jenis produk yang dijual Labmania, mis. Pelatihan atau Sertifikasi.',
+    'jenis-sertifikat': 'Jenis sertifikat yang diterima peserta, mis. Sertifikat BNSP.',
+    'jenis-bidang': 'Bidang keilmuan/standar yang dibahas di pelatihan. Juga dipakai untuk mengelompokkan peserta.',
+    'varian-pelaksanaan': 'Cara melaksanakan suatu jenis bidang.',
+} as Record<string, string>)[props.slug]);
+// Lihat Riwayat (LOG-FR-02): hanya untuk pengguna yang boleh membuka Activity Log, ke log yang difilter per baris.
+const page = usePage();
+const canLog = computed(() => ((page.props.permissions as Record<string, string[]>)?.activity_log ?? []).includes('View'));
+const historyUrl = (row: Row) => appUrl(`/activity-log?ref_table=${encodeURIComponent(tableName.value)}&ref_id=${row.id}`);
+const tableName = computed(() => ({ 'jenis-produk': 'ms_jenis_produk', 'jenis-sertifikat': 'ms_jenis_sertifikasi', 'jenis-bidang': 'ms_jenis_bidang', 'varian-pelaksanaan': 'ms_varian_pelaksanaan' } as Record<string, string>)[props.slug]);
 watch(() => filter.value.status, () => { appliedFilters.value = { ...filter.value }; table.value?.reload(true); });
 const editing = ref<Row | null>(null);
 const adding = ref(false);
@@ -47,35 +59,35 @@ const toggle = (row: Row) => confirmation.visit('post', `/master/${props.slug}/$
 const table = ref<InstanceType<typeof ServerTable> | null>(null);
 const reload = () => table.value?.reload();
 const appliedFilters = ref({ ...props.filters });
-const columns = computed(() => [{ title: 'No', orderable: false }, { title: presentation.value?.code || 'Kode', orderable: true }, { title: presentation.value?.name || 'Nama', orderable: true }, { title: 'Status', orderable: true }, { title: props.slug === 'jenis-produk' ? 'Aksi' : 'Action', orderable: false }]);
+const columns = computed(() => [{ title: 'No', orderable: false }, { title: presentation.value?.code || 'Kode', orderable: true }, { title: presentation.value?.name || 'Nama', orderable: true }, { title: 'Status', orderable: true }, { title: 'Action', orderable: false }]);
 </script>
 
 <template>
     <Head :title="label" />
     <AppLayout :title="label" full-width>
-        <PageHead :title="label"><button v-if="can.add" type="button" class="primary" @click="open(null)" :disabled="confirming">+ Tambah {{ label }}</button></PageHead>
+        <PageHead :title="label" :description="description"><button v-if="can.add" type="button" class="primary" @click="open(null)" :disabled="confirming">+ Tambah {{ label }}</button></PageHead>
         <p class="notice" :class="{ 'jenis-produk-notice': slug === 'jenis-produk' }">Data master <strong>tidak dapat dihapus</strong>; gunakan <strong>Nonaktifkan</strong>. Data nonaktif tidak muncul sebagai pilihan di {{ usedIn }}.</p>
         <div :class="{ 'jenis-produk-list': slug === 'jenis-produk' }">
-            <div class="filters">
-                <label class="grow">Cari<input v-model="filter.q" type="search" maxlength="100" placeholder="Cari kode atau nama…" /></label>
-                <label>Status<select v-model="filter.status"><option value="all">Semua status</option><option value="on">Aktif</option><option value="off">Nonaktif</option></select></label>
+            <div class="filters filters-compact">
+                <label class="search"><span class="sr-only">Cari</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg><input v-model="filter.q" type="search" maxlength="100" placeholder="Cari kode atau nama…" /></label>
+                <label><span class="sr-only">Status</span><select v-model="filter.status"><option value="all">Semua status</option><option value="on">Aktif</option><option value="off">Nonaktif</option></select></label>
             </div>
             <ServerTable ref="table" :url="appUrl(`/master/${props.slug}/data`)" :columns="columns" :filters="appliedFilters" :keyword="filter.q" :label="label">
                 <template #cell-0="{ number }">{{ number }}</template>
                 <template #cell-1="{ row }"><span class="code">{{ row.kode }}</span></template>
                 <template #cell-2="{ row }">{{ row.nama }}</template>
                 <template #cell-3="{ row }"><StatusBadge :active="row.aktif" /></template>
-                <template #cell-4="{ row }"><ActionMenu v-if="can.manage"><button type="button" @click="open(row)" :disabled="confirming">Edit</button><button type="button" @click="toggle(row)" :disabled="confirming">{{ row.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button></ActionMenu></template>
+                <template #cell-4="{ row }"><ActionMenu v-if="can.manage || (canLog && row.created_date)"><template v-if="can.manage"><button type="button" @click="open(row)" :disabled="confirming">Edit</button><button type="button" @click="toggle(row)" :disabled="confirming">{{ row.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button></template><template v-if="canLog && row.created_date"><div v-if="can.manage" class="menu-sep" role="separator"></div><Link :href="historyUrl(row)">Lihat Riwayat</Link></template></ActionMenu></template>
             </ServerTable>
         </div>
 
-        <ConfirmDialog v-if="adding || editing" :title="editing ? `Edit ${label} ${editing.kode}` : `Tambah ${label}`" :busy="form.processing || confirming" @confirm="save" @cancel="close">
+        <ConfirmDialog v-if="adding || editing" :title="editing ? `Edit ${label}` : `Tambah ${label}`" :busy="form.processing || confirming" @confirm="save" @cancel="close">
             <div :class="{ 'jenis-produk-form': slug === 'jenis-produk' }">
                 <FormField id="akode" :label="presentation?.code || 'Kode'" hint="Diisi otomatis oleh sistem saat disimpan" v-slot="{ describedBy }">
-                    <input id="akode" :value="editing?.kode || ''" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" />
+                    <input id="akode" :value="editing?.kode || nextKode" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" />
                 </FormField>
-                <FormField id="nama" :label="presentation?.name || 'Nama'" :error="form.errors.nama" v-slot="{ describedBy, invalid }">
-                    <input id="nama" v-model="form.nama" maxlength="100" required :placeholder="`Ketik ${(presentation?.name || 'nama').toLowerCase()}`" :aria-invalid="invalid" :aria-describedby="describedBy" @keydown.enter.prevent="save" />
+                <FormField id="nama" :label="presentation?.form || presentation?.name || 'Nama'" :error="form.errors.nama" v-slot="{ describedBy, invalid }">
+                    <input id="nama" v-model="form.nama" maxlength="100" required :placeholder="`Ketik ${(presentation?.form || presentation?.name || 'nama').toLowerCase()}`" :aria-invalid="invalid" :aria-describedby="describedBy" @keydown.enter.prevent="save" />
                 </FormField>
             </div>
         </ConfirmDialog>
@@ -107,7 +119,7 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
     border-bottom: 1px solid var(--line);
     border-radius: 0;
 }
-.jenis-produk-list .filters label { min-width: 0; max-width: none; flex: 1 1 100%; }
+
 .jenis-produk-list :deep(input), .jenis-produk-list :deep(select) { border-color: #6F7F94; }
 .jenis-produk-list :deep(.server-table) { margin: 0; padding: 16px; border: 0; border-radius: 0; box-shadow: none; }
 .jenis-produk-list :deep(table.dataTable th), .jenis-produk-list :deep(table.dataTable td) { vertical-align: middle; }
@@ -122,8 +134,4 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: pres
 .jenis-produk-form :deep(input[aria-invalid=true]) { border-color: #9C2636; }
 .jenis-produk-form :deep(input[readonly]) { background: var(--navy-50); color: var(--ink-70); font-family: var(--mono); }
 .jenis-produk-form :deep(small) { color: var(--ink-70); }
-@media (min-width: 600px) {
-    .jenis-produk-list .filters .grow { flex: 1 1 280px; }
-    .jenis-produk-list .filters label:not(.grow) { flex: 0 1 200px; }
-}
 </style>

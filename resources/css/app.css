@@ -78,7 +78,7 @@ h2 { margin-top: 0; font-size: 18px; }
 .filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 20px 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: white; }
 .filters label { min-width: 140px; max-width: 260px; flex: 1; }
 .filters > a { padding: 10px; }
-.table-wrap { overflow: auto; max-width: 100%; }
+.table-wrap { position: relative; overflow: auto; max-width: 100%; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 thead { background: var(--navy-50); }
@@ -157,6 +157,8 @@ summary { min-height: 44px; padding: 8px 0; color: #14304F; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .form-grid label, .field { display: block; }
 .form-grid label span, .field > span { display: block; margin-bottom: 6px; font-weight: 600; }
+/* Bintang wajib tetap sebaris dengan judul isian (aturan di atas menjadikan span judul satu baris penuh). */
+.form-grid label span.req, .field > span.req { display: inline; margin: 0; }
 .field > label { margin-bottom: 6px; }
 .field > label > span { display: inline; margin-bottom: 0; }
 .form-grid .wide { grid-column: 1 / -1; }
@@ -205,6 +207,17 @@ textarea { width: 100%; padding: 8px 10px; border: 1px solid #6F7F94; border-rad
 .dash-list .code { font-weight: 700; }
 .dash-card .money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dash-card .empty, .dash-empty { margin: 4px 0 0; padding: 0; text-align: left; color: var(--ink-50); font-size: 13px; }
+.batch-card > .dash-empty { padding: 16px; }
+/* Daftar mockup to-be: toolbar ringkas dan tabel menempel ke tepi kartu. */
+.batch-card.list-card { padding: 0; }
+.batch-card.list-card .filters { padding: 14px 16px; }
+.batch-card.list-card .filters label.search { flex-basis: 380px; }
+.batch-card.list-card .server-table { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+.batch-card.list-card .dt-container, .batch-card.list-card .dt-layout-row { margin: 0; }
+.batch-card.list-card .dt-layout-row:not(.dt-layout-table) { padding: 10px 16px; }
+.batch-card.list-card .server-table table.dataTable { margin: 0 !important; }
+.batch-card.list-card .server-table table.dataTable th { padding: 10px 14px; }
+.batch-card.list-card .server-table table.dataTable td { padding: 11px 14px; vertical-align: middle; }
 .dash-link { cursor: pointer; }
 .dash-link:hover, .dash-link:hover > td { background: #F6F8FB; }
 .dash-list { list-style: none; margin: 0; padding: 0; }
@@ -268,7 +281,7 @@ details[open] > summary > .caret { transform: rotate(45deg); }
 .panel > .form-grid + .form-grid { margin-top: 16px; }
 .tabs { flex-wrap: wrap; background: white; padding: 0 16px; border-radius: 10px 10px 0 0; }
 .quotation-steps [aria-current=step] { border-bottom-color: var(--gold); background: var(--orange-50); color: var(--navy); }
-.content > dl, .panel > dl, .dialog-body > dl { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr); gap: 0; margin: 16px 0; }
+.content > dl:not(.summary), .panel > dl:not(.summary), .dialog-body > dl:not(.summary) { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr); gap: 0; margin: 16px 0; }
 dt, dd { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 dt { color: var(--muted); font-size: 13px; font-weight: 600; }
 dd { background: white; }
@@ -338,7 +351,7 @@ progress { accent-color: var(--gold); height: 8px; }
     .filters label { max-width: none; }
     .dash-grid { grid-template-columns: minmax(0, 1fr); }
     .form-grid { grid-template-columns: minmax(0, 1fr); }
-    .content > dl, .panel > dl, .dialog-body > dl { grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); }
+    .content > dl:not(.summary), .panel > dl:not(.summary), .dialog-body > dl:not(.summary) { grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); }
 }
 .section-number { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 50%; background: var(--navy); color: white; font-size: 13px; vertical-align: middle; }
 .cost-group + .cost-group { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; }
@@ -426,7 +439,13 @@ progress { accent-color: var(--gold); height: 8px; }
 
 .req { color: #7A5A00; }
 
-.filters .grow { flex: 2 1 280px; max-width: none; }
+.filters .grow { flex: 1 1 280px; max-width: 380px; }
+.filters.filters-compact { align-items: center; justify-content: flex-start; }
+.filters.filters-compact label { display: block; position: relative; flex: 0 0 auto; min-width: 0; max-width: none; margin: 0; }
+.filters.filters-compact label.search { flex: 0 1 320px; min-width: 200px; }
+.filters.filters-compact label.search input { width: 100%; padding-left: 34px; }
+.filters.filters-compact label select { width: 170px; }
+.filters-compact input, .filters-compact select { margin: 0; min-height: 38px; padding-top: 6px; padding-bottom: 6px; font-size: 13px; }
 .server-table[data-own-search] .dt-search { display: none; }
 
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
@@ -551,7 +570,7 @@ progress { accent-color: var(--gold); height: 8px; }
 .rs-dampak li { margin: 2px 0; }
 
 .mon-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-bottom:14px; }
-.mon-kpi { display:flex; flex-direction:column; align-items:flex-start; gap:8px; text-align:left; background:var(--surface,#fff); border:1px solid var(--line,#d8deea); padding:10px 12px; border-radius:9px; }
+.mon-kpi { display:flex; align-items:center; gap:10px; min-height:56px; text-align:left; background:var(--surface,#fff); border:1px solid var(--line,#d8deea); padding:10px 12px; border-radius:9px; }
 .mon-kpi b { font-size:20px; }
 .mon-kpi span { font-size:13px; }
 .mon-kpi.ada { border-left:4px solid var(--orange-600,#d97a2b); }
@@ -857,3 +876,61 @@ tr.is-off > td { color: var(--ink-50); }
 
 /* Ikon cetak di depan nomor dokumen (Request Payment, Record, Atur, Payment). */
 .rp-docnum { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Baris total rincian KPI Dashboard (mockup to-be: .dash-prev tfoot). Tabel server-side tidak punya tfoot, jadi total dibuat sebagai bar di bawah tabel. */
+.dash-total { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 12px; padding: 10px 12px; border-top: 2px solid var(--line); background: var(--navy-50); font-size: 13.5px; }
+.dash-total b.pos, .dash-total b.neg { font-weight: 700; }
+.table-wrap tfoot td { border-top: 2px solid var(--line); background: var(--navy-50); }
+small .tag { font-size: 10.5px; padding: 0 6px; }
+
+/* Tombol aksi utama di kepala halaman berwarna emas, seperti mockup to-be (.btn-accent). Aksi berisiko (.danger) tetap gelap. */
+.page-head-actions > .primary:not(.danger), .page-head > .primary:not(.danger) { background: var(--orange); border-color: var(--orange); color: var(--ink); }
+.page-head-actions > .primary:not(.danger):hover:not(:disabled), .page-head > .primary:not(.danger):hover:not(:disabled) { background: var(--orange-600); border-color: var(--orange-600); color: var(--ink); }
+
+/* Ikon gear kolom Action mengikuti mockup: 16px, garis 2. */
+.gear svg { width: 16px; height: 16px; stroke-width: 2; }
+
+/* Panah urutan kolom tersembunyi seperti mockup (tanpa panah). Sort tetap berfungsi: panah samar muncul saat kursor di header, dan jelas di kolom yang sedang diurutkan. */
+.server-table .dt-container { --dt-order-arrow_opacity: 0; }
+.server-table table.dataTable thead th.dt-orderable-asc:hover, .server-table table.dataTable thead th.dt-orderable-desc:hover { --dt-order-arrow_opacity: .35; outline: 0; }
+
+@media (max-width: 640px) {
+    .server-table .dt-scroll-headInner table.dataTable, .server-table .dt-scroll-body table.dataTable { min-width: 640px; }
+}
+.items .meta { display: block; margin-top: 2px; color: var(--ink-70); font-size: 12px; }
+.items .meta.diff { color: var(--orange-600); }
+.items .meta:empty { display: none; }
+.swal2-html-container { white-space: pre-line; }
+/* Detail Sales Order dan Surat Kerja Trainer: kartu berisi pasangan label dan nilai (mockup .ivc-sec, .qv-kv, .totals). */
+.so-detail > .panel, .so-detail > .kv-grid { margin-top: 16px; }
+.so-detail .panel > h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; padding: 0; border: 0; font-size: 15px; color: var(--navy); }
+.so-detail .panel > h2 .muted { font-weight: 400; font-size: 12.5px; }
+.so-detail .section-number { width: 26px; height: 26px; margin-right: 0; font-size: 13px; }
+.kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.kv-grid > .panel { margin-top: 0; }
+.kv-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.kv-list dt, .kv-list dd { margin: 0; padding: 0; border: 0; font-size: 13px; }
+.kv-list dd { font-weight: 600; }
+.kv-list .pre { white-space: pre-line; }
+.kv-totals { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; margin: 0; }
+.kv-totals dt, .kv-totals dd { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.kv-totals dd { text-align: right; font-variant-numeric: tabular-nums; }
+.kv-totals .muted { font-size: 12px; font-weight: 400; }
+.kv-totals .grand { background: var(--navy-50); font-weight: 700; color: var(--navy); border-top: 2px solid var(--line); }
+@media (max-width: 860px) { .kv-grid { grid-template-columns: 1fr; gap: 16px; } }
+@media (max-width: 600px) { .kv-list { grid-template-columns: 1fr; gap: 4px; } .kv-list dd { margin-bottom: 8px; } }
+/* Label jenis pengajuan biaya (mockup .tag-pb-*). */
+.tag-pb-kasbon { background: var(--navy-50); border-color: var(--navy-100); color: var(--navy); }
+.tag-pb-direct_payment { background: var(--orange-50); border-color: rgba(213, 163, 32, .5); color: var(--ink); }
+
+/* Daftar sesuai mockup to-be: toolbar satu baris (label hanya untuk pembaca layar), isi sel rata tengah, nomor tidak membungkus, judul tebal. */
+.toolbar.tb-list { align-items: center; }
+.toolbar.tb-list label:not(.search) { display: contents; }
+.toolbar.tb-list .search, .toolbar.tb-list .search input { height: 44px; margin: 0; }
+.toolbar.tb-list .search { min-width: 240px; }
+.toolbar.tb-list select { width: auto; max-width: 220px; margin: 0; }
+.list-mid tbody td, .list-mid tbody td.dt-type-numeric { vertical-align: middle; }
+.list-mid .nomor { white-space: nowrap; text-decoration: none; }
+.list-mid a.nomor:hover { text-decoration: underline; text-underline-offset: 3px; }
+.list-mid td.list-title { font-weight: 600; min-width: 200px; }
+.list-mid td.list-title small { font-weight: 400; }

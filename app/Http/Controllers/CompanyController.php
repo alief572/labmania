@@ -50,6 +50,8 @@ class CompanyController extends Controller
 
         return Inertia::render('Master/Company', [
             'filters' => ['q' => $f['q'] ?? '', 'jenis' => $f['jenis'] ?? ''], 'jenis' => config('labmania.jenis_instansi'),
+            // Pratinjau kode berikutnya di modal Tambah (hanya baca); kode asli dibuat saat disimpan.
+            'nextKode' => CodeGenerator::next('master_customer', config('labmania.code_prefix.company'), 'id_customer'),
             'can' => ['add' => Gate::allows('menu', [self::MENU, 'Add']), 'manage' => Gate::allows('menu', [self::MENU, 'Manage']), 'delete' => Gate::allows('menu', [self::MENU, 'Delete'])],
         ]);
     }
@@ -63,7 +65,7 @@ class CompanyController extends Controller
             'id_prov' => 'nullable|string|max:20', 'provinsi' => 'nullable|string|max:100', 'id_kab' => 'nullable|string|max:20', 'kabupaten' => 'nullable|string|max:100',
             'telp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'email' => 'nullable|email|max:150', 'picNama' => 'nullable|string|max:100', 'picJabatan' => 'nullable|string|max:100',
             'picTelp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'picEmail' => 'nullable|email|max:150', 'npwp' => 'nullable|string|max:40',
-            'perlakuan_ppn' => 'nullable|in:PKP,WAPU,KB',
+            'perlakuan_ppn' => 'nullable|in:PKP,WAPU,KB,NONPKP',
         ], [
             'nama.required' => 'Nama Company wajib diisi.', 'jenis.in' => 'Jenis Instansi tidak valid.',
             'telp.regex' => 'Nomor hanya angka, 9–15 digit.', 'email.email' => 'Format email tidak valid.',

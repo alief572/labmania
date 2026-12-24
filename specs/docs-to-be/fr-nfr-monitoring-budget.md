@@ -8,6 +8,8 @@
 - **Mockup:** `ui-mockup/produk-to-be/Labmania.html` → Pengajuan Biaya › Monitoring Budget (`mod-pengajuan-biaya.js`)
 - **Database:** tidak ada tabel baru; laporan dihitung dari `penjualan_program_biaya`, `pengajuan_biaya(_detail)` (termasuk kolom overbudget), `expense_report(_detail)`.
 
+> **Perubahan 21-12-2026 `[RO]`:** overbudget diajukan lewat dokumen **Request Over Budget** (lihat `fr-nfr-pengajuan-biaya.md`). Riwayat Overbudget menampilkan dokumen tersebut bersama overbudget pada pengajuan lama; angka budget dan "overbudget menunggu" menghitung request (tabel `pengajuan_ob`, `pengajuan_ob_detail`).
+
 Penomoran memakai awalan **MB-**.
 
 ## Penanda sumber

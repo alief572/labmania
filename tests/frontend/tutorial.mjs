@@ -16,6 +16,8 @@ assert.equal(tutorialKey('Sales/Form', { program: { id: 1 } }), 'qtForm');
 assert.equal(tutorialKey('Quotation/Form', { quotation: { id: 1, status: 'deal' } }), 'qtnDetail');
 assert.equal(tutorialKey('SalesOrder/Index', { tab: 'surat' }), 'skt');
 assert.equal(tutorialKey('Refund/Index', { mode: 'approval' }), 'rfAppr');
+assert.equal(tutorialKey('ExpenseLap/Index', { mode: 'own' }), 'xl');
+assert.equal(tutorialKey('ExpenseLap/Index', { mode: 'all' }), 'xlAll');
 assert.equal(tutorialKey('Expenses/Program', { creating: true }), 'pbForm');
 for (const steps of Object.values(tutorials)) {
     assert.ok(steps.length > 1);

@@ -1,6 +1,6 @@
 // Bentuk data Request Payment dari RequestPaymentController (daftar, ringkasan, riwayat penolakan).
 export type RpRow = {
-    id: number; nomor: string; jenis: string; kategori: string; sumber: string; taxable: boolean; ppn_allowed?: boolean; pph_base?: string; print_url: string | null; tanggal: string; deskripsi: string; total: string; approved_date: string | null;
+    id: number; nomor: string; jenis: string; kategori: string; sumber: string; taxable: boolean; ppn_allowed?: boolean; pph_base?: string; print_url: string | null; tanggal: string; deskripsi: string; total: string; approved_date: string | null; tgl_dibutuhkan: string | null;
     bank: string; no_rekening: string; nama_rekening: string; program: string; pemohon: string | null; alasan_tolak_terakhir: string | null;
 };
 export type RpSummary = { jumlah: number; total: string; per_jenis: Record<string, { jumlah: number; total: string }> };
@@ -30,14 +30,14 @@ export type RpBatch = {
 export type RpItem = {
     id: number; id_pengajuan_biaya: number | null; id_refill?: number | null; dpp: string; flag_ppn: number; flag_pph21: number; flag_pph23: number; nilai_ppn: string; nilai_pph: string; dibayarkan: string;
     id_rp_transfer: number | null; keterangan_finance: string | null; keputusan: 'menunggu' | 'disetujui' | 'ditolak'; alasan_tolak: string | null; nomor: string; jenis: string; sumber: string; kategori: string; print_url: string | null; ref: number;
-    tanggal: string; deskripsi: string; status_pengajuan: string; bank: string; no_rekening: string; nama_rekening: string; request_by: number; program: string;
+    tanggal: string; deskripsi: string; status_pengajuan: string; tgl_dibutuhkan: string | null; dibayar: boolean; bank: string; no_rekening: string; nama_rekening: string; request_by: number; program: string;
     pemohon: string | null; lampiran: { id: number; nama_file: string }[];
 };
 export const KEPUTUSAN_LABEL: Record<string, string> = { menunggu: 'Menunggu', disetujui: 'Disetujui', ditolak: 'Ditolak' };
 
 // ---- halaman Atur Pembayaran ---------------------------------------------------------------------------------------------------
 export type RpAturDoc = {
-    id: number; nomor: string; jenis: string; sumber: string; kategori: string; taxable: boolean; ppn_allowed?: boolean; pph_base?: string; print_url?: string | null; tanggal: string; deskripsi: string; total: string; bank: string; no_rekening: string;
+    id: number; nomor: string; jenis: string; sumber: string; kategori: string; taxable: boolean; ppn_allowed?: boolean; pph_base?: string; print_url?: string | null; tanggal: string; deskripsi: string; total: string; bank: string; no_rekening: string; tgl_dibutuhkan: string | null;
     nama_rekening: string; program: string; pemohon: string | null; ppn: boolean; pph21: boolean; pph23: boolean;
 };
 /** Digit polos dari isian bernominal ("16.500" -> "16500"); bagian setelah koma dibuang. */

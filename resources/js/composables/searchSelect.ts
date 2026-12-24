@@ -80,10 +80,12 @@ function open(select: HTMLSelectElement) {
         else if (e.key === 'Tab') close(false);
     });
 
-    // Di dalam <dialog> modal, panel harus ikut top layer agar tidak tertutup.
-    (select.closest('dialog') ?? document.body).append(box);
+    // Di dalam <dialog> modal dan popover tutorial (driver.js), panel ikut induknya agar tidak tertutup overlay.
+    // keyup ditahan supaya panah/Esc di kolom cari tidak ikut memindah atau menutup tutorial.
+    box.addEventListener('keyup', e => e.stopPropagation());
+    (select.closest('dialog, .driver-popover') ?? document.body).append(box);
     const r = select.getBoundingClientRect();
-    const below = innerHeight - r.bottom, flip = below < 260 && r.top > below;
+    const below = innerHeight - r.bottom, flip = below < 320 && r.top > below; // 320 = tinggi panel penuh
     box.style.left = `${r.left}px`;
     box.style.width = `${r.width}px`;
     if (flip) box.style.bottom = `${innerHeight - r.top + 4}px`; else box.style.top = `${r.bottom + 4}px`;

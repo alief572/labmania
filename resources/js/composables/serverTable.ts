@@ -6,7 +6,8 @@ export function tableQuery(data: object, filters: Record<string, string | number
         else query.append(key, String(value));
     }
     Object.entries(data).forEach(([key, value]) => append(key, value));
-    Object.entries(filters).forEach(([key, value]) => { if (key !== 'q' && value !== '') query.set(key, String(value)); });
+    // Filter yang dikosongkan kembali dari server sebagai null; jangan dikirim sebagai teks "null" (ditolak validasi, 422).
+    Object.entries(filters).forEach(([key, value]) => { if (key !== 'q' && value !== '' && value !== null && value !== undefined) query.set(key, String(value)); });
     return query;
 }
 

@@ -13,15 +13,15 @@ type Bank = { coa: string; akun: string };
 const props = defineProps<{
     report: { id: number; nomor: string; total_kasbon: string; total_realisasi: string; selisih: string; catatan_ditolak: string | null };
     kasbon: { nomor: string }; program: OpsProgram; journal: { pengembalian: Line[] }; today: string;
-    banks: Bank[]; coaPiutang: { coa: string; akun: string }; company: string;
+    banks: Bank[]; coaPiutang: { coa: string; akun: string }; company: string; asal: 'expense' | null;
 }>();
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
-const form = useForm({ kembali_bank: '', kembali_tanggal: props.today, bukti: null as File | null });
+const form = useForm({ asal: props.asal ?? '', kembali_bank: '', kembali_tanggal: props.today, bukti: [] as File[] });
 const local = ref<Record<string, string>>({});
 const clear = (k: string) => { delete local.value[k]; };
 const err = (k: string) => local.value[k] || form.errors[k as keyof typeof form.errors];
-const back = appUrl('/expense-report?tab=pengembalian');
+const back = appUrl(props.asal === 'expense' ? '/expense?tab=kembali' : '/expense-report?tab=pengembalian');
 const n = computed(() => Number(props.report.selisih));
 const tgl = (iso?: string | null) => { if (!iso) return '—'; const d = new Date(`${iso.slice(0, 10)}T00:00:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
 
@@ -35,23 +35,25 @@ const rows = computed(() => {
 });
 
 function pick(e: Event) {
-    const input = e.target as HTMLInputElement, file = input.files?.[0] ?? null;
+    const input = e.target as HTMLInputElement, files = Array.from(input.files ?? []);
+    const big = files.find((f) => f.size > 2 * 1024 * 1024);
+    input.value = '';
     delete local.value.bukti;
-    if (file && file.size > 2 * 1024 * 1024) { local.value.bukti = `${file.name} lebih dari 2 MB`; input.value = ''; return; }
-    form.bukti = file;
+    if (big) { local.value.bukti = `${big.name} lebih dari 2 MB`; return; }
+    form.bukti = [...form.bukti, ...files].slice(0, 10);
 }
 function submit() {
     const e: Record<string, string> = {};
     if (!form.kembali_bank) e.kembali_bank = 'Pilih bank tujuan transfer';
     if (!form.kembali_tanggal) e.kembali_tanggal = 'Isi tanggal transfer';
-    if (!form.bukti) e.bukti = 'Upload bukti transfer';
+    if (!form.bukti.length) e.bukti = 'Upload minimal satu bukti transfer';
     local.value = e;
     if (Object.keys(e).length) return;
     confirmation.form(form, 'post', `/expense-report/${props.report.id}/pengembalian`, { title: 'Kirim bukti transfer balik?', text: `Nominal ${money(n.value)} ke ${form.kembali_bank} dikirim ke Finance untuk diverifikasi.`, confirmLabel: 'Kirim Bukti' }, { forceFormData: true });
 }
 </script>
 <template>
-    <Head title="Pengembalian Kasbon" /><AppLayout title="Pengembalian Kasbon" full-width>
+    <Head title="Pengembalian Kasbon" /><AppLayout title="Pengembalian Kasbon" :active-url="asal === 'expense' ? '/expense' : undefined" full-width>
         <PageHead :title="`Pengembalian Kasbon: ${report.nomor}`" />
         <div v-if="report.catatan_ditolak" class="notice er-rev" role="status"><span><b>Bukti sebelumnya ditolak Finance.</b> Catatan: {{ report.catatan_ditolak }}. Silakan upload ulang bukti yang sesuai.</span></div>
         <form novalidate @submit.prevent="submit">
@@ -77,8 +79,8 @@ function submit() {
                         <small v-if="err('kembali_tanggal')" class="error">{{ err('kembali_tanggal') }}</small></label>
                     <label>Nominal Transfer<input class="input money-ro er-strong" :value="money(n)" readonly /><small class="hint">Harus sama dengan jumlah yang harus dikembalikan.</small></label>
                     <div class="er-field span3" :class="{ 'has-err': err('bukti') }"><span>Upload Bukti Transfer Balik <span class="req">*</span></span>
-                        <div class="er-upwrap"><label class="btn btn-outline sm er-upload">{{ form.bukti ? 'Ganti Bukti' : 'Unggah Bukti' }}<input class="sr-only" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-label="Upload bukti transfer balik" @change="pick" /></label>
-                            <span class="hint">{{ form.bukti ? form.bukti.name : 'Belum ada file' }}</span></div>
+                        <div class="er-upwrap"><label class="btn btn-outline sm er-upload">{{ form.bukti.length ? 'Tambah Bukti' : 'Unggah Bukti' }}<input class="sr-only" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" aria-label="Upload bukti transfer balik" @change="pick" /></label>
+                            <span class="hint">{{ form.bukti.length ? form.bukti.map((f) => f.name).join(', ') : 'Belum ada file' }}</span><button v-if="form.bukti.length" type="button" class="btn btn-ghost sm" @click="form.bukti = []">Batal pilihan</button></div>
                         <small v-if="err('bukti')" class="error">{{ err('bukti') }}</small><small v-else class="hint">JPG, PNG, PDF (maks. 2 MB)</small></div>
                 </div>
             </section>
@@ -112,7 +114,8 @@ function submit() {
 .money-ro { text-align: right; }
 .er-strong { font-weight: 700; }
 .er-upwrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-weight: 400; }
-.er-upload { cursor: pointer; white-space: nowrap; display: inline-flex; width: auto; }
+.er-upload { position: relative; cursor: pointer; white-space: nowrap; display: inline-flex; width: auto; }
+.er-upload input[type="file"] { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
 .er-upload:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
 .has-err .input { border-color: var(--orange-600); }
 .er-card .table-wrap { border-radius: 0; }

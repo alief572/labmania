@@ -1,0 +1,20 @@
+import { rupiah } from './costing';
+
+export type FinalizeInfo = { nomor: string; judul: string; jenis: string; company?: string | null; masters?: string[]; durasi: number; target: number; harga: number; pendapatan: number; hpp: number; profit: number; bep: number | null };
+
+/** Isi konfirmasi Finalkan Penjualan Program, urutan barisnya mengikuti mockup qtFinal (mod-program.js). */
+export function finalizeConfirmation(i: FinalizeInfo) {
+    const warnings: string[] = [];
+    if (i.profit < 0) warnings.push('Rugi — pendapatan belum menutup HPP.');
+    if (i.bep === null) warnings.push('Titik impas tidak tercapai.');
+    else if (i.bep > i.target) warnings.push(`Titik impas ${i.bep} peserta, di atas ${i.target} peserta.`);
+    const rows: [string, string][] = [['Penjualan', `${i.nomor || 'Draft'} — ${i.judul} (${i.jenis === 'b2b' ? 'B2B' : 'Public'})`]];
+    if ((i.masters?.length ?? 0) > 1) rows.push(['Master Program', i.masters!.join(' + ')]);
+    if (i.jenis === 'b2b' && i.company) rows.push(['Company', i.company]);
+    rows.push(['Durasi', `${i.durasi} hari`], ['Target peserta', `${i.target} peserta`], ['Harga jual', `${rupiah(i.harga)} / peserta`], ['Pendapatan', rupiah(i.pendapatan)], ['HPP', rupiah(i.hpp)], ['Profit', rupiah(i.profit)], ['Titik impas', i.bep === null ? 'tidak tercapai' : `${i.bep} peserta`]);
+    return {
+        title: 'Finalkan Penjualan Program',
+        text: `Setelah dikonfirmasi, Penjualan Program menjadi Final dan terkunci, lalu masuk ke Quotation untuk persiapan invoice. Pastikan angka peserta dan harga sudah final.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}${warnings.length ? `\n\n${warnings.join('\n')}` : ''}`,
+        confirmLabel: 'Ya, finalkan',
+    };
+}

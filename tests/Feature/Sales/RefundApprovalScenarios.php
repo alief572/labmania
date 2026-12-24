@@ -42,6 +42,20 @@ trait RefundApprovalScenarios
         $this->assertSame('menunggu', DB::table('sales_order_refund')->value('status'));
     }
 
+    /** Nomor bergaris miring tersimpan sebagai "\/" di JSON snapshot; pencarian harus tetap menemukannya, dan nama field JSON tidak ikut cocok. */
+    public function test_search_matches_snapshot_values_not_raw_json(): void
+    {
+        $s = json_decode($this->newRefund()->snapshot, true);
+        $find = fn (string $q) => $this->get('/refund?q='.urlencode($q))->assertOk()->viewData('page')['props']['rows']['total'];
+
+        foreach (['nomor_so', 'invoice', 'nomor_quotation'] as $key) {
+            $this->assertStringContainsString('/', $s[$key]);
+            $this->assertSame(1, $find($s[$key]), $key);
+        }
+        $this->assertSame(1, $find(mb_strtoupper($s['peserta'])), 'peka huruf');
+        $this->assertSame(0, $find('piutang'));
+    }
+
     public function test_approve_then_transfer_records_history_and_log(): void
     {
         $rf = $this->newRefund();

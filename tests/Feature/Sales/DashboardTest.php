@@ -25,7 +25,7 @@ class DashboardTest extends MasterTestCase
         DB::unprepared(file_get_contents(__DIR__.'/../../fixtures/sales_base.sql'));
         (require base_path('database/migrations/2026_11_13_130000_penjualan_quotation_to_be.php'))->up();
         foreach (['2026_11_14_090000_sales_order_invoice.php', '2026_11_14_100000_reschedule_refund.php', '2026_11_17_090000_quotation_top.php', '2026_11_18_100000_refund_approval.php',
-            '2026_11_19_090000_penjualan_batal_dampak.php', '2026_11_19_100000_reschedule_deal_ulang.php', '2026_11_19_110000_penjualan_multi_master.php'] as $migration) {
+            '2026_11_19_090000_penjualan_batal_dampak.php', '2026_11_19_100000_reschedule_deal_ulang.php', '2026_11_19_110000_penjualan_multi_master.php', '2027_01_25_090000_penjualan_lokasi_target_master.php', '2027_01_25_100000_quotation_cakupan.php'] as $migration) {
             (require base_path('database/migrations/'.$migration))->up();
         }
         $this->travelTo(now()->setDate(2026, 11, 13)->startOfDay());
@@ -109,11 +109,11 @@ class DashboardTest extends MasterTestCase
         $this->get('/')->assertOk()->assertInertia(function ($p) use ($b2bFinal, $loss) {
             $p->where('kpi.final', 4)->where('kpi.public', 3)->where('kpi.b2b', 1)->where('kpi.peserta', 40)
                 ->where('kpi.pendapatan', 10000000 + 20000000 + 1000000 + 10000000)->where('kpi.draft', 2)
-                ->has('jadwal', 3)->where('jadwal.0.id', $b2bFinal)->where('jadwal.0.company', 'Company Uji');
+                ->has('jadwal', 4)->where('jadwal.3.lewat', true)->where('jadwal.0.id', $b2bFinal)->where('jadwal.0.company', 'Company Uji');
             $todo = $p->toArray()['props']['todo'];
             $this->assertContains($loss, array_column(array_filter($todo, fn ($t) => $t['warn']), 'id'));
         });
-        $this->assertNotContains($past, array_column($this->get('/')->viewData('page')['props']['jadwal'], 'id'));
+        $this->assertSame($past, $this->get('/')->viewData('page')['props']['jadwal'][3]['id']);
     }
 
     public function test_datatable_pages_searches_and_keeps_full_totals(): void
@@ -153,5 +153,42 @@ class DashboardTest extends MasterTestCase
         $this->assertCount(1, $draft['penjualan']);
         $this->assertCount(0, $draft['master']);
         $this->getJson('/dashboard/kpi/lain')->assertNotFound();
+    }
+
+    public function test_satu_filter_periode_berlaku_untuk_seluruh_dashboard(): void
+    {
+        $des = $this->sale('2026-12-01', '2026-12-02', false, 1000000, 500000);
+        $jan = $this->sale('2027-01-05', '2027-01-06', false, 2000000, 500000);
+        $this->sale('2027-01-20', '2027-01-21', false, 1000000, 500000, false);
+        DB::table('master_program')->insert(['nomor' => 'MP-DRAFT', 'id_paket_produk' => DB::table('paket_produk')->value('id'), 'status' => 'draft', 'created_date' => '2026-11-10 08:00:00']);
+        foreach ([$des, $jan] as $i => $id) {
+            $q = DB::table('quotation')->insertGetId(['nomor' => 'QTN-'.$i, 'id_penjualan' => $id, 'id_sales' => $this->employee, 'tanggal' => '2026-11-13', 'berlaku_sampai' => '2026-12-31', 'status' => 'deal', 'kuota_peserta' => 2, 'harga_peserta' => 1000000]);
+            DB::table('sales_order')->insert(['nomor' => 'SO-'.$i, 'id_quotation' => $q, 'id_penjualan' => $id, 'tanggal' => '2026-11-13', 'status' => 'siap']);
+        }
+        $this->login($this->admin());
+
+        // Tanpa filter: semua data.
+        $this->get('/')->assertInertia(fn ($p) => $p->where('years', [2026, 2027])->where('kpi.final', 2)->where('kpi.pendapatan', 30000000)->where('kpi.draft', 2)->where('kpi.so.total', 2)->where('jadwalTotal', 2));
+        // Januari 2027: kartu, jadwal, dan perlu tindakan hanya periode itu; Master Draft (dibuat Nov 2026) tidak ikut.
+        $this->get('/?tahun=2027&bulan=1')->assertInertia(fn ($p) => $p->where('periode.tahun', 2027)->where('kpi.final', 1)->where('kpi.pendapatan', 20000000)->where('kpi.draft', 1)
+            ->where('kpi.so.total', 1)->where('jadwal.0.id', $jan)->where('jadwalTotal', 1)->where('todo', fn ($todo) => collect($todo)->where('type', 'mp')->isEmpty()));
+        // Master Draft memakai tanggal dibuat.
+        $this->get('/?tahun=2026&bulan=11')->assertInertia(fn ($p) => $p->where('kpi.final', 0)->where('kpi.draft', 1)->where('todoTotal', 1)->where('years', [2026, 2027]));
+        // Jadwal: tanpa filter yang akan datang dulu, lalu yang sudah lewat; dengan filter yang sudah lewat tetap tampil.
+        $this->travelTo(now()->setDate(2026, 12, 21));
+        $this->get('/')->assertInertia(fn ($p) => $p->where('jadwal.0.id', $jan)->where('jadwal.0.lewat', false)->where('jadwal.1.id', $des)->where('jadwal.1.lewat', true));
+        $this->travelTo(now()->setDate(2027, 3, 1));
+        $this->get('/')->assertInertia(fn ($p) => $p->where('jadwalTotal', 2)->where('jadwal.0.id', $jan));
+        $this->get('/?tahun=2026')->assertInertia(fn ($p) => $p->where('jadwal.0.id', $des));
+
+        // Keempat tabel rincian dan rincian Sales Order ikut periode yang sama.
+        foreach (['final', 'pend', 'prof'] as $kpi) {
+            $this->getJson('/dashboard/kpi/'.$kpi.'/data?tahun=2027&bulan=1')->assertOk()->assertJsonPath('recordsTotal', 1)->assertJsonPath('meta.totals.pendapatan', 20000000);
+        }
+        $this->getJson('/dashboard/kpi/draft/data?source=master&tahun=2027')->assertOk()->assertJsonPath('recordsTotal', 0);
+        $this->getJson('/dashboard/kpi/draft/data?source=penjualan&tahun=2027')->assertOk()->assertJsonPath('recordsTotal', 1);
+        $this->getJson('/dashboard/kpi/so?bulan=12')->assertOk()->assertJsonPath('sales.0.so', 1)->assertJsonPath('sales.0.quotation', 1)->assertJsonPath('sales.0.daftar.0.nomor', 'SO-0');
+        $this->getJson('/dashboard/kpi/so?tahun=2025')->assertOk()->assertJsonPath('sales', []);
+        $this->getJson('/dashboard/kpi/pend/data?bulan=13')->assertStatus(422);
     }
 }

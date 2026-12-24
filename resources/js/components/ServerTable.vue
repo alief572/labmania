@@ -9,7 +9,7 @@ import 'datatables.net-dt/css/dataTables.dataTables.css';
 import { lastTablePage, tableError, tableQuery } from '../composables/serverTable';
 
 DataTable.use(DataTablesCore);
-const props = defineProps<{ url: string; label: string; columns: { title: string; orderable: boolean; className?: string; visible?: boolean }[]; filters?: Record<string, string | number>; refreshOnVisit?: boolean; keyword?: string }>();
+const props = defineProps<{ url: string; label: string; columns: { title: string; orderable: boolean; className?: string; visible?: boolean }[]; filters?: Record<string, string | number>; refreshOnVisit?: boolean; keyword?: string; searchStart?: boolean }>();
 const emit = defineEmits<{ loaded: [result: { recordsTotal: number; recordsFiltered: number; data?: unknown[]; meta?: Record<string, unknown> }] }>();
 const instance = shallowRef<{ dt?: Api } | null>(null);
 const error = ref('');
@@ -50,14 +50,16 @@ const load: AjaxFunction = async (data, callback) => {
     }
 };
 const options: Options = {
-    serverSide: true, processing: true, pageLength: 25, lengthMenu: [10, 25, 50, 100], searchDelay: 300,
-    layout: { topStart: null, topEnd: props.keyword !== undefined ? null : 'search', bottomStart: ['pageLength', 'info'], bottomEnd: 'paging' },
+    // Panel ringkas seperti mockup to-be: info di kiri, paging ‹ 1 2 › di kanan, tanpa pilihan jumlah baris (tetap 25 per halaman).
+    serverSide: true, processing: true, pageLength: 25, pagingType: 'simple_numbers', searchDelay: 300,
+    layout: { topStart: props.keyword === undefined && props.searchStart ? 'search' : null, topEnd: props.keyword === undefined && !props.searchStart ? 'search' : null, bottomStart: 'info', bottomEnd: 'paging' },
     order: [], autoWidth: false, scrollX: true, stateSave: false, search: { search: String(props.keyword ?? props.filters?.q ?? props.filters?.keyword ?? '') },
     language: {
         search: 'Cari:', searchPlaceholder: 'Cari data…', lengthMenu: 'Tampilkan _MENU_ baris',
         info: 'Menampilkan _START_–_END_ dari _TOTAL_ data', infoEmpty: 'Tidak ada data', infoFiltered: '(disaring dari _MAX_ data)',
         emptyTable: 'Tidak ada data yang cocok.', zeroRecords: 'Tidak ada data yang cocok.', processing: 'Memuat data…', loadingRecords: 'Memuat data…',
-        paginate: { first: 'Pertama', last: 'Terakhir', next: 'Berikutnya', previous: 'Sebelumnya' },
+        paginate: { first: '«', last: '»', next: '›', previous: '‹' },
+        aria: { paginate: { first: 'Pertama', last: 'Terakhir', next: 'Berikutnya', previous: 'Sebelumnya' } },
     },
 };
 async function reload(reset = false) {

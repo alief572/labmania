@@ -24,10 +24,10 @@ const page = { url: '/', props: { navigation: [
 ] } };
 const visits = [];
 const scope = effectScope();
-const state = scope.run(() => new Function('ref', 'watch', 'computed', 'onBeforeUnmount', 'setTimeout', 'clearTimeout', 'navigationSections', 'page', 'router', 'open', 'appUrl',
+const state = scope.run(() => new Function('ref', 'watch', 'computed', 'onBeforeUnmount', 'setTimeout', 'clearTimeout', 'navigationSections', 'page', 'router', 'open', 'appUrl', 'props',
     js + '\nreturn { search, searchQuery, menus, searchKey };')(
     ref, watch, computed, fn => { cleanup = fn; }, setTimer, clearTimer, navigationSections, page,
-    { visit: url => visits.push(url) }, ref(true), appUrl));
+    { visit: url => visits.push(url) }, ref(true), appUrl, {}));
 try {
     state.search.value = 'tr'; tick(200);
     assert.equal(state.searchQuery.value, '');

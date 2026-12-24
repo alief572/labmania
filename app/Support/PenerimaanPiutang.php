@@ -165,6 +165,11 @@ class PenerimaanPiutang
 
     private static function defaultPph(object $r): BigDecimal
     {
+        // Pelanggan Non PKP tidak dipotong PPh 23 (IVC-NFR-05); tetap bisa diisi manual.
+        if ($r->perlakuan_ppn === 'NONPKP') {
+            return BigDecimal::zero()->toScale(2);
+        }
+
         $limit = self::dec($r->penjualan)->multipliedBy(self::PPH_RATE)->toScale(2, RoundingMode::HalfUp);
         $left = $limit->minus(self::dec($r->pph_used));
 

@@ -49,6 +49,8 @@ class PesertaController extends Controller
             'filters' => ['q' => $f['q'] ?? '', 'kelengkapan' => $f['kelengkapan'] ?? 'all'],
             'bidang' => DB::table('ms_jenis_bidang')->where('aktif', 1)->orderBy('nama')->get(['id', 'nama']),
             'companies' => $this->activeCompanies(),
+            // Pratinjau kode berikutnya di modal Tambah (hanya baca); kode asli dibuat saat disimpan.
+            'nextKode' => CodeGenerator::next('ms_peserta', config('labmania.code_prefix.peserta')),
             'can' => ['add' => Gate::allows('menu', [self::MENU, 'Add']), 'manage' => Gate::allows('menu', [self::MENU, 'Manage']), 'delete' => Gate::allows('menu', [self::MENU, 'Delete'])],
         ]);
     }

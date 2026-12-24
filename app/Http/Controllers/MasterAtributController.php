@@ -26,17 +26,20 @@ class MasterAtributController extends Controller
         Gate::authorize('menu', [$cfg['menu'], 'View']);
         $filters = $request->validate(['q' => 'nullable|string|max:100', 'status' => 'nullable|in:all,on,off']);
         if ($request->route('datatable')) {
+            // Tabel ringkas (permintaan BA 12-11-2026): tanpa kolom Dibuat / Diubah. created_date hanya penanda baris punya jejak untuk menu Lihat Riwayat.
             $base = DB::table($cfg['table'])
                 ->orderBy('id');
             $query = (clone $base)
                 ->when(($filters['status'] ?? 'all') === 'on', fn ($q) => $q->where('aktif', 1))
                 ->when(($filters['status'] ?? 'all') === 'off', fn ($q) => $q->where('aktif', 0));
 
-            return ServerDataTable::response($request, $base, $query, [null, 'kode', 'nama', 'aktif', null], ['id', 'kode', 'nama', 'aktif'], 'id', ['kode', 'nama'], null);
+            return ServerDataTable::response($request, $base, $query, [null, 'kode', 'nama', 'aktif', null], ['id', 'kode', 'nama', 'aktif', 'created_date'], 'id', ['kode', 'nama'], null);
         }
 
         return Inertia::render('Master/Atribut', [
             'slug' => $atribut, 'label' => $cfg['label'], 'filters' => ['q' => $filters['q'] ?? '', 'status' => $filters['status'] ?? 'all'],
+            // Pratinjau kode berikutnya untuk modal Tambah; kode final tetap dibuat saat simpan di dalam transaksi.
+            'nextKode' => CodeGenerator::next($cfg['table'], $cfg['prefix']),
             'can' => ['add' => Gate::allows('menu', [$cfg['menu'], 'Add']), 'manage' => Gate::allows('menu', [$cfg['menu'], 'Manage'])],
         ]);
     }

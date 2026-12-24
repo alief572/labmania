@@ -41,7 +41,7 @@ class ExpenseLapTest extends MasterTestCase
         $this->travelTo(now()->setDate(2026, 12, 20)->setTime(9, 0));
         $this->docRoot = storage_path('framework/testing-elp-'.getmypid());
         config(['labmania.document_root' => $this->docRoot]);
-        foreach (['2026_12_06_090000_pr_departemen', '2026_12_11_090000_coa_expense', '2026_12_24_090000_kasbon_pr', '2026_12_25_090000_expense_lap'] as $m) {
+        foreach (['2026_12_06_090000_pr_departemen', '2026_12_11_090000_coa_expense', '2026_12_24_090000_kasbon_pr', '2026_12_25_090000_expense_lap', '2027_01_22_090000_expense_lap_item_kasbon', '2027_01_23_090000_expense_lap_pajak'] as $m) {
             (require base_path("database/migrations/{$m}.php"))->up();
         }
         config(['database.connections.gl_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''], 'labmania.coa_connection' => 'gl_test']);
@@ -117,8 +117,17 @@ class ExpenseLapTest extends MasterTestCase
     private function makeReport(int $kasbon, array $o = [], ?User $by = null): int
     {
         $body = $o + ['jenis' => 'kasbon', 'id_kasbon' => $kasbon, 'lines' => [$this->line()], 'bukti' => [0 => [$this->pdf()]]];
+        $body['lines'] = $this->terkunci($kasbon, $body['lines']);
 
         return $this->make($by, $body);
+    }
+
+    /** Pasangkan baris isian ke item kasbon (baris Expense Report terkunci). */
+    private function terkunci(int $kasbon, array $lines): array
+    {
+        $ids = DB::table('kasbon_pr_detail')->where('id_kasbon', $kasbon)->orderBy('id')->pluck('id')->all();
+
+        return array_map(fn ($l, $i) => $l + ['id_kasbon_detail' => $ids[$i] ?? 0], $lines, array_keys($lines));
     }
 
     private function decide(User $by, string $level, int $id, string $aksi, array $body = [])
@@ -236,8 +245,8 @@ class ExpenseLapTest extends MasterTestCase
     {
         $k = $this->kasbon();
         $as = $this->login($this->maker);
-        $as->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $k, 'lines' => [$this->line()]]))->assertSessionHasErrors('lines');
-        $as->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $k, 'lines' => [$this->line(['harga' => '10'])], 'bukti' => [0 => [$this->pdf()]]]))->assertSessionHasErrors('keterangan_selisih');
+        $as->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $k, 'lines' => $this->terkunci($k, [$this->line()])]))->assertSessionHasErrors('lines');
+        $as->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $k, 'lines' => $this->terkunci($k, [$this->line(['harga' => '10'])]), 'bukti' => [0 => [$this->pdf()]]]))->assertSessionHasErrors('keterangan_selisih');
         $as->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $k, 'lines' => [$this->line(), $this->line()], 'bukti' => [0 => [$this->pdf()]]]))->assertSessionHasErrors('lines');
         $this->assertSame(0, DB::table('expense_lap')->count());
         $this->assertSame([], glob($this->docRoot.'/uploads/expense_lap/*') ?: [], 'bukti dibuang saat gagal');
@@ -266,12 +275,12 @@ class ExpenseLapTest extends MasterTestCase
     {
         $as = $this->login($this->maker);
         foreach ([$this->kasbon(null, 'menunggu_finance'), $this->kasbon(null, 'dibatalkan'), $this->kasbon($this->other), 99999] as $bad) {
-            $as->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $bad, 'bukti' => [0 => [$this->pdf()]]]))->assertSessionHasErrors('id_kasbon');
+            $as->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $bad, 'lines' => $this->terkunci($bad, [$this->line()]), 'bukti' => [0 => [$this->pdf()]]]))->assertSessionHasErrors('id_kasbon');
         }
         $as->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => 0, 'bukti' => [0 => [$this->pdf()]]]))->assertSessionHasErrors('id_kasbon');
         $k = $this->kasbon();
         $first = $this->makeReport($k);
-        $as->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $k, 'bukti' => [0 => [$this->pdf()]]]))->assertSessionHasErrors('id_kasbon');
+        $as->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $k, 'lines' => $this->terkunci($k, [$this->line()]), 'bukti' => [0 => [$this->pdf()]]]))->assertSessionHasErrors('id_kasbon');
         $this->assertSame(1, DB::table('expense_lap')->where('id_kasbon', $k)->count());
         // Batal melepas kasbon sehingga dapat dilaporkan ulang.
         $as->post("/expense/{$first}/batal", ['alasan' => 'Salah input'])->assertSessionHasNoErrors();
@@ -279,7 +288,7 @@ class ExpenseLapTest extends MasterTestCase
         $this->assertSame(2, DB::table('expense_lap')->where('id', $this->makeReport($k))->value('id') > 0 ? 2 : 0);
         // Superadmin boleh melaporkan kasbon milik orang lain.
         $milikLain = $this->kasbon($this->other);
-        $this->login($this->root)->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $milikLain, 'bukti' => [0 => [$this->pdf()]]]))->assertSessionHasNoErrors();
+        $this->login($this->root)->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $milikLain, 'lines' => $this->terkunci($milikLain, [$this->line()]), 'bukti' => [0 => [$this->pdf()]]]))->assertSessionHasNoErrors();
     }
 
     public function test_upload_bukti_divalidasi_dan_hanya_untuk_baris_yang_ada(): void
@@ -372,6 +381,8 @@ class ExpenseLapTest extends MasterTestCase
         $as = $this->login($this->maker);
         $other = $this->makeReport($this->kasbon(), ['bukti' => [0 => [$this->pdf('lain.pdf')]]]);
         $asing = (int) DB::table('expense_lap_lampiran')->where('id_expense', $other)->value('id');
+        // Dokumen lama (baris tanpa item kasbon) tetap diedit dengan baris bebas.
+        DB::table('expense_lap_detail')->where('id_expense', $id)->update(['id_kasbon_detail' => null]);
         // Bukti milik dokumen lain tidak dapat dipasang.
         $as->post("/expense/{$id}", $this->body(['jenis' => 'kasbon', 'lines' => [$this->line(['qty' => '1', 'harga' => '100000', 'keep' => [$asing]])]]))->assertSessionHasErrors('lines');
         // Pertahankan satu bukti lama, tambah satu baru, baris diganti utuh.
@@ -503,5 +514,153 @@ class ExpenseLapTest extends MasterTestCase
         DB::table('expense_lap')->insert(['no_doc' => 'ER-2026-99999', 'jenis' => 'direct', 'tgl_doc' => '2026-12-01', 'informasi' => 'x', 'phase' => 'menunggu_finance', 'created_by' => $this->maker->id_user]);
         $this->login($this->maker)->post('/expense', $this->body())->assertSessionHasErrors('nomor');
         $this->assertSame(1, DB::table('expense_lap')->count());
+    }
+    /** Expense Report Kasbon PR disetujui dengan sisa 40.000 (kasbon 100.000, expense 60.000), siap dikembalikan. */
+    private function sisaKasbon(): array
+    {
+        foreach (['2026_12_16_110000_tr_jurnal', '2027_01_21_090000_expense_lap_pengembalian'] as $m) {
+            (require base_path("database/migrations/{$m}.php"))->up();
+        }
+        Coa::query()->insert([['id' => 9, 'no_perkiraan' => '1101-02-01', 'nama' => 'Bank BCA', 'level' => '5']]);
+        DB::statement('CREATE TABLE IF NOT EXISTS list_bank (id INTEGER PRIMARY KEY, nama_bank TEXT)');
+        DB::statement('CREATE TABLE IF NOT EXISTS ms_bank (id INTEGER PRIMARY KEY, bank INTEGER, rekening TEXT, nama TEXT, coa_bank TEXT, deleted TEXT)');
+        DB::table('ms_bank')->delete();
+        DB::table('ms_bank')->insert(['id' => 1, 'rekening' => '111', 'nama' => 'PT Uji', 'coa_bank' => '1101-02-01', 'deleted' => '0']);
+        $id = $this->makeReport($this->kasbon(), ['lines' => [$this->line(['qty' => '1', 'harga' => '60000'])], 'keterangan_selisih' => 'sisa']);
+        $this->approveAll($id);
+        // Menu verifikasi dibuat migrasi Expense Report program.
+        $menu = DB::table('ms_menu')->insertGetId(['kode' => 'verifikasi_pengembalian_kasbon', 'judul' => 'Verifikasi Pengembalian Kasbon', 'link' => '/expense-report/verifikasi', 'parent_id' => 0, 'kelompok' => 1, 'urutan' => 54, 'aktif' => 1, 'sistem' => 0]);
+        foreach (['lihat', 'ubah'] as $aksi) {
+            DB::table('ms_menu_aksi')->insert(['id_menu' => $menu, 'aksi' => $aksi]);
+        }
+        $this->grant($this->fin, 'verifikasi_pengembalian_kasbon', 'lihat', 'ubah');
+
+        return [$id, fn (array $o = []) => $o + ['id_bank' => 1, 'tanggal' => '2026-12-20', 'nominal' => '40000', 'bukti' => [$this->pdf('tf.pdf')]]];
+    }
+
+    public function test_pengembalian_kasbon_upload_tolak_ulang_verifikasi_dan_jurnal(): void
+    {
+        [$id, $body] = $this->sisaKasbon();
+        $ids = fn (string $sub) => array_column($this->getJson('/expense/pengembalian/data?mode=own&sub='.$sub)->assertOk()->json('data'), 'id');
+        $this->login($this->maker);
+        $this->assertSame([$id], $ids('perlu'));
+        $this->get('/expense/'.$id.'/pengembalian')->assertOk()->assertInertia(fn ($p) => $p->component('ExpenseLap/Pengembalian')->where('can.send', true)->where('akunKasbon.coa', '1304-01-01')->has('banks', 1));
+
+        $this->post('/expense/'.$id.'/pengembalian', $body(['id_bank' => 99]))->assertSessionHasErrors('id_bank');
+        $this->post('/expense/'.$id.'/pengembalian', $body(['tanggal' => '2026-12-21']))->assertSessionHasErrors('tanggal');
+        $this->post('/expense/'.$id.'/pengembalian', $body(['nominal' => '0']))->assertSessionHasErrors('nominal');
+        $this->post('/expense/'.$id.'/pengembalian', $body(['bukti' => null]))->assertSessionHasErrors('bukti');
+        $this->login($this->other)->post('/expense/'.$id.'/pengembalian', $body())->assertForbidden();
+
+        $this->login($this->maker)->post('/expense/'.$id.'/pengembalian', $body())->assertSessionHasNoErrors();
+        $this->assertSame([[], [$id]], [$ids('perlu'), $ids('verif')]);
+        $this->post('/expense/'.$id.'/pengembalian', $body())->assertSessionHasErrors('kembali');
+        $this->post('/expense/'.$id.'/pengembalian/verifikasi', ['checklist' => ['0', '1', '2']])->assertForbidden();
+
+        $this->login($this->fin);
+        $this->getJson('/expense/verifikasi/data')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.can_verify', true);
+        $this->get('/documents/expense_lap/'.DB::table('expense_lap_lampiran')->where('jenis', 'pengembalian')->value('id'))->assertOk();
+        $this->post('/expense/'.$id.'/pengembalian/verifikasi', ['checklist' => ['0']])->assertSessionHasErrors('checklist');
+        $this->post('/expense/'.$id.'/pengembalian/tolak', ['catatan' => ''])->assertSessionHasErrors('catatan');
+        $this->post('/expense/'.$id.'/pengembalian/tolak', ['catatan' => 'Nominal tidak cocok'])->assertSessionHasNoErrors();
+        $this->login($this->maker);
+        $this->assertSame([$id], $ids('perlu'));
+
+        // Nominal beda dari sisa kasbon tidak memblokir; jurnal sebesar yang ditransfer (ESP-13).
+        $this->post('/expense/'.$id.'/pengembalian', $body(['nominal' => '35000']))->assertSessionHasNoErrors();
+        $this->login($this->fin)->post('/expense/'.$id.'/pengembalian/verifikasi', ['checklist' => ['0', '1', '2']])->assertSessionHasNoErrors();
+        $this->assertSame('selesai', DB::table('expense_lap')->where('id', $id)->value('kembali_status'));
+        $rows = DB::table('tr_jurnal')->where('jenis_transaksi', 'Pengembalian Kasbon')->orderBy('id')->get();
+        $this->assertSame([['1101-02-01', 35000.0, 0.0], ['1304-01-01', 0.0, 35000.0]], $rows->map(fn ($r) => [$r->coa, (float) $r->debit, (float) $r->kredit])->all());
+        $this->post('/expense/'.$id.'/pengembalian/verifikasi', ['checklist' => ['0', '1', '2']])->assertSessionHasErrors('kembali');
+    }
+
+    public function test_setiap_tab_jurnal_all_diterima_validasi(): void
+    {
+        // Daftar kode tab ditulis terpisah di dua controller; tab baru yang terlewat membuat tabelnya gagal dimuat.
+        foreach ([\App\Http\Controllers\JurnalAllController::class, \App\Http\Controllers\ReportJurnalAllController::class] as $c) {
+            $rule = (new \ReflectionClassConstant($c, 'RULES'))->getValue()['tab'];
+            foreach (array_keys(\App\Support\JurnalAll::TABS) as $code) {
+                $this->assertTrue(validator(['tab' => $code], ['tab' => $rule])->passes(), $c.' menolak tab '.$code);
+            }
+        }
+    }
+
+    public function test_verifikasi_laporan_sendiri_ditolak_kecuali_superadmin(): void
+    {
+        [$id, $body] = $this->sisaKasbon();
+        $this->grant($this->maker, 'verifikasi_pengembalian_kasbon', 'lihat', 'ubah');
+        $this->login($this->maker)->post('/expense/'.$id.'/pengembalian', $body())->assertSessionHasNoErrors();
+        $this->post('/expense/'.$id.'/pengembalian/verifikasi', ['checklist' => ['0', '1', '2']])->assertSessionHasErrors('kembali');
+        DB::table('expense_lap')->where('id', $id)->update(['created_by' => $this->root->id_user]);
+        $this->login($this->root)->post('/expense/'.$id.'/pengembalian/verifikasi', ['checklist' => ['0', '1', '2']])->assertSessionHasNoErrors();
+    }
+
+    public function test_baris_expense_report_terkunci_pada_item_kasbon(): void
+    {
+        $k = $this->kasbon();
+        DB::table('kasbon_pr_detail')->insert(['id_kasbon' => $k, 'ref_detail_id' => 2, 'nm_barang' => 'Mouse', 'spec' => 'USB', 'qty' => 1, 'unit' => 'Pcs', 'harga' => 0, 'total' => 0]);
+        $as = $this->login($this->maker);
+        $form = $as->getJson("/expense/kasbon/{$k}")->assertOk()->assertJsonPath('terkunci', true)->assertJsonPath('lines.0.coa', '1304-01-01')->json('lines');
+        $this->assertSame('USB', $form[1]['spesifikasi']);
+        $isi = $this->terkunci($k, [$this->line(['deskripsi' => 'Diganti browser', 'coa' => '6102-01-01', 'qty' => '2', 'harga' => '50000']), $this->line(['qty' => '0', 'harga' => '0'])]);
+        $body = fn (array $lines) => $this->body(['jenis' => 'kasbon', 'id_kasbon' => $k, 'lines' => $lines, 'bukti' => [0 => [$this->pdf()]]]);
+        // Tambah, hapus, atau tukar baris ditolak.
+        $as->post('/expense', $body([$isi[0]]))->assertSessionHasErrors('lines');
+        $as->post('/expense', $body([$isi[1], $isi[0]]))->assertSessionHasErrors('lines');
+        $as->post('/expense', $body([...$isi, $isi[0]]))->assertSessionHasErrors('lines');
+        // Item yang tidak dibeli (qty 0) tidak wajib bukti; deskripsi dan COA dari server.
+        $as->post('/expense', $body($isi))->assertSessionHasNoErrors();
+        $rows = DB::table('expense_lap_detail')->orderBy('id')->get();
+        $this->assertSame([['Laptop', '1304-01-01', 100000.0, 2.0], ['Mouse', '1304-01-01', 0.0, 1.0]], $rows->map(fn ($r) => [$r->deskripsi, $r->coa, (float) $r->total, (float) $r->kasbon_qty])->all());
+    }
+
+    public function test_total_realisasi_nol_ditolak(): void
+    {
+        $k = $this->kasbon();
+        $this->login($this->maker)->post('/expense', $this->body(['jenis' => 'kasbon', 'id_kasbon' => $k, 'lines' => $this->terkunci($k, [$this->line(['qty' => '0'])]), 'keterangan_selisih' => 'x']))->assertSessionHasErrors('lines');
+    }
+
+    public function test_coa_item_diambil_dari_pr_departemen(): void
+    {
+        $k = $this->kasbon();
+        Schema::disableForeignKeyConstraints();
+        DB::table('pr_departemen_detail')->insert(['id' => 77, 'id_pr_departemen' => 1, 'nm_barang' => 'Laptop', 'qty' => 2, 'id_satuan' => 1, 'id_coa' => 2, 'harga' => 50000, 'tanggal' => '2026-12-01']);
+        Schema::enableForeignKeyConstraints();
+        DB::table('kasbon_pr')->where('id', $k)->update(['jenis_pr' => 'departemen']);
+        DB::table('kasbon_pr_detail')->where('id_kasbon', $k)->update(['ref_detail_id' => 77]);
+        $this->login($this->maker)->getJson("/expense/kasbon/{$k}")->assertOk()->assertJsonPath('lines.0.coa', '6102-01-01')->assertJsonPath('lines.0.nm_coa', 'Biaya Air');
+    }
+
+    public function test_pajak_expense_report_ikut_selisih_dan_jurnal_seimbang(): void
+    {
+        Coa::query()->insert([['id' => 8, 'no_perkiraan' => '1106-01-06', 'nama' => 'PPN Masukan', 'level' => '5'], ['id' => 9, 'no_perkiraan' => '2104-01-03', 'nama' => 'Hutang PPh 23', 'level' => '5'],
+            ['id' => 10, 'no_perkiraan' => '9999-99-99', 'nama' => 'Hutang Reimburse', 'level' => '5']]);
+        $k = $this->kasbon();
+        DB::table('kasbon_pr_detail')->insert(['id_kasbon' => $k, 'ref_detail_id' => 2, 'nm_barang' => 'Jasa', 'qty' => 1, 'unit' => 'Pcs', 'harga' => 0, 'total' => 0]);
+        $lines = fn (array $kena) => $this->terkunci($k, [$this->line(['qty' => '1', 'harga' => '60000', 'kena_pph' => $kena[0]]), $this->line(['qty' => '1', 'harga' => '20000', 'kena_pph' => $kena[1]])]);
+        $body = fn (array $o) => $this->body($o + ['jenis' => 'kasbon', 'id_kasbon' => $k, 'ppn' => '8800', 'pph' => '1000', 'pph_jenis' => '23', 'keterangan_selisih' => 'sisa', 'bukti' => [0 => [$this->pdf()], 1 => [$this->pdf()]]]);
+        $as = $this->login($this->maker);
+        $as->post('/expense', $body(['lines' => $lines([0, 0])]))->assertSessionHasErrors('pph');
+        $as->post('/expense', $body(['lines' => $lines([1, 1]), 'pph' => '90000']))->assertSessionHasErrors('pph');
+        $as->post('/expense', $body(['lines' => $lines([1, 1])]))->assertSessionHasNoErrors();
+        $e = DB::table('expense_lap')->orderByDesc('id')->first();
+        // Kasbon 100.000 - realisasi 80.000 - PPN 8.800.
+        $this->assertSame([80000.0, 8800.0, 1000.0, 11200.0], [(float) $e->total_expense, (float) $e->ppn, (float) $e->pph, (float) $e->selisih]);
+        $this->assertSame([750.0, 250.0], DB::table('expense_lap_detail')->where('id_expense', $e->id)->orderBy('id')->pluck('nilai_pph')->map(fn ($v) => (float) $v)->all());
+        Schema::create('tr_jurnal', function ($t) {
+            $t->increments('id');
+            foreach (['tgl_jurnal', 'coa', 'nm_coa', 'keterangan', 'debit', 'kredit', 'sts', 'no_transaksi', 'jenis_transaksi', 'created_by', 'created_date'] as $c) {
+                $t->string($c)->nullable();
+            }
+        });
+        Schema::create('rp_payment_dokumen', fn ($t) => $t->increments('id'));
+        $this->decide($this->fin, 'finance', (int) $e->id, 'setuju')->assertSessionHasNoErrors();
+        DB::table('rp_payment_dokumen')->delete();
+        $this->decide($this->mgr, 'management', (int) $e->id, 'setuju')->assertSessionHasNoErrors();
+        $j = DB::table('tr_jurnal')->orderBy('id')->get();
+        $this->assertSame([['6101-01-01', 60750.0, 0.0], ['6101-01-01', 20250.0, 0.0], ['1106-01-06', 8800.0, 0.0], ['2104-01-03', 0.0, 1000.0], ['1304-01-01', 0.0, 88800.0]],
+            $j->whereIn('coa', ['6101-01-01', '1106-01-06', '2104-01-03', '1304-01-01'])->values()->map(fn ($r) => [$r->coa === '1304-01-01' && (float) $r->debit > 0 ? '6101-01-01' : $r->coa, (float) $r->debit, (float) $r->kredit])->all() ?: []);
+        $this->assertSame((float) $j->sum('debit'), (float) $j->sum('kredit'));
     }
 }

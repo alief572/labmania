@@ -4,6 +4,7 @@ namespace Tests\Feature\Sales;
 
 use App\Models\User;
 use App\Support\Coa;
+use App\Support\TransportInput;
 use App\Support\TransportPengajuan;
 use App\Support\TransportPengajuanPdf;
 use Illuminate\Http\UploadedFile;
@@ -169,6 +170,8 @@ class TransportTest extends MasterTestCase
         $this->assertSame('TD-2026-00002', DB::table('transport_input')->where('id', $this->makeIn())->value('no_doc'));
         $this->travelTo(now()->setDate(2027, 1, 5));
         $this->assertSame('TD-2027-00001', DB::table('transport_input')->where('id', $this->makeIn(null, ['tgl_doc' => '2027-01-04']))->value('no_doc'));
+        // Rute opsional.
+        $this->assertSame('', DB::table('transport_input')->where('id', $this->makeIn(null, ['tgl_doc' => '2027-01-04', 'rute' => '']))->value('rute'));
     }
 
     public function test_validasi_isian_input(): void
@@ -185,15 +188,24 @@ class TransportTest extends MasterTestCase
         $bad(['km_awal' => '-5']);
         $bad(['km_awal' => 'abc']);
         $bad(['km_awal' => '200', 'km_akhir' => '150']);
-        $bad(['rute' => '']);
-        $bad(['keperluan' => '']);
+        $bad(['rute' => str_repeat('A', 151)]);
         $bad(['bensin' => '-1']);
         $bad(['tol' => '1e5']);
         $bad(['parkir' => 'abc']);
-        $bad(['bensin' => '0', 'tol' => '0', 'parkir' => '0', 'lainnya' => '0']); // total harus > 0
-        $bad(['bukti' => null]); // bukti wajib saat baru
         $this->assertSame(0, DB::table('transport_input')->count());
         $this->assertSame(['5103-01-01', '6202-01-01'], array_column($as->getJson('/transport/coa')->assertOk()->json('data'), 'no'));
+    }
+
+    public function test_isian_pulang_boleh_kosong_lalu_dilengkapi(): void
+    {
+        $id = $this->makeIn(null, ['km_akhir' => '', 'keperluan' => '', 'rute' => '', 'bensin' => '', 'tol' => '', 'parkir' => '', 'lainnya' => '', 'keterangan' => '', 'bukti' => null]);
+        $row = DB::table('transport_input')->where('id', $id)->first();
+        $this->assertSame([0, '', 0.0, '', ''], [(int) $row->km_akhir, $row->keperluan, (float) $row->total, $row->bukti_path, $row->bukti_nama]);
+        $view = TransportInput::view($row);
+        $this->assertSame([null, 0, null], [$view['km_akhir'], $view['total_km'], $view['bukti']]);
+        $this->login($this->maker)->post("/transport/{$id}", $this->inBody())->assertSessionHasNoErrors();
+        $this->assertNotSame('', DB::table('transport_input')->where('id', $id)->value('bukti_path'));
+        $this->login($this->maker)->post("/transport/{$id}/hapus")->assertSessionHasNoErrors();
     }
 
     public function test_bukti_divalidasi_dan_dibuang_bila_gagal(): void

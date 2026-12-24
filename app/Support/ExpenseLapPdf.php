@@ -33,12 +33,14 @@ class ExpenseLapPdf
     {
         $who = fn ($id) => $id ? (string) ($e['people'][$id] ?? '') : '';
         $rows = array_map(fn ($l) => ['tanggal' => self::date($l['tanggal']), 'deskripsi' => (string) $l['deskripsi'], 'qty' => self::num($l['qty']), 'harga' => self::num($l['harga']),
-            'total' => self::num($l['total']), 'coa' => trim($l['coa'].' - '.$l['nm_coa'], ' -'), 'keterangan' => (string) $l['keterangan']], $e['lines']);
+            'total' => self::num($l['total']), 'coa' => trim($l['coa'].' - '.$l['nm_coa'], ' -'), 'keterangan' => (string) $l['keterangan'],
+            'spesifikasi' => (string) ($l['spesifikasi'] ?? ''), 'kasbon_awal' => isset($l['kasbon_qty']) ? self::num($l['kasbon_qty']).' x '.self::num($l['kasbon_harga']) : ''], $e['lines']);
 
         return [
             'judul' => $e['jenis'] === 'kasbon' ? 'EXPENSE REPORT' : 'DIRECT EXPENSE', 'nomor' => $e['no_doc'], 'jenis' => $e['jenis_label'], 'no_kasbon' => (string) $e['no_kasbon'],
             'pembuat' => (string) $e['nama'], 'tanggal' => self::date($e['tgl_doc']), 'informasi' => $e['informasi'], 'rows' => $rows, 'total_expense' => self::num($e['total_expense']),
-            'total_kasbon' => self::num($e['total_kasbon']), 'selisih' => self::num($e['selisih']), 'ada_kasbon' => $e['jenis'] === 'kasbon', 'keterangan_selisih' => (string) $e['keterangan_selisih'],
+            'ppn' => (float) ($e['ppn'] ?? 0) ? self::num($e['ppn']) : '', 'pph' => (float) ($e['pph'] ?? 0) ? self::num($e['pph']) : '', 'pph_jenis' => (string) ($e['pph_jenis'] ?? '23'),
+            'dibayar' => self::num((float) $e['total_expense'] + (float) ($e['ppn'] ?? 0)), 'total_kasbon' => self::num($e['total_kasbon']), 'selisih' => self::num($e['selisih']), 'ada_kasbon' => $e['jenis'] === 'kasbon', 'keterangan_selisih' => (string) $e['keterangan_selisih'],
             'bank' => (string) $e['bank'], 'no_rekening' => (string) $e['no_rekening'], 'nama_rekening' => (string) $e['nama_rekening'], 'status' => $e['phase_label'],
             'tgl_buat' => self::date(substr((string) $e['created_date'], 0, 10)),
             'finance' => $who($e['app_finance_by']), 'tgl_finance' => $e['app_finance_by'] ? self::date(substr((string) $e['app_finance_date'], 0, 10)) : '',

@@ -7,6 +7,7 @@ import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import PageHead from '../../components/PageHead.vue';
 import { postPdf } from '../../composables/pdf';
 import PrintButton from '../../components/PrintButton.vue';
+import TglDibutuhkan from '../../components/TglDibutuhkan.vue';
 import ServerTable from '../../components/ServerTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
@@ -98,7 +99,7 @@ const itemColumns = ['No. Dokumen', 'Batch', 'Kategori', 'Pemohon', 'Deskripsi',
                 <template #cell-2="{ row }"><span class="badge st-final">{{ JENIS_LABEL[row.jenis] ?? row.jenis }}</span></template>
                 <template #cell-3="{ row }">{{ row.pemohon || '—' }}</template>
                 <template #cell-4="{ row }">{{ row.deskripsi }}</template>
-                <template #cell-5="{ row }">{{ tanggal(row.paid_date) }}</template>
+                <template #cell-5="{ row }">{{ tanggal(row.paid_date) }}<TglDibutuhkan :value="row.tgl_dibutuhkan" /></template>
                 <template #cell-6="{ row }"><span class="num">{{ rupiah(Number(row.dpp)) }}</span></template>
                 <template #cell-7="{ row }"><span class="num">{{ Number(row.nilai_ppn) ? rupiah(Number(row.nilai_ppn)) : '-' }}</span></template>
                 <template #cell-8="{ row }"><span class="num">{{ Number(row.nilai_pph) ? rupiah(Number(row.nilai_pph)) : '-' }}</span></template>

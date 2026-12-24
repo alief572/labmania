@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sales;
 
 use App\Support\Invoice;
+use App\Support\Quotation;
 use App\Support\Sales;
 use App\Support\SalesOrder;
 use Illuminate\Database\QueryException;
@@ -205,6 +206,24 @@ trait Phase4Scenarios
         $this->assertNull(Invoice::row($id)->no_faktur);
     }
 
+    public function test_invoice_company_non_pkp_tanpa_ppn_dan_jurnal_dua_baris(): void
+    {
+        DB::table('master_customer')->insert(['id_customer' => 'CO-NP', 'name_customer' => 'Company Non PKP', 'address_office' => 'Jl. Uji', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'NONPKP']);
+        DB::table('quotation')->update(['id_customer' => 'CO-NP', 'tujuan' => 'company', 'ppn_persen' => 0]);
+        DB::table('sales_order')->where('id', $this->so)->update(['status' => 'siap']);
+
+        $i = Invoice::row(Invoice::save($this->so, $this->invoiceInput()));
+        $this->assertSame('NONPKP', $i->perlakuan_ppn);
+        $this->assertSame('0', (string) (int) $i->ppn);
+        $this->assertGreaterThan(0, (int) $i->dpp);
+        $this->assertEquals((int) $i->penjualan + (int) $i->biaya_lain, (int) $i->total_tagihan);
+        $this->assertSame((int) Quotation::calculate(Quotation::row($i->id_quotation), 2)['grand_total'], (int) $i->total_tagihan);
+        $journals = DB::table('invoice_jurnal')->where('id_invoice', $i->id)->get();
+        $this->assertCount(2, $journals);
+        $this->assertStringEndsWith(' - Non PKP', $journals->first()->deskripsi);
+        $this->get('/invoicing/'.$i->id.'/pdf')->assertOk();
+    }
+
     public function test_historical_wapu_uses_snapshot_when_master_source_changes(): void
     {
         DB::table('master_customer')->insert(['id_customer' => 'CO-HIST', 'name_customer' => 'Company Historis', 'address_office' => 'Jl. Historis', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
@@ -317,14 +336,14 @@ trait Phase4Scenarios
         $this->get('/sales-order/program/'.SalesOrder::row($this->so)->id_penjualan)->assertOk();
         SalesOrder::ready($this->so);
         $this->get('/invoicing')->assertInertia(fn ($p) => $p->where('rows.total', 1)->where('years.0', 2026)->where('programs.0.nomor', 'PJ-4'));
-        $this->getJson('/invoicing/data?order[0][column]=1&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.tujuan', 'personal')->assertJsonPath('data.0.tgl_mulai', '2026-12-20');
+        $this->getJson('/invoicing/data?order[0][column]=1&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.tujuan', 'personal')->assertJsonPath('data.0.tgl_mulai', '2026-12-20')->assertJsonStructure(['data' => [['perlakuan_ppn', 'tanggal', 'tanggal_quotation', 'kepada_nama']]]);
         $this->get('/invoicing/create?id_sales_order='.$this->so)->assertInertia(fn ($p) => $p->has('journal', 3)->where('configurationErrors', []));
         $id = Invoice::save($this->so, $this->invoiceInput());
         $this->get('/invoicing')->assertInertia(fn ($p) => $p->where('rows.total', 0));
         $this->get('/invoicing?tab=invoiced&jenis=public&tahun=2026&q=Fase')->assertInertia(fn ($p) => $p->where('rows.total', 1));
         $this->get('/invoicing/'.$id)->assertOk();
         $this->getJson('/invoicing/'.$id.'?modal=1')->assertOk()->assertJsonPath('invoice.id', $id)->assertJsonPath('canManage', true)->assertJsonStructure(['snapshot', 'journal', 'today']);
-        $this->getJson('/invoicing/data?tab=invoiced')->assertOk()->assertJsonPath('data.0.canManage', true)->assertJsonPath('data.0.tujuan', 'personal')->assertJsonMissingPath('data.0.snapshot');
+        $this->getJson('/invoicing/data?tab=invoiced')->assertOk()->assertJsonPath('data.0.canManage', true)->assertJsonPath('data.0.tujuan', 'personal')->assertJsonStructure(['data' => [['tanggal_so', 'tanggal_quotation', 'kepada_nama']]])->assertJsonMissingPath('data.0.snapshot');
         // Default template Finance terisi; konfigurasi yang sengaja dikosongkan tetap menolak cetak.
         config(['labmania.invoice.print.rekening' => '']);
         $this->get('/invoicing/'.$id.'/pdf')->assertSessionHasErrors('pdf');

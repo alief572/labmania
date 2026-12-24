@@ -8,8 +8,8 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { tanggal } from '../../types/prDepartemen';
 
-type T = { id: number; no_doc: string; tgl_doc: string; nopol: string; km_awal: number; km_akhir: number; total_km: number; rute: string; keperluan: string; bensin: string; tol: string; parkir: string;
-    lainnya: string; total: string; coa: string; nm_coa: string; keterangan: string | null; nama: string | null; pengajuan_no: string | null; status: string; status_label: string; bukti: { name: string; href: string } };
+type T = { id: number; no_doc: string; tgl_doc: string; nopol: string; km_awal: number; km_akhir: number | null; total_km: number; rute: string; keperluan: string; bensin: string; tol: string; parkir: string;
+    lainnya: string; total: string; coa: string; nm_coa: string; keterangan: string | null; nama: string | null; pengajuan_no: string | null; status: string; status_label: string; bukti: { name: string; href: string } | null };
 defineProps<{ transport: T }>();
 const pill = (s: string) => (s === 'disetujui' ? 'st-disetujui' : s === 'ditolak' ? 'st-ditolak' : 'st-menunggu');
 </script>
@@ -38,10 +38,10 @@ const pill = (s: string) => (s === 'disetujui' ? 'st-disetujui' : s === 'ditolak
                 <label class="fld"><span>Tol</span><input :value="rupiah(Number(transport.tol))" readonly class="tr-ro" /></label>
                 <label class="fld"><span>Parkir</span><input :value="rupiah(Number(transport.parkir))" readonly class="tr-ro" /></label>
                 <label class="fld"><span>Transport / Lain-Lain</span><input :value="rupiah(Number(transport.lainnya))" readonly class="tr-ro" /></label>
-                <label class="fld"><span>KM Akhir</span><input :value="transport.km_akhir.toLocaleString('id-ID')" readonly /></label>
+                <label class="fld"><span>KM Akhir</span><input :value="transport.km_akhir?.toLocaleString('id-ID') ?? '-'" readonly /></label>
                 <label class="fld"><span>Total KM</span><input :value="transport.total_km.toLocaleString('id-ID')" readonly class="tr-ro" /></label>
                 <label class="fld"><span>Total Transport</span><input :value="rupiah(Number(transport.total))" readonly class="tr-ro" /></label>
-                <div class="fld"><span>Dokumen bukti</span><DocList :documents="[transport.bukti]" /></div>
+                <div class="fld"><span>Dokumen bukti</span><DocList :documents="transport.bukti ? [transport.bukti] : []" /></div>
                 <label class="fld tr-full"><span>Keterangan</span><textarea :value="transport.keterangan ?? ''" rows="2" readonly /></label>
             </div>
         </form>

@@ -40,7 +40,7 @@ class ExpensePdf
         $items = collect($budget['items'])->keyBy('key');
         $details = DB::table('pengajuan_biaya_detail')->where('id_pengajuan', $h->id)->orderBy('id')->get();
         $rows = $details->map(function ($d) use ($items) {
-            $item = $items->get($d->id_penjualan_biaya ? 'c'.$d->id_penjualan_biaya : 'x'.$d->id);
+            $item = $items->get($d->id_penjualan_biaya ? 'c'.$d->id_penjualan_biaya : (! empty($d->id_ob_detail) ? 'o'.$d->id_ob_detail : 'x'.$d->id));
             $costing = (bool) $d->id_penjualan_biaya;
 
             return ['item' => $d->item, 'luar' => ! $costing, 'ob' => (string) $d->nominal_overbudget, 'estimasi_qty' => $costing && $item ? $item['qty'] : null, 'estimasi_harga' => $costing && $item ? $item['harga'] : null,
@@ -67,6 +67,7 @@ class ExpensePdf
             'overbudget' => ['nominal' => Expenses::money($h->nominal_overbudget ?? 0), 'dalam' => (string) BigDecimal::of((string) $h->total)->minus((string) ($h->nominal_overbudget ?? 0)), 'alasan' => $h->alasan_overbudget], 'posisi' => ['budget' => $budget['budget'], 'aktual' => $budget['aktual'], 'pengajuan' => Expenses::money($h->total), 'sisa' => $budget['sisa']],
             'rekening' => ['bank' => $h->bank, 'nomor' => $h->no_rekening, 'nama' => $h->nama_rekening],
             'pengaju' => DB::table('users')->where('id_user', $h->request_by)->value('nm_lengkap'), 'tgl_pengajuan' => $tgl($h->tanggal),
+            'tgl_dibutuhkan' => $tgl($h->tgl_dibutuhkan ?? null) ?: '-',
             'penyetuju' => $approver, 'tgl_approve' => $h->approved_date ? $tgl($h->approved_date) : '', 'jam_approve' => $h->approved_date ? Carbon::parse($h->approved_date)->format('H:i:s') : '',
             'role_penyetuju' => $role ?: 'Manajemen', 'posisi_per' => $tgl(today()->toDateString()),
             'printed' => (Auth::user()->nm_lengkap ?? '-').', '.$printed->isoFormat('dddd, D MMMM YYYY [[]HH:mm:ss[]]').' / '.$h->nomor,
@@ -99,7 +100,7 @@ class ExpensePdf
         }
     }
 
-    private static function attachments(Mpdf $m, array $files, string $printed): void
+    public static function attachments(Mpdf $m, array $files, string $printed): void
     {
         $total = count($files);
         foreach ($files as $n => $f) {

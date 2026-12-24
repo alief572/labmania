@@ -166,6 +166,7 @@ nav {
 }
 
 .content { padding: 24px 28px 48px; max-width: 1280px; width: 100%; }
+.content.xl-lebar { max-width: none; } /* halaman Expense & Kasbon memakai lebar penuh (permintaan pengguna) */
 
 /* ---------- Page header ---------- */
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -1883,3 +1884,101 @@ textarea.input { font-family: inherit; }
   .mon-kpi { min-height: 0; padding: 8px 10px; }
   .mon-kpi span { font-size: 12px; }
 }
+
+/* Expense & Kasbon: Expense Report satu pintu (mod-expense-non-op.js) */
+.xl-prev { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 16px; padding: 10px 14px; border: 1px dashed var(--ink-50); border-radius: 8px; font-size: 13px; color: var(--ink-70); }
+.xl-prev label { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.xl-baru { align-items: center; }
+.xl-baru .btn { margin-left: auto; flex: none; }
+.xl-tabs + .er-pills { padding-top: 12px; }
+.xl-top { padding-top: 16px; }
+.xl-in input.input[type="date"] { width: 132px; min-width: 0; }
+.xl-in input.input[name^="d-"], .xl-in select.input.sm { width: 170px; min-width: 0; }
+/* Warna form expense memakai palet Labmania (permintaan pengguna): navy untuk kasbon, emas untuk realisasi dan Kena PPh. */
+.xl-in th { background: var(--navy); color: #fff; }
+.xl-in th.num { color: #fff; }
+.xl-in th.grp { text-align: center; }
+.xl-in th.xl-h-kas, .xl-in th.xl-h-kas2 { background: var(--navy-100); color: var(--ink); }
+.xl-in th.xl-h-real, .xl-in th.xl-h-kena { background: var(--orange); color: var(--ink); }
+.xl-in th.xl-h-real2 { background: var(--orange-50); color: var(--ink); }
+.xl-in th .req { color: inherit; }
+.xl-in td.xl-k { background: var(--navy-50); white-space: nowrap; }
+.xl-in td.xl-kena { text-align: center; }
+.xl-in td.xl-kena input { width: 20px; height: 20px; cursor: pointer; }
+.xl-in input.input[name^="s-"] { width: 150px; min-width: 0; }
+.xl-tot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(162px, 252px); margin: 0; border-top: 1px solid var(--line); text-align: right; font-size: 13.5px; }
+.xl-tot dt, .xl-tot dd { margin: 0; padding: 6px 16px; border-bottom: 1px solid var(--line); background: #fff; align-content: center; }
+.xl-tot dt { font-weight: 600; }
+.xl-tot dt .hint { display: block; margin: 2px 0 0; font-weight: 400; color: var(--ink-70); }
+.xl-tot dt select { width: auto; min-width: 0; margin-left: 6px; }
+.xl-tot .kas { background: var(--navy-50); color: var(--navy); }
+.xl-tot .real { background: var(--orange-50); }
+.xl-tot .sel { background: var(--navy-50); }
+.xl-tot .sel.lebih { background: var(--navy); color: #fff; }
+.xl-tot .sel.kurang { background: var(--orange); }
+.xl-tot .sel .hint { color: inherit; }
+.xl-tot dd .money-in { width: 100%; min-width: 0; text-align: right; }
+@media (max-width: 560px) { .xl-tot { grid-template-columns: minmax(0, 1fr); text-align: left; } .xl-tot dt { border-bottom: 0; padding-bottom: 0; } }
+/* Isian padat seukuran Sendigs (permintaan pengguna). Hanya untuk mouse; layar sentuh tetap memakai ukuran sentuh. */
+@media (pointer: fine) {
+  .xl-in th { padding: 6px; font-size: 10.5px; }
+  .xl-in td { padding: 5px 6px; font-size: 12.5px; }
+  .xl-in .input, .xl-in input.input[type="date"], .xl-tot .input { height: 28px; min-height: 0; padding: 2px 6px; font-size: 12px; border-radius: 4px; }
+  .xl-in input.input[type="date"] { width: 114px; }
+  .xl-in input[type="number"] { width: 52px; }
+  .xl-in .money-in { width: 84px; }
+  .xl-in input.input[name^="d-"], .xl-in select.input.sm { width: 128px; }
+  .xl-in input.input[name^="s-"], .xl-in input[name^="k-"] { width: 104px; }
+  .xl-in .btn.sm { min-height: 0; height: 26px; padding: 0 8px; font-size: 11.5px; }
+  .xl-in .hint, .xl-in .muted { font-size: 11px; }
+  .xl-in td.xl-kena input { width: 15px; height: 15px; }
+  .xl-tot { grid-template-columns: minmax(0, 1fr) 190px; font-size: 12.5px; }
+  .xl-tot dt, .xl-tot dd { padding: 4px 12px; }
+  .xl-tot dt .hint { font-size: 11px; }
+}
+/* Semua isian angka rata kanan; panah bawaan input number disembunyikan supaya tepinya sejajar. */
+.xl-in input[type="number"], .xl-in .money-in, .xl-tot .money-in { text-align: right; }
+.xl-in input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.xl-in input[type="number"]::-webkit-inner-spin-button, .xl-in input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* Isian mengisi penuh lebar kolom; min-width menjaga kolom tidak menyempit (permintaan pengguna). */
+/* Satu garis rata untuk judul, teks, dan isian: teks 11px dari tepi sel = 4px sel + 1px garis + 6px dalam isian. */
+.xl-in th, .xl-in td { padding-left: 11px; padding-right: 11px; }
+.xl-in td { padding-top: 10px; }
+.xl-in td:has(input.input, select.input, .xl-file) { padding: 5px 4px; }
+.xl-in th.num, .xl-in td.num, .xl-in th.xl-h-kena, .xl-in td.xl-kena, .xl-in th.xl-h-bukti, .xl-in td.xl-bukti { text-align: center; }
+.xl-in td input.input[name], .xl-in td select.input[name] { width: 100%; min-width: 96px; }
+.xl-in td input.input[type="number"][name] { min-width: 56px; }
+.xl-in td input.input.money-in[name] { min-width: 90px; }
+.xl-in td input.input[type="date"][name] { min-width: 116px; }
+.xl-in td .xl-file { width: 100%; justify-content: center; }
+.xl-file { position: relative; white-space: nowrap; }
+.xl-file svg { width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; flex: none; }
+.xl-in td .xl-file + .hint { display: block; margin-top: 3px; }
+.xl-file .xl-fin { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.xl-file:focus-within { outline: 2px solid var(--navy); outline-offset: 2px; }
+.xl-err { margin-bottom: 14px; }
+.xp-tabs { padding: 0; }
+.xp-tabs .tab:focus-visible, .xl-tabs .tab:focus-visible { outline: 2px solid var(--navy); outline-offset: -2px; }
+.xp-bar { padding: 12px 0; border-bottom: 0; }
+.xp-t td { vertical-align: top; }
+.xp-t .muted, .xl-prev select { color: var(--ink-70); }
+.xp-info { padding: 36px 16px; text-align: center; color: var(--ink-70); }
+.xp-info b { color: var(--ink); }
+.xp-info p { margin: 6px 0 14px; }
+@media (max-width: 640px) {
+  .xl-prev label { margin-left: 0; }
+  .xl-prev .er-pill, .xl-prev .input, .xp-tabs .tab, .xp-bar .input, .xp-t .btn.sm, .xp-info .btn, .xl-in .btn.sm, .xl-in .input { min-height: 44px; }
+  .xl-tabs { overflow: auto hidden; }
+  .xl-tabs .tab, .xp-tabs .tab { flex: none; }
+  .xl-baru { align-items: stretch; }
+  .xl-baru .btn { margin-left: 0; min-height: 44px; }
+}
+/* Bersama, semua modul: popup lebar dan tombol halaman tidak melewati layar ponsel; badge Ditolak memenuhi kontras AA. */
+.overlay { grid-template-columns: minmax(0, 1fr); }
+.badge.st-pb-ditolak { color: var(--ink-70); }
+@media (max-width: 640px) {
+  .page-actions { flex-wrap: wrap; }
+  .page-actions .btn, .form-actions .btn, .er-card-h .btn, .er-act .btn, .modal footer .btn, .modal .x, .pager .pg, .er-pill { min-height: 44px; }
+  .modal .x, .pager .pg { min-width: 44px; }
+}
+.er-pill:not(.on) .nav-count { background: var(--bg, #E4EAF3); color: var(--ink-70); }

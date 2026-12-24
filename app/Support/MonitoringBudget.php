@@ -15,6 +15,12 @@ class MonitoringBudget
     /** Terlambat dilaporkan: kasbon Paid yang laporannya belum disetujui lebih dari 7 hari setelah tanggal selesai acara ([USULAN], Q-MB-02). */
     public const LATE_DAYS = 7;
 
+    /** Lewat batas lapor: $saat lebih dari LATE_DAYS hari setelah acara selesai (Q-ER-05, Q-MB-02). Hanya tanda, tidak memblokir. */
+    public static function terlambat(?string $selesai, \Carbon\CarbonInterface|string $saat): bool
+    {
+        return $selesai !== null && \Carbon\Carbon::parse($saat)->startOfDay()->gt(\Carbon\Carbon::parse($selesai)->startOfDay()->addDays(self::LATE_DAYS));
+    }
+
     public const PAGE = 25;
 
     private const ACTIVE = ['menunggu', 'disetujui', 'paid'];
@@ -99,14 +105,14 @@ class MonitoringBudget
         // Kasbon Paid beserta laporannya (apa pun statusnya).
         $kasbonRows = DB::table('pengajuan_biaya as k')->join('penjualan_program as p', 'p.id', '=', 'k.id_penjualan')->join('users as u', 'u.id_user', '=', 'k.request_by')
             ->leftJoin('expense_report as r', 'r.id_pengajuan', '=', 'k.id')->where('k.jenis', 'kasbon')->where('k.status', 'paid')->whereIn('k.id_penjualan', $ids)->whereIn('k.tipe_biaya', $cats)
-            ->orderByDesc('k.id')->get(['k.id', 'k.nomor', 'k.id_penjualan', 'k.tipe_biaya', 'k.deskripsi', 'k.total', 'k.paid_date', 'p.tgl_selesai', 'u.nm_lengkap as pemohon',
+            ->orderByDesc('k.paid_date')->orderByDesc('k.id')->get(['k.id', 'k.nomor', 'k.id_penjualan', 'k.tipe_biaya', 'k.deskripsi', 'k.total', 'k.paid_date', 'p.tgl_selesai', 'u.nm_lengkap as pemohon',
                 'r.id as id_er', 'r.nomor as nomor_er', 'r.status as status_er', 'r.total_realisasi', 'r.selisih', 'r.tipe as tipe_er']);
         $today = today();
         $kasbon = [];
         $perProgram = [];
         foreach ($kasbonRows as $k) {
             $approved = $k->id_er && in_array($k->status_er, ExpenseReports::APPROVED, true);
-            $late = ! $approved && $k->tgl_selesai && $today->gt(\Carbon\Carbon::parse($k->tgl_selesai)->addDays(self::LATE_DAYS));
+            $late = ! $k->id_er && self::terlambat($k->tgl_selesai, $today);
             $row = ['id' => $k->id, 'nomor' => $k->nomor, 'pemohon' => $k->pemohon, 'paid_date' => $k->paid_date, 'id_penjualan' => $k->id_penjualan, 'program' => $info[$k->id_penjualan]['nomor'], 'judul' => $info[$k->id_penjualan]['judul'],
                 'kategori' => $k->tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost', 'deskripsi' => $k->deskripsi, 'kasbon' => self::n($k->total), 'realisasi' => $approved ? self::n($k->total_realisasi) : null,
                 'selisih' => $approved ? self::n($k->selisih) : null, 'tipe' => $approved ? ($k->tipe_er === 'lebih_kasbon' ? 'Lebih Kasbon' : ($k->tipe_er === 'lebih_expense' ? 'Lebih Expense' : 'Balance')) : null,
@@ -151,14 +157,14 @@ class MonitoringBudget
         $history = DB::table('pengajuan_biaya as h')->join('users as u', 'u.id_user', '=', 'h.request_by')->leftJoin('users as a', 'a.id_user', '=', 'h.approved_by')->leftJoin('users as c', 'c.id_user', '=', 'h.closed_by')
             ->whereIn('h.id_penjualan', $ids)->whereIn('h.tipe_biaya', $cats)->where('h.nominal_overbudget', '>', 0)
             ->when($f['ob_status'] === 'disetujui', fn ($q) => $q->whereIn('h.status', ['disetujui', 'paid']))->when(in_array($f['ob_status'], ['menunggu', 'ditolak', 'batal'], true), fn ($q) => $q->where('h.status', $f['ob_status']))
-            ->orderByDesc('h.id')->get(['h.id', 'h.nomor', 'h.tanggal', 'h.jenis', 'h.tipe_biaya', 'h.id_penjualan', 'h.total', 'h.nominal_overbudget', 'h.alasan_overbudget', 'h.status', 'h.approved_date', 'h.alasan_tolak', 'h.closed_date', 'u.nm_lengkap as pengaju', 'a.nm_lengkap as approver', 'c.nm_lengkap as pembatal']);
+            ->orderByDesc('h.id')->get(['h.id', 'h.nomor', 'h.deskripsi', 'h.tanggal', 'h.jenis', 'h.tipe_biaya', 'h.id_penjualan', 'h.total', 'h.nominal_overbudget', 'h.alasan_overbudget', 'h.status', 'h.approved_date', 'h.alasan_tolak', 'h.closed_date', 'u.nm_lengkap as pengaju', 'a.nm_lengkap as approver', 'c.nm_lengkap as pembatal']);
         $riwayat = $history->map(function ($h) use ($info) {
             $decision = match ($h->status) {
                 'menunggu' => 'Menunggu Manajemen', 'ditolak' => 'Ditolak oleh '.($h->approver ?? '—').' ('.substr((string) $h->approved_date, 0, 16).'): '.$h->alasan_tolak,
                 'batal' => 'Dibatalkan oleh '.($h->pembatal ?? '—').' ('.substr((string) $h->closed_date, 0, 16).')', default => 'Disetujui oleh '.($h->approver ?? '—').' ('.substr((string) $h->approved_date, 0, 16).')',
             };
 
-            return ['id' => $h->id, 'nomor' => $h->nomor, 'tanggal' => $h->tanggal, 'jenis' => $h->jenis === 'kasbon' ? 'Kasbon' : 'Direct Payment', 'program' => $info[$h->id_penjualan]['nomor'], 'judul' => $info[$h->id_penjualan]['judul'],
+            return ['key' => 'pb'.$h->id, 'id' => $h->id, 'id_penjualan' => $h->id_penjualan, 'deskripsi' => $h->deskripsi, 'nomor' => $h->nomor, 'tanggal' => $h->tanggal, 'jenis' => $h->jenis === 'kasbon' ? 'Kasbon' : 'Direct Payment', 'program' => $info[$h->id_penjualan]['nomor'], 'judul' => $info[$h->id_penjualan]['judul'],
                 'kategori' => $h->tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost', 'pengaju' => $h->pengaju, 'total' => self::n($h->total), 'overbudget' => self::n($h->nominal_overbudget), 'alasan' => $h->alasan_overbudget,
                 'dalam_budget' => self::n($h->total) - self::n($h->nominal_overbudget), 'status' => $h->status, 'status_label' => self::PB_LABEL[$h->status] ?? $h->status, 'keputusan' => $decision,
                 // Baris kecil di bawah badge (mockup mbObKep).
@@ -170,6 +176,8 @@ alasan: ".$h->alasan_tolak,
 ".substr((string) $h->approved_date, 0, 16),
                 }];
         })->all();
+        // Request Over Budget (dokumen terpisah sejak 21-12-2026) digabung dengan overbudget pada pengajuan lama.
+        $riwayat = collect(array_merge($riwayat, self::requests($ids, $cats, $f['ob_status'], $info)))->sortByDesc(fn ($h) => $h['tanggal'].str_pad((string) $h['id'], 10, '0', STR_PAD_LEFT))->values()->all();
 
         // Pencarian dan filter status khusus tab.
         $v = mb_strtolower($f['q']);
@@ -178,14 +186,43 @@ alasan: ".$h->alasan_tolak,
             $kasbon = array_values(array_filter($kasbon, fn ($k) => $has([$k['nomor'], $k['pemohon'], $k['program'], $k['deskripsi'], $k['expense_report']])));
         }
         if ($f['tab'] === 'riwayat' && $v !== '') {
-            $riwayat = array_values(array_filter($riwayat, fn ($h) => $has([$h['nomor'], $h['program'], $h['alasan'], $h['pengaju']])));
+            $riwayat = array_values(array_filter($riwayat, fn ($h) => $has([$h['nomor'], $h['program'], $h['deskripsi'], $h['alasan'], $h['pengaju']])));
         }
         if ($f['status'] !== '') {
             $kasbon = array_values(array_filter($kasbon, fn ($k) => match ($f['status']) {
                 'terlambat' => $k['terlambat'], 'belum' => $k['expense_report'] === null, default => $k['status_er_kode'] === $f['status'],
             }));
         }
-        return ['summary' => self::summary($program, count($ids)), 'program' => $program, 'kasbon' => $kasbon, 'riwayat' => $riwayat];
+        // MB-FR-02: pencarian juga berlaku untuk ringkasan. Di tab Per Kasbon / Riwayat, ringkasan dihitung dari program yang punya baris hasil.
+        if ($v !== '' && in_array($f['tab'], ['kasbon', 'riwayat'], true)) {
+            $found = array_column($f['tab'] === 'kasbon' ? $kasbon : $riwayat, 'id_penjualan');
+            $program = array_values(array_filter($program, fn ($p) => in_array($p['id'], $found)));
+        }
+
+        return ['summary' => self::summary($program, count($program)), 'program' => $program, 'kasbon' => $kasbon, 'riwayat' => $riwayat];
+    }
+
+    /** @return list<array<string, mixed>> baris Riwayat Overbudget dari Request Over Budget; bentuknya sama dengan baris pengajuan lama. */
+    private static function requests(array $ids, array $cats, string $status, array $info): array
+    {
+        $rows = DB::table('pengajuan_ob as h')->join('users as u', 'u.id_user', '=', 'h.request_by')->leftJoin('users as a', 'a.id_user', '=', 'h.approved_by')->leftJoin('users as c', 'c.id_user', '=', 'h.closed_by')
+            ->whereIn('h.id_penjualan', $ids)->whereIn('h.tipe_biaya', $cats)->when($status !== '', fn ($q) => $q->where('h.status', $status))
+            ->orderByDesc('h.id')->get(['h.*', 'u.nm_lengkap as pengaju', 'a.nm_lengkap as approver', 'c.nm_lengkap as pembatal']);
+        $details = DB::table('pengajuan_ob_detail')->whereIn('id_ob', $rows->pluck('id')->all())->orderBy('id')->get(['id_ob', 'item', 'alasan'])->groupBy('id_ob');
+
+        return $rows->map(function ($h) use ($info, $details) {
+            $items = $details[$h->id] ?? collect();
+            $decided = ' ('.substr((string) $h->approved_date, 0, 16).')';
+            $decision = match ($h->status) {
+                'menunggu' => 'Menunggu Approval', 'ditolak' => 'Ditolak oleh '.($h->approver ?? '—').$decided.': '.$h->alasan_tolak,
+                'batal' => 'Dibatalkan oleh '.($h->pembatal ?? '—').' ('.substr((string) $h->closed_date, 0, 16).')', default => 'Disetujui oleh '.($h->approver ?? '—').$decided,
+            };
+
+            return ['key' => 'ro'.$h->id, 'id' => $h->id, 'id_penjualan' => $h->id_penjualan, 'deskripsi' => $items->pluck('item')->implode(', '), 'nomor' => $h->nomor, 'tanggal' => $h->tanggal, 'jenis' => 'Request Over Budget',
+                'program' => $info[$h->id_penjualan]['nomor'], 'judul' => $info[$h->id_penjualan]['judul'], 'kategori' => $h->tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost', 'pengaju' => $h->pengaju,
+                'total' => self::n($h->total), 'overbudget' => self::n($h->total), 'alasan' => $items->map(fn ($d) => $d->item.': '.$d->alasan)->implode("\n"), 'dalam_budget' => 0.0,
+                'status' => $h->status, 'status_label' => ['menunggu' => 'Menunggu Approval', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak', 'batal' => 'Batal'][$h->status], 'keputusan' => $decision, 'detail' => $decision];
+        })->all();
     }
 
     /** @return array<string, mixed> */

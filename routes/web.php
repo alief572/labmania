@@ -9,6 +9,7 @@ use App\Http\Controllers\ConfirmationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartemenController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\OverbudgetController;
 use App\Http\Controllers\ExpenseReportController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\ProfitLossController;
@@ -48,6 +49,7 @@ use App\Http\Controllers\PelaporanPettyCashController;
 use App\Http\Controllers\ApprovalTransportController;
 use App\Http\Controllers\ApprovalKasbonPrController;
 use App\Http\Controllers\ExpenseLapController;
+use App\Http\Controllers\ExpenseLapReturnController;
 use App\Http\Controllers\TransportInputController;
 use App\Http\Controllers\TransportPengajuanController;
 use App\Http\Controllers\KasbonPrController;
@@ -123,6 +125,14 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
 
     Route::get('/pengajuan-biaya/data', [ExpenseController::class, 'index'])->defaults('datatable', true);
 
+    // Request Over Budget (dokumen terpisah dari pengajuan) dan approval-nya.
+    Route::get('/pengajuan-biaya/program/{id}/overbudget/data', [OverbudgetController::class, 'program'])->whereNumber('id')->defaults('datatable', true);
+    Route::post('/pengajuan-biaya/program/{id}/overbudget', [OverbudgetController::class, 'store'])->whereNumber('id');
+    Route::get('/pengajuan-biaya/overbudget/{id}', [OverbudgetController::class, 'show'])->whereNumber('id');
+    Route::post('/pengajuan-biaya/overbudget/{id}/{action}', [OverbudgetController::class, 'process'])->whereNumber('id')->where('action', 'setujui|tolak|batal');
+    Route::get('/approval/overbudget/data', [OverbudgetController::class, 'approval'])->defaults('datatable', true);
+    Route::get('/approval/overbudget', [OverbudgetController::class, 'approval']);
+
     Route::get('/manage-peserta/data', [ParticipantController::class, 'index'])->defaults('datatable', true);
 
     Route::get('/invoicing/data', [InvoiceController::class, 'index'])->defaults('datatable', true);
@@ -153,6 +163,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
     Route::prefix('expense-report')->group(function () {
         Route::get('/', [ExpenseReportController::class, 'index']);
         Route::get('/create', [ExpenseReportController::class, 'create']);
+        Route::get('/kasbon-terbuka', [ExpenseReportController::class, 'openKasbon']);
         Route::get('/program/{id}', [ExpenseReportController::class, 'program'])->whereNumber('id');
         Route::get('/approval', [ExpenseReportController::class, 'approval']);
         Route::get('/verifikasi', [ExpenseReportController::class, 'verification']);
@@ -161,6 +172,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/{id}', [ExpenseReportController::class, 'show'])->whereNumber('id');
         Route::post('/{id}/{action}', [ExpenseReportController::class, 'decide'])->whereNumber('id')->where('action', 'setujui|tolak');
         Route::get('/{id}/pengembalian', [ExpenseReportController::class, 'returnForm'])->whereNumber('id');
+        Route::get('/verifikasi/{id}', [ExpenseReportController::class, 'verifyForm'])->whereNumber('id');
         Route::post('/{id}/pengembalian', [ExpenseReportController::class, 'sendReturn'])->whereNumber('id');
         Route::post('/{id}/verifikasi/{action}', [ExpenseReportController::class, 'verify'])->whereNumber('id')->where('action', 'verifikasi|tolak');
         Route::post('/{id}/reimburse', [ExpenseReportController::class, 'reimburse'])->whereNumber('id');
@@ -247,6 +259,12 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/kasbon', [ExpenseLapController::class, 'kasbon']);
         Route::get('/kasbon/{id}', [ExpenseLapController::class, 'kasbonDetail'])->whereNumber('id');
         Route::get('/coa', [ExpenseLapController::class, 'coa']);
+        Route::get('/selisih/data', [ExpenseLapController::class, 'selisih'])->defaults('datatable', true);
+        Route::get('/pengembalian/data', [ExpenseLapReturnController::class, 'index'])->defaults('datatable', true);
+        Route::get('/verifikasi/data', [ExpenseLapReturnController::class, 'queue'])->defaults('datatable', true);
+        Route::get('/{id}/pengembalian', [ExpenseLapReturnController::class, 'show'])->whereNumber('id');
+        Route::post('/{id}/pengembalian', [ExpenseLapReturnController::class, 'send'])->whereNumber('id');
+        Route::post('/{id}/pengembalian/{action}', [ExpenseLapReturnController::class, 'decide'])->whereNumber('id')->where('action', 'verifikasi|tolak');
         Route::post('/', [ExpenseLapController::class, 'store']);
         Route::get('/{id}', [ExpenseLapController::class, 'show'])->whereNumber('id');
         Route::get('/{id}/edit', [ExpenseLapController::class, 'edit'])->whereNumber('id');
@@ -606,6 +624,7 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::post('/program/{id}/pengajuan', [ExpenseController::class, 'store'])->whereNumber('id');
         Route::get('/pengajuan/{id}', [ExpenseController::class, 'show'])->whereNumber('id');
         Route::get('/pengajuan/{id}/print', [ExpenseController::class, 'print'])->whereNumber('id');
+        Route::post('/pengajuan/{id}/ajukan-ulang', [ExpenseController::class, 'resubmit'])->whereNumber('id');
         Route::post('/pengajuan/{id}/{action}', [ExpenseController::class, 'process'])->whereNumber('id')->where('action', 'setujui|tolak|batal|paid');
     });
     Route::get('/', [DashboardController::class, 'index'])->name('home');

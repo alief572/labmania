@@ -15,10 +15,10 @@ import { tanggal } from '../../types/prDepartemen';
 
 type Log = { aksi: string; label: string; by: string | null; date: string; note: string | null };
 type E = { id: number; no_doc: string; jenis: string; jenis_label: string; no_kasbon: string | null; tgl_doc: string; informasi: string; bank: string | null; no_rekening: string | null; nama_rekening: string | null;
-    total_kasbon: string; total_expense: string; selisih: string; keterangan_selisih: string | null; selisih_note: string | null; rp?: RpStateInfo | null; phase: string; phase_label: string; nama: string | null; created_date: string;
+    total_kasbon: string; total_expense: string; ppn: string; pph: string; pph_jenis: string; selisih: string; keterangan_selisih: string | null; selisih_note: string | null; rp?: RpStateInfo | null; phase: string; phase_label: string; nama: string | null; created_date: string;
     app_finance_by: number | null; app_finance_date: string | null; catatan_finance: string | null; app_management_by: number | null; app_management_date: string | null; catatan_management: string | null;
     tolak_by: number | null; tolak_date: string | null; tolak_alasan: string | null; closed_by: number | null; closed_date: string | null; alasan_close: string | null;
-    lines: { id: number; tanggal: string; deskripsi: string; qty: string; harga: string; total: string; coa: string; nm_coa: string; keterangan: string | null; bukti: { name: string; href: string }[] }[];
+    lines: { id: number; tanggal: string; deskripsi: string; qty: string; harga: string; total: string; coa: string; nm_coa: string; keterangan: string | null; spesifikasi: string | null; kena_pph: boolean; kasbon_qty: string | null; kasbon_harga: string | null; bukti: { name: string; href: string }[] }[];
     log: Log[]; people: Record<string, string> };
 const props = defineProps<{ expense: E; can: { edit: boolean; cancel: boolean; decide: 'finance' | 'management' | null } }>();
 const confirmation = useConfirmedMutation();
@@ -98,10 +98,13 @@ function tolak() {
                 <div class="sd-wrap"><table class="sd-table">
                     <thead><tr><th class="c">No.</th><th>Tanggal</th><th>Deskripsi</th><th>COA</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Total</th><th>Bukti</th></tr></thead>
                     <tbody><tr v-for="(l, n) in expense.lines" :key="l.id"><td class="c">{{ n + 1 }}</td><td>{{ tanggal(l.tanggal) }}</td>
-                        <td>{{ l.deskripsi }}<small v-if="l.keterangan" class="sub">{{ l.keterangan }}</small></td><td>{{ l.coa }} - {{ l.nm_coa }}</td>
+                        <td>{{ l.deskripsi }}<small v-if="l.spesifikasi" class="sub">Spesifikasi: {{ l.spesifikasi }}</small><small v-if="l.kasbon_qty !== null" class="sub">Kasbon awal: {{ fmt(l.kasbon_qty) }} x {{ fmt(l.kasbon_harga ?? 0) }}</small><small v-if="l.kena_pph" class="sub">Kena PPh</small><small v-if="l.keterangan" class="sub">{{ l.keterangan }}</small></td><td>{{ l.coa }} - {{ l.nm_coa }}</td>
                         <td class="r">{{ fmt(l.qty) }}</td><td class="r">{{ fmt(l.harga) }}</td><td class="r">{{ fmt(l.total) }}</td><td><DocList :documents="l.bukti" /></td></tr></tbody>
                     <tfoot>
                         <tr><td colspan="6" class="r"><b>Total Expense</b></td><td class="r"><b>{{ fmt(expense.total_expense) }}</b></td><td></td></tr>
+                        <template v-if="Number(expense.ppn) || Number(expense.pph)"><tr><td colspan="6" class="r">PPN</td><td class="r">{{ fmt(expense.ppn) }}</td><td></td></tr>
+                            <tr><td colspan="6" class="r">PPh {{ expense.pph_jenis }} (dipotong)</td><td class="r">{{ fmt(expense.pph) }}</td><td></td></tr>
+                            <tr><td colspan="6" class="r">Total Dibayar ke Vendor (Realisasi + PPN)</td><td class="r">{{ fmt(Number(expense.total_expense) + Number(expense.ppn)) }}</td><td></td></tr></template>
                         <template v-if="expense.jenis === 'kasbon'">
                             <tr><td colspan="6" class="r"><b>Total Kasbon</b></td><td class="r"><b>{{ fmt(expense.total_kasbon) }}</b></td><td></td></tr>
                             <tr><td colspan="6" class="r"><b>Selisih (Kasbon - Expense)</b></td><td class="r"><b>{{ fmt(expense.selisih) }}</b></td><td>{{ expense.selisih_note || '' }}</td></tr>

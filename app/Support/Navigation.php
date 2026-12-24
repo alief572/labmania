@@ -80,12 +80,18 @@ class Navigation
                 Expenses::scope($query);
                 return $query->count();
             }
+            if ($code === 'approval_overbudget') {
+                $query = DB::table('pengajuan_ob as h')->join('penjualan_program as p', 'p.id', '=', 'h.id_penjualan')->where('p.status', 'final')->where('h.status', 'menunggu');
+                Expenses::scope($query);
+                return $query->count();
+            }
             // Menu Approval (ER-FR-14): hitungan = yang menunggu keputusan Finance.
             if ($code === 'approval_expense_report') {
                 return DB::table('expense_report')->where('status', 'menunggu')->count();
             }
             if ($code === 'verifikasi_pengembalian_kasbon') {
-                return DB::table('expense_report')->where('status', 'menunggu_verifikasi')->count();
+                return DB::table('expense_report')->where('status', 'menunggu_verifikasi')->count()
+                    + (ExpenseLapReturn::ready() ? DB::table('expense_lap')->where('kembali_status', 'menunggu_verifikasi')->count() : 0);
             }
             if ($table === null) {
                 return null;
@@ -101,13 +107,19 @@ class Navigation
         }
     }
 
+    /**
+     * Menu yang tidak ditampilkan di sidebar tetapi tetap aktif di ms_menu, karena haknya masih dipakai: Expense Report dikerjakan dari Input Expense (ESP-FR-15).
+     * Alamat lamanya tetap dapat dibuka. Menonaktifkan baris menunya akan mematikan hak itu untuk semua role, termasuk Superadmin.
+     */
+    private const HIDDEN = ['expense_report'];
+
     public static function items(array $permissions): array
     {
         $rows = DB::table('ms_menu')->where('aktif', 1)->orderBy('urutan')->orderBy('id')->get()->groupBy('parent_id');
         $items = [];
         $append = function ($menu, $parent = null) use (&$items, $permissions) {
             $url = self::url($menu->link, $menu->kode);
-            if (! in_array('View', $permissions[$menu->kode] ?? [], true) || $url === null) {
+            if (in_array($menu->kode, self::HIDDEN, true) || ! in_array('View', $permissions[$menu->kode] ?? [], true) || $url === null) {
                 return;
             }
             $item = ['label' => $menu->judul, 'url' => $url, 'menu' => $menu->kode,

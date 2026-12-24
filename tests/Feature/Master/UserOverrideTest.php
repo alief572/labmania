@@ -67,6 +67,17 @@ class UserOverrideTest extends MasterTestCase
         $this->assertSame($before, $this->overrideRows(), 'Klien tanpa blok override tidak boleh menghapus override.');
     }
 
+    public function test_override_null_dari_form_multipart_dianggap_tidak_mengirim_blok_override(): void
+    {
+        $m = $this->menu('master_data.company');
+        $this->put('/master/user/'.$this->emp, $this->body([$m.':View']))->assertSessionHasNoErrors();
+        $before = $this->overrideRows();
+        $payload = $this->body([]);
+        $payload['override'] = ''; // Inertia v3 menulis undefined sebagai string kosong di FormData; middleware mengubahnya jadi null
+        $this->put('/master/user/'.$this->emp, $payload)->assertSessionHasNoErrors();
+        $this->assertSame($before, $this->overrideRows());
+    }
+
     public function test_override_kosong_menghapus_override(): void
     {
         $m = $this->menu('master_data.company');

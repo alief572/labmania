@@ -20,6 +20,8 @@ class QuotationPdf
     private function extra(array $q): array
     {
         $p = Sales::program($q['id_penjualan']);
+        // Per program: nomor katalog, judul, dan item mengikuti Master Program pilihan.
+        $p->id_master_program = $q['master_pilihan'] ?? $p->id_master_program;
         $numbers = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')->where('m.id', $p->id_master_program)->pluck('p.nomor')->implode(', ');
         $sales = DB::table('ms_user_karyawan as u')->leftJoin('groups as g', 'g.id_group', '=', 'u.id_group')->where('u.id', $q['id_sales'])->first(['u.*', 'g.nm_group']);
 
@@ -52,13 +54,14 @@ class QuotationPdf
     {
         $data = (array) $q;
         $data['nomor'] = Sales::display($q);
-        foreach (['tgl_mulai', 'tgl_selesai', 'durasi_hari', 'jam_pembelajaran', 'waktu', 'lokasi'] as $field) {
-            $data[$field] = $p->$field;
+        // Cakupan quotation dan lokasi Master Program (QTN-FR-48 - QTN-FR-50): satu sumber dengan link Konfirmasi.
+        $j = Quotation::jadwal($q, $p);
+        foreach (['tgl_mulai', 'tgl_selesai', 'durasi_hari', 'jam_pembelajaran', 'waktu', 'lokasi', 'lokasi_rinci', 'terdiri_dari'] as $field) {
+            $data[$field] = $j[$field];
         }
         $data['jenis'] = $data['jenis_pj'] = $p->jenis;
-        $data['nama_paket'] = Sales::title($p->id_master_program);
-        $all = Sales::masters($p);
-        $data['terdiri_dari'] = count($all) > 1 ? array_map(fn ($m) => ['judul' => Sales::title((int) $m['id_master_program']), 'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'], 'jam_pembelajaran' => (int) $m['jam_pembelajaran']], $all) : [];
+        $data['nama_paket'] = $j['judul'];
+        $data['master_pilihan'] = $data['id_penjualan_master'] ?? null ? $j['id_master_program'] : null;
         $data['nama_company'] = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->value('name_customer') : null;
 
         return $data;
@@ -79,8 +82,10 @@ class QuotationPdf
             $m = $layout->mulai('Surat Penawaran '.$p->nomor);
             $masters = Sales::masters($p);
             $parts = count($masters) > 1 ? array_map(fn ($m) => ['judul' => Sales::title((int) $m['id_master_program']), 'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'],
-                'jam_pembelajaran' => $m['jam_pembelajaran'], 'trainer' => DB::table('ms_trainer')->where('id', $m['id_trainer'])->value('nama')], $masters) : [];
+                'jam_pembelajaran' => $m['jam_pembelajaran'], 'trainer' => DB::table('ms_trainer')->where('id', $m['id_trainer'])->value('nama'),
+                'target' => (int) ($m['target_peserta'] ?? $p->target_peserta), 'harga' => (float) $m['harga_jual_peserta'], 'lokasi' => $m['lokasi'] ?? null, 'waktu' => $m['waktu'] ?? null], $masters) : [];
             $html = view('pdf.program-offer', ['p' => $p, 'title' => Sales::title($p->id_master_program), 'parts' => $parts,
+                'jenisSertifikasi' => DB::table('master_program as m')->join('paket_produk as pp', 'pp.id', '=', 'm.id_paket_produk')->leftJoin('ms_jenis_sertifikasi as js', 'js.id', '=', 'pp.id_jenis_sertifikasi')->where('m.id', $p->id_master_program)->value('js.nama'),
                 'company' => $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->first() : null,
                 'trainer' => DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama')])->render();
             $layout->page($m, $html, $layout->foot('Penjualan Program', '{PAGENO}', now()->format('d/m/Y')));
@@ -116,6 +121,8 @@ class QuotationPdf
         $level = error_reporting();
         try {
             $layout = new self;
+
+            $data['lokasi'] = $data['lokasi_rinci']; // Surat Konfirmasi menyebut lokasi tiap program (QTN-FR-50)
 
             return $p->jenis === 'b2b' ? $layout->surat_company($data, $in, $in['peserta'], json_decode($q->kolom_peserta_b2b ?: '[]', true)) : $layout->surat_peserta($data, $in);
         } finally {
@@ -249,6 +256,16 @@ class QuotationPdf
         return 'Rp '.number_format((float) $n, 0, ',', '.');
     }
 
+    private function angka($n): string
+    {
+        return number_format((float) $n, 0, ',', '.');
+    }
+
+    private function persen($n): string
+    {
+        return rtrim(rtrim(number_format((float) $n, 2, ',', '.'), '0'), ',');
+    }
+
     public function tgl($iso)
     {
         if (! $iso || strlen($iso) < 10) {
@@ -302,14 +319,28 @@ class QuotationPdf
             .'</tr></table>';
     }
 
+    /** Kop halaman Penawaran mengikuti template 22-12-2026; print out lain memakai kop(). */
+    private function kopPenawaran(): string
+    {
+        return '<table width="100%" style="border-bottom:0.5mm solid #000;"><tr>'
+            .'<td width="33%" align="right" style="padding:0 4mm 3mm 0;">'.self::logo('23mm').'</td>'
+            .'<td style="font-size:9pt;padding-bottom:3mm;"><b style="font-size:20pt;">PT LabMania Indonesia Jaya</b><br>Jalan Boulevard Selatan, Ruby Commercial No TC 25 Summarecon Bekasi,<br>Marga Mulya, Bekasi Utara<br>Kota Bekasi Jawa Barat<br>Indonesia</td>'
+            .'</tr></table>';
+    }
+
+    private function footPenawaran(): string
+    {
+        return '<table width="100%" style="font-size:8pt;"><tr><td width="33%" style="padding-left:9mm;">FR/LMI-TR-01/01/Ed.Rev-1.1</td><td width="34%" align="center"><i>Halaman 1 dari 1</i></td><td align="right" style="padding-right:13mm;">Berlaku 01/01/2025</td></tr></table>';
+    }
+
     private function foot($kode, $hal, $berlaku)
     {
         return '<table width="100%" style="border-top:0.6mm solid #111;font-size:8pt;"><tr><td>'.$this->e($kode).'</td><td align="center"><i>'.$this->e($hal).'</i></td><td align="right">Berlaku '.$this->e($berlaku).'</td></tr></table>';
     }
 
-    private function page(Mpdf $m, $html, $foot)
+    private function page(Mpdf $m, $html, $foot, ?int $margin = null)
     {
-        $m->AddPage();
+        $margin === null ? $m->AddPage() : $m->AddPageByArray(['margin-left' => $margin, 'margin-right' => $margin]);
         $m->SetHTMLFooter($foot); // footer dirender saat halaman ditutup, jadi diset setelah AddPage
         $m->WriteHTML($html);
     }
@@ -330,6 +361,24 @@ class QuotationPdf
           .mut { color: #666; } .small { font-size: 8pt; } .title { text-align: center; font-size: 11pt; font-weight: bold; }
           ol.snk { padding-left: 5mm; text-align: justify; font-size: 8.5pt; } ol.snk li { margin-bottom: 2mm; }
           table.form td { padding: 1.2mm 1mm; font-size: 9pt; }
+          table.pw { border-collapse: collapse; }
+          .pw-judul-kepada { border-bottom: 0.4mm solid #000; padding-bottom: 0.5mm; }
+          .pw-kepada { background-color: #E0E1E6; padding: 1.5mm 0.8mm 3mm; height: 21mm; vertical-align: top; }
+          .pw-judul { font-size: 18pt; border-bottom: 0.4mm solid #000; padding-bottom: 1mm; }
+          table.pw-info { border-collapse: collapse; background-color: #E0E1E6; }
+          table.pw-info td { padding: 0.8mm; vertical-align: top; }
+          table.pw-item { border-collapse: collapse; width: 100%; border-bottom: 0.4mm solid #000; }
+          table.pw-item th { background-color: #133A60; color: #fff; font-weight: normal; text-align: left; padding: 2.5mm 0.8mm; }
+          table.pw-item th.tengah { text-align: center; } table.pw-item th.kanan { text-align: right; }
+          table.pw-item td { padding: 2.5mm 0.8mm 8mm; vertical-align: top; }
+          .pw-up { border-bottom: 0.4mm solid #000; padding-bottom: 2mm; }
+          .pw-ket { font-size: 8pt; border-bottom: 0.4mm solid #000; padding: 1.5mm 0 2mm; }
+          table.pw-sum { border-collapse: collapse; background-color: #E0E1E6; border-top: 0.4mm solid #000; border-bottom: 0.4mm solid #000; }
+          table.pw-sum td { padding: 1.1mm 0.8mm; }
+          table.pw-sum tr.tot td { background-color: #133A60; color: #fff; font-weight: bold; border-top: 0.4mm solid #000; }
+          table.pw-ttd { border-collapse: collapse; }
+          table.pw-ttd table { border-collapse: collapse; }
+          table.pw-ttd .garis { border-bottom: 0.4mm solid #000; }
         </style>';
     }
 
@@ -354,9 +403,11 @@ class QuotationPdf
         [$pk, $sales, $tpl] = $this->extra($q);
 
         if ($mode !== 'konfirmasi') {
-            $this->page($m, $this->penawaran($q, $pk, $sales), $this->foot('FR/LMI-TR-01/01/Ed.Rev-1.1', 'Halaman 1 dari 1', '01/01/2025'));
+            $m->SetHTMLHeader($this->kopPenawaran());
+            $this->page($m, $this->penawaran($q, $pk, $sales), $this->footPenawaran(), 11);
             [$h1, $h2] = $this->snk();
-            $this->page($m, $h1, $this->foot('DP/LMI-TR-01/01/Ed.Rev-1.1', '1 dari 2', '21/10/2024'));
+            $m->SetHTMLHeader($this->kop());
+            $this->page($m, $h1, $this->foot('DP/LMI-TR-01/01/Ed.Rev-1.1', '1 dari 2', '21/10/2024'), 15);
             $this->page($m, $h2, $this->foot('DP/LMI-TR-01/01/Ed.Rev-1.1', '2 dari 2', '21/10/2024'));
         }
         if ($mode === 'konfirmasi' && ($q['jenis_pj'] ?? '') !== 'b2b') {
@@ -385,19 +436,22 @@ class QuotationPdf
         $jp = ! empty($q['jam_pembelajaran']) ? (int) $q['jam_pembelajaran'].' JP<br>' : '';
 
         $desk = (int) $q['durasi_hari'].' hari<br>'.$jp.$this->e($this->rentang($q['tgl_mulai'] ?? null, $q['tgl_selesai'] ?? null)).'<br>'.$this->e($q['waktu'] ?? '—').'<br>'.$this->e($q['lokasi'] ?? '—')
-            .(! empty($q['terdiri_dari']) ? '<br><span class="mut">Terdiri dari:<br>'.implode('<br>', array_map(fn ($x) => $this->e($x['judul']).' · '.$this->e($this->rentang($x['tgl_mulai'], $x['tgl_selesai'])).' · '.(int) $x['jam_pembelajaran'].' JP', $q['terdiri_dari'])).'</span>' : '')
+            .(! empty($q['terdiri_dari']) ? '<br><span class="mut">Terdiri dari:<br>'.implode('<br>', array_map(fn ($x) => $this->e($x['judul']).' · '.$this->e($this->rentang($x['tgl_mulai'], $x['tgl_selesai'])).' · '.(int) $x['jam_pembelajaran'].' JP'.($x['jam_lokasi'] !== '' ? ' · '.$this->e($x['jam_lokasi']) : ''), $q['terdiri_dari'])).'</span>' : '')
             .($nama ? '<br><span class="mut">Peserta: '.$this->e(implode(', ', $nama)).'</span>' : '');
-        $hargaCell = $allin ? $this->rp($c['harga_allin']).'<br><span class="mut">all-in paket</span>' : $this->rp($c['harga_peserta']);
-        $diskCell = $allin ? ($c['total_diskon'] ? $this->rp($c['total_diskon']) : '0') : ($c['diskon'] ? $this->rp($c['diskon']) : '0');
+        $hargaCell = $allin ? $this->angka($c['harga_allin']).'<br><span class="mut">all-in paket</span>' : $this->angka($c['harga_peserta']);
+        // Diskon diinput Rupiah; di kolom tabel dicetak sebagai persentase dari harga (template 22-12-2026).
+        $diskon = (float) ($allin ? $c['total_diskon'] : $c['diskon']);
+        $harga = (float) ($allin ? $c['harga_allin'] : $c['harga_peserta']);
+        $diskCell = $diskon > 0 && $harga > 0 ? $this->persen($diskon / $harga * 100).'%' : '0';
         // B2B all-in: baris paket (1 paket, s.d. N peserta) dan, bila ada, baris Tambahan peserta (QTN-FR-20)
         $ktsCell = $allin ? '1 paket<br><span class="mut">s.d. '.(int) $c['paket_maks'].' peserta</span>' : (int) $c['n_peserta'].' peserta';
-        $totalCell = $allin ? $this->rp($c['harga_allin']) : $this->rp($c['subtotal']);
+        $totalCell = $this->angka($allin ? $c['harga_allin'] : $c['subtotal']);
         $barisTambahan = ($allin && $c['n_tambahan'] > 0)
-            ? '<tr><td></td><td>Tambahan peserta</td><td><span class="mut">Peserta di atas '.(int) $c['paket_maks'].' orang</span></td><td align="right">'.(int) $c['n_tambahan'].' peserta</td><td align="right">'.$this->rp($c['tarif_tambahan']).'</td><td align="right">0</td><td align="right">'.$this->rp($c['tambahan']).'</td></tr>'
+            ? '<tr><td></td><td>Tambahan peserta</td><td><span class="mut">Peserta di atas '.(int) $c['paket_maks'].' orang</span></td><td align="center">'.(int) $c['n_tambahan'].' peserta</td><td align="center">'.$this->angka($c['tarif_tambahan']).'</td><td align="center">0</td><td align="right">'.$this->angka($c['tambahan']).'</td></tr>'
             : '';
         // Tanggal pada print out = tanggal dokumen dicetak, bukan Tanggal quotation (QTN-FR-30)
         $tglCetak = today()->toDateString();
-        $linkRow = ! empty($q['link_token']) ? '<br><span class="mut">Konfirmasi kehadiran peserta: isi lewat link quotation.</span>' : '';
+        $linkRow = ! empty($q['link_token']) ? '<span class="mut">Konfirmasi kehadiran peserta: isi lewat link quotation.</span>' : '';
 
         $ket = '';
         if (! empty($q['termin'])) {
@@ -430,22 +484,37 @@ class QuotationPdf
             }
         }
 
-        return (($q['status'] ?? '') === 'draft' ? '<p><b>Preview - belum dikirim</b></p>' : '').'<table width="100%"><tr>'
-            .'<td width="50%" valign="top"><div class="box"><span class="lbl">Kepada</span><br><b>'.$this->e($kepada).'</b><br><span class="small">Nilai Total adalah nilai yang dibayarkan oleh pelanggan'.($c['ppn_nominal'] > 0 ? ', sudah termasuk PPN' : '').'.</span><br>'.$this->e($q['alamat'] ?: '—').'</div></td>'
-            .'<td width="4%"></td><td valign="top"><div class="box"><b style="font-size:12pt;">Penawaran</b><br>Nomor : '.$this->e($q['nomor']).'<br>Tanggal : '.$this->e($this->tgl($tglCetak)).'</div></td></tr></table><br>'
-            .'<table class="tbl"><thead><tr><th>No Catalog</th><th>Item</th><th>Deskripsi</th><th align="right">Kts.</th><th align="right">Harga</th><th align="right">Diskon</th><th align="right">Total Harga</th></tr></thead><tbody><tr>'
+        // Istilah sama dengan pilihan Cara pembayaran di form quotation (QTN-FR-44).
+        $bayar = empty($q['termin']) ? 'Full payment' : 'TOP '.count($q['termin']).' termin';
+        $info = '';
+        foreach (['Nomor' => $q['nomor'], 'Tanggal' => $this->tgl($tglCetak), 'Pembayaran' => $bayar] as $label => $isi) {
+            $info .= '<tr><td width="32%">'.$label.'</td><td width="4%">:</td><td>'.$this->e($isi).'</td></tr>';
+        }
+        $ttd = ! empty($sales['ttd']) ? '<img src="'.$sales['ttd'].'" style="height:17mm;max-width:50mm;">' : '';
+
+        return (($q['status'] ?? '') === 'draft' ? '<p><b>Preview - belum dikirim</b></p>' : '')
+            .'<table width="100%" class="pw"><tr><td width="42%" valign="bottom">'
+            .'<table width="100%" class="pw"><tr><td class="pw-judul-kepada">Kepada</td></tr>'
+            .'<tr><td class="pw-kepada">'.$this->e($kepada).'<br><br><br>'.$this->e($q['alamat'] ?: '—').'</td></tr></table></td>'
+            .'<td width="15%"></td><td valign="bottom"><table width="100%" class="pw"><tr><td class="pw-judul">Penawaran</td></tr></table>'
+            .'<table width="100%" class="pw-info">'.$info.'</table></td></tr></table><br>'
+            .'<table class="pw-item" width="100%"><thead><tr><th width="11%">No Catalog</th><th width="24%">Item</th><th width="21%">Deskripsi</th><th width="10%" class="tengah">Kts.</th><th width="11%" class="tengah">Harga</th><th width="11%" class="tengah">Diskon</th><th width="12%" class="kanan">Total Harga</th></tr></thead><tbody><tr>'
             .'<td>'.$this->e($pk['nomor'] ?? '').'</td><td>'.$this->e($pk['item'] ?? $pk['judul'] ?? '').'</td><td>'.$desk.'</td>'
-            .'<td align="right">'.$ktsCell.'</td><td align="right">'.$hargaCell.'</td><td align="right">'.$diskCell.'</td><td align="right">'.$totalCell.'</td>'
+            .'<td align="center">'.$ktsCell.'</td><td align="center">'.$hargaCell.'</td><td align="center">'.$diskCell.'</td><td align="right">'.$totalCell.'</td>'
             .'</tr>'.$barisTambahan.'</tbody></table><br>'
-            .'<table width="100%"><tr><td width="55%" valign="top"><span class="lbl">Keterangan</span><br>Up. Ibu/Bapak '.$this->e($up ?: '—').$linkRow.'<br><div class="small">'.$ket.'</div></td><td width="4%"></td>'
-            .'<td valign="top"><table class="sum">'
-            .'<tr><td>Sub Total</td><td align="right">'.$this->rp($c['subtotal']).'</td></tr>'
-            .'<tr><td>Diskon</td><td align="right">'.($c['total_diskon'] ? '− '.$this->rp($c['total_diskon']) : '0').'</td></tr>'
-            .'<tr><td>PPN ('.rtrim(rtrim(number_format($c['ppn_persen'], 2, '.', ''), '0'), '.').'%)</td><td align="right">'.$this->rp($c['ppn_nominal']).'</td></tr>'
-            .'<tr><td>Biaya Lain-lain</td><td align="right">'.$this->rp($c['biaya_lain']).'</td></tr>'
-            .'<tr class="tot"><td>Total</td><td align="right">'.$this->rp($c['grand_total']).'</td></tr></table></td></tr></table><br><br>'
-            .'<table width="100%"><tr><td width="50%">'.$this->e($this->tgl($tglCetak)).'<br>'.$this->e($sales['divisi'] ?? 'Sales').'<br>'.(! empty($sales['ttd']) ? '<img src="'.$sales['ttd'].'" style="height:17mm;max-width:50mm;"><br>' : self::SIGN_LINE).'<b>'.$this->e($sales['nm_lengkap'] ?? '—').'</b></td>'
-            .'<td>............., .................. 20.....<br>Disetujui oleh Pelanggan,<br>'.self::SIGN_LINE.'Nama :</td></tr></table>';
+            .'<table width="100%" class="pw"><tr><td width="51%" valign="top">'
+            .'<table width="100%" class="pw"><tr><td class="pw-up">Keterangan<br>Up. Ibu/Bapak '.$this->e($up ?: '—').'</td></tr>'
+            .($ket.$linkRow !== '' ? '<tr><td class="pw-ket">'.$ket.$linkRow.'</td></tr>' : '').'</table></td><td width="15%"></td>'
+            .'<td valign="top"><table class="pw-sum" width="100%">'
+            .'<tr><td>Sub Total</td><td align="right">'.$this->angka($c['subtotal']).'</td></tr>'
+            .'<tr><td>Diskon</td><td align="right">'.((float) $c['total_diskon'] > 0 ? '− '.$this->angka($c['total_diskon']) : '0').'</td></tr>'
+            .'<tr><td>PPN ('.$this->persen($c['ppn_persen']).'%)</td><td align="right">'.$this->angka($c['ppn_nominal']).'</td></tr>'
+            .'<tr><td>Biaya Lain-lain</td><td align="right">'.$this->angka($c['biaya_lain']).'</td></tr>'
+            .'<tr class="tot"><td>Total</td><td align="right">'.$this->angka($c['grand_total']).'</td></tr></table></td></tr></table><br><br><br>'
+            .'<table width="100%" class="pw-ttd"><tr><td width="6%"></td><td width="23%" valign="top">'.$this->e($this->tgl($tglCetak)).'<br>'.$this->e($sales['divisi'] ?? 'Sales').'</td>'
+            .'<td width="33%"></td><td valign="top">............., .................. 20.....<br>Disetujui oleh Pelanggan,</td></tr>'
+            .'<tr><td></td><td height="24mm" valign="bottom" class="garis">'.$ttd.'</td><td></td><td class="garis-kosong"><table width="70%"><tr><td class="garis" height="24mm"></td></tr></table></td></tr>'
+            .'<tr><td></td><td>'.$this->e($sales['nm_lengkap'] ?? '—').'</td><td></td><td>Nama :</td></tr></table>';
     }
 
     private function snk()
@@ -491,7 +560,7 @@ class QuotationPdf
         [$h1, $h2] = $this->snk();
 
         return $this->previewPages([
-            ['body' => $this->penawaran($q, $pk, $sales), 'footer' => $this->foot('FR/LMI-TR-01/01/Ed.Rev-1.1', 'Halaman 1 dari 1', '01/01/2025')],
+            ['header' => $this->kopPenawaran(), 'body' => $this->penawaran($q, $pk, $sales), 'footer' => $this->footPenawaran()],
             ['body' => $h1, 'footer' => $this->foot('DP/LMI-TR-01/01/Ed.Rev-1.1', '1 dari 2', '21/10/2024')],
             ['body' => $h2, 'footer' => $this->foot('DP/LMI-TR-01/01/Ed.Rev-1.1', '2 dari 2', '21/10/2024')],
         ]);

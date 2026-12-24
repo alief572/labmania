@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Lihat / Review approval Expense Report (mockup viewErApd + erDecide, ER-FR-07, ER-FR-08). Verifikasi pengembalian dan reimburse
-// tetap di halaman ini sebagai dialog, karena alurnya diteruskan dari sini.
+// Lihat / Review approval Expense Report (mockup viewErApd + erDecide, ER-FR-07, ER-FR-08). Reimburse tetap di halaman ini sebagai
+// dialog; verifikasi pengembalian punya halaman sendiri (VerifikasiDetail.vue).
 import { appUrl } from '../../composables/appUrl';
 import PageHead from '../../components/PageHead.vue';
 import FileLink from '../../components/FileLink.vue';
@@ -22,7 +22,10 @@ const props = defineProps<{ report: Record<string, any>; kasbon: { id: number; n
 
 const page = usePage();
 const fromApproval = computed(() => new URLSearchParams(page.url.split('?')[1] ?? '').get('dari') === 'approval');
-const back = computed(() => appUrl(fromApproval.value ? '/expense-report/approval' : '/expense-report'));
+// Dibuka dari daftar gabungan Input Expense atau Expense List: tombol kembali dan menu aktif mengikuti asalnya (ESP-FR-06).
+const dari = computed(() => new URLSearchParams(page.url.split('?')[1] ?? '').get('dari'));
+const asalExpense = computed(() => (dari.value === 'expense' ? '/expense' : dari.value === 'expense_list' ? '/expense/semua' : null));
+const back = computed(() => appUrl(fromApproval.value ? '/expense-report/approval' : asalExpense.value ?? '/expense-report'));
 const reviewing = computed(() => props.can.approve);
 const kategori = props.kasbon.tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost';
 const tgl = (iso?: string | null) => { if (!iso) return '—'; const d = new Date(`${String(iso).slice(0, 10)}T00:00:00`); return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
@@ -48,14 +51,15 @@ const timeline = computed(() => {
 
 const selisih = computed(() => Number(props.report.selisih));
 const kasbonLebih = computed(() => Math.max(0, selisih.value)), expenseLebih = computed(() => Math.max(0, -selisih.value));
-const kontrol = computed(() => Number(props.report.total_kasbon) - Number(props.report.total_realisasi) - selisih.value);
+const ppn = computed(() => Number(props.report.ppn ?? 0)), pph = computed(() => Number(props.report.pph ?? 0));
+const kontrol = computed(() => Number(props.report.total_kasbon) - Number(props.report.total_realisasi) - ppn.value - selisih.value);
 const noBon = computed(() => props.details.filter(d => Number(d.total) > 0 && !d.nota.length).length);
 const sum = (lines: Line[], f: 'debit' | 'kredit') => lines.reduce((s, l) => s + Number(l[f]), 0);
 const after = computed(() => selisih.value > 0 ? `Jika disetujui, jurnal disimpan final dan piutang ${money(selisih.value)} muncul di tab Pengembalian Kasbon milik pemohon (Perlu Upload).`
     : selisih.value < 0 ? `Jika disetujui, jurnal disimpan final dan hutang expense ${money(-selisih.value)} masuk tab Lebih Expense untuk dibayar ke pemohon.` : 'Jika disetujui, jurnal disimpan final dan laporan selesai.');
 
 // Approve / Reject dari halaman (mockup erDecide); verifikasi & reimburse lewat dialog.
-const form = useForm({ alasan_tolak: '', catatan: '', checklist: [false, false, false] as boolean[], reimburse_date: '', reimburse_keterangan: '' });
+const form = useForm({ alasan_tolak: '', reimburse_date: '', reimburse_keterangan: '' });
 const noteError = ref('');
 const decide = (ok: boolean) => {
     noteError.value = '';
@@ -63,16 +67,13 @@ const decide = (ok: boolean) => {
     return confirmation.form(form, 'post', `/expense-report/${props.report.id}/${ok ? 'setujui' : 'tolak'}`, { title: `${ok ? 'Approve' : 'Reject'} ${props.report.nomor}?`,
         text: ok ? after.value : 'Laporan kembali ke pemohon untuk direvisi.', confirmLabel: ok ? 'Approve' : 'Reject', danger: !ok }, { onSuccess: () => form.reset() });
 };
-const action = ref('');
-const checks = ['Nominal transfer sama dengan piutang kasbon', 'Tanggal transfer sesuai', 'Dana sudah masuk di mutasi rekening'];
-const url = (k: string) => ({ verifikasi: 'verifikasi/verifikasi', 'tolak-verifikasi': 'verifikasi/tolak', reimburse: 'reimburse' }[k]);
-const title = (k: string) => ({ verifikasi: 'Verifikasi & Simpan Jurnal', 'tolak-verifikasi': 'Tolak, Minta Upload Ulang', reimburse: 'Tandai Dibayar' }[k] ?? '');
-const send = (kind = action.value) => confirmation.form(form, 'post', `/expense-report/${props.report.id}/${url(kind)}`, { title: `${title(kind)} ${props.report.nomor}?`, danger: kind === 'tolak-verifikasi' },
-    { onSuccess: () => { action.value = ''; form.reset(); } });
-const start = (kind: string) => { form.clearErrors(); action.value = kind; };
+const paying = ref(false);
+const send = () => confirmation.form(form, 'post', `/expense-report/${props.report.id}/reimburse`, { title: `Tandai Dibayar ${props.report.nomor}?` },
+    { onSuccess: () => { paying.value = false; form.reset(); } });
+const start = () => { form.clearErrors(); paying.value = true; };
 </script>
 <template>
-    <Head :title="report.nomor" /><AppLayout :title="fromApproval ? 'Approval Expense Report' : 'Expense Report'" full-width>
+    <Head :title="report.nomor" /><AppLayout :title="fromApproval ? 'Approval Expense Report' : 'Expense Report'" :active-url="asalExpense ?? undefined" full-width>
         <PageHead :title="`${reviewing ? 'Approval ' : ''}Expense Report: ${report.nomor}`" :description="kasbon.deskripsi || ''" />
         <div v-if="report.status === 'ditolak' && report.alasan_tolak" class="notice er-gap" role="status"><span><b>Ditolak Finance.</b> Catatan: {{ report.alasan_tolak }}</span></div>
 
@@ -112,7 +113,7 @@ const start = (kind: string) => { form.clearErrors(); action.value = kind; };
                     <td><template v-if="d.nota.length"><FileLink v-for="f in d.nota" :key="f.id" :href="`/documents/expense_report/${f.id}`" :name="f.nama_file" /></template><span v-else-if="Number(d.total) > 0" class="neg">Belum ada bukti</span><template v-else>-</template></td>
                     <td><template v-if="d.keterangan">{{ d.keterangan }}</template><span v-else class="muted">-</span></td></tr></tbody>
             </table></div>
-            <div class="er-totbox"><div>Total Kasbon <b>{{ money(report.total_kasbon) }}</b></div><div>Kelebihan Kasbon <b>{{ money(kasbonLebih) }}</b></div><div>Total Expense Report <b>{{ money(report.total_realisasi) }}</b></div>
+            <div class="er-totbox"><template v-if="ppn || pph"><div>PPN <b>{{ money(ppn) }}</b></div><div>PPh {{ report.pph_jenis }} <b>{{ money(pph) }}</b></div><div>Total Dibayar ke Vendor <b>{{ money(Number(report.total_realisasi) + ppn) }}</b></div></template><div>Total Kasbon <b>{{ money(report.total_kasbon) }}</b></div><div>Kelebihan Kasbon <b>{{ money(kasbonLebih) }}</b></div><div>Total Expense Report <b>{{ money(report.total_realisasi) }}</b></div>
                 <div>Kelebihan Expense <b>{{ money(expenseLebih) }}</b></div><div>Selisih <b>{{ money(selisih) }}</b></div><div>Kontrol <b>{{ money(kontrol) }}</b></div></div>
         </section>
 
@@ -123,7 +124,7 @@ const start = (kind: string) => { form.clearErrors(); action.value = kind; };
                     <tbody><tr v-for="(l, n) in journal.expense" :key="n" :class="{ 'er-j-g': l.akun.includes('Piutang') && Number(l.debit) > 0, 'er-j-r': l.akun.includes('Hutang') }"><td class="nowrap">{{ tgl(l.tanggal) }}</td><td class="code">{{ l.coa }}</td><td>{{ l.company }}</td><td>{{ l.akun }}</td><td>{{ l.deskripsi }}</td><td class="money">{{ money(l.debit) }}</td><td class="money">{{ money(l.kredit) }}</td></tr></tbody>
                     <tfoot><tr><td colspan="5"><b>Total Balancing Jurnal</b></td><td class="money"><b>{{ money(sum(journal.expense, 'debit')) }}</b></td><td class="money"><b>{{ money(sum(journal.expense, 'kredit')) }}</b></td></tr></tfoot>
                 </table></div>
-                <p class="hint">Nomor COA masih placeholder.</p>
+                <p class="hint">Akun biaya mengikuti COA di Master Rate.</p>
                 <template v-if="journal.pengembalian.length">
                     <p class="er-sub"><b>Jurnal Pengembalian Kasbon</b> <span class="badge" :class="journal.status_pengembalian === 'Posted' ? 'st-paid' : 'st-draft'">{{ journal.status_pengembalian }}</span></p>
                     <div class="table-wrap"><table class="er-jt"><thead><tr><th>Tanggal Jurnal</th><th>COA</th><th>Nama Company</th><th>Nama Account</th><th>Deskripsi</th><th class="money">Debit</th><th class="money">Kredit</th></tr></thead>
@@ -147,16 +148,14 @@ const start = (kind: string) => { form.clearErrors(); action.value = kind; };
         <div class="form-actions er-actions">
             <Link class="btn btn-ghost" :href="back">← Back</Link>
             <template v-if="reviewing"><button type="button" class="btn btn-outline" :disabled="confirming" @click="decide(false)">Reject</button><button type="button" class="btn btn-primary primary" :disabled="confirming" @click="decide(true)">Approve</button></template>
-            <Link v-if="can.revise" class="btn btn-primary primary" :href="appUrl(`/expense-report/kasbon/${kasbon.id}/buat`)">Revisi Expense Report</Link>
-            <Link v-if="can.return" class="btn btn-primary primary" :href="appUrl(`/expense-report/${report.id}/pengembalian`)">Upload Bukti Pengembalian</Link>
-            <template v-if="can.verify"><button type="button" class="btn btn-outline" :disabled="confirming" @click="start('tolak-verifikasi')">Tolak, Minta Upload Ulang</button><button type="button" class="btn btn-primary primary" :disabled="confirming" @click="start('verifikasi')">Verifikasi & Simpan Jurnal</button></template>
-            <button v-if="can.pay" type="button" class="btn btn-primary primary" :disabled="confirming" @click="start('reimburse')">Tandai Dibayar</button>
+            <Link v-if="can.revise" class="btn btn-primary primary" :href="appUrl(`/expense-report/kasbon/${kasbon.id}/buat${asalExpense ? '?asal=expense' : ''}`)">Revisi Expense Report</Link>
+            <Link v-if="can.return" class="btn btn-primary primary" :href="appUrl(`/expense-report/${report.id}/pengembalian${asalExpense ? '?asal=expense' : ''}`)">Upload Bukti Pengembalian</Link>
+            <Link v-if="can.verify" class="btn btn-primary primary" :href="appUrl(`/expense-report/verifikasi/${report.id}`)">Verifikasi Pengembalian</Link>
+            <button v-if="can.pay" type="button" class="btn btn-primary primary" :disabled="confirming" @click="start">Tandai Dibayar</button>
         </div>
 
-        <ConfirmDialog v-if="action" :title="title(action)" :busy="form.processing || confirming" @cancel="action = ''" @confirm="send()">
-            <template v-if="action === 'verifikasi'"><fieldset class="stack"><legend>Checklist verifikasi</legend><label v-for="(c, n) in checks" :key="n"><input v-model="form.checklist[n]" type="checkbox" /> {{ c }}</label></fieldset><label>Catatan Finance (opsional)<textarea v-model="form.catatan" maxlength="2000" /></label></template>
-            <label v-if="action === 'tolak-verifikasi'">Catatan Finance (wajib)<textarea v-model="form.catatan" maxlength="2000" required /></label>
-            <template v-if="action === 'reimburse'"><p>Dibayar ke rekening kasbon pemohon sebesar {{ money(expenseLebih) }}.</p><label>Tanggal bayar (wajib)<input v-model="form.reimburse_date" type="date" required /></label><label>Keterangan<input v-model="form.reimburse_keterangan" maxlength="150" /></label></template>
+        <ConfirmDialog v-if="paying" title="Tandai Dibayar" :busy="form.processing || confirming" @cancel="paying = false" @confirm="send">
+            <p>Dibayar ke rekening kasbon pemohon sebesar {{ money(expenseLebih) }}.</p><label>Tanggal bayar (wajib)<input v-model="form.reimburse_date" type="date" required /></label><label>Keterangan<input v-model="form.reimburse_keterangan" maxlength="150" /></label>
             <p v-for="e in form.errors" :key="e" class="error" role="alert">{{ e }}</p>
         </ConfirmDialog>
     </AppLayout>

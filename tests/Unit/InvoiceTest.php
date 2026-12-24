@@ -30,6 +30,18 @@ class InvoiceTest extends TestCase
         $this->assertSame('22321000', $h['piutang']);
     }
 
+    public function test_non_pkp_has_no_vat_and_two_journal_rows(): void
+    {
+        $q = (object) ['skema_harga' => 'peserta', 'harga_peserta' => '615000', 'diskon' => '0', 'biaya_lain' => '0', 'is_ppn' => 1, 'ppn_persen' => 0];
+        $h = Invoice::calculate($q, 1, 'NONPKP');
+        $this->assertSame(['563750', '0', '615000', '615000'], [$h['dpp'], $h['ppn'], $h['total_tagihan'], $h['piutang']]);
+        $rows = Invoice::journal($h, 'NONPKP');
+        $this->assertSame([['piutang', '615000', '0'], ['penjualan', '0', '615000']], $rows);
+        $account = (object) ['id' => 1, 'no_perkiraan' => '1', 'nama' => 'Akun'];
+        $journals = Invoice::journals($rows, ['piutang' => $account, 'penjualan' => $account], 'INV-1', 'Q-1', '2026-12-21', 'NONPKP');
+        $this->assertSame('Akun - INV-1 - Q-1 - Non PKP', $journals[0]['deskripsi']);
+    }
+
     public function test_unbalanced_journal_is_rejected(): void
     {
         $this->expectException(ValidationException::class);

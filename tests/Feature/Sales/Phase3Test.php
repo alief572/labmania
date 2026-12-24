@@ -27,12 +27,15 @@ class Phase3Test extends MasterTestCase
         }
         $this->seedPhase3();
         (require base_path('database/migrations/2026_11_14_090000_sales_order_invoice.php'))->up();
+        (require base_path('database/migrations/2027_01_17_090000_perlakuan_ppn_nonpkp.php'))->up();
         (require base_path('database/migrations/2026_11_14_100000_reschedule_refund.php'))->up();
         (require base_path('database/migrations/2026_11_17_090000_quotation_top.php'))->up();
         (require base_path('database/migrations/2026_11_18_100000_refund_approval.php'))->up();
         (require base_path('database/migrations/2026_11_19_090000_penjualan_batal_dampak.php'))->up();
         (require base_path('database/migrations/2026_11_19_100000_reschedule_deal_ulang.php'))->up();
         (require base_path('database/migrations/2026_11_19_110000_penjualan_multi_master.php'))->up();
+        (require base_path('database/migrations/2027_01_25_090000_penjualan_lokasi_target_master.php'))->up();
+        (require base_path('database/migrations/2027_01_25_100000_quotation_cakupan.php'))->up();
     }
 
     public function test_halaman_quotation_memuat_jumlah_tab_dan_ringkasan_batch(): void

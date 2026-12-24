@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\Audit;
 use App\Support\QuotationFiles;
+use App\Support\Quotation;
 use App\Support\QuotationPdf;
 use App\Support\Reconfirmation;
 use App\Support\Sales;
@@ -35,8 +36,10 @@ class ConfirmationController extends Controller
         $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first() : null;
         $sales = DB::table('ms_user_karyawan')->where('id', $q->id_sales)->first();
 
+        $j = Quotation::jadwal($q, $p);
+
         return Inertia::render('Confirmation', ['token' => $token, 'closed' => $closed,
-            'info' => ['nomor' => Sales::display($q), 'judul' => Sales::title($p->id_master_program), 'jenis' => $p->jenis, 'tgl_mulai' => $p->tgl_mulai, 'tgl_selesai' => $p->tgl_selesai, 'waktu' => $p->waktu, 'lokasi' => $p->lokasi, 'kuota' => $q->kuota_peserta,
+            'info' => ['nomor' => Sales::display($q), 'judul' => $j['judul'], 'jenis' => $p->jenis, 'tgl_mulai' => $j['tgl_mulai'], 'tgl_selesai' => $j['tgl_selesai'], 'waktu' => $j['waktu'], 'lokasi' => $j['lokasi_rinci'], 'kuota' => $q->kuota_peserta,
                 'sisa' => max(0, $q->kuota_peserta - DB::table('quotation_peserta')->where('id_quotation', $q->id)->whereIn('status', ['menunggu', 'deal'])->count()), 'kepada' => $company?->name_customer ?? $q->kepada_nama,
                 'berlaku_sampai' => $q->berlaku_sampai, 'pernyataan' => $q->konfirmasi_pernyataan, 'fields' => json_decode($q->konfirmasi_isian ?: '[]', true), 'kolom' => json_decode($q->kolom_peserta_b2b ?: '[]', true),
                 'paket_maks' => $q->paket_maks_peserta, 'tambahan' => $q->tambahan_per_peserta, 'sales_nama' => $sales?->nama, 'sales_telp' => $sales?->telp],
@@ -101,6 +104,24 @@ class ConfirmationController extends Controller
         return $in;
     }
 
+    /**
+     * Peserta tidak boleh ganda dalam satu quotation (Q-QTN-23): NIK, email, atau No. WhatsApp yang sama ditolak. Pesan tidak menyebut
+     * nama pemilik data karena link ini publik.
+     */
+    private function tolakGanda(int $quotation, array $data): void
+    {
+        $angka = fn ($v) => preg_replace('/\D/', '', (string) $v);
+        $kunci = ['nik' => ['NIK', $angka], 'email' => ['Email', fn ($v) => mb_strtolower(trim((string) $v))], 'no_wa' => ['No. WhatsApp', $angka]];
+        foreach (DB::table('quotation_peserta')->where('id_quotation', $quotation)->whereIn('status', ['menunggu', 'deal'])->get(array_keys($kunci)) as $row) {
+            foreach ($kunci as $field => [$label, $normal]) {
+                $baru = $normal($data[$field] ?? '');
+                if ($baru !== '' && $baru === $normal($row->$field)) {
+                    throw ValidationException::withMessages([$field === 'no_wa' ? 'wa' : $field => $label.' ini sudah terdaftar pada quotation ini. Hubungi Sales bila perlu mengubah data.']);
+                }
+            }
+        }
+    }
+
     private function rowData(array $in): array
     {
         $map = ['nama' => 'nama', 'nik' => 'nik', 'jabatan' => 'jabatan', 'instansi' => 'instansi', 'alamat' => 'alamat_instansi', 'hp' => 'no_hp', 'wa' => 'no_wa', 'email' => 'email', 'pengalaman' => 'pengalaman', 'lsp' => 'lsp', 'habis' => 'tgl_habis_sertifikat'];
@@ -145,6 +166,7 @@ class ConfirmationController extends Controller
                     $n = count($in['peserta']);
                 } else {
                     $data = $this->rowData($in);
+                    $this->tolakGanda($q->id, $data);
                     if ($q->tujuan === 'company') {
                         $data['instansi'] = DB::table('master_customer')->where('id_customer', $q->id_customer)->value('name_customer');
                     }

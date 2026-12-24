@@ -14,9 +14,9 @@ trait OperationalDataTableScenarios
         $path = '/pengajuan-biaya/program/'.$this->program6.'/data?kategori=fixed';
         $this->getJson($path.'&order[0][column]=2&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.deskripsi', 'Alpha');
         $this->getJson($path.'&order[0][column]=3&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.deskripsi', 'Zebra');
-        // Overbudget ikut di dalam pengajuan (bertanda), bukan tabel terpisah [OBM].
-        \App\Support\Expenses::save($this->program6, $this->input6(['deskripsi' => 'Lebih', 'alasan_overbudget' => 'Tambahan', 'items' => [['key' => '', 'item' => 'Transport', 'qty' => '1', 'harga' => '5000']]]));
-        $this->getJson($path.'&order[0][column]=2&order[0][dir]=asc')->assertOk()->assertJsonCount(3, 'data')->assertJsonPath('data.1.deskripsi', 'Lebih')->assertJsonPath('data.1.nominal_overbudget', 5000);
+        // Pengajuan baru tidak lagi membawa overbudget; kelebihan diajukan lewat Request Over Budget.
+        \App\Support\Expenses::save($this->program6, $this->input6(['deskripsi' => 'Lebih', 'items' => [['key' => 'c'.$this->cost6, 'qty' => '1', 'harga' => '5000']]]));
+        $this->getJson($path.'&order[0][column]=2&order[0][dir]=asc')->assertOk()->assertJsonCount(3, 'data')->assertJsonPath('data.1.deskripsi', 'Lebih')->assertJsonPath('data.1.nominal_overbudget', 0);
         $this->getJson($path.'&start=1&length=10')->assertOk()->assertJsonCount(2, 'data');
         $this->getJson('/pengajuan-biaya/program/'.$this->program6.'/data?kategori=variable')->assertOk()->assertJsonCount(0, 'data');
     }
@@ -80,9 +80,9 @@ trait OperationalDataTableScenarios
     public function test_participant_tabs_count_closed_only_and_expose_searchable_master_code(): void
     {
         DB::table('penjualan_program')->where('id', $this->program6)->update(['tgl_selesai' => '2020-01-01']);
-        $this->getJson('/manage-peserta/data')->assertOk()->assertJsonPath('meta.counts.ongoing', 1)->assertJsonPath('meta.counts.selesai', 0)->assertJsonCount(1, 'data');
+        $this->getJson('/manage-peserta/data')->assertOk()->assertJsonPath('meta.counts.ongoing', 1)->assertJsonPath('meta.counts.selesai', 0)->assertJsonCount(1, 'data')->assertJsonStructure(['data' => [['operational_status', 'siap_close']]]);
         $this->getJson('/manage-peserta/'.$this->program6.'/data')->assertOk()->assertJsonStructure(['data' => [['kode', 'nama']]]);
-        $this->get('/manage-peserta/'.$this->program6.'?q=not-a-participant')->assertOk()->assertInertia(fn ($p) => $p->where('program.peserta', 1)->where('program.operational_status', 'Acara selesai')->where('rows.total', 0));
+        $this->get('/manage-peserta/'.$this->program6.'?q=not-a-participant')->assertOk()->assertInertia(fn ($p) => $p->where('program.peserta', 1)->where('program.operational_status', 'Acara selesai')->has('sertifikat.total')->where('sertifikat.dibuat', 0)->where('rows.total', 0));
         $this->getJson('/manage-peserta/monitoring/data')->assertOk()->assertJsonStructure(['meta' => ['years']]);
         $nomor = DB::table('penjualan_program')->where('id', $this->program6)->value('nomor');
         $this->getJson('/manage-peserta/data?q='.urlencode($nomor).'&search%5Bvalue%5D='.urlencode($nomor))->assertOk()->assertJsonCount(1, 'data');
