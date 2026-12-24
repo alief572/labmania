@@ -20,7 +20,7 @@ type Part = { id: number; nomor: string; judul: string; harga: number; target: n
 type Detail = { kategori: string; teks: string };
 type Quote = { id_penjualan_master?: number | null; revisi?: number; id: number | null; nomor: string; status: string; id_penjualan: number | ''; tanggal: string; berlaku_sampai: string; id_sales: number | ''; sumber_info: string; tujuan: string; id_customer: string | null; kepada_nama: string | null; up_nama: string | null; alamat: string | null; kuota_peserta: number; harga_allin: string | number; diskon: string | number; biaya_lain: string | number; cara_bayar: 'full' | 'top'; termin: { persen: number | string; keterangan: string }[]; is_ppn: number | boolean; ppn_persen?: number | string; id_template_konfirmasi: number | ''; konfirmasi_isian: string[]; konfirmasi_pernyataan: string; kolom_peserta_b2b: string[]; keterangan: Detail[]; paket_maks_peserta?: number; tambahan_per_peserta?: string; dokumen_keterangan?: string | null };
 type Template = { id: number; nama: string; id_jenis_produk: number | null; isian: string[]; pernyataan: string };
-const props = defineProps<{ modal?: boolean; perlakuanPeserta?: string | null; quotation: Quote; revisions: {revisi:number;created_date:string}[]; salesOrder: { id: number; nomor: string; revisi:number; status?: string } | null; redeal?: { kode: string; teks: string; sub: string | null } | null; needsRedeal?: boolean; hasDocuments?: boolean; programs: Program[]; companies: { id_customer: string; name_customer: string; pic_name: string; address_office: string; kota: string; perlakuan_ppn?: string | null }[]; sales: { id: number; nama: string }[]; templates: Template[]; fields: Record<string, string>; keteranganOptions: (Detail & { id: number; berlaku_untuk: string; is_default: number })[]; peserta: Participant[]; documents: { id: number; nama_file: string; ukuran_byte: number }[]; companyConfirmation: { id: number; nama_perusahaan: string; pic_nama: string; pic_jabatan: string; pic_hp: string; pic_email: string; surat_konfirmasi_nama: string; tgl_kirim: string } | null; link: string | null; linkClosed: string | null; calc: { grand_total: string; dpp: string; ppn: string; n_peserta: number } | null; can: { edit: boolean; cancel: boolean }; quotaOther: number }>();
+const props = defineProps<{ modal?: boolean; quotation: Quote; revisions: {revisi:number;created_date:string}[]; salesOrder: { id: number; nomor: string; revisi:number; status?: string } | null; redeal?: { kode: string; teks: string; sub: string | null } | null; needsRedeal?: boolean; hasDocuments?: boolean; programs: Program[]; companies: { id_customer: string; name_customer: string; pic_name: string; address_office: string; kota: string }[]; sales: { id: number; nama: string }[]; templates: Template[]; fields: Record<string, string>; keteranganOptions: (Detail & { id: number; berlaku_untuk: string; is_default: number })[]; peserta: Participant[]; documents: { id: number; nama_file: string; ukuran_byte: number }[]; companyConfirmation: { id: number; nama_perusahaan: string; pic_nama: string; pic_jabatan: string; pic_hp: string; pic_email: string; surat_konfirmasi_nama: string; tgl_kirim: string } | null; link: string | null; linkClosed: string | null; calc: { grand_total: string; dpp: string; ppn: string; n_peserta: number } | null; can: { edit: boolean; cancel: boolean }; quotaOther: number }>();
 const emit = defineEmits<{ close: [] }>();
 const q = props.quotation;
 const form = useForm({ ...q, id_penjualan_master: (q.id_penjualan_master ?? '') as number | '', harga_allin: Math.round(Number(q.harga_allin)) as number | string, diskon: Math.round(Number(q.diskon)) as number | string, biaya_lain: Math.round(Number(q.biaya_lain)) as number | string, konfirmasi_isian: [...q.konfirmasi_isian], kolom_peserta_b2b: [...q.kolom_peserta_b2b], cara_bayar: q.cara_bayar ?? 'full', termin: (q.termin ?? []).map((t) => ({ ...t })), keterangan: q.keterangan.map((d) => ({ kategori: d.kategori, teks: d.teks })) });
@@ -77,10 +77,6 @@ const rangePanjang = (a?: string | null, b?: string | null) => {
     if (y1 === y2 && m1 === m2) return `${+d1}–${tglPanjang(b)}`;
     return y1 === y2 ? `${+d1} ${BULAN[+m1 - 1]} – ${tglPanjang(b)}` : `${tglPanjang(a)} – ${tglPanjang(b)}`;
 };
-const PERLAKUAN: Record<string, string> = { PKP: 'PKP', WAPU: 'WAPU', KB: 'Kawasan Berikat', NONPKP: 'Non PKP', NON: 'Tanpa PPN' };
-// Customer Non PKP tidak dipungut PPN; server menentukan ulang saat simpan dan saat Deal.
-const nonPkp = computed(() => (form.tujuan === 'company' ? companyList.value.find((c) => c.id_customer === form.id_customer)?.perlakuan_ppn : props.perlakuanPeserta) === 'NONPKP');
-const perlakuanPpn = computed(() => !q.is_ppn ? 'NON' : q.tujuan === 'company' ? (companyList.value.find((c) => c.id_customer === q.id_customer)?.perlakuan_ppn || 'PKP') : 'PKP');
 const bayarTxt = computed(() => q.cara_bayar === 'top' && q.termin.length > 1 ? `TOP ${q.termin.length} termin: ${q.termin.map((t, i) => `Termin ${i + 1} ${Math.round(Number(t.persen) * 100) / 100}% (${t.keterangan})`).join('; ')}` : 'Full payment');
 const isianLink = computed(() => [...new Set(['nama', ...q.konfirmasi_isian])].map((k) => [k, (props.fields[k] ?? k).replace('*', '')] as const));
 const copied = ref(false);
@@ -174,7 +170,7 @@ const sum = computed(() => {
     if (!editable.value && props.calc) return { count: props.calc.n_peserta, dpp: Number(props.calc.dpp), tax: Number(props.calc.ppn), total: Number(props.calc.grand_total) };
     const count = q.status === 'deal' ? (props.calc?.n_peserta ?? 0) : Number(form.kuota_peserta);
     const base = b2b.value ? rupiahInput(form.harga_allin) + Math.max(0, count - (q.paket_maks_peserta ?? 25)) * Number(q.tambahan_per_peserta ?? 300000) : count * hargaPeserta.value;
-    const dpp = base - rupiahInput(form.diskon) * (b2b.value ? 1 : count); const tax = form.is_ppn && !nonPkp.value ? Math.round(dpp * 11) / 100 : 0;
+    const dpp = base - rupiahInput(form.diskon) * (b2b.value ? 1 : count); const tax = form.is_ppn ? Math.round(dpp * 11) / 100 : 0;
     return { count, dpp, tax, total: dpp + tax + rupiahInput(form.biaya_lain) };
 });
 // TOP (QTN-FR-44): termin diisi rupiah (persen otomatis) atau persen (rupiah otomatis) terhadap Grand total quotation.
@@ -236,8 +232,9 @@ function addExtra() {
 const statement = computed(() => {
     const s = selected.value;
     const sama = mps.value.every((m) => m.lokasi === mps.value[0].lokasi && m.waktu === mps.value[0].waktu);
-    const p = pil.value ? { ...pil.value } : s && !sama ? { ...s, lokasi: mps.value.map((m) => `${m.judul}: ${[m.waktu, m.lokasi].filter(Boolean).join(', ') || '—'}`).join('; ') } : s;
-    const vars: Record<string, string> = { judul: p?.judul ?? '-', tanggal: rangePanjang(p?.tgl_mulai, p?.tgl_selesai), waktu: p?.waktu || '..........', durasi: String(p?.durasi_hari ?? '-'), lokasi: p?.lokasi || '-' };
+    const p = pil.value ? { ...pil.value } : s && !sama ? { ...s, lokasi: mps.value.map((m) => `${m.judul}: ${[m.lokasi, m.waktu].filter(Boolean).join(', ') || '—'}`).join('; ') } : s;
+    const judul = !pil.value && mps.value.length > 1 ? mps.value.map((m) => m.judul).join(' + ') : p?.judul;
+    const vars: Record<string, string> = { judul: judul ?? '-', tanggal: rangePanjang(p?.tgl_mulai, p?.tgl_selesai), waktu: p?.waktu || '..........', durasi: String(p?.durasi_hari ?? '-'), lokasi: p?.lokasi || '-' };
     return form.konfirmasi_pernyataan.replace(/\{(\w+)\}/g, (token, key) => vars[key] ?? token).split(/(\*\*[^*]+\*\*)/g);
 });
 </script>
@@ -270,7 +267,7 @@ const statement = computed(() => {
             <div v-if="!editable" class="qv-detail">
                 <div class="qtn-grid">
                     <section class="panel"><h2><span class="section-number">1</span> Data Quotation</h2><dl class="qv-kv"><dt>Nomor</dt><dd class="code">{{q.nomor}}</dd><dt>Tanggal</dt><dd>{{tglPanjang(q.tanggal)}}</dd><dt>Berlaku sampai</dt><dd>{{tglPanjang(q.berlaku_sampai)}}</dd><dt v-if="perProgram">Cakupan</dt><dd v-if="perProgram">{{ pil ? 'Per program: ' + pil.judul : 'Paket event (semua program)' }}</dd><dt>Cara pembayaran</dt><dd>{{bayarTxt}}</dd><dt>Sales</dt><dd>{{sales.find(s=>s.id===Number(q.id_sales))?.nama || '—'}}</dd><dt>Sumber informasi</dt><dd>{{q.sumber_info || '—'}}</dd><dt>Kuota peserta</dt><dd>{{q.kuota_peserta}} peserta</dd><template v-if="b2b"><dt>Skema harga</dt><dd>All-in 1 company</dd></template></dl></section>
-                    <section class="panel"><h2><span class="section-number">2</span> Ditujukan Kepada</h2><dl class="qv-kv"><dt>Tujuan</dt><dd><span class="tag" :class="q.tujuan==='company' ? 'tag-b2b' : 'tag-public'">{{q.tujuan==='company'?'Company':'Personal'}}</span></dd><dt>Kepada</dt><dd>{{q.tujuan==='company' ? companyList.find(c=>c.id_customer===q.id_customer)?.name_customer || q.kepada_nama || '—' : q.kepada_nama || '—'}}</dd><dt>u.p.</dt><dd>{{q.tujuan==='company' ? q.up_nama || '—' : q.kepada_nama || '—'}}</dd><dt>Alamat</dt><dd class="qv-address">{{q.alamat || '—'}}</dd><template v-if="q.tujuan==='company'"><dt>Perlakuan PPN</dt><dd>{{PERLAKUAN[perlakuanPpn]}}</dd></template></dl></section>
+                    <section class="panel"><h2><span class="section-number">2</span> Ditujukan Kepada</h2><dl class="qv-kv"><dt>Tujuan</dt><dd><span class="tag" :class="q.tujuan==='company' ? 'tag-b2b' : 'tag-public'">{{q.tujuan==='company'?'Company':'Personal'}}</span></dd><dt>Kepada</dt><dd>{{q.tujuan==='company' ? companyList.find(c=>c.id_customer===q.id_customer)?.name_customer || q.kepada_nama || '—' : q.kepada_nama || '—'}}</dd><dt>u.p.</dt><dd>{{q.tujuan==='company' ? q.up_nama || '—' : q.kepada_nama || '—'}}</dd><dt>Alamat</dt><dd class="qv-address">{{q.alamat || '—'}}</dd></dl></section>
                 </div>
                 <section class="panel"><h2><span class="section-number">3</span> Link Konfirmasi Kehadiran <button type="button" class="btn btn-ghost sm" @click="dataTab=true">Lihat Data Peserta ({{peserta.length}})</button></h2>
                     <template v-if="link"><p class="lk-lead">Calon peserta mengisi data dirinya sendiri lewat link ini. Link hanya berlaku untuk quotation {{ q.nomor }}.</p>
@@ -347,7 +344,7 @@ const statement = computed(() => {
                             <div class="tr"><span>Diskon <span class="muted">{{ sum.count }} × {{ rupiah(rupiahInput(form.diskon)) }}</span></span><span>− {{ rupiah(sum.count * rupiahInput(form.diskon)) }}</span></div>
                         </template>
                         <div class="tr"><span>Setelah diskon</span><span>{{ rupiah(sum.dpp) }}</span></div>
-                        <div class="tr"><label class="chk"><input v-model="form.is_ppn" type="checkbox" :true-value="1" :false-value="0" /> PPN {{ nonPkp ? '0% (Non PKP)' : '11%' }}</label><span>{{ rupiah(sum.tax) }}</span></div>
+                        <div class="tr"><label class="chk"><input v-model="form.is_ppn" type="checkbox" :true-value="1" :false-value="0" /> PPN 11%</label><span>{{ rupiah(sum.tax) }}</span></div>
                         <div class="tr"><span>Biaya lain-lain</span><span>{{ rupiah(rupiahInput(form.biaya_lain)) }}</span></div>
                         <div class="tr grand"><span><b>Grand total</b></span><span><b>{{ rupiah(sum.total) }}</b></span></div>
                         <div class="tr"><span class="muted">{{ b2b ? 'Setara harga / peserta' : 'Harga / peserta setelah diskon' }}</span><span :class="belowBep ? 'neg' : 'muted'">{{ sum.count > 0 ? rupiah(sum.dpp / sum.count) : '—' }}{{ belowBep ? ` (di bawah BEP harga ${rupiah(selected?.bep_harga)})` : '' }}</span></div>
@@ -405,7 +402,7 @@ const statement = computed(() => {
                         <div class="ket-new"><input v-model="extra" maxlength="80" placeholder="+ Tambah isian lain, lalu Enter" aria-label="Tambah isian" @keydown.enter.prevent="addExtra" /><button type="button" class="btn btn-ghost sm" @click="addExtra">Tambah</button></div>
                         <p class="hint-line">Semua isian diisi calon peserta sendiri di link; tidak diambil dari Master Peserta. Semua isian wajib diisi calon peserta.</p>
                     </div><div>
-                        <label>Pernyataan 1<textarea v-model="form.konfirmasi_pernyataan" rows="4" maxlength="2000" required></textarea></label><p class="hint-line">Penanda: {judul} {tanggal} {waktu} {durasi} {lokasi} ? **teks** = tebal</p>
+                        <label>Pernyataan 1<textarea v-model="form.konfirmasi_pernyataan" rows="4" maxlength="2000" required></textarea></label><p class="hint-line">Penanda: {judul} {tanggal} {waktu} {durasi} {lokasi} · **teks** = tebal</p>
                         <div class="kf-prev"><span class="muted">Tampil di link dan Confirmation Letter: </span><template v-for="(part, i) in statement" :key="i"><strong v-if="part.startsWith('**') && part.endsWith('**')">{{ part.slice(2, -2) }}</strong><template v-else>{{ part }}</template></template></div>
                         <p class="hint-line">Pernyataan 2 (membaca &amp; menyetujui S&amp;K) dan catatan dicetak dari template; diubah lewat Master Data.</p>
                     </div></div>
@@ -443,7 +440,7 @@ const statement = computed(() => {
         <ConfirmDialog v-if="['deal', 'dokumen'].includes(action)" :title="action === 'deal' ? `${again ? 'Deal ulang' : 'Deal'}: ${q.nomor}` : `Tambah dokumen: ${q.nomor}`" size="wide" :confirm-label="action === 'deal' ? (again ? 'Simpan Deal ulang' : 'Tandai Deal') : 'Simpan dokumen'" :busy="deal.processing || confirming" @cancel="action = ''" @confirm="saveDocuments">
             <div class="deal-content">
                 <template v-if="action === 'deal'">
-                    <p class="deal-intro"><b>{{ q.tujuan === 'company' ? companyList.find(c => c.id_customer === q.id_customer)?.name_customer : q.kepada_nama }}</b> ? {{ selected?.judul }} ({{ selected?.nomor }}).</p>
+                    <p class="deal-intro"><b>{{ q.tujuan === 'company' ? companyList.find(c => c.id_customer === q.id_customer)?.name_customer : q.kepada_nama }}</b> · {{ selected?.judul }} ({{ selected?.nomor }}).</p>
                     <p v-if="again" class="deal-intro">Program di-reschedule ke <b>{{ rangePanjang(selected?.tgl_mulai, selected?.tgl_selesai) }}</b>. Centang peserta yang memilih <b>Pindah jadwal</b> lewat link konfirmasi baru. Peserta Deal lama yang tidak ikut diproses otomatis: <b>Refund</b> bila sudah bayar, invoice <b>dibatalkan</b> bila belum dibayar. Setelah Deal ulang terbit Sales Order <b>-rev{{ q.revisi }}</b>.</p>
                     <p v-else class="deal-intro">Peserta diambil dari <b>Data Peserta</b> quotation ini (isian link). Centang yang <b>deal</b>; yang tidak dicentang menjadi <b>Batal</b>. Setelah Deal, link Konfirmasi Kehadiran ditutup, <b>Sales Order</b> dibuat otomatis, dan peserta Deal disimpan ke <b>Master Peserta</b>.</p>
                     <p v-if="b2b" class="hint-line">Penjualan B2B: minimal 10 peserta deal.</p>

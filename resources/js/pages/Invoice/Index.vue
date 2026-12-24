@@ -32,7 +32,7 @@ async function open(id:number,action=''){
 const busy=ref(false);
 function close(){if(busy.value)return;requestController?.abort();opened.value=false;}
 onBeforeUnmount(()=>{clearTimeout(timer);requestController?.abort();});
-const ppnLabel=(p:{perlakuan_ppn?:string;is_ppn?:boolean|number})=>!p.perlakuan_ppn||p.perlakuan_ppn==='NON'||p.is_ppn===false?'Tanpa PPN':p.perlakuan_ppn==='KB'?'Kawasan Berikat':p.perlakuan_ppn==='NONPKP'?'Non PKP':p.perlakuan_ppn;
+const ppnLabel=(p:{perlakuan_ppn?:string;is_ppn?:boolean|number})=>p.perlakuan_ppn===''?'PPN dipilih saat invoice':!p.perlakuan_ppn||p.perlakuan_ppn==='NON'||p.is_ppn===false?'Tanpa PPN':p.perlakuan_ppn==='KB'?'Kawasan Berikat':p.perlakuan_ppn==='NONPKP'?'Non PKP':p.perlakuan_ppn;
 const invoicedColumns=[{title:'No',orderable:false},{title:'No. Invoice',orderable:true},{title:'No. Sales Order',orderable:true},{title:'No. Quotation',orderable:true},{title:'Customer',orderable:false},{title:'PPN',orderable:true},{title:'Total',orderable:true,className:'dt-body-right'},{title:'Status bayar',orderable:true},{title:'Action',orderable:false}];
 const uninvoicedColumns=[{title:'No',orderable:false},{title:'No. Sales Order',orderable:true},{title:'No. Quotation',orderable:true},{title:'Customer',orderable:true},{title:'Program',orderable:false},{title:'Sales',orderable:true},{title:'Pembayaran',orderable:false},{title:'Nilai quotation',orderable:false,className:'dt-body-right'},{title:'Status',orderable:true},{title:'Action',orderable:false}];
 </script>

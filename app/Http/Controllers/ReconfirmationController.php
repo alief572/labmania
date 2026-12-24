@@ -33,7 +33,7 @@ class ReconfirmationController extends Controller
 
         $j = \App\Support\Quotation::jadwal($q, $p);
 
-        return Inertia::render('Reconfirmation', ['token' => $token, 'revisi' => $q->revisi, 'nomor' => Sales::display($q), 'judul' => $j['judul'], 'jenis' => $p->jenis,
+        return Inertia::render('Reconfirmation', ['token' => $token, 'revisi' => $q->revisi, 'nomor' => Sales::display($q), 'judul' => $j['judul_gabungan'], 'jenis' => $p->jenis,
             'oldDate' => $old?->tgl_mulai_lama, 'newDate' => $j['tgl_mulai'], 'endDate' => $j['tgl_selesai'], 'deadline' => $deadline->format('d-m-Y H:i').' WIB', 'people' => $people,
             'closed' => $p->closed_date !== null || $q->status === 'batal' || ! $q->revisi || now('Asia/Jakarta')->gte($deadline), 'canRegister' => Sales::linkState($q, $p) === null]);
     }

@@ -105,7 +105,9 @@ class Quotation
             'tgl_mulai' => $src['tgl_mulai'], 'tgl_selesai' => $src['tgl_selesai'], 'durasi_hari' => $src['durasi_hari'], 'jam_pembelajaran' => $src['jam_pembelajaran'],
             'waktu' => $pil ? $of($pil, 'waktu') : $p->waktu, 'lokasi' => $pil ? $of($pil, 'lokasi') : $p->lokasi];
         $data['judul'] = Sales::title($data['id_master_program']);
-        $data['lokasi_rinci'] = $sama || ! $parts ? $data['lokasi'] : implode('; ', array_map(fn ($x) => $x['judul'].': '.($x['jam_lokasi'] ?: '—'), $parts));
+        // Surat, link Konfirmasi, dan pernyataan menyebut semua program Paket event ([KLP]); Penawaran tetap memakai 'judul'.
+        $data['judul_gabungan'] = $parts ? implode(' + ', array_column($parts, 'judul')) : $data['judul'];
+        $data['lokasi_rinci'] = $sama || ! $parts ? $data['lokasi'] : implode('; ', array_map(fn ($m, $x) => $x['judul'].': '.(implode(', ', array_filter([$m['lokasi'] ?? null, $m['waktu'] ?? null])) ?: '—'), $masters, $parts));
 
         return $data;
     }
@@ -346,11 +348,6 @@ class Quotation
             $update = ['status' => 'deal', 'deal_by' => Auth::id(), 'deal_date' => now(), 'dokumen_keterangan' => $note ?? $old->dokumen_keterangan, 'updated_by' => Auth::id(), 'updated_date' => now()];
             if ($again) {
                 $update += ['deal_ulang_revisi' => null, 'deal_ulang_waktu' => null, 'deal_ulang_selesai_revisi' => $old->revisi, 'deal_ulang_selesai_date' => now()];
-            }
-            // Perlakuan PPN mengikuti peserta pemesan yang benar-benar Deal; quotation yang sudah ditagih tidak diubah.
-            if (! DB::table('invoice')->where('id_quotation', $id)->where('status', 'invoiced')->exists()) {
-                $pemesan = DB::table('quotation_peserta')->where('id_quotation', $id)->where('status', 'deal')->orderBy('id')->first();
-                $update['ppn_persen'] = Invoice::ppnPersen($old->tujuan === 'company' ? $old->id_customer : null, $pemesan);
             }
             DB::table('quotation')->where('id', $id)->update($update);
             // Deal ulang: SO baru memakai nomor SO lama + -rev{n} (n = revisi quotation), nomor dasar sama (SO-FR-21).

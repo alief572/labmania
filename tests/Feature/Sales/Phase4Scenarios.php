@@ -48,7 +48,7 @@ trait Phase4Scenarios
         // Kirim ulang membawa nomor invoice aktif yang sama; invoice baru memakai saran.
         $aktif = DB::table('invoice')->where('status', 'invoiced')->when($termin, fn ($q) => $q->where('termin_ke', $termin))->value('nomor');
 
-        return $over + ['id_sales_order' => $this->so, 'tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR-UJI'.$termin, 'coa_penjualan' => 802,
+        return $over + ['id_sales_order' => $this->so, 'tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR-UJI'.$termin, 'coa_penjualan' => 802, 'perlakuan_ppn' => 'PKP',
             'bulan' => (int) $tanggal->format('n'), 'tahun' => $tanggal->format('y'),
             'nomor_urut' => $aktif ? (int) substr(strrchr($aktif, '-'), 1) : Invoice::saranUrut((int) $tanggal->format('n'), $tanggal->format('y'))];
     }
@@ -107,16 +107,19 @@ trait Phase4Scenarios
         $this->assertSame([], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
         DB::table('quotation')->update(['is_ppn' => 1]);
 
-        // Peserta pemesan di Master Peserta: NPWP cukup, Perlakuan PPN-nya dipakai invoice.
+        // Peserta pemesan di Master Peserta: NPWP cukup; Perlakuan PPN di master tidak lagi dipakai.
         $id = DB::table('ms_peserta')->insertGetId(['kode' => 'PS-9', 'nama' => 'Pemesan', 'npwp_instansi' => '012345678901000', 'ppn_perlakuan' => 'KB']);
         DB::table('quotation_peserta')->update(['id_peserta' => $id]);
         $this->post($url)->assertSessionHasNoErrors();
-        $this->assertSame('KB', Invoice::source($this->so)['perlakuan_ppn']);
+        $this->assertSame('', Invoice::source($this->so)['perlakuan_ppn']);
+        $this->assertSame('KB', Invoice::source($this->so, 'KB')['perlakuan_ppn']);
+        $this->post('/invoicing', $this->invoiceInput(['perlakuan_ppn' => '']))->assertSessionHasErrors('perlakuan_ppn');
+        $this->assertSame(0, DB::table('invoice')->count());
 
-        // Company: Alamat, NPWP, dan Perlakuan PPN; Add Invoicing memeriksa ulang.
+        // Company: Alamat dan NPWP; Add Invoicing memeriksa ulang.
         DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'npwp' => '123']);
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
-        $this->assertSame(['Alamat', 'NPWP', 'Perlakuan PPN'], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
+        $this->assertSame(['Alamat', 'NPWP'], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
         $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
     }
 
@@ -164,22 +167,22 @@ trait Phase4Scenarios
         $this->assertSame('LM-I/AM/PAL/12/26-001', Invoice::row($kedua)->no_kuitansi);
     }
 
-    public function test_tax_matrix_requires_real_configuration_and_company_treatment(): void
+    public function test_tax_matrix_requires_real_configuration_and_chosen_treatment(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'address_office' => 'Jl. Uji 4', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'PKP']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-004', 'name_customer' => 'Company Uji Empat', 'address_office' => 'Jl. Uji 4', 'npwp' => '012345678901000']);
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
         SalesOrder::ready($this->so);
-        DB::table('master_customer')->update(['perlakuan_ppn' => null]);
-        $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
+        $this->post('/invoicing', $this->invoiceInput(['perlakuan_ppn' => null]))->assertSessionHasErrors('perlakuan_ppn');
+        $this->post('/invoicing', $this->invoiceInput(['perlakuan_ppn' => 'LAIN']))->assertSessionHasErrors('perlakuan_ppn');
         // IVC-FR-04 [KRL-11]: NPWP juga wajib; halaman Add Invoicing ikut ditolak.
-        DB::table('master_customer')->update(['perlakuan_ppn' => 'WAPU', 'npwp' => null]);
-        $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
+        DB::table('master_customer')->update(['npwp' => null]);
+        $this->post('/invoicing', $this->invoiceInput(['perlakuan_ppn' => 'WAPU']))->assertSessionHasErrors('invoice');
         $this->get('/invoicing/create?id_sales_order='.$this->so)->assertSessionHasErrors('invoice');
         DB::table('master_customer')->update(['npwp' => '012345678901000']);
-        $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('coa_penjualan');
+        $this->post('/invoicing', $this->invoiceInput(['perlakuan_ppn' => 'WAPU']))->assertSessionHasErrors('coa_penjualan');
         $this->assertSame(0, DB::table('invoice')->count());
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 804, 'labmania.invoice.coa.hutang_wapu.id' => 805]);
-        $id = Invoice::save($this->so, $this->invoiceInput());
+        $id = Invoice::save($this->so, $this->invoiceInput(['perlakuan_ppn' => 'WAPU']));
         $i = Invoice::row($id);
         $this->assertSame('1910000', (string) $i->piutang);
         $this->assertSame(4, DB::table('invoice_jurnal')->count());
@@ -194,8 +197,7 @@ trait Phase4Scenarios
         $this->assertEquals($reverse->sum('debit'), $reverse->sum('credit'));
         $this->post('/invoicing/'.$id.'/bukti-setor', ['tanggal' => '2026-11-13'])->assertSessionHasErrors('invoice');
         DB::table('invoice')->update(['status' => 'batal']);
-        DB::table('master_customer')->update(['perlakuan_ppn' => 'KB']);
-        $id = Invoice::save($this->so, $this->invoiceInput());
+        $id = Invoice::save($this->so, $this->invoiceInput(['perlakuan_ppn' => 'KB']));
         $this->assertSame('1910000', (string) Invoice::row($id)->piutang);
         $this->assertSame(2, DB::table('invoice_jurnal')->where('id_invoice', $id)->count());
         $this->post('/invoicing/'.$id.'/bukti-setor', $setor)->assertSessionHasErrors('invoice');
@@ -208,16 +210,15 @@ trait Phase4Scenarios
 
     public function test_invoice_company_non_pkp_tanpa_ppn_dan_jurnal_dua_baris(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-NP', 'name_customer' => 'Company Non PKP', 'address_office' => 'Jl. Uji', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'NONPKP']);
-        DB::table('quotation')->update(['id_customer' => 'CO-NP', 'tujuan' => 'company', 'ppn_persen' => 0]);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-NP', 'name_customer' => 'Company Non PKP', 'address_office' => 'Jl. Uji', 'npwp' => '012345678901000']);
+        DB::table('quotation')->update(['id_customer' => 'CO-NP', 'tujuan' => 'company']);
         DB::table('sales_order')->where('id', $this->so)->update(['status' => 'siap']);
 
-        $i = Invoice::row(Invoice::save($this->so, $this->invoiceInput()));
+        $i = Invoice::row(Invoice::save($this->so, $this->invoiceInput(['perlakuan_ppn' => 'NONPKP'])));
         $this->assertSame('NONPKP', $i->perlakuan_ppn);
         $this->assertSame('0', (string) (int) $i->ppn);
         $this->assertGreaterThan(0, (int) $i->dpp);
         $this->assertEquals((int) $i->penjualan + (int) $i->biaya_lain, (int) $i->total_tagihan);
-        $this->assertSame((int) Quotation::calculate(Quotation::row($i->id_quotation), 2)['grand_total'], (int) $i->total_tagihan);
         $journals = DB::table('invoice_jurnal')->where('id_invoice', $i->id)->get();
         $this->assertCount(2, $journals);
         $this->assertStringEndsWith(' - Non PKP', $journals->first()->deskripsi);
@@ -226,11 +227,11 @@ trait Phase4Scenarios
 
     public function test_historical_wapu_uses_snapshot_when_master_source_changes(): void
     {
-        DB::table('master_customer')->insert(['id_customer' => 'CO-HIST', 'name_customer' => 'Company Historis', 'address_office' => 'Jl. Historis', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
+        DB::table('master_customer')->insert(['id_customer' => 'CO-HIST', 'name_customer' => 'Company Historis', 'address_office' => 'Jl. Historis', 'npwp' => '012345678901000']);
         DB::table('quotation')->update(['id_customer' => 'CO-HIST', 'tujuan' => 'company']);
         SalesOrder::ready($this->so);
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 804, 'labmania.invoice.coa.hutang_wapu.id' => 805]);
-        $id = Invoice::save($this->so, $this->invoiceInput());
+        $id = Invoice::save($this->so, $this->invoiceInput(['perlakuan_ppn' => 'WAPU']));
         $before = DB::table('invoice_jurnal')->where('id_invoice', $id)->orderBy('urutan')->get()->toArray();
         // No GL connection exists here: historical reversal must not resolve its old IDs again.
         config(['labmania.coa_connection' => 'missing_gl_history_test']);
@@ -337,7 +338,8 @@ trait Phase4Scenarios
         SalesOrder::ready($this->so);
         $this->get('/invoicing')->assertInertia(fn ($p) => $p->where('rows.total', 1)->where('years.0', 2026)->where('programs.0.nomor', 'PJ-4'));
         $this->getJson('/invoicing/data?order[0][column]=1&order[0][dir]=asc')->assertOk()->assertJsonPath('data.0.tujuan', 'personal')->assertJsonPath('data.0.tgl_mulai', '2026-12-20')->assertJsonStructure(['data' => [['perlakuan_ppn', 'tanggal', 'tanggal_quotation', 'kepada_nama']]]);
-        $this->get('/invoicing/create?id_sales_order='.$this->so)->assertInertia(fn ($p) => $p->has('journal', 3)->where('configurationErrors', []));
+        $this->get('/invoicing/create?id_sales_order='.$this->so)->assertInertia(fn ($p) => $p->has('journal', 0)->where('source.perlakuan_ppn', ''));
+        $this->get('/invoicing/create?id_sales_order='.$this->so.'&perlakuan_ppn=PKP')->assertInertia(fn ($p) => $p->has('journal', 3)->where('configurationErrors', []));
         $id = Invoice::save($this->so, $this->invoiceInput());
         $this->get('/invoicing')->assertInertia(fn ($p) => $p->where('rows.total', 0));
         $this->get('/invoicing?tab=invoiced&jenis=public&tahun=2026&q=Fase')->assertInertia(fn ($p) => $p->where('rows.total', 1));
@@ -428,9 +430,8 @@ trait Phase4Scenarios
         DB::table('quotation')->update(['id_customer' => 'CO-004', 'tujuan' => 'company']);
         foreach (['WAPU', 'KB', 'NON'] as $treatment) {
             DB::table('invoice')->where('id', $id)->update(['status' => 'batal']);
-            DB::table('master_customer')->update(['perlakuan_ppn' => $treatment === 'NON' ? 'PKP' : $treatment]);
             DB::table('quotation')->update(['is_ppn' => $treatment === 'NON' ? 0 : 1]);
-            $id = Invoice::save($this->so, $this->invoiceInput(['no_faktur' => $treatment === 'NON' ? null : 'FAKTUR-UJI']));
+            $id = Invoice::save($this->so, $this->invoiceInput(['no_faktur' => $treatment === 'NON' ? null : 'FAKTUR-UJI', 'perlakuan_ppn' => $treatment === 'NON' ? 'PKP' : $treatment]));
             $write('invoice-'.strtolower($treatment), $this->get('/invoicing/'.$id.'/pdf'));
         }
         DB::table('invoice')->where('id', $id)->update(['status' => 'batal']);

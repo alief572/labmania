@@ -22,7 +22,7 @@ class SalesOrder
             ->where('m.id', $p->id_master_program)->get(['k.nomor', 'k.judul', 'v.nama as varian', 's.nama as sertifikat', 'j.nama as jenis'])->all();
         $trainer = DB::table('ms_trainer as t')->leftJoin('users as u', 'u.id_user', '=', 't.id_user')->where('t.id', $p->id_trainer)->first(['t.id', 't.nama', 't.bidang_keahlian', 't.no_telp', 't.alamat', 'u.email']);
         $assistant = DB::table('ms_user_karyawan')->where('id', $p->id_asisten)->first(['id', 'nama', 'jabatan', 'telp', 'email']);
-        $company = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->first(['id_customer', 'name_customer', 'address_office', 'npwp', 'perlakuan_ppn']) : null;
+        $company = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->first(['id_customer', 'name_customer', 'address_office', 'npwp']) : null;
 
         // Beberapa Master Program (SO-FR-25): satu surat per program berisi tim tiap Master Program. Hanya untuk program lebih dari satu Master Program,
         // sehingga snapshot dan cetakan program satu Master Program tidak berubah.
@@ -52,7 +52,7 @@ class SalesOrder
         $complete = $invoice && Invoice::complete($q, $so->id);
 
         $facts = self::programSnapshot($p);
-        $facts['company'] = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first(['id_customer', 'name_customer', 'address_office', 'npwp', 'perlakuan_ppn']) : null;
+        $facts['company'] = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first(['id_customer', 'name_customer', 'address_office', 'npwp']) : null;
 
         return ['so' => array_replace((array) $so, ['nomor' => Sales::display($so)]) + ['status_tampil' => $so->status === 'batal' ? 'Batal' : ($complete ? 'Invoiced' : ($so->status === 'siap' ? 'Siap invoice' : 'Belum siap invoice')),
             'siap_nama' => $so->siap_by ? DB::table('users')->where('id_user', $so->siap_by)->value('nm_lengkap') : null],

@@ -56,7 +56,7 @@ class QuotationPdf
         $data['nomor'] = Sales::display($q);
         // Cakupan quotation dan lokasi Master Program (QTN-FR-48 - QTN-FR-50): satu sumber dengan link Konfirmasi.
         $j = Quotation::jadwal($q, $p);
-        foreach (['tgl_mulai', 'tgl_selesai', 'durasi_hari', 'jam_pembelajaran', 'waktu', 'lokasi', 'lokasi_rinci', 'terdiri_dari'] as $field) {
+        foreach (['tgl_mulai', 'tgl_selesai', 'durasi_hari', 'jam_pembelajaran', 'waktu', 'lokasi', 'lokasi_rinci', 'terdiri_dari', 'judul_gabungan'] as $field) {
             $data[$field] = $j[$field];
         }
         $data['jenis'] = $data['jenis_pj'] = $p->jenis;
@@ -296,6 +296,23 @@ class QuotationPdf
     private function mark($s)
     {
         return preg_replace('/\*\*(.+?)\*\*/', '<b>$1</b>', $this->e($s));
+    }
+
+    /** Nilai penanda {judul} {tanggal} {waktu} {durasi} {lokasi}; satu sumber untuk surat PDF dan link Konfirmasi. */
+    private function vars(array $q, string $judul): array
+    {
+        return [
+            'judul' => $judul, 'tanggal' => $this->rentang($q['tgl_mulai'] ?? null, $q['tgl_selesai'] ?? null),
+            'waktu' => ($q['waktu'] ?? '') !== '' ? $q['waktu'] : '..........', 'durasi' => ($q['durasi_hari'] ?? null) === null ? '—' : (int) $q['durasi_hari'], 'lokasi' => ($q['lokasi'] ?? '') !== '' ? $q['lokasi'] : '—',
+        ];
+    }
+
+    /** Kalimat pernyataan dengan penanda terisi; $jadwal dari Quotation::jadwal(). */
+    public static function pernyataan(?string $template, array $jadwal): string
+    {
+        $layout = new self;
+
+        return $layout->fill($template, $layout->vars(['lokasi' => $jadwal['lokasi_rinci']] + $jadwal, $jadwal['judul_gabungan']));
     }
 
     private function fill($s, array $v)
@@ -585,10 +602,8 @@ class QuotationPdf
     {
         $isian = $q['konfirmasi_isian'] ?? '[]';
         $isian = is_array($isian) ? $isian : (json_decode($isian, true) ?: []);
-        $vars = [
-            'judul' => $pk['judul'] ?? '', 'tanggal' => $this->rentang($q['tgl_mulai'] ?? null, $q['tgl_selesai'] ?? null),
-            'waktu' => ($q['waktu'] ?? '') !== '' ? $q['waktu'] : '..........', 'durasi' => $q['durasi_hari'] === null ? '—' : (int) $q['durasi_hari'], 'lokasi' => ($q['lokasi'] ?? '') !== '' ? $q['lokasi'] : '—',
-        ];
+        $judul = $q['judul_gabungan'] ?? $pk['judul'] ?? '';
+        $vars = $this->vars($q, $judul);
         // Semua isian dari isian link peserta itu, bukan Master Peserta (QTN-FR-16, TB-3)
         $nilai = [
             'nama' => $p['nama'] ?? '', 'nik' => $p['nik'] ?? '', 'jabatan' => $p['jabatan'] ?? '', 'instansi' => $p['instansi'] ?? '', 'alamat' => $p['alamat_instansi'] ?? '',
@@ -610,7 +625,7 @@ class QuotationPdf
             }
         }
 
-        $cat = ['email' => $sales['email'] ?? '—', 'telp' => $sales['telp'] ?? '—', 'kegiatan' => $tpl['label_kegiatan'] ?? '', 'judul' => $pk['judul'] ?? ''];
+        $cat = ['email' => $sales['email'] ?? '—', 'telp' => $sales['telp'] ?? '—', 'kegiatan' => $tpl['label_kegiatan'] ?? '', 'judul' => $judul];
         $catatan = '';
         foreach (preg_split('/\r\n|\r|\n/', (string) ($tpl['catatan'] ?? '')) as $c) {
             if (trim($c) !== '') {
@@ -664,8 +679,8 @@ class QuotationPdf
             $tbl .= '<tr><td width="38%">'.$this->e($l).'</td><td width="3%">:</td><td>'.$this->e($t($k)).'</td></tr>';
         }
         $tbl .= '</table>';
-        $hal1 = '<div class="title">Konfirmasi Keikutsertaan Perusahaan (In-House)</div><div style="text-align:center;" class="small">Quotation '.$this->e($q['nomor']).' · '.$this->e($q['nama_paket'] ?? '').'</div><br>'.$tbl.'<br>'
-            .'<p>Dengan ini menyatakan:</p><ol class="small"><li>Mengikutsertakan <b>'.($preview ? '..........' : count($peserta)).' peserta</b> (daftar terlampir) pada kegiatan <b>'.$this->e($q['nama_paket'] ?? '').'</b> tanggal '.$this->e($rg)
+        $hal1 = '<div class="title">Konfirmasi Keikutsertaan Perusahaan (In-House)</div><div style="text-align:center;" class="small">Quotation '.$this->e($q['nomor']).' · '.$this->e($q['judul_gabungan'] ?? $q['nama_paket'] ?? '').'</div><br>'.$tbl.'<br>'
+            .'<p>Dengan ini menyatakan:</p><ol class="small"><li>Mengikutsertakan <b>'.($preview ? '..........' : count($peserta)).' peserta</b> (daftar terlampir) pada kegiatan <b>'.$this->e($q['judul_gabungan'] ?? $q['nama_paket'] ?? '').'</b> tanggal '.$this->e($rg)
             .', pukul '.$this->e(($q['waktu'] ?? '') !== '' ? $q['waktu'] : '..........').', '.(int) $q['durasi_hari'].' hari, di '.$this->e(($q['lokasi'] ?? '') !== '' ? $q['lokasi'] : '—').'.</li>'
             .'<li>Telah <b><u>membaca</u></b> dan <b><u>menyetujui</u></b> syarat &amp; ketentuan LabMania, termasuk ketentuan biaya peserta di atas '.$maks.' orang sesuai quotation.</li></ol><br>'
             .'<div style="text-align:right;">..........., '.$this->e($this->tgl(today()->toDateString())).'<br>Hormat kami,<br><br><br><br><br>'.$this->e($t('pic_nama')).'<br><b>Jabatan:</b> '.$this->e($t('pic_jabatan')).'<br><span class="mut">tanda tangan dan cap perusahaan</span></div><br>'

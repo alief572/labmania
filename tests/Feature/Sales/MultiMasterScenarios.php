@@ -127,6 +127,75 @@ trait MultiMasterScenarios
         $this->assertSame(2, $parts[1]['kuota_lain'] - $parts[0]['kuota_lain'], 'Quotation Per program hanya menambah kuota program pilihannya');
     }
 
+    /** Tabel dan menu operasional (sertifikat, pengajuan, Manage Peserta) tidak ada di seed Phase3. */
+    private function operasional(): void
+    {
+        foreach (['2026_11_14_110000_operasional_biaya', '2026_12_04_100000_pengajuan_overbudget_menyatu', '2026_12_04_110000_expense_report'] as $f) {
+            (require base_path('database/migrations/'.$f.'.php'))->up();
+        }
+    }
+
+    public function test_manage_peserta_dan_link_konfirmasi_menyebut_semua_master_program(): void
+    {
+        $this->login($this->admin());
+        $this->operasional();
+        [$id, $second] = $this->finalMulti(false);
+        // Program kedua bertipe Sertifikasi: tipe event harus Training & Sertifikasi.
+        $jenis = DB::table('ms_jenis_produk')->insertGetId(['kode' => 'X-SERT', 'nama' => 'Sertifikasi', 'aktif' => 1]);
+        DB::table('paket_produk')->where('nomor', 'PC-DUA')->update(['id_jenis_produk' => $jenis]);
+        DB::table('penjualan_program')->where('id', $id)->update(['lokasi_sama' => false]);
+        foreach (DB::table('penjualan_program_master')->where('id_penjualan', $id)->orderBy('urutan')->pluck('id') as $i => $row) {
+            DB::table('penjualan_program_master')->where('id', $row)->update(['lokasi' => 'Lokasi '.$i, 'waktu' => $i ? '13.00' : '08.00']);
+        }
+        $first = Sales::title($this->master);
+        $judul = $first.' + '.Sales::title($second);
+        $q = $this->quote($id, ['konfirmasi_pernyataan' => 'Hadir pada **{judul}** tanggal {tanggal} pukul {waktu} ({durasi} hari, {lokasi})']);
+
+        $info = $this->get('/konfirmasi/'.$q->link_token)->assertOk()->viewData('page')['props']['info'];
+        $this->assertSame($judul, $info['judul']);
+        $this->assertStringNotContainsString('{', $info['pernyataan']);
+        $this->assertStringContainsString('**'.$judul.'**', $info['pernyataan']);
+        $this->assertStringContainsString('Lokasi 1, 13.00', $info['pernyataan']);
+
+        $pid = $this->participant($q, ['nama' => 'Peserta Dua Program']);
+        $this->post('/quotation/'.$q->id.'/kirim')->assertSessionHasNoErrors();
+        $this->post('/quotation/'.$q->id.'/deal', ['peserta' => [$pid], 'dokumen' => [$this->letter()]])->assertSessionHasNoErrors();
+
+        $row = $this->getJson('/manage-peserta/data?q='.urlencode('Program Kedua'))->assertOk()->json('data.0');
+        $this->assertSame($judul, $row['judul']);
+        $this->assertSame([1, 1], array_column($row['deal_master'], 'deal'));
+        $this->get('/manage-peserta/'.$id)->assertOk()->assertInertia(fn ($p) => $p->where('program.judul', $judul)->has('program.deal_master', 2));
+
+        $mon = $this->getJson('/manage-peserta/monitoring/data?q='.urlencode('Program Kedua').'&tipe='.urlencode('Training & Sertifikasi'))->assertOk()->json('data');
+        $this->assertCount(1, $mon);
+        $this->assertSame([$judul, 'Training & Sertifikasi'], [$mon[0]['judul'], $mon[0]['tipe']]);
+        $this->assertCount(0, $this->getJson('/manage-peserta/monitoring/data?tipe=Pelatihan')->json('data'));
+        // Export Excel program dan Monitoring memuat judul gabungan.
+        foreach (['/manage-peserta/'.$id.'/excel', '/manage-peserta/monitoring?export=1'] as $url) {
+            $path = tempnam(sys_get_temp_dir(), 'test-xlsx-');
+            file_put_contents($path, $this->get($url)->assertOk()->getContent());
+            $z = new \ZipArchive;
+            $this->assertTrue($z->open($path));
+            $this->assertStringContainsString(htmlspecialchars($judul, ENT_XML1), $z->getFromName('xl/worksheets/sheet1.xml'), $url);
+            $z->close();
+            unlink($path);
+        }
+        // Program kedua Sertifikasi: isian LSP/BNSP tidak boleh ditolak.
+        $this->post('/manage-peserta/peserta/'.$pid.'/bnsp', ['hasil' => 'belum', 'id_card' => 'belum'])->assertSessionHasNoErrors()->assertRedirect();
+    }
+
+    public function test_manage_peserta_satu_master_program_tidak_berubah(): void
+    {
+        $this->login($this->admin());
+        $this->operasional();
+        $q = $this->quote($id = $this->program());
+        $pid = $this->participant($q);
+        $this->post('/quotation/'.$q->id.'/kirim')->assertSessionHasNoErrors();
+        $this->post('/quotation/'.$q->id.'/deal', ['peserta' => [$pid], 'dokumen' => [$this->letter()]])->assertSessionHasNoErrors();
+        $row = $this->getJson('/manage-peserta/data')->assertOk()->json('data.0');
+        $this->assertSame([Sales::title($this->master), []], [$row['judul'], $row['deal_master']]);
+    }
+
     public function test_biaya_per_hari_memakai_durasi_tiap_master_program(): void
     {
         $this->login($this->admin());

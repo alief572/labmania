@@ -20,7 +20,7 @@ trait TopReconfirmationScenarios
 
     private function billTermin(int $ke, bool $paid): object
     {
-        $id = Invoice::save($this->ids5['so'], ['tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR5-'.$ke, 'coa_penjualan' => 902, 'termin_ke' => $ke]);
+        $id = Invoice::save($this->ids5['so'], ['tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR5-'.$ke, 'coa_penjualan' => 902, 'perlakuan_ppn' => 'PKP', 'termin_ke' => $ke]);
         if ($paid) {
             Invoice::record($id, ['tanggal' => '2026-11-14', 'keterangan' => 'Lunas termin '.$ke]);
         }

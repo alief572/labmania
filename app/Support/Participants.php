@@ -24,10 +24,15 @@ class Participants
             ->selectRaw("CASE WHEN s.file_sertifikat_bnsp IS NOT NULL AND s.file_sertifikat_bnsp <> '' THEN 1 ELSE 0 END AS has_bnsp_file");
     }
 
-    public static function type(int $master): string
+    /** Tipe program dari Jenis Produk semua Product di semua Master Program-nya. */
+    public static function type(array $masters): string
     {
-        $names = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')
-            ->join('ms_jenis_produk as j', 'j.id', '=', 'p.id_jenis_produk')->where('m.id', $master)->pluck('j.nama');
+        return self::typeOf(DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')
+            ->join('ms_jenis_produk as j', 'j.id', '=', 'p.id_jenis_produk')->whereIn('m.id', $masters)->pluck('j.nama'));
+    }
+
+    private static function typeOf($names): string
+    {
         $cert = $names->contains(fn ($n) => str_contains(mb_strtolower($n), 'sertifikasi'));
         $training = $names->contains(fn ($n) => ! str_contains(mb_strtolower($n), 'sertifikasi'));
 
@@ -36,21 +41,17 @@ class Participants
 
     public static function enrichRows($rows)
     {
-        $masters = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')
-            ->join('ms_jenis_produk as j', 'j.id', '=', 'p.id_jenis_produk')->leftJoin('ms_varian_pelaksanaan as v', 'v.id', '=', 'p.id_varian_pelaksanaan')
-            ->whereIn('m.id', $rows->pluck('id_master_program')->unique())
-            ->get(['m.id as id_master_program', 'p.judul', 'v.nama as varian', 'j.nama as jenis'])->groupBy('id_master_program')->map(function ($products) {
-                $cert = $products->contains(fn ($p) => str_contains(mb_strtolower($p->jenis), 'sertifikasi'));
-                $training = $products->contains(fn ($p) => ! str_contains(mb_strtolower($p->jenis), 'sertifikasi'));
-
-                return [$products->map(fn ($p) => $p->judul.($p->varian ? ' · '.$p->varian : ''))->implode(' + '), $cert ? ($training ? 'Training & Sertifikasi' : 'Sertifikasi') : 'Pelatihan'];
-            });
+        $programs = Sales::programTitles($rows->map(fn ($x) => (object) ['id' => $x->id_penjualan, 'id_master_program' => $x->id_master_program]));
+        $jenis = DB::table('master_program as m')->join('paket_produk as p', 'p.id', '=', 'm.id_paket_produk')
+            ->join('ms_jenis_produk as j', 'j.id', '=', 'p.id_jenis_produk')->whereIn('m.id', collect($programs)->pluck('masters')->flatten()->unique()->values()->all())
+            ->get(['m.id', 'j.nama'])->groupBy('id');
         $invoices = DB::table('invoice_peserta as d')->join('invoice as i', 'i.id', '=', 'd.id_invoice')
             ->whereIn('d.id_quotation_peserta', $rows->pluck('id'))->where('i.status', 'invoiced')
             ->get(['d.id_quotation_peserta', 'i.nomor', 'i.tanggal_bayar'])->keyBy('id_quotation_peserta');
 
-        return $rows->map(function ($x) use ($masters, $invoices) {
-            [$x->judul, $x->tipe] = $masters->get($x->id_master_program, ['', 'Pelatihan']);
+        return $rows->map(function ($x) use ($programs, $jenis, $invoices) {
+            $x->judul = $programs[$x->id_penjualan]['judul'];
+            $x->tipe = self::typeOf(collect($programs[$x->id_penjualan]['masters'])->flatMap(fn ($id) => $jenis->get($id, collect())->pluck('nama')));
             $x->nomor_program = Sales::display((object) ['nomor' => $x->nomor_program, 'revisi' => $x->revisi_program]);
             $x->nomor_quotation = Sales::display((object) ['nomor' => $x->nomor_quotation, 'revisi' => $x->revisi_quotation]);
             $invoice = $invoices->get($x->id);

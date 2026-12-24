@@ -21,7 +21,7 @@ class PesertaCompanyTest extends MasterTestCase
     private function company(array $over = []): array
     {
         return $over + ['nama' => 'PT Uji', 'jenis' => 'Swasta', 'alamat' => 'Jl. Uji 1', 'id_prov' => '31', 'provinsi' => 'DKI JAKARTA', 'id_kab' => '3171', 'kabupaten' => 'JAKARTA SELATAN',
-            'telp' => '0211234567', 'email' => 'kantor@uji.test', 'picNama' => 'Budi', 'picJabatan' => 'HRD', 'picTelp' => '081234567890', 'perlakuan_ppn' => 'PKP', 'picEmail' => 'budi@uji.test', 'npwp' => '01.234.567.8-901.000'];
+            'telp' => '0211234567', 'email' => 'kantor@uji.test', 'picNama' => 'Budi', 'picJabatan' => 'HRD', 'picTelp' => '081234567890', 'picEmail' => 'budi@uji.test', 'npwp' => '01.234.567.8-901.000'];
     }
 
     private function peserta(array $over = []): array
@@ -42,14 +42,22 @@ class PesertaCompanyTest extends MasterTestCase
         $this->assertNull($row->pic_name);
     }
 
-    public function test_daftar_company_menandai_belum_lengkap_sampai_npwp_dan_ppn_terisi(): void
+    public function test_daftar_company_menandai_belum_lengkap_sampai_npwp_terisi(): void
     {
         $this->post('/master/company', ['nama' => 'PT Minimal', 'alamat' => 'Jl. Minimal 1'])->assertSessionHasNoErrors();
-        $this->getJson('/master/company/data')->assertOk()->assertJsonPath('data.0.kurang', ['NPWP', 'Perlakuan PPN']);
+        $this->getJson('/master/company/data')->assertOk()->assertJsonPath('data.0.kurang', ['NPWP']);
 
         $id = DB::table('master_customer')->value('id_customer');
-        $this->put('/master/company/'.$id, $this->company(['perlakuan_ppn' => 'PKP']))->assertSessionHasNoErrors();
+        $this->put('/master/company/'.$id, $this->company())->assertSessionHasNoErrors();
         $this->getJson('/master/company/data')->assertOk()->assertJsonPath('data.0.kurang', []);
+    }
+
+    public function test_ubah_company_tidak_menimpa_perlakuan_ppn_lama(): void
+    {
+        $this->post('/master/company', $this->company())->assertSessionHasNoErrors();
+        DB::table('master_customer')->update(['perlakuan_ppn' => 'WAPU']);
+        $this->put('/master/company/'.DB::table('master_customer')->value('id_customer'), $this->company(['nama' => 'PT Ganti']))->assertSessionHasNoErrors();
+        $this->assertSame('WAPU', DB::table('master_customer')->value('perlakuan_ppn'));
     }
 
     public function test_company_npwp_opsional_tetapi_diformat_bila_diisi(): void
