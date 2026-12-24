@@ -39,9 +39,9 @@ class ConfirmationController extends Controller
         $j = Quotation::jadwal($q, $p);
 
         return Inertia::render('Confirmation', ['token' => $token, 'closed' => $closed,
-            'info' => ['nomor' => Sales::display($q), 'judul' => $j['judul'], 'jenis' => $p->jenis, 'tgl_mulai' => $j['tgl_mulai'], 'tgl_selesai' => $j['tgl_selesai'], 'waktu' => $j['waktu'], 'lokasi' => $j['lokasi_rinci'], 'kuota' => $q->kuota_peserta,
+            'info' => ['nomor' => Sales::display($q), 'judul' => $j['judul_gabungan'], 'jenis' => $p->jenis, 'tgl_mulai' => $j['tgl_mulai'], 'tgl_selesai' => $j['tgl_selesai'], 'waktu' => $j['waktu'], 'lokasi' => $j['lokasi_rinci'], 'kuota' => $q->kuota_peserta,
                 'sisa' => max(0, $q->kuota_peserta - DB::table('quotation_peserta')->where('id_quotation', $q->id)->whereIn('status', ['menunggu', 'deal'])->count()), 'kepada' => $company?->name_customer ?? $q->kepada_nama,
-                'berlaku_sampai' => $q->berlaku_sampai, 'pernyataan' => $q->konfirmasi_pernyataan, 'fields' => json_decode($q->konfirmasi_isian ?: '[]', true), 'kolom' => json_decode($q->kolom_peserta_b2b ?: '[]', true),
+                'berlaku_sampai' => $q->berlaku_sampai, 'pernyataan' => QuotationPdf::pernyataan($q->konfirmasi_pernyataan, $j), 'fields' => json_decode($q->konfirmasi_isian ?: '[]', true), 'kolom' => json_decode($q->kolom_peserta_b2b ?: '[]', true),
                 'paket_maks' => $q->paket_maks_peserta, 'tambahan' => $q->tambahan_per_peserta, 'sales_nama' => $sales?->nama, 'sales_telp' => $sales?->telp],
             'fieldLabels' => TemplateController::KF_FIELDS,
             'instansi' => $q->tujuan === 'company' ? (string) $company?->name_customer : '',

@@ -62,7 +62,7 @@ const type = (key: string) => key === 'email' ? 'email' : key === 'habis' ? 'dat
                 </fieldset>
                 <fieldset :disabled="form.processing" class="konf-sec"><legend>{{ b2b ? '3' : '2' }}. Pernyataan</legend>
                     <p v-if="b2b">Dengan ini perusahaan kami menyatakan mengikutsertakan peserta di atas pada kegiatan <b>{{ info.judul }}</b> tanggal {{ tanggalAcara }}, pukul {{ info.waktu || '—' }}, di {{ info.lokasi || '—' }}, dan telah membaca serta menyetujui syarat &amp; ketentuan yang berlaku di LabMania.</p>
-                    <template v-else><p>Dengan ini saya menyatakan:</p><ol class="konf-pernyataan"><li>{{ info.pernyataan }}</li><li>Saya telah membaca dan menyetujui syarat &amp; ketentuan yang berlaku di LabMania.</li></ol></template>
+                    <template v-else><p>Dengan ini saya menyatakan:</p><ol class="konf-pernyataan"><li><template v-for="(part, i) in info.pernyataan.split(/(\*\*[^*]+\*\*)/g)" :key="i"><b v-if="part.startsWith('**') && part.endsWith('**')">{{ part.slice(2, -2) }}</b><template v-else>{{ part }}</template></template></li><li>Saya telah membaca dan menyetujui syarat &amp; ketentuan yang berlaku di LabMania.</li></ol></template>
                     <label class="chk konf-setuju"><input v-model="form.setuju" type="checkbox" required /> {{ b2b ? 'Saya menyetujui pernyataan di atas atas nama perusahaan.' : 'Saya menyetujui pernyataan di atas.' }}</label>
                 </fieldset>
                 <fieldset :disabled="form.processing" class="konf-sec"><legend>{{ b2b ? '4' : '3' }}. Surat konfirmasi bertanda tangan</legend><p class="konf-req">Kami membutuhkan surat dengan tanda tangan basah{{ b2b ? ' dan cap perusahaan' : '' }}.</p>

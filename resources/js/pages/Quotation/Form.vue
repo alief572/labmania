@@ -236,8 +236,9 @@ function addExtra() {
 const statement = computed(() => {
     const s = selected.value;
     const sama = mps.value.every((m) => m.lokasi === mps.value[0].lokasi && m.waktu === mps.value[0].waktu);
-    const p = pil.value ? { ...pil.value } : s && !sama ? { ...s, lokasi: mps.value.map((m) => `${m.judul}: ${[m.waktu, m.lokasi].filter(Boolean).join(', ') || '—'}`).join('; ') } : s;
-    const vars: Record<string, string> = { judul: p?.judul ?? '-', tanggal: rangePanjang(p?.tgl_mulai, p?.tgl_selesai), waktu: p?.waktu || '..........', durasi: String(p?.durasi_hari ?? '-'), lokasi: p?.lokasi || '-' };
+    const p = pil.value ? { ...pil.value } : s && !sama ? { ...s, lokasi: mps.value.map((m) => `${m.judul}: ${[m.lokasi, m.waktu].filter(Boolean).join(', ') || '—'}`).join('; ') } : s;
+    const judul = !pil.value && mps.value.length > 1 ? mps.value.map((m) => m.judul).join(' + ') : p?.judul;
+    const vars: Record<string, string> = { judul: judul ?? '-', tanggal: rangePanjang(p?.tgl_mulai, p?.tgl_selesai), waktu: p?.waktu || '..........', durasi: String(p?.durasi_hari ?? '-'), lokasi: p?.lokasi || '-' };
     return form.konfirmasi_pernyataan.replace(/\{(\w+)\}/g, (token, key) => vars[key] ?? token).split(/(\*\*[^*]+\*\*)/g);
 });
 </script>
@@ -405,7 +406,7 @@ const statement = computed(() => {
                         <div class="ket-new"><input v-model="extra" maxlength="80" placeholder="+ Tambah isian lain, lalu Enter" aria-label="Tambah isian" @keydown.enter.prevent="addExtra" /><button type="button" class="btn btn-ghost sm" @click="addExtra">Tambah</button></div>
                         <p class="hint-line">Semua isian diisi calon peserta sendiri di link; tidak diambil dari Master Peserta. Semua isian wajib diisi calon peserta.</p>
                     </div><div>
-                        <label>Pernyataan 1<textarea v-model="form.konfirmasi_pernyataan" rows="4" maxlength="2000" required></textarea></label><p class="hint-line">Penanda: {judul} {tanggal} {waktu} {durasi} {lokasi} ? **teks** = tebal</p>
+                        <label>Pernyataan 1<textarea v-model="form.konfirmasi_pernyataan" rows="4" maxlength="2000" required></textarea></label><p class="hint-line">Penanda: {judul} {tanggal} {waktu} {durasi} {lokasi} · **teks** = tebal</p>
                         <div class="kf-prev"><span class="muted">Tampil di link dan Confirmation Letter: </span><template v-for="(part, i) in statement" :key="i"><strong v-if="part.startsWith('**') && part.endsWith('**')">{{ part.slice(2, -2) }}</strong><template v-else>{{ part }}</template></template></div>
                         <p class="hint-line">Pernyataan 2 (membaca &amp; menyetujui S&amp;K) dan catatan dicetak dari template; diubah lewat Master Data.</p>
                     </div></div>
@@ -443,7 +444,7 @@ const statement = computed(() => {
         <ConfirmDialog v-if="['deal', 'dokumen'].includes(action)" :title="action === 'deal' ? `${again ? 'Deal ulang' : 'Deal'}: ${q.nomor}` : `Tambah dokumen: ${q.nomor}`" size="wide" :confirm-label="action === 'deal' ? (again ? 'Simpan Deal ulang' : 'Tandai Deal') : 'Simpan dokumen'" :busy="deal.processing || confirming" @cancel="action = ''" @confirm="saveDocuments">
             <div class="deal-content">
                 <template v-if="action === 'deal'">
-                    <p class="deal-intro"><b>{{ q.tujuan === 'company' ? companyList.find(c => c.id_customer === q.id_customer)?.name_customer : q.kepada_nama }}</b> ? {{ selected?.judul }} ({{ selected?.nomor }}).</p>
+                    <p class="deal-intro"><b>{{ q.tujuan === 'company' ? companyList.find(c => c.id_customer === q.id_customer)?.name_customer : q.kepada_nama }}</b> · {{ selected?.judul }} ({{ selected?.nomor }}).</p>
                     <p v-if="again" class="deal-intro">Program di-reschedule ke <b>{{ rangePanjang(selected?.tgl_mulai, selected?.tgl_selesai) }}</b>. Centang peserta yang memilih <b>Pindah jadwal</b> lewat link konfirmasi baru. Peserta Deal lama yang tidak ikut diproses otomatis: <b>Refund</b> bila sudah bayar, invoice <b>dibatalkan</b> bila belum dibayar. Setelah Deal ulang terbit Sales Order <b>-rev{{ q.revisi }}</b>.</p>
                     <p v-else class="deal-intro">Peserta diambil dari <b>Data Peserta</b> quotation ini (isian link). Centang yang <b>deal</b>; yang tidak dicentang menjadi <b>Batal</b>. Setelah Deal, link Konfirmasi Kehadiran ditutup, <b>Sales Order</b> dibuat otomatis, dan peserta Deal disimpan ke <b>Master Peserta</b>.</p>
                     <p v-if="b2b" class="hint-line">Penjualan B2B: minimal 10 peserta deal.</p>

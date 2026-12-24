@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\ParticipantPdf;
 use App\Support\Participants;
 use App\Support\RescheduleMonitor;
+use App\Support\Quotation;
 use App\Support\QuotationFiles;
 use App\Support\QuotationPdf;
 use App\Support\Sales;
@@ -42,13 +43,16 @@ class ParticipantController extends Controller
         // Data pendukung diambil sekali untuk satu halaman tabel, bukan per baris.
         $page = $rows->getCollection();
         $ids = $page->pluck('id')->all();
-        $titles = Sales::titles($page->pluck('id_master_program')->unique()->all());
+        $titles = Sales::programTitles($page);
+        // Deal / target per Master Program untuk event dengan beberapa Master Program ([LTP]).
+        $perMaster = Quotation::programParts($page);
         $trainers = DB::table('ms_trainer')->whereIn('id', $page->pluck('id_trainer')->filter()->unique()->all())->pluck('nama', 'id');
         $companies = DB::table('master_customer')->whereIn('id_customer', $page->pluck('id_customer')->filter()->unique()->all())->pluck('name_customer', 'id_customer');
         $peserta = $ids ? Participants::query()->whereIn('p.id', $ids)->select('p.id as pid')->selectRaw('COUNT(DISTINCT x.id) as n')->groupBy('p.id')->pluck('n', 'pid') : collect();
-        $rows->through(function ($p) use ($titles, $trainers, $companies, $peserta, $canManage) {
+        $rows->through(function ($p) use ($titles, $perMaster, $trainers, $companies, $peserta, $canManage) {
             $p->nomor = Sales::display($p);
-            $p->judul = $titles[$p->id_master_program] ?? '';
+            $p->judul = $titles[$p->id]['judul'];
+            $p->deal_master = array_map(fn ($m) => array_intersect_key($m, array_flip(['nomor', 'deal', 'target'])), $perMaster[$p->id]);
             $p->trainer = $trainers[$p->id_trainer] ?? null;
             $p->company = $p->id_customer ? ($companies[$p->id_customer] ?? null) : 'Public';
             $p->peserta = (int) ($peserta[$p->id] ?? 0);
@@ -70,7 +74,7 @@ class ParticipantController extends Controller
     {
         if ($term !== '') {
             $query->where(fn ($w) => $w->where('p.nomor', 'like', '%'.$term.'%')->orWhere('p.lokasi', 'like', '%'.$term.'%')
-                ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id', 'p.id_master_program')->where('k.judul', 'like', '%'.$term.'%'))
+                ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->tap(Sales::ownMasters(...))->where('k.judul', 'like', '%'.$term.'%'))
                 ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('ms_trainer as t')->whereColumn('t.id', 'p.id_trainer')->where('t.nama', 'like', '%'.$term.'%'))
                 ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_customer as c')->whereColumn('c.id_customer', 'p.id_customer')->where('c.name_customer', 'like', '%'.$term.'%')));
         }
@@ -82,7 +86,8 @@ class ParticipantController extends Controller
         ServerDataTable::prepare($r);
         $p = Sales::program($id);
         abort_unless($p->status === 'final', 404);
-        $p->judul = Sales::title($p->id_master_program);
+        $p->judul = Sales::programTitles([$p])[$p->id]['judul'];
+        $p->deal_master = array_map(fn ($m) => array_intersect_key($m, array_flip(['nomor', 'deal', 'target'])), Quotation::programParts([$p])[$p->id]);
         $p->nomor = Sales::display($p);
         $p->trainer = DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama');
         $masters = Sales::masters($p);
@@ -130,7 +135,7 @@ class ParticipantController extends Controller
                 foreach (['master_peserta.kode', 'x.nama', 'x.instansi', 'x.no_wa', 'x.email', 'q.nomor', 'p.nomor', 'p.lokasi', 's.no_sertifikat', 's.no_sertifikat_bnsp', 's.lsp', 'u.nama'] as $col) {
                     $w->orWhere($col, 'like', '%'.$term.'%');
                 }
-                $w->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id', 'p.id_master_program')->where('k.judul', 'like', '%'.$term.'%'));
+                $w->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->tap(Sales::ownMasters(...))->where('k.judul', 'like', '%'.$term.'%'));
             });
         }
     }
@@ -140,8 +145,8 @@ class ParticipantController extends Controller
         $q = Participants::query();
         Sales::filter($q, $f);
         $this->searchPerson($q, $f['q'] ?? '');
-        $cert = fn ($w) => $w->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->join('ms_jenis_produk as j', 'j.id', '=', 'k.id_jenis_produk')->whereColumn('m.id', 'p.id_master_program')->where('j.nama', 'like', '%Sertifikasi%');
-        $training = fn ($w) => $w->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->join('ms_jenis_produk as j', 'j.id', '=', 'k.id_jenis_produk')->whereColumn('m.id', 'p.id_master_program')->where('j.nama', 'not like', '%Sertifikasi%');
+        $cert = fn ($w) => $w->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->join('ms_jenis_produk as j', 'j.id', '=', 'k.id_jenis_produk')->tap(Sales::ownMasters(...))->where('j.nama', 'like', '%Sertifikasi%');
+        $training = fn ($w) => $w->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->join('ms_jenis_produk as j', 'j.id', '=', 'k.id_jenis_produk')->tap(Sales::ownMasters(...))->where('j.nama', 'not like', '%Sertifikasi%');
         match ($f['tipe'] ?? '') {
             'Pelatihan' => $q->whereNotExists($cert), 'Sertifikasi' => $q->whereExists($cert)->whereNotExists($training),
             'Training & Sertifikasi' => $q->whereExists($cert)->whereExists($training), default => null,
@@ -199,7 +204,7 @@ class ParticipantController extends Controller
         write_log('Manage Peserta', 'Export', 'Export '.$name, null, null, null, $name);
         $rows = (function () use ($query, $monitoring, $program) {
             if ($program) {
-                yield [Sales::display($program), Sales::title($program->id_master_program), $program->tgl_mulai.' s.d. '.$program->tgl_selesai, $program->lokasi];
+                yield [Sales::display($program), Sales::programTitles([$program])[$program->id]['judul'], $program->tgl_mulai.' s.d. '.$program->tgl_selesai, $program->lokasi];
             }
             yield $monitoring ? ['No', 'Nama', 'Instansi', 'Jabatan', 'NIK KTP', 'Email', 'WA Aktif', 'Judul Program', 'No. Program', 'Tanggal Pelaksanaan', 'Tipe', 'Lokasi', 'PIC', 'Nama PIC Customer', 'No. Quotation', 'No. Invoice', 'Status pembayaran', 'No. Sertifikat Pelatihan', 'Status Kirim', 'Tanggal Kirim', 'Ukom/Porto', 'LSP', 'Skema', 'Hasil', 'No. BNSP', 'Penerimaan BNSP', 'Pengiriman BNSP', 'ID Card', 'Berlaku Sampai', 'Catatan'] : ['No', 'Nama', 'Instansi', 'No. WA', 'Email', 'No. Quotation'];
             $n = 0;
@@ -254,7 +259,7 @@ class ParticipantController extends Controller
             $data += ['nama_konfirmasi_by' => Auth::id(), 'nama_konfirmasi_date' => now()];
         }
         if ($action === 'bnsp') {
-            abort_unless(Participants::type($x->id_master_program) !== 'Pelatihan', 422, 'Program tidak termasuk Sertifikasi.');
+            abort_unless(Participants::type(Sales::programTitles([(object) ['id' => $x->id_penjualan, 'id_master_program' => $x->id_master_program]])[$x->id_penjualan]['masters']) !== 'Pelatihan', 422, 'Program tidak termasuk Sertifikasi.');
             if (! empty($data['tgl_kirim_bnsp']) && empty($data['tgl_terima_bnsp'])) {
                 throw ValidationException::withMessages(['tgl_terima_bnsp' => 'Tanggal diterima wajib sebelum pengiriman.']);
             }

@@ -28,7 +28,7 @@ class RescheduleMonitor
         }
         $programs = DB::table('penjualan_program')->whereIn('id', $answers->pluck('id_penjualan')->unique())->get()->keyBy('id');
         $quotes = DB::table('quotation')->whereIn('id', $answers->pluck('id_quotation')->unique())->get()->keyBy('id');
-        $titles = Sales::titles($programs->pluck('id_master_program')->unique()->all());
+        $titles = Sales::programTitles($programs);
         $jadwal = DB::table('penjualan_program_reschedule')->whereIn('id_penjualan', $programs->keys())->orderBy('id')->get()->groupBy('id_penjualan')
             ->map(fn ($g) => $g->last(fn ($r) => $r->tgl_mulai_lama !== $r->tgl_mulai_baru || $r->tgl_selesai_lama !== $r->tgl_selesai_baru) ?? $g->last());
         $refunds = DB::table('sales_order_refund as r')->join('sales_order as s', 's.id', '=', 'r.id_sales_order')->whereIn('s.id_quotation', $quotes->keys())->where('r.sebab', 'reschedule')
@@ -70,7 +70,7 @@ class RescheduleMonitor
             $r = $jadwal[$p->id] ?? null;
 
             return ['id' => $a->id, 'id_penjualan' => $p->id, 'id_quotation' => $q->id, 'nama' => $a->nama, 'instansi' => $a->instansi, 'no_wa' => $a->no_wa,
-                'nomor_program' => Sales::display($p), 'judul' => $titles[$p->id_master_program] ?? '', 'lama' => $r ? [$r->tgl_mulai_lama, $r->tgl_selesai_lama] : null, 'baru' => [$p->tgl_mulai, $p->tgl_selesai],
+                'nomor_program' => Sales::display($p), 'judul' => $titles[$p->id]['judul'], 'lama' => $r ? [$r->tgl_mulai_lama, $r->tgl_selesai_lama] : null, 'baru' => [$p->tgl_mulai, $p->tgl_selesai],
                 'nomor_quotation' => Sales::display($q), 'sales' => $a->sales, 'pembayaran' => $invoice ? ($invoice->tanggal_bayar ? 'Sudah bayar' : 'Belum bayar') : 'Belum ditagih', 'invoice' => $invoice?->nomor,
                 'status' => $status, 'kelompok' => $kelompok, 'refund' => $refund?->nomor, 'batas' => $deadline->toDateString()];
         })->all();

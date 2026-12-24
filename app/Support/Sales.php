@@ -153,6 +153,29 @@ class Sales
             ->groupBy('id_master_program')->map(fn ($rows) => $rows->map(fn ($p) => $p->judul.($p->varian ? ' · '.$p->varian : ''))->implode(' + '))->all();
     }
 
+    /**
+     * Judul gabungan "A + B" dan id Master Program tiap Penjualan Program; program tanpa baris master memakai header.
+     *
+     * @return array<int, array{judul: string, masters: array<int, int>}> id penjualan => judul dan master
+     */
+    public static function programTitles(iterable $programs): array
+    {
+        $programs = collect($programs)->keyBy('id');
+        $rows = DB::table('penjualan_program_master')->whereIn('id_penjualan', $programs->keys()->all())->orderBy('urutan')
+            ->get(['id_penjualan', 'id_master_program'])->groupBy('id_penjualan');
+        $masters = $programs->map(fn ($p, $id) => $rows->has($id) ? $rows[$id]->pluck('id_master_program')->all() : [$p->id_master_program]);
+        $titles = self::titles($masters->flatten()->unique()->values()->all());
+
+        return $masters->map(fn ($ids) => ['judul' => implode(' + ', array_filter(array_map(fn ($i) => $titles[$i] ?? '', $ids))), 'masters' => $ids])->all();
+    }
+
+    /** Subquery pada master_program "m": batasi ke semua Master Program milik Penjualan Program "p". */
+    public static function ownMasters($query): void
+    {
+        $query->where(fn ($w) => $w->whereColumn('m.id', 'p.id_master_program')->orWhereExists(fn ($z) => $z->selectRaw('1')
+            ->from('penjualan_program_master as pm')->whereColumn('pm.id_penjualan', 'p.id')->whereColumn('pm.id_master_program', 'm.id')));
+    }
+
     public static function title(int $master): string
     {
         return self::titles([$master])[$master] ?? '';
