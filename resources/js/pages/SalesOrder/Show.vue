@@ -52,7 +52,6 @@ const allowed = (menu: string) => ((page.props.permissions as Record<string, str
                 <dt>Kepada</dt><dd>{{ quotation.kepada_nama || '—' }}</dd>
                 <dt>u.p.</dt><dd>{{ quotation.tujuan === 'company' ? quotation.up_nama || '—' : quotation.kepada_nama || '—' }}</dd>
                 <dt>Alamat</dt><dd class="pre">{{ quotation.alamat || '—' }}</dd>
-                <template v-if="company"><dt>Perlakuan PPN</dt><dd>{{ company.perlakuan_ppn === 'NONPKP' ? 'Non PKP' : company.perlakuan_ppn || 'Belum dilengkapi' }}</dd></template>
             </dl></section>
         </div>
         <section class="panel"><h2><span class="section-number">3</span> Program</h2><dl class="kv-list">

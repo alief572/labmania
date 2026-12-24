@@ -16,7 +16,7 @@ import { useWilayah } from '../../composables/wilayah';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 
-type Row = { kurang?: string[]; id_customer: string; name_customer: string; jenis_instansi: string | null; address_office: string | null; id_prov: string | null; provinsi: string | null; id_city: string | null; kota: string | null; telephone: string | null; email: string | null; pic_name: string | null; pic_jabatan: string | null; pic_hp: string | null; pic_email: string | null; npwp: string | null; perlakuan_ppn: string | null; aktif: number };
+type Row = { kurang?: string[]; id_customer: string; name_customer: string; jenis_instansi: string | null; address_office: string | null; id_prov: string | null; provinsi: string | null; id_city: string | null; kota: string | null; telephone: string | null; email: string | null; pic_name: string | null; pic_jabatan: string | null; pic_hp: string | null; pic_email: string | null; npwp: string | null; aktif: number };
 const props = defineProps<{
     filters: { q: string; jenis: string }; jenis: string[]; nextKode: string;
     can: { add: boolean; manage: boolean; delete: boolean };
@@ -26,7 +26,7 @@ watch(() => filter.value.jenis, () => { appliedFilters.value = { ...filter.value
 const wil = useWilayah();
 const editing = ref<Row | null>(null);
 const adding = ref(false);
-const form = useForm({ nama: '', jenis: '', alamat: '', id_prov: '', provinsi: '', id_kab: '', kabupaten: '', telp: '', email: '', picNama: '', picJabatan: '', picTelp: '', picEmail: '', npwp: '', perlakuan_ppn: 'PKP' });
+const form = useForm({ nama: '', jenis: '', alamat: '', id_prov: '', provinsi: '', id_kab: '', kabupaten: '', telp: '', email: '', picNama: '', picJabatan: '', picTelp: '', picEmail: '', npwp: '' });
 watch(() => form.id_prov, async (code, old) => {
     form.provinsi = wil.nameOf(wil.provinces.value, code);
     if (old !== undefined && old !== code) { form.id_kab = ''; form.kabupaten = ''; }
@@ -37,7 +37,7 @@ async function open(row: Row | null) {
     form.reset(); form.clearErrors(); editing.value = row; adding.value = !row;
     await wil.loadProvinces();
     if (row) {
-        Object.assign(form, { nama: row.name_customer, jenis: row.jenis_instansi ?? '', alamat: row.address_office ?? '', id_prov: row.id_prov ?? '', provinsi: row.provinsi ?? '', telp: row.telephone ?? '', email: row.email ?? '', picNama: row.pic_name ?? '', picJabatan: row.pic_jabatan ?? '', picTelp: row.pic_hp ?? '', picEmail: row.pic_email ?? '', npwp: row.npwp ?? '', perlakuan_ppn: row.perlakuan_ppn ?? '' });
+        Object.assign(form, { nama: row.name_customer, jenis: row.jenis_instansi ?? '', alamat: row.address_office ?? '', id_prov: row.id_prov ?? '', provinsi: row.provinsi ?? '', telp: row.telephone ?? '', email: row.email ?? '', picNama: row.pic_name ?? '', picJabatan: row.pic_jabatan ?? '', picTelp: row.pic_hp ?? '', picEmail: row.pic_email ?? '', npwp: row.npwp ?? '' });
         await wil.loadRegencies(row.id_prov ?? '');
         Object.assign(form, { id_kab: row.id_city ?? '', kabupaten: row.kota ?? '' });
     }
@@ -75,14 +75,14 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Kod
             <template #cell-0="{ number }">{{ number }}</template>
             <template #cell-1="{ row }"><span class="code">{{ row.id_customer }}</span></template>
             <template #cell-2="{ row }">{{ row.name_customer }}<span v-if="row.kurang?.length" class="badge warn" :title="`Belum diisi: ${row.kurang.join(', ')}`">Belum lengkap</span><small>PIC: {{ row.pic_name ?? '—' }}</small></template>
-            <template #cell-3="{ row }">{{ row.jenis_instansi ?? '—' }}<small>PPN: {{ row.perlakuan_ppn === 'KB' ? 'Kawasan Berikat' : row.perlakuan_ppn === 'NONPKP' ? 'Non PKP' : (row.perlakuan_ppn || 'belum diisi') }}</small></template>
+            <template #cell-3="{ row }">{{ row.jenis_instansi ?? '—' }}</template>
             <template #cell-4="{ row }">{{ row.kota ?? '—' }}<small>{{ row.provinsi }}</small></template>
             <template #cell-5="{ row }"><StatusBadge :active="row.aktif" /></template>
             <template #cell-6="{ row }"><ActionMenu ><template v-if="can.manage"><button type="button" @click="open(row)" :disabled="confirming">Edit</button><button type="button" @click="toggle(row)" :disabled="confirming">{{ row.aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button></template><button v-if="can.delete" type="button" class="danger" @click="remove(row)" :disabled="confirming">Delete</button></ActionMenu></template>
         </ServerTable>
 
         <ConfirmDialog v-if="adding || editing" :title="editing ? `Edit Company ${editing.id_customer}` : 'Tambah Master Company'" :busy="form.processing || confirming" @confirm="save" @cancel="close">
-            <p class="hint-line top">Wajib diisi: <strong>Nama Company</strong> dan <strong>Alamat Lengkap</strong>. Field lain tentatif; <strong>NPWP</strong> dan <strong>Perlakuan PPN</strong> wajib dilengkapi sebelum invoice dibuat.</p>
+            <p class="hint-line top">Wajib diisi: <strong>Nama Company</strong> dan <strong>Alamat Lengkap</strong>. Field lain tentatif; <strong>NPWP</strong> wajib dilengkapi sebelum invoice dibuat.</p>
             <p v-if="editing?.kurang?.length" class="notice">Company ini <strong>belum lengkap</strong>: {{ editing.kurang.join(', ') }}.</p>
             <div class="grid2">
                 <FormField class="span2" id="ckode" label="Kode Company" v-slot="{ describedBy }"><input id="ckode" :value="editing?.id_customer ?? nextKode" placeholder="Dibuat otomatis" readonly aria-readonly="true" :aria-describedby="describedBy" /></FormField>
@@ -103,7 +103,6 @@ const columns = computed(() => [{ title: 'No', orderable: false }, { title: 'Kod
                 <FormField id="cpe" label="Email PIC" :error="form.errors.picEmail" v-slot="{ describedBy, invalid }"><input id="cpe" v-model="form.picEmail" type="email" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
                 <div class="form-sec span2">5 · Pajak</div>
                 <FormField id="cnpwp" label="NPWP Company" hint="Wajib sebelum invoice dibuat" :error="form.errors.npwp" v-slot="{ describedBy, invalid }"><input id="cnpwp" v-model="form.npwp" maxlength="40" inputmode="numeric" placeholder="15 atau 16 digit" :aria-invalid="invalid" :aria-describedby="describedBy" /></FormField>
-                <FormField id="cppn" label="Perlakuan PPN" hint="Dipakai di Invoice untuk perhitungan dan jurnal" :error="form.errors.perlakuan_ppn" v-slot="{ describedBy, invalid }"><select id="cppn" v-model="form.perlakuan_ppn" :aria-invalid="invalid" :aria-describedby="describedBy"><option value="">— Pilih perlakuan PPN —</option><option value="PKP">PKP</option><option value="WAPU">WAPU (PPN disetor customer)</option><option value="NONPKP">Non PKP (tanpa PPN)</option><option value="KB">Kawasan Berikat</option></select></FormField>
             </div>
         </ConfirmDialog>
     </AppLayout>

@@ -15,7 +15,7 @@ use Inertia\Inertia;
 
 /**
  * Master Company = tabel master_customer (FR-30..32). Hanya Nama yang wajib; field lain opsional
- * (NPWP bila diisi harus 15/16 digit, Perlakuan PPN kosong = PKP). Hapus = soft delete, ditolak bila dipakai.
+ * (NPWP bila diisi harus 15/16 digit, Perlakuan PPN dipilih di Invoice). Hapus = soft delete, ditolak bila dipakai.
  */
 class CompanyController extends Controller
 {
@@ -39,9 +39,9 @@ class CompanyController extends Controller
             $query = (clone $base)
                 ->when(($f['jenis'] ?? null) !== null, fn ($q) => $q->where('jenis_instansi', $f['jenis']));
 
-            return ServerDataTable::response($request, $base, $query, [null, 'id_customer', 'name_customer', 'jenis_instansi', 'kota', 'aktif', null], ['id_customer', 'name_customer', 'jenis_instansi', 'address_office', 'id_prov', 'provinsi', 'id_city', 'kota', 'telephone', 'email', 'pic_name', 'pic_jabatan', 'pic_hp', 'pic_email', 'npwp', 'perlakuan_ppn', 'aktif', 'kurang'], 'id_customer', ['id_customer', 'name_customer', 'jenis_instansi', 'kota', 'provinsi', 'pic_name'], function ($r) {
+            return ServerDataTable::response($request, $base, $query, [null, 'id_customer', 'name_customer', 'jenis_instansi', 'kota', 'aktif', null], ['id_customer', 'name_customer', 'jenis_instansi', 'address_office', 'id_prov', 'provinsi', 'id_city', 'kota', 'telephone', 'email', 'pic_name', 'pic_jabatan', 'pic_hp', 'pic_email', 'npwp', 'aktif', 'kurang'], 'id_customer', ['id_customer', 'name_customer', 'jenis_instansi', 'kota', 'provinsi', 'pic_name'], function ($r) {
                 $r->aktif = self::isActive($r->activation) ? 1 : 0;
-                // Belum lengkap = data pajak yang wajib sebelum Invoice (NPWP, Perlakuan PPN); dihitung, bukan kolom.
+                // Belum lengkap = data pajak yang wajib sebelum Invoice (NPWP); dihitung, bukan kolom.
                 $r->kurang = Invoice::pajakKurang($r);
 
                 return $r;
@@ -65,7 +65,6 @@ class CompanyController extends Controller
             'id_prov' => 'nullable|string|max:20', 'provinsi' => 'nullable|string|max:100', 'id_kab' => 'nullable|string|max:20', 'kabupaten' => 'nullable|string|max:100',
             'telp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'email' => 'nullable|email|max:150', 'picNama' => 'nullable|string|max:100', 'picJabatan' => 'nullable|string|max:100',
             'picTelp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'picEmail' => 'nullable|email|max:150', 'npwp' => 'nullable|string|max:40',
-            'perlakuan_ppn' => 'nullable|in:PKP,WAPU,KB,NONPKP',
         ], [
             'nama.required' => 'Nama Company wajib diisi.', 'jenis.in' => 'Jenis Instansi tidak valid.',
             'telp.regex' => 'Nomor hanya angka, 9–15 digit.', 'email.email' => 'Format email tidak valid.',
@@ -83,8 +82,8 @@ class CompanyController extends Controller
             'id_prov' => $opt('id_prov'), 'provinsi' => $opt('provinsi'), 'id_city' => $opt('id_kab'), 'kota' => $opt('kabupaten'),
             'telephone' => $opt('telp'), 'email' => $opt('email'),
             'pic_name' => $opt('picNama'), 'pic_jabatan' => $opt('picJabatan'), 'pic_hp' => $opt('picTelp'), 'pic_email' => $opt('picEmail'),
-            // Keduanya tentatif di sini, tetapi wajib terisi sebelum Invoice dibuat (IVC-FR-04).
-            'npwp' => $npwp !== '' ? $npwp : null, 'perlakuan_ppn' => $opt('perlakuan_ppn'),
+            // Tentatif di sini, tetapi wajib terisi sebelum Invoice dibuat (IVC-FR-04).
+            'npwp' => $npwp !== '' ? $npwp : null,
         ];
     }
 

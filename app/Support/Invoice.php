@@ -115,23 +115,19 @@ class Invoice
     /** Data pajak Company yang masih kosong sebelum Invoice boleh dibuat (IVC-FR-04, [KRL-11]). */
     public static function pajakKurang(?object $company): array
     {
-        return array_keys(array_filter([
-            'NPWP' => trim((string) $company?->npwp) === '',
-            'Perlakuan PPN' => ! in_array($company?->perlakuan_ppn, self::PERLAKUAN, true),
-        ]));
+        return trim((string) $company?->npwp) === '' ? ['NPWP'] : [];
     }
 
     /**
      * Data tagihan sebelum SO Siap invoice dan Add Invoicing (SO-FR-07, IVC-FR-04 [KPN-1]).
-     * Company: Alamat, ber-PPN tambah NPWP dan Perlakuan PPN. Personal mengikuti peserta pemesan (peserta Deal pertama):
-     * Alamat, ber-PPN tambah NPWP atau NIK. Peserta di bawah Company mengikuti Perlakuan PPN company.
+     * Company: Alamat, ber-PPN tambah NPWP. Personal mengikuti peserta pemesan (peserta Deal pertama):
+     * Alamat, ber-PPN tambah NPWP atau NIK. Perlakuan PPN dipilih saat membuat Invoice, bukan dari master.
      */
     public static function dataTagihan(object $q, ?object $company, Collection $people): array
     {
         $ppn = (bool) $q->is_ppn;
         $kurang = [];
         if ($q->id_customer) {
-            $treatment = $company?->perlakuan_ppn;
             $target = ['master' => 'Master Company', 'nama' => $company?->name_customer ?? $q->id_customer, 'url' => '/master/company?q='.$q->id_customer];
             if (trim((string) $company?->address_office) === '') {
                 $kurang[] = 'Alamat';
@@ -139,22 +135,15 @@ class Invoice
             if ($ppn && ! self::npwpSah($company?->npwp)) {
                 $kurang[] = 'NPWP';
             }
-            if ($ppn && ! in_array($treatment, self::PERLAKUAN, true)) {
-                $kurang[] = 'Perlakuan PPN';
-            }
         } else {
             $person = $people->first();
-            [$master, $employer, $treatment] = self::perorangan($person);
+            $master = ($person->id_peserta ?? null) ? DB::table('ms_peserta')->where('id', $person->id_peserta)->whereNull('deleted_date')->first() : null;
             $target = ['master' => 'Master Peserta', 'nama' => $master->nama ?? $person->nama ?? '-', 'url' => '/master/peserta'.($master ? '?q='.$master->kode : '')];
             if (trim((string) $q->alamat) === '' && trim((string) ($master->alamat ?? '')) === '') {
                 $kurang[] = 'Alamat';
             }
             if ($ppn && ! self::npwpSah($master->npwp_instansi ?? null) && trim((string) ($master->nik ?? $person->nik ?? '')) === '') {
                 $kurang[] = 'NPWP atau NIK';
-            }
-            if ($ppn && $employer && ! in_array($treatment, self::PERLAKUAN, true)) {
-                $kurang[] = 'Perlakuan PPN';
-                $target = ['master' => 'Master Company', 'nama' => $employer->name_customer, 'url' => '/master/company?q='.$employer->id_customer];
             }
         }
 
@@ -166,26 +155,7 @@ class Invoice
             'nomor' => self::npwpSah($npwp) || $q->id_customer ? (string) $npwp : (string) ($master->nik ?? $person->nik ?? ''),
         ];
 
-        return ['perlakuan' => in_array($treatment, self::PERLAKUAN, true) ? $treatment : 'PKP', 'kurang' => $kurang, 'pembeli' => $pembeli] + $target;
-    }
-
-    /** Master Peserta pemesan, company tempatnya bekerja, dan Perlakuan PPN-nya (peserta di bawah company mengikuti company). */
-    public static function perorangan(?object $person): array
-    {
-        $master = ($person->id_peserta ?? null) ? DB::table('ms_peserta')->where('id', $person->id_peserta)->whereNull('deleted_date')->first() : null;
-        $employer = ($master->id_customer ?? null) ? DB::table('master_customer')->where('id_customer', $master->id_customer)->first(['id_customer', 'name_customer', 'perlakuan_ppn']) : null;
-
-        return [$master, $employer, $employer ? $employer->perlakuan_ppn : (($master->ppn_perlakuan ?? null) ?: 'PKP')];
-    }
-
-    /** Persen PPN quotation: 0 untuk customer Non PKP. Quotation ke company memakai Master Company, Personal memakai peserta pemesan. */
-    public static function ppnPersen(?string $idCustomer, ?object $person): int
-    {
-        $treatment = $idCustomer
-            ? DB::table('master_customer')->where('id_customer', $idCustomer)->value('perlakuan_ppn')
-            : self::perorangan($person)[2];
-
-        return $treatment === 'NONPKP' ? 0 : 11;
+        return ['kurang' => $kurang, 'pembeli' => $pembeli] + $target;
     }
 
     private static function npwpSah(?string $npwp): bool
@@ -206,7 +176,7 @@ class Invoice
         }
     }
 
-    public static function source(int $soId): array
+    public static function source(int $soId, ?string $pilihan = null): array
     {
         $so = SalesOrder::row($soId);
         $detail = SalesOrder::detail($so);
@@ -223,10 +193,11 @@ class Invoice
         if ($detail['program']['jenis'] === 'b2b' && ($q->skema_harga !== 'allin' || $q->tujuan !== 'company')) {
             throw ValidationException::withMessages(['invoice' => 'B2B wajib All-in 1 company; rekonsiliasi quotation diperlukan.']);
         }
-        $treatment = $detail['tagihan']['perlakuan'];
-        $detail['perlakuan_ppn'] = $treatment;
         $count = $detail['peserta']->count();
         $state = self::terminState($q, $soId);
+        // Pilihan user; termin berikutnya terisi dari invoice termin sebelumnya. Kosong = belum dipilih, angka dihitung seperti PKP.
+        $detail['perlakuan_ppn'] = $q->is_ppn ? ($pilihan ?: (string) ($state ? $state['billed']->sortKeys()->last()?->perlakuan_ppn : '')) : 'PKP';
+        $treatment = $detail['perlakuan_ppn'] ?: 'PKP';
         $detail['termin'] = null;
         if ($state && $state['next'] !== null) {
             $ke = $state['next'];
@@ -284,15 +255,19 @@ class Invoice
                 ->when($state, fn ($w) => $w->where('termin_ke', $ke))->first();
             if ($existing) {
                 $faktur = trim($input['no_faktur'] ?? '');
-                if ($existing->tanggal !== $input['tanggal'] || ($existing->no_faktur ?? '') !== $faktur || (isset($input['nomor_urut']) && $existing->nomor !== self::nomor($input)) || (int) $existing->coa_penjualan !== (int) $input['coa_penjualan']) {
+                if ($existing->tanggal !== $input['tanggal'] || ($existing->no_faktur ?? '') !== $faktur || (isset($input['nomor_urut']) && $existing->nomor !== self::nomor($input)) || (int) $existing->coa_penjualan !== (int) $input['coa_penjualan'] || (! empty($input['perlakuan_ppn']) && $existing->perlakuan_ppn !== $input['perlakuan_ppn'])) {
                     throw ValidationException::withMessages(['invoice' => 'SO sudah memiliki Invoice aktif dengan data berbeda.']);
                 }
 
                 return $existing->id;
             }
-            $source = self::source($soId);
+            $source = self::source($soId, $input['perlakuan_ppn'] ?? null);
             self::requireTagihan($source);
             $q = $source['quotation'];
+            // Isian otomatis termin tidak cukup: quotation ber-PPN wajib membawa pilihan user.
+            if ($q->is_ppn && ! in_array($input['perlakuan_ppn'] ?? null, self::PERLAKUAN, true)) {
+                throw ValidationException::withMessages(['perlakuan_ppn' => 'Pilih Perlakuan PPN.']);
+            }
             $faktur = $q->is_ppn ? trim($input['no_faktur'] ?? '') : '';
             self::requireFakturUnik($faktur);
             $rows = self::journal($source['amounts'], $source['perlakuan_ppn']);

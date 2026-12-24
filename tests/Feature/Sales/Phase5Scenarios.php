@@ -88,9 +88,9 @@ trait Phase5Scenarios
         $this->post('/penjualan-program/'.$this->ids5['p'].'/reschedule', $this->reschedule5())->assertRedirect()->assertSessionHasNoErrors();
     }
 
-    private function invoice5(bool $paid = false): object
+    private function invoice5(bool $paid = false, string $perlakuan = 'PKP'): object
     {
-        $id = Invoice::save($this->ids5['so'], ['tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR5', 'coa_penjualan' => 902]);
+        $id = Invoice::save($this->ids5['so'], ['tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR5', 'coa_penjualan' => 902, 'perlakuan_ppn' => $perlakuan]);
         if ($paid) {
             Invoice::record($id, ['tanggal' => '2026-11-14', 'keterangan' => 'Lunas']);
         }
@@ -309,7 +309,7 @@ trait Phase5Scenarios
         DB::table('master_customer')->insert(['id_customer' => 'CW5', 'name_customer' => 'WAPU', 'address_office' => 'Jl. Uji', 'activation' => 'aktif', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'WAPU']);
         DB::table('quotation')->where('id', $this->ids5['q'])->update(['id_customer' => 'CW5', 'tujuan' => 'company']);
         config(['labmania.invoice.coa.uang_muka_wapu.id' => 904, 'labmania.invoice.coa.hutang_wapu.id' => 905]);
-        $invoice = $this->invoice5(true);
+        $invoice = $this->invoice5(true, 'WAPU');
         $this->runReschedule5();
         $this->assertSame('1910001', (string) $invoice->piutang);
         foreach ($this->ids5['people'] as $id) {

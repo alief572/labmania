@@ -349,11 +349,6 @@ class Quotation
             if ($again) {
                 $update += ['deal_ulang_revisi' => null, 'deal_ulang_waktu' => null, 'deal_ulang_selesai_revisi' => $old->revisi, 'deal_ulang_selesai_date' => now()];
             }
-            // Perlakuan PPN mengikuti peserta pemesan yang benar-benar Deal; quotation yang sudah ditagih tidak diubah.
-            if (! DB::table('invoice')->where('id_quotation', $id)->where('status', 'invoiced')->exists()) {
-                $pemesan = DB::table('quotation_peserta')->where('id_quotation', $id)->where('status', 'deal')->orderBy('id')->first();
-                $update['ppn_persen'] = Invoice::ppnPersen($old->tujuan === 'company' ? $old->id_customer : null, $pemesan);
-            }
             DB::table('quotation')->where('id', $id)->update($update);
             // Deal ulang: SO baru memakai nomor SO lama + -rev{n} (n = revisi quotation), nomor dasar sama (SO-FR-21).
             $previous = $again ? DB::table('sales_order')->where('id_quotation', $id)->where('status', 'batal')->orderByDesc('id')->first() : null;
