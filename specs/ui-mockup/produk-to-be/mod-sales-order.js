@@ -10,8 +10,8 @@
   const QSO3 = q('Q-SO-03', 'Terjawab sebagian 12-11-2026: Sales/Marketing yang menandai Siap dibuatkan invoice. Masih terbuka: perlu syarat tertentu, dan bisa dibatalkan?');
   const QSO4 = q('Q-SO-04', 'Terjawab 12-11-2026: Labmania tidak punya format resmi dan kode dokumen SO. Tata letak ini (mengikuti Penawaran, ditambah daftar peserta Deal) yang dipakai.');
   db.so = [];
-  const SO_ST = { open: 'Belum siap invoice', siap: 'Siap invoice', invoiced: 'Invoiced', batal: 'Batal (reschedule)' };
-  const SO_BADGE = { open: 'st-draft', siap: 'st-ivc-uninvoiced', invoiced: 'st-ivc-invoiced', batal: 'st-ps-keluar' };
+  const SO_ST = { open: 'Belum siap invoice', siap: 'Siap invoice', invoiced: 'Invoiced', batal: 'Batal (reschedule)', gratis: 'Tanpa invoice (gratis)' };
+  const SO_BADGE = { open: 'st-draft', siap: 'st-ivc-uninvoiced', invoiced: 'st-ivc-invoiced', batal: 'st-ps-keluar', gratis: 'st-gratis' };
   // Nomor SO LMI/SO/MM/yy-zzz, pola sama dengan Penawaran dan Invoice (jawaban 12-11-2026, Q-SO-01).
   const soNo = tgl => lmiNo('SO', tgl);
   // Nomor tampil: nomor dasar + "-rev{n}" setelah program di-reschedule dengan tanggal baru (SO-FR-16, sama dengan Penawaran).
@@ -24,7 +24,8 @@
   const qtnOfSo = s => db.qtn.find(k => k.id === s.qtn);
   const soById = id => db.so.find(s => s.id === id);
   // Status tampil: Invoiced diturunkan dari invoice quotation-nya (semua peserta Deal sudah ditagih).
-  const soStatus = s => { if (s.status === 'batal') return 'batal'; const k = qtnOfSo(s); return invOfQtn(k).length && ivcStatus(k) === 'invoiced' ? 'invoiced' : s.status; };
+  // [PGR] program gratis: SO tetap terbit (konfirmasi pesanan, Surat Tugas) tetapi tidak pernah ditandai siap invoice.
+  const soStatus = s => { if (s.status === 'batal') return 'batal'; const k = qtnOfSo(s); if (qtnGratis(k)) return 'gratis'; return invOfQtn(k).length && ivcStatus(k) === 'invoiced' ? 'invoiced' : s.status; };
   const soBadge = s => `<span class="badge ${SO_BADGE[soStatus(s)]}">${SO_ST[soStatus(s)]}</span>`;
   const soSiapOk = k => { const s = soOfQtn(k); return !!s && s.status === 'siap'; };
   const soOfPj = pj => db.so.filter(s => s.pj === pj.id && s.status !== 'batal');
@@ -194,7 +195,7 @@
       { label: 'Kepada', render: s => { const k = qtnOfSo(s); return `${tujuanTag(k.tujuan)} ${esc(kepadaOf(k))}${k.tujuan === 'company' && k.up ? `<br><span class="muted">u.p. ${esc(k.up)}</span>` : ''}`; } },
       { label: 'Peserta deal', render: s => { const d = dealRows(qtnOfSo(s)), nm = d.slice(0, 2).map(r => (pesertaById(r.id) || {}).nama).filter(Boolean);
         return `<b>${d.length}</b> peserta<br><span class="muted">${esc(nm.join(', '))}${d.length > 2 ? `, +${d.length - 2} lainnya` : ''}</span>`; } },
-      { label: 'Nilai', cls: 'money', render: s => rp(soNilai(s).total) },
+      { label: 'Nilai', cls: 'money', render: s => (soNilai(s).gratis ? '<span class="tag tag-gratis">Gratis</span>' : rp(soNilai(s).total)) },
       { label: 'Status', cls: 'nowrap', render: s => `${soBadge(s)}${s.status === 'siap' && s.siapAt ? `<br><span class="muted">${esc(s.siapBy)} · ${fmtWaktu(s.siapAt)}</span>` : ''}` },
       { label: 'Action', cls: 'act', render: s => gearMenu(s, soAksi(s)) }
     ]);
@@ -208,7 +209,8 @@
     const sec = (n, t, hint, b) => `<section class="card pad ivc-sec"><p class="ivc-sec-h"><span class="ivc-no">${n}</span>${t}${hint ? ` <span class="muted">${hint}</span>` : ''}</p>${b}</section>`;
     const kv = rows => `<div class="qv-kv">${rows.map(([l, x]) => `<div><span>${l}</span><b>${x}</b></div>`).join('')}</div>`;
     const LANGKAH = { open: 'Periksa isi Sales Order dan surat konfirmasi peserta. Bila sudah benar, tandai <b>Siap dibuatkan invoice</b>.',
-      siap: 'Sales Order sudah siap. Finance membuat invoice di menu Invoicing, tab Uninvoiced.', invoiced: 'Semua peserta Deal sudah ditagih.' };
+      siap: 'Sales Order sudah siap. Finance membuat invoice di menu Invoicing, tab Uninvoiced.', invoiced: 'Semua peserta Deal sudah ditagih.',
+      gratis: 'Gratis: Sales Order dipakai sebagai konfirmasi pesanan dan dasar Surat Tugas, tanpa invoice.' };
     const panel = `<section class="card pad qv-panel">
       <div class="qv-panel-top">${soBadge(s)}</div>
       <p class="qv-next"><span class="muted">Langkah berikutnya:</span> ${LANGKAH[st]}${st === 'open' ? QSO3 : ''}</p>
@@ -217,7 +219,7 @@
         ${st === 'open' ? `<button type="button" class="btn btn-primary" data-act="so-siap" data-id="${s.id}">Siap dibuatkan invoice</button>` : ''}
         <button type="button" class="btn ${st === 'open' ? 'btn-outline' : 'btn-primary'}" data-act="so-print" data-id="${s.id}">Print Out SO</button>
         <button type="button" class="btn btn-outline" data-act="qtn-view" data-id="${k.id}">Buka quotation</button></div></div></section>`;
-    const harga = `<div class="totals">${v.allin
+    const harga = v.gratis ? `<div class="totals"><div class="tr grand"><span><b>Total Sales Order</b> <span class="muted">${v.n} peserta deal</span></span><span><b>Gratis</b></span></div></div><p class="hint">Program ini tidak dipungut biaya.</p>` : `<div class="totals">${v.allin
       ? `<div class="tr"><span>Harga all-in <span class="muted">${v.n} peserta deal</span></span><span>${rp(v.sub)}</span></div><div class="tr"><span>Diskon <span class="muted">Rupiah total</span></span><span>− ${rp(v.diskTot)}</span></div>`
       : `<div class="tr"><span>Subtotal <span class="muted">${v.n} peserta deal × ${rp(v.harga)}</span></span><span>${rp(v.sub)}</span></div><div class="tr"><span>Diskon <span class="muted">${v.n} × ${rp(v.disk)}</span></span><span>− ${rp(v.diskTot)}</span></div>`}
       <div class="tr"><span>Setelah diskon</span><span>${rp(v.dpp)}</span></div><div class="tr"><span>PPN ${k.ppn ? `${PPN_RATE}%` : '<span class="muted">(tidak dikenakan)</span>'}</span><span>${rp(v.ppn)}</span></div><div class="tr"><span>Biaya lain-lain</span><span>${rp(v.lain)}</span></div>
@@ -240,7 +242,7 @@
       ${sec(5, 'Dokumen Deal', 'dokumen dari customer yang diunggah saat quotation ditandai Deal', dokList(k))}
       ${sec(6, 'Peserta Deal & Confirmation Letter', 'surat bertanda tangan yang diunggah calon peserta lewat link Konfirmasi Kehadiran (Public dan B2B)',
         `<p class="hint top"><button type="button" class="btn btn-outline sm" data-act="qtn-cl" data-id="${k.id}" ${ps.length ? '' : 'disabled'}>Confirmation Letter (semua peserta Deal)</button></p>${psTbl}${keluarTxt(k)}`)}
-      ${sec(7, 'Invoice', st === 'open' ? 'belum dapat dibuat: Sales Order belum ditandai siap' : '', inv.length
+      ${st === 'gratis' ? sec(7, 'Invoice', '', '<p class="hint">Gratis: tidak ada invoice.</p>') : sec(7, 'Invoice', st === 'open' ? 'belum dapat dibuat: Sales Order belum ditandai siap' : '', inv.length
         ? `<p>${inv.map(i => `<button type="button" class="btn btn-ghost sm" data-act="ivc-view" data-id="${i.id}">${esc(i.nomor)}</button>`).join(' ')}</p>`
         : `<p class="hint">${st === 'siap' ? 'Siap dibuatkan invoice. Invoice dibuat Finance di menu <b>Invoicing</b>, tab Uninvoiced.' : 'Tandai <b>Siap dibuatkan invoice</b> agar Sales Order ini muncul di Invoicing.'}</p>`)}`;
   }
@@ -262,13 +264,13 @@
       <table class="pdf-tbl"><thead><tr><th>No Catalog</th><th>Item</th><th>Deskripsi</th><th class="r">Kts.</th><th class="r">Harga</th><th class="r">Diskon</th><th class="r">Total Harga</th></tr></thead>
         <tbody><tr><td>${esc(pk.nomor)}</td><td>${esc(pk.judul)}<br><span class="pdf-mut">${esc(varianTxt(pj))}</span></td>
           <td>${pj.durasi} hari<br>${rangePanjang(pj.tglMulai, pj.tglSelesai)}<br>${esc(pj.waktu || '—')}<br>${esc(pj.lokasi || '—')}</td>
-          <td class="r">${v.n} peserta</td>${v.allin ? `<td class="r">${rp(v.sub)}<br><span class="pdf-mut">all-in</span></td><td class="r">${v.diskTot ? rp(v.diskTot) : '0'}</td>` : `<td class="r">${rp(v.harga)}</td><td class="r">${v.disk ? rp(v.disk) : '0'}</td>`}<td class="r">${rp(v.sub)}</td></tr></tbody></table>
+          <td class="r">${v.n} peserta</td>${v.gratis ? '<td class="r">Gratis</td><td class="r">-</td><td class="r">Gratis</td></tr></tbody></table>' : `${v.allin ? `<td class="r">${rp(v.sub)}<br><span class="pdf-mut">all-in</span></td><td class="r">${v.diskTot ? rp(v.diskTot) : '0'}</td>` : `<td class="r">${rp(v.harga)}</td><td class="r">${v.disk ? rp(v.disk) : '0'}</td>`}<td class="r">${rp(v.sub)}</td></tr></tbody></table>`}
       <div class="pdf-2col">
         <div><div class="pdf-lbl">Peserta Deal (${ps.length})</div>
           <table class="pdf-tbl pdf-ps"><thead><tr><th>No</th><th>Nama</th><th>Instansi</th></tr></thead><tbody>
             ${ps.map((p, n) => `<tr><td>${n + 1}</td><td>${esc(p.nama)}</td><td>${esc(pesertaCo(p))}</td></tr>`).join('')}</tbody></table></div>
-        <table class="pdf-sum"><tr><td>Sub Total</td><td>${rp(v.sub)}</td></tr><tr><td>Diskon</td><td>${v.diskTot ? `− ${rp(v.diskTot)}` : '0'}</td></tr>
-          <tr><td>PPN (${PPN_RATE}%)</td><td>${rp(v.ppn)}</td></tr><tr><td>Biaya Lain-lain</td><td>${rp(v.lain)}</td></tr><tr class="tot"><td>Total</td><td>${rp(v.total)}</td></tr></table>
+        ${v.gratis ? '<div><table class="pdf-sum"><tr class="tot"><td>Total</td><td>Gratis</td></tr></table><p class="pdf-small pdf-gratis"><b>Program ini tidak dipungut biaya.</b></p></div>' : `<table class="pdf-sum"><tr><td>Sub Total</td><td>${rp(v.sub)}</td></tr><tr><td>Diskon</td><td>${v.diskTot ? `− ${rp(v.diskTot)}` : '0'}</td></tr>
+          <tr><td>PPN (${PPN_RATE}%)</td><td>${rp(v.ppn)}</td></tr><tr><td>Biaya Lain-lain</td><td>${rp(v.lain)}</td></tr><tr class="tot"><td>Total</td><td>${rp(v.total)}</td></tr></table>`}
       </div>
       <div class="pdf-2col pdf-sign">
         <div>${tglPanjang(todayIso)}<br>${esc(roleOf(sl) || 'Sales')}<div class="pdf-ttd"></div><b>${esc(sl.nama || '—')}</b></div>

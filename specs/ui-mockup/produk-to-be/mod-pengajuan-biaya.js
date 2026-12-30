@@ -3,7 +3,7 @@
    urutan muat ada di Labmania.html (core.js pertama, main.js terakhir). */
 'use strict';
   // ---------- Pengajuan Biaya (PB-FR-01 – PB-FR-20, draf 2; input/Invoice & Pengajuan/2026-11-04-jawaban-pengajuan-biaya/) ----------
-  // Tim program (Sales quotation, Trainer, Manajemen) mengajukan biaya ke Manajemen; cakupan pengajuan + approval (pencairan Finance menyusul).
+  // Tim program (user yang tercatat di Penjualan Program dan quotation, ditambah Manajemen) mengajukan biaya ke Manajemen; cakupan pengajuan + approval (pencairan Finance menyusul).
   const QPB = (n, t) => q(`Q-PB-${String(n).padStart(2, '0')}`, t);
   const PB_ST = { menunggu: 'Menunggu Approval', disetujui: 'Disetujui', ditolak: 'Ditolak', batal: 'Batal' };
   const PB_JENIS = { kasbon: 'Kasbon', dp: 'Direct Payment' };
@@ -35,13 +35,19 @@
   if (db.trainer[0]) db.trainer[0].user = db.user[db.user.length - 1].id;
   { const pj = db.quot.find(x => x.status === 'final' && x.jenis === 'b2b'); if (pj && db.trainer[0]) pj.trainer = db.trainer[0].id; }
 
-  // Tim program (PB-FR-19): Sales di quotation yang tidak Batal, akun trainer, group Manajemen.
+  // Tim program (PB-FR-19; input/Master - Buat Program/2026-12-30-alasan-gratis-teks-pengaju-tercatat/ [ATP-2]): semua user yang
+  // tercatat di Penjualan Program dan quotationnya, yaitu pembuat Penjualan Program, trainer (akun login) dan asisten setiap
+  // Master Program, Sales setiap quotation selain Batal; ditambah Manajemen seperti sebelumnya.
   const timOf = pj => {
-    const sales = [...new Set(db.qtn.filter(k => k.pj === pj.id && k.status === 'deal').map(k => k.sales).filter(Boolean))];
-    const tr = trainerById(pj.trainer);
-    return { sales, trainer: tr, trainerUser: tr && tr.user ? tr.user : '' };
+    const sales = [...new Set(db.qtn.filter(k => k.pj === pj.id && k.status !== 'batal').map(k => k.sales).filter(Boolean))];
+    const mps = pjMps(pj), trainers = [...new Set(mps.map(m => m.trainer || pj.trainer).filter(Boolean))].map(trainerById).filter(Boolean);
+    const tr = trainers[0] || trainerById(pj.trainer);
+    const asisten = [...new Set(mps.map(m => m.asisten || pj.asisten).filter(Boolean))];
+    const pembuat = (db.user.find(u => u.nama === pj.createdBy) || {}).id || '';
+    const users = [...new Set([...sales, ...trainers.map(t => t.user), ...asisten, pembuat].filter(Boolean))];
+    return { sales, trainer: tr, trainers, trainerUser: tr && tr.user ? tr.user : '', asisten, pembuat, users };
   };
-  const inTim = pj => { if (isMgmt()) return true; const t = timOf(pj); return t.sales.includes(state.me) || (t.trainerUser && t.trainerUser === state.me); };
+  const inTim = pj => isMgmt() || timOf(pj).users.includes(state.me);
   const pbProgs = () => db.quot.filter(x => x.status === 'final');
   const pbVisible = () => pbProgs().filter(x => seeAllData() || inTim(x));
   const canAjukan = pj => !pj.closed && (isSuper() || (can('pb', 'a') && (inTim(pj) || isAdmin()))); // program Closed tidak dapat diajukan (PB-FR-20)
@@ -129,8 +135,8 @@
   const pbProgStatus = pj => { const w = pbWaiting(pj), n = pbOf(pj).filter(x => x.status !== 'batal').length;
     return w ? `<span class="badge st-pb-menunggu">${w} Waiting Approval</span>` : n ? '<span class="badge st-pb-berjalan">Berjalan</span>' : '<span class="badge st-draft">Belum ada pengajuan</span>'; };
   const timCell = pj => { const t = timOf(pj);
-    return `<b>Sales:</b> ${t.sales.length ? esc(t.sales.map(userName).join(', ')) : '<span class="muted">—</span>'}<br><span class="muted">Trainer: ${esc((t.trainer || {}).nama || '—')}</span>`; };
-  const viewPb = () => `${pageHead('Pengajuan Biaya', 'Tim program (Sales di quotation, Trainer, Manajemen) mengajukan biaya program (Kasbon / Direct Payment) ke Manajemen. Satu baris = satu Penjualan Program <b>Final</b>; budget = costing Penjualan Program Final. Hanya program yang terkait dengan Anda yang tampil; Admin melihat semua.', 'PB-FR-01 – PB-FR-04 · PB-FR-21 – PB-FR-24')}
+    return `<b>Sales:</b> ${t.sales.length ? esc(t.sales.map(userName).join(', ')) : '<span class="muted">—</span>'}<br><span class="muted">Trainer: ${esc(t.trainers.map(x => x.nama).join(', ') || '—')} · Asisten: ${esc(t.asisten.map(userName).join(', ') || '—')}</span>`; };
+  const viewPb = () => `${pageHead('Pengajuan Biaya', 'Tim program (semua user yang tercatat di Penjualan Program dan quotationnya: pembuat, trainer, asisten, Sales; ditambah Manajemen) mengajukan biaya program (Kasbon / Direct Payment) ke Manajemen. Satu baris = satu Penjualan Program <b>Final</b>; budget = costing Penjualan Program Final. Hanya program yang terkait dengan Anda yang tampil; Admin melihat semua.', 'PB-FR-01 – PB-FR-04 · PB-FR-21 – PB-FR-24')}
     <div class="notice"><span>Login sebagai <b>${esc(meUser().nama || '—')}</b> (${esc(meRole() || '—')}): ${isSuper() ? 'Superadmin — semua program' : isAdmin() ? 'Admin — semua program' : isMgmt() ? 'Manajemen — termasuk tim semua program' : 'program tempat Anda menjadi Sales di quotation Deal atau Trainer'}.</span></div>
     <div class="card"><div class="tabs">${[['ajukan', 'Ajukan Biaya', pbVisible().length], ['diajukan', 'Sudah Diajukan', pbSent().length]].map(([t, l, n]) =>
       `<button class="tab ${state.pbTab === t ? 'active' : ''}" data-act="pb-tab" data-tab="${t}">${l}<span class="nav-count">${n}</span></button>`).join('')}</div>
@@ -199,11 +205,12 @@
     const r = (l, v) => `<div class="pb-kv"><span>${l}</span><b>${v}</b></div>`;
     const trU = t.trainerUser ? (db.user.find(u => u.id === t.trainerUser) || {}).username : '';
     return `<section class="card pad pb-head"><div class="pb-kvs">
-      ${r('No. Program', `<span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)}`)}${r('Sales (quotation)', t.sales.length ? esc(t.sales.map(userName).join(', ')) : '<span class="muted">Belum ada quotation</span>')}
+      ${r('No. Program', `<span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)}`)}${r('Sales (quotation selain Batal)', t.sales.length ? esc(t.sales.map(userName).join(', ')) : '<span class="muted">Belum ada quotation</span>')}
       ${r('Customer', pj.jenis === 'b2b' ? esc((c || {}).nama || '—') : 'Public')}${r('Trainer', t.trainer ? `${esc(t.trainer.nama)} <span class="muted">· ${trU ? `akun ${esc(trU)}` : 'belum punya akun login'}${QPB(13, 'Trainer perlu akun login (field Akun login di Master Trainer, usulan) agar dapat mengajukan.')}</span>` : '—')}
       ${r('Program', esc(paketOf(mpOf(pj)).judul))}${r('Waktu', `${fmtRange(pj.tglMulai, pj.tglSelesai)}${pj.waktu ? ` · ${esc(pj.waktu)}` : ''}`)}
       ${r('Lokasi', esc(pj.lokasi || '—'))}${r('Durasi · Target peserta', `${pj.durasi} hari · ${pjMulti(pj) ? pj.mps.map(m => `${esc(mprogById(m.mp).nomor)} ${mpTarget(pj, m)}`).join(' / ') : pj.targetPeserta} peserta`)}</div></section>`; };
   const kpi3 = s => `<div class="kpis pb-kpis"><div class="kpi"><div class="kpi-l">Budget</div><div class="kpi-v">${rp(s.budget)}</div>${s.ob ? `<div class="kpi-s">termasuk overbudget disetujui ${rp(s.ob)}</div>` : ''}</div>
+      ${r('Asisten', t.asisten.length ? esc(t.asisten.map(userName).join(', ')) : '—')}${t.pembuat ? r('Dibuat oleh', esc(userName(t.pembuat))) : ''}
     <div class="kpi"><div class="kpi-l">Aktual</div><div class="kpi-v">${rp(s.used)}</div><div class="kpi-s">waiting approval + waiting payment + paid${s.lebihExp ? ` · termasuk <span class="er-sel exp">Lebih Expense</span> ${rp(s.lebihExp)}` : ''}</div></div>
     <div class="kpi ${s.sisa <= 0 ? 'bad' : 'good'}"><div class="kpi-l">Sisa Budget</div><div class="kpi-v">${rp(s.sisa)}</div>${s.obWait ? `<div class="kpi-s"><span class="tag tag-ob">Overbudget</span> menunggu approval ${rp(s.obWait)}</div>` : ''}</div></div>`;
   const rowGear = (r, view, cancel) => gearMenu(r, [[view, 'Lihat']].concat(view === 'pb-view' && pbCanPrint(r) ? [['pb-print', 'Print Pengajuan']] : [])

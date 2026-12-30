@@ -80,6 +80,9 @@
   // B2B all-in (QTN-FR-20): satu harga untuk seluruh peserta; diskon Rupiah total.
   function qtnNilai(k, rows) {
     const pj = pjOfQtn(k), harga = pj ? hargaPj(pj, k.pjm) : 0, n = rows ? rows.length : Math.max(Number(k.kuota) || 0, 0);
+    // [PGR] program gratis: tanpa harga, diskon, PPN, dan biaya lain.
+    // [QGR] quotation gratis di program Public berbayar: perlakuan sama.
+    if (pjGratis(pj) || (k.gratis && pj && pj.jenis === 'public')) return { gratis: true, harga: 0, disk: 0, net: 0, n, sub: 0, diskTot: 0, dpp: 0, ppn: 0, lain: 0, total: 0 };
     const lain = Math.max(Number(k.lain) || 0, 0);
     if (isAllin(k)) {
       // Paket s.d. maks peserta; kelebihan × tarif masuk Sub Total (diskon hanya dari harga paket).
@@ -372,9 +375,11 @@
   }
 
   // ---------- Quotation: daftar per Penjualan Program & detail (QTN-FR-01 – QTN-FR-03) ----------
+  const dealGratisMp = (pj, i) => qtnOfPj(pj).reduce((t, k) => t + (k.gratis && ikutMp(k, i) ? dealRows(k).length : 0), 0);
   const bepTxt = pj => {
-    const c = calc(pj);
-    if (c.multi) { const sisa = c.fixed - c.parts.reduce((t, x, i) => t + dealMp(pj, i) * (x.h - x.v), 0); // [LTP], [DCQ-4] satu event gabungan
+    const c = calc(pj), adaGratis = qtnOfPj(pj).some(k => k.gratis && dealRows(k).length);
+    // [QGR] peserta quotation gratis menambah biaya variable tanpa pendapatan, jadi dihitung lewat margin.
+    if (c.multi || adaGratis) { const sisa = c.fixed - c.parts.reduce((t, x, i) => { const g = dealGratisMp(pj, i); return t + (dealMp(pj, i) - g) * (x.h - x.v) - g * x.v; }, 0); // [LTP], [DCQ-4] satu event gabungan
       return sisa <= 0 ? '<span class="pos">Lewat BEP</span>' : `Belum BEP, kurang margin ${rp(sisa)}`; }
     const bep = c.bepPeserta, deal = dealOf(pj);
     return bep === null ? '<span class="neg">BEP tidak tercapai</span>' : deal >= bep ? `<span class="pos">Lewat BEP (${bep})</span>` : `BEP ${bep}, kurang ${bep - deal}`;
@@ -466,6 +471,10 @@
     return a;
   };
   // Setelah Close Program, quotation dan invoice program itu terkunci (Q-MPS-05).
+  // Program gratis (PJ-FR-41) atau quotation gratis di program berbayar (input/Master - Buat Program/2026-12-30-quotation-gratis-program-berbayar/ [QGR]).
+  const qtnGratis = k => pjGratis(pjOfQtn(k)) || !!(k && k.gratis);
+  const gratisLabel = k => (pjGratis(pjOfQtn(k)) ? 'Program gratis' : 'Quotation gratis');
+  const gratisNote = (n, label = 'Program gratis') => `<div class="notice gratis-note"><span><b>${label}</b>${n == null ? '' : ` · ${n} peserta`}. ${label === 'Program gratis' ? 'Program ini tidak dipungut biaya' : 'Peserta quotation ini tidak dipungut biaya, quotation lain di program ini tetap berbayar'}: harga, diskon, PPN, biaya lain-lain, dan cara pembayaran tidak dipakai, dan tidak ada invoice.</span></div>`;
   const qtnTutup = k => !!(pjOfQtn(k) || {}).closed;
   // Kuota boleh dinaikkan untuk quotation ke company yang sama; Personal atau company lain dibuatkan quotation baru (Q-TB-08).
   const bisaKuota = k => k.status === 'terkirim' && k.tujuan === 'company' && !isB2bQtn(k) && !qtnTutup(k);
@@ -539,7 +548,7 @@
           <td data-l="Masuk lewat">${srcTag(p)} <span class="muted">${fmtStamp(p.tgl)}</span></td>
           <td data-l="Status">${psBadge(st)}</td>
           ${k.rev ? `<td data-l="Konfirmasi ulang">${ulangCell(k, r, p)}</td>` : ''}
-          ${k.status === 'deal' ? `<td data-l="Invoice">${inv ? `<button class="btn btn-ghost sm" data-act="ivc-view" data-id="${inv.id}">${esc(inv.nomor)}</button>` : st === 'deal' ? '<span class="badge st-ivc-uninvoiced">Uninvoiced</span>' : r.keluar && r.keluar.refund ? `Refund <span class="code">${esc(r.keluar.refund)}</span>` : '—'}</td>` : ''}
+          ${k.status === 'deal' ? `<td data-l="Invoice">${inv ? `<button class="btn btn-ghost sm" data-act="ivc-view" data-id="${inv.id}">${esc(inv.nomor)}</button>` : st === 'deal' ? (qtnGratis(k) ? '<span class="tag tag-gratis">Gratis</span>' : '<span class="badge st-ivc-uninvoiced">Uninvoiced</span>') : r.keluar && r.keluar.refund ? `Refund <span class="code">${esc(r.keluar.refund)}</span>` : '—'}</td>` : ''}
           <td class="act">${gearMenu({ id: p.id }, [['qps-prev', `Lihat ${doc}`], ['qps-pdf', `Unduh ${doc}`], ...(p.surat && !qtnTutup(k) && st !== 'batal' && st !== 'keluar' ? [['qps-surat', 'Ganti surat konfirmasi']] : []), ...(bisaProses(k, r) && !qtnTutup(k) ? [['qps-keluar', 'Proses tidak ikut']] : [])])}</td></tr>`; }).join('')
         : `<tr><td colspan="${cols.length + 1}" class="empty">Tidak ada peserta yang cocok. Ubah filter status atau kata pencarian.</td></tr>`}</tbody></table></div></div>
       ${foot}`;
@@ -560,7 +569,7 @@
     const LANGKAH = {
       draft: 'Periksa isi quotation, lalu kirim ke customer. Link Konfirmasi Kehadiran sudah bisa dibagikan.',
       terkirim: 'Tunggu calon peserta mengisi link. Setelah peserta pasti ikut, tandai Deal.',
-      deal: ivcStatus(k) !== 'invoiced' ? `Peserta sudah Deal dan Sales Order ${esc(soOfQtn(k) ? soNomor(soOfQtn(k)) : '')} sudah dibuat. Lanjutkan di menu Sales Order: cetak SO, lalu tandai siap dibuatkan invoice. Confirmation Letter ada di tab Data Peserta.` : 'Semua peserta Deal sudah ditagih.',
+      deal: qtnGratis(k) ? `Peserta sudah Deal dan Sales Order ${esc(soOfQtn(k) ? soNomor(soOfQtn(k)) : '')} sudah dibuat. ${gratisLabel(k)}, jadi tidak ada invoice. Confirmation Letter ada di tab Data Peserta.` : ivcStatus(k) !== 'invoiced' ? `Peserta sudah Deal dan Sales Order ${esc(soOfQtn(k) ? soNomor(soOfQtn(k)) : '')} sudah dibuat. Lanjutkan di menu Sales Order: cetak SO, lalu tandai siap dibuatkan invoice. Confirmation Letter ada di tab Data Peserta.` : 'Semua peserta Deal sudah ditagih.',
       batal: k.batalProgram ? `Ikut batal karena Penjualan Program ${esc(pjOfQtn(k).nomor)} dibatalkan: ${esc(k.batalProgram.alasan)}. Link Konfirmasi Kehadiran ditutup; invoice yang sudah dibayar diproses di modul Refund.` : 'Quotation dibatalkan dan link Konfirmasi Kehadiran ditutup.'
     };
     const alur = ['draft', 'terkirim', 'deal'].map((s, i, arr) => { const pos = arr.indexOf(k.status), cls = k.status === 'batal' ? '' : i < pos ? 'done' : i === pos ? 'on' : '';
@@ -575,27 +584,27 @@
     const tabs = `<div class="qv-tabbar" role="tablist" aria-label="Isi quotation">
       <button type="button" class="tab ${tab === 'detail' ? 'active' : ''}" role="tab" aria-selected="${tab === 'detail'}" data-act="qv-tab" data-tab="detail">Detail Quotation</button>
       <button type="button" class="tab ${tab === 'peserta' ? 'active' : ''}" role="tab" aria-selected="${tab === 'peserta'}" data-act="qv-tab" data-tab="peserta">Data Peserta<span class="nav-count">${k.peserta.length}</span></button></div>`;
-    const harga = `<div class="totals">${v.allin
+    const harga = v.gratis ? `${gratisNote(vd ? vd.n : null, gratisLabel(k))}<div class="totals"><div class="tr grand"><span><b>Grand total quotation</b> <span class="muted">kuota ${v.n} peserta</span></span><span><b>Gratis</b></span></div></div>` : `<div class="totals">${v.allin
       ? `${b2bHargaRows(v)}<div class="tr"><span>Diskon <span class="muted">Rupiah total, dari harga paket</span></span><span>− ${rp(v.diskTot)}</span></div>`
       : `<div class="tr"><span>Subtotal <span class="muted">kuota ${v.n} peserta × ${rp(v.harga)}</span></span><span>${rp(v.sub)}</span></div><div class="tr"><span>Diskon <span class="muted">${v.n} × ${rp(v.disk)}</span></span><span>− ${rp(v.diskTot)}</span></div>`}
       <div class="tr"><span>Setelah diskon</span><span>${rp(v.dpp)}</span></div><div class="tr"><span>PPN ${k.ppn ? `${PPN_RATE}%` : '<span class="muted">(tidak dikenakan)</span>'}</span><span>${rp(v.ppn)}</span></div>
       <div class="tr"><span>Biaya lain-lain</span><span>${rp(v.lain)}</span></div><div class="tr grand"><span><b>Grand total quotation</b></span><span><b>${rp(v.total)}</b></span></div>
       ${vd ? `<div class="tr"><span><b>Nilai Deal</b> <span class="muted">${vd.n} peserta deal</span></span><span><b>${rp(vd.total)}</b></span></div>` : ''}</div>`;
-    const invSec = k.status === 'deal' ? sec(5, 'Invoice', `${ivcCaraOf(k) === 'peserta' ? 'per peserta' : 'satu invoice untuk quotation ini'}`, invOfQtn(k).length
+    const invSec = k.status === 'deal' && qtnGratis(k) ? sec(5, 'Invoice', '', `<p class="hint">${gratisLabel(k)}: tidak ada invoice untuk quotation ini.</p>`) : k.status === 'deal' ? sec(5, 'Invoice', `${ivcCaraOf(k) === 'peserta' ? 'per peserta' : 'satu invoice untuk quotation ini'}`, invOfQtn(k).length
       ? `<div class="table-wrap"><table class="table"><thead><tr><th>No. Invoice</th><th>Tanggal</th><th>Peserta</th><th>Perlakuan PPN</th><th class="money">Total Tagihan</th><th class="act">Aksi</th></tr></thead><tbody>
         ${invOfQtn(k).map(i => `<tr><td><span class="code">${esc(i.nomor)}</span></td><td>${tglPanjang(i.tanggal)}</td><td>${i.cara === 'peserta' ? esc((pesertaById(i.peserta[0]) || {}).nama || '—') : `${i.peserta.length} peserta`}</td><td>${PERLAKUAN[i.perlakuan]}</td><td class="money">${rp(i.total)}</td>
           <td class="act">${gearMenu(i, [['ivc-view', 'Lihat Invoice'], ['ivc-print', 'Print Invoice']])}</td></tr>`).join('')}</tbody></table></div>
         <p class="hint">${ivcStatus(k) === 'invoiced' ? 'Semua peserta Deal sudah ditagih.' : `${ivcSisaPs(k).length} peserta Deal belum ditagih.`}</p>`
       : `<p class="hint">Belum ada invoice. Invoice dibuat dari Sales Order <b>${esc(soOfQtn(k) ? soNomor(soOfQtn(k)) : '—')}</b> setelah ditandai siap dibuatkan invoice (menu Sales Order).</p>`) : '';
     const body = tab === 'peserta' ? dataPesertaTab(k)
-      : `<div class="qtn-grid">${sec(1, 'Data Quotation', '', kv([['Nomor', `<span class="code">${esc(k.nomor)}</span>`], ['Tanggal', tglPanjang(k.tanggal)], ['Berlaku sampai', tglPanjang(k.berlaku)], ['Cara pembayaran', esc(bayarTxt(k))], ['Sales', esc(s.nama || '—')], ['Sumber informasi', esc(k.sumber || '—')], ['Kuota peserta', `${k.kuota} peserta`], ...(isB2bQtn(k) ? [['Skema harga', isAllin(k) ? 'All-in 1 company' : 'Per peserta']] : [])]))}
+      : `<div class="qtn-grid">${sec(1, 'Data Quotation', '', kv([['Nomor', `<span class="code">${esc(k.nomor)}</span>`], ['Tanggal', tglPanjang(k.tanggal)], ['Berlaku sampai', tglPanjang(k.berlaku)], ['Cara pembayaran', qtnGratis(k) ? `Tidak ada (${gratisLabel(k).toLowerCase()})` : esc(bayarTxt(k))], ...(k.gratis ? [['Quotation gratis', `Ya${k.alasanGratis ? `: ${esc(k.alasanGratis)}` : ''}`]] : []), ['Sales', esc(s.nama || '—')], ['Sumber informasi', esc(k.sumber || '—')], ['Kuota peserta', `${k.kuota} peserta`], ...(isB2bQtn(k) ? [['Skema harga', isAllin(k) ? 'All-in 1 company' : 'Per peserta']] : [])]))}
         ${sec(2, 'Ditujukan Kepada', '', kv([['Tujuan', tujuanTag(k.tujuan)], ['Kepada', esc(kepadaOf(k))], ['u.p.', esc(k.tujuan === 'company' ? k.up || '—' : kepadaOf(k))], ['Alamat', esc(k.alamat || '—')], ...(k.tujuan === 'company' ? [['Perlakuan PPN', PERLAKUAN[ivcPerlakuan(k)]]] : [])]))}</div>
         ${sec(3, 'Link Konfirmasi Kehadiran', `<button type="button" class="btn btn-ghost sm" data-act="qv-tab" data-tab="peserta">Lihat Data Peserta (${k.peserta.length})</button>`, linkSection(k))}
         ${sec(4, 'Harga', `dihitung dari kuota${k.status === 'deal' ? '; Nilai Deal dari peserta Deal' : ''}`, harga)}
         ${invSec}
         ${k.status === 'deal' ? sec(6, 'Dokumen Deal', 'diunggah saat Deal; juga tampil di Sales Order', dokList(k)) : ''}`;
     return `<div class="pf-formbar"><button type="button" class="btn btn-ghost sm" data-act="qv-back">← Kembali</button><h2>Quotation <span class="code">${esc(k.nomor)}</span></h2>${qtnBadge(k.status)}<span class="ref">QTN-FR-22</span></div>
-      <div class="notice ivc-ctx"><span>No. Program <span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)} · ${esc(pk.judul)}${pilihanOf(k) ? ` · <b>Per program: ${esc(pjmNama(pilihanOf(k)))}</b>` : ''} · ${rangePanjang((pilihanOf(k) || pj).tglMulai, (pilihanOf(k) || pj).tglSelesai)} · ${esc(pj.lokasi || '—')}</span></div>
+      <div class="notice ivc-ctx"><span>No. Program <span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)}${gratisTag(pj)}${k.gratis ? ' <span class="tag tag-gratis">Quotation gratis</span>' : ''} · ${esc(pk.judul)}${pilihanOf(k) ? ` · <b>Per program: ${esc(pjmNama(pilihanOf(k)))}</b>` : ''} · ${rangePanjang((pilihanOf(k) || pj).tglMulai, (pilihanOf(k) || pj).tglSelesai)} · ${esc(pj.lokasi || '—')}</span></div>
       ${panel}${k.rev ? revNotice(k) : ''}${tabs}${body}`;
   }
 
@@ -683,7 +692,7 @@
       { label: 'Quotation' + QQTN, cls: 'nowrap', render: k => `<button class="btn btn-ghost sm code" data-act="qtn-view" data-id="${k.id}">${esc(k.nomor)}</button><br><span class="muted">${fmtTgl(k.tanggal)}${k.berlaku ? ` s.d. ${fmtTgl(k.berlaku)}` : ''}<br>Sales: ${esc((salesOf(k) || {}).nama || '—')}${k.sumber ? `, ${esc(k.sumber)}` : ''}</span>` },
       { label: 'Kepada', render: k => `${tujuanTag(k.tujuan)} ${pilihanTag(k)} ${esc(kepadaOf(k))}${k.up ? `<br><span class="muted">u.p. ${esc(k.up)}</span>` : ''}` },
       { label: 'Peserta', render: psRingkas },
-      { label: 'Nilai', cls: 'money', render: k => { const v = qtnNilai(k); return `${rp(v.total)}<br><span class="muted">kuota ${v.n} · ${v.allin ? `All-in ${rp(v.paket)}${v.tambah ? ` + ${v.lebih} × ${rp(v.tarif)}` : ''}${v.diskTot ? ` − diskon ${rp(v.diskTot)}` : ''}` : `${rp(v.net)} / peserta${v.disk ? ` (diskon ${rp(v.disk)})` : ''}`}${k.ppn ? ` + PPN ${PPN_RATE}%` : ''}</span>`; } },
+      { label: 'Nilai', cls: 'money', render: k => { const v = qtnNilai(k); if (v.gratis) return `<span class="tag tag-gratis">Gratis</span><br><span class="muted">kuota ${v.n}</span>`; return `${rp(v.total)}<br><span class="muted">kuota ${v.n} · ${v.allin ? `All-in ${rp(v.paket)}${v.tambah ? ` + ${v.lebih} × ${rp(v.tarif)}` : ''}${v.diskTot ? ` − diskon ${rp(v.diskTot)}` : ''}` : `${rp(v.net)} / peserta${v.disk ? ` (diskon ${rp(v.disk)})` : ''}`}${k.ppn ? ` + PPN ${PPN_RATE}%` : ''}</span>`; } },
       { label: 'Status', cls: 'nowrap', render: k => qtnBadge(k.status) + (k.batalProgram ? '<br><span class="muted">program dibatalkan</span>' : k.status === 'deal' ? `<br><span class="muted">${dealRows(k).length} dari ${k.peserta.length} peserta deal</span>` : `<br><span class="muted">Link ${linkBuka(k) || ulangBuka(k) ? 'terbuka' : 'tertutup'}</span>`) + rsPenanda(k) },
       { label: 'Action', cls: 'act', render: qtnGear }
     ]);
@@ -694,7 +703,8 @@
   const b2bHargaRows = v => `<div class="tr"><span>Harga all-in <span class="muted">paket s.d. ${v.maks} peserta</span></span><span>${rp(v.paket)}</span></div>
     <div class="tr"><span>Tambahan peserta <span class="muted">${v.lebih ? `${v.lebih} peserta di atas ${v.maks} × ${rp(v.tarif)}` : `tidak ada (${v.n} peserta, s.d. ${v.maks})`}</span></span><span>${rp(v.tambah)}</span></div>`;
   function qtnTotals(d) {
-    const pj = db.quot.find(x => x.id === d.pj), v = qtnNilai({ pj: d.pj, pjm: d.pjm, ppn: d.ppn, diskon: d.diskon, lain: d.lain, skema: d.skema, allin: d.allin, kuota: d.kuota, paketMaks: d.paketMaks, tambahPs: d.tambahPs });
+    const pj = db.quot.find(x => x.id === d.pj), v = qtnNilai({ pj: d.pj, pjm: d.pjm, gratis: d.gratis, ppn: d.ppn, diskon: d.diskon, lain: d.lain, skema: d.skema, allin: d.allin, kuota: d.kuota, paketMaks: d.paketMaks, tambahPs: d.tambahPs });
+    if (v.gratis) return `<div class="tr grand"><span><b>Grand total</b> <span class="muted">kuota ${v.n} peserta</span></span><span><b>Gratis</b></span></div>`;
     const bepH = pj ? calc(pj).bepHarga : null;
     if (v.allin) {
       const low = bepH !== null && v.n && v.net < bepH;
@@ -731,19 +741,21 @@
     const salesOpts = db.user.filter(u => u.aktif || u.id === d.sales).map(u => `<option value="${u.id}" ${u.id === d.sales ? 'selected' : ''}>${esc(u.nama)}</option>`).join('');
     const coOpts = db.company.filter(c => c.aktif || c.id === d.company).map(c => `<option value="${c.id}" ${c.id === d.company ? 'selected' : ''}>${esc(c.nama)}</option>`).join('');
     const pilD = pj && bisaPerProgram(pj) && d.pjm !== '' && d.pjm != null ? pj.mps[d.pjm] : null;
-    const pjInfo = pj ? `${jenisTag(pj.jenis)} ${esc(mpLokasi(pj, pilD) || '—')} · harga ${rp(hargaPj(pj, d.pjm))} / peserta · target ${pilD ? mpTarget(pj, pilD) : pjMulti(pj) ? pj.mps.map(m => mpTarget(pj, m)).join(' / ') : nPeserta(pj)} peserta` : 'Hanya Penjualan Program berstatus Final.';
+    const pjInfo = pj ? `${jenisTag(pj.jenis)}${gratisTag(pj)} ${esc(mpLokasi(pj, pilD) || '—')} · ${pjGratis(pj) ? 'gratis' : `harga ${rp(hargaPj(pj, d.pjm))} / peserta`} · target ${pilD ? mpTarget(pj, pilD) : pjMulti(pj) ? pj.mps.map(m => mpTarget(pj, m)).join(' / ') : nPeserta(pj)} peserta` : 'Hanya Penjualan Program berstatus Final.';
     // Cakupan [CQP]: terkunci setelah quotation Terkirim karena harga sudah dikirim ke customer.
     const cakLock = d.isEdit && d.status && d.status !== 'draft';
     const cakupan = bisaPerProgram(pj) ? field('Cakupan quotation' + req, `<select class="input" name="pjm" ${cakLock ? 'disabled' : ''}>
-        <option value="" ${d.pjm === '' || d.pjm == null ? 'selected' : ''}>Paket event: semua program · ${rp(pj.hargaJual)} / peserta</option>${pj.mps.map((m, i) =>
-        `<option value="${i}" ${d.pjm === i ? 'selected' : ''}>Per program: ${esc(pjmNama(m))} · ${rp(m.hargaJual)} / peserta · ${fmtRange(m.tglMulai, m.tglSelesai)}</option>`).join('')}</select>
-      <span class="hint">${cakLock ? 'Terkunci: quotation sudah dikirim.' : 'Paket event: peserta ikut semua program, harga dijumlah. Per program: peserta ikut satu program saja, harga mengikuti program itu.'}</span>`, E.pjm, 'span3') : '';
+        <option value="" ${d.pjm === '' || d.pjm == null ? 'selected' : ''}>Paket event: semua program · ${pjGratis(pj) ? 'gratis' : `${rp(pj.hargaJual)} / peserta`}</option>${pj.mps.map((m, i) =>
+        `<option value="${i}" ${d.pjm === i ? 'selected' : ''}>Per program: ${esc(pjmNama(m))} · ${pjGratis(pj) ? 'gratis' : `${rp(m.hargaJual)} / peserta`} · ${fmtRange(m.tglMulai, m.tglSelesai)}</option>`).join('')}</select>
+      <span class="hint">${cakLock ? 'Terkunci: quotation sudah dikirim.' : (pjGratis(pj) ? 'Paket event: peserta ikut semua program. Per program: peserta ikut satu program saja. Program gratis, tanpa harga.' : 'Paket event: peserta ikut semua program, harga dijumlah. Per program: peserta ikut satu program saja, harga mengikuti program itu.')}</span>`, E.pjm, 'span3') : '';
 
     const top = `<p class="qtn-h">Data Quotation</p>
       <div class="grid4 qtn-top">
         ${field('Penjualan Program' + req, `<select class="input" name="pj"><option value="">— Pilih Penjualan Program Final —</option>${pjOpts}</select><span class="hint">${pjInfo}</span>`, E.pj, 'span3')}
         ${field('Nomor Quotation' + QQTN, `<input class="input" value="${esc(d.nomor || qtnNo(d.tanggal, true))}" readonly><span class="hint">Otomatis oleh sistem saat Simpan</span>`)}
         ${cakupan}
+        ${pj && pj.jenis === 'public' && !pjGratis(pj) ? field('Quotation gratis', `<label class="chk static"><input type="checkbox" name="gratis" ${d.gratis ? 'checked' : ''} ${cakLock ? 'disabled' : ''}> Quotation ini gratis (peserta tidak dipungut biaya)</label><span class="hint">${cakLock ? 'Terkunci: quotation sudah dikirim.' : 'Untuk peserta yang digratiskan di program berbayar: tanpa harga dan tanpa invoice; peserta tetap mengisi kuota.'}</span>`, '', 'span3') : ''}
+        ${pj && pj.jenis === 'public' && !pjGratis(pj) && d.gratis ? field('Alasan quotation gratis (opsional)', `<input class="input" name="alasanGratis" value="${esc(d.alasanGratis || '')}" maxlength="150" placeholder="mis. Undangan narasumber" ${cakLock ? 'disabled' : ''}>`) : ''}
         ${field('Tanggal quotation' + req, `<input class="input" type="date" name="tanggal" value="${esc(d.tanggal)}">`, E.tanggal)}
         ${field('Berlaku sampai', `<input class="input" type="date" name="berlaku" value="${esc(d.berlaku)}"><span class="hint">Default 31 Desember tahun quotation</span>`, E.berlaku)}
         ${field('Sales / marketing' + req, `<select class="input" name="sales"><option value="">— Pilih —</option>${salesOpts}</select><span class="hint">Dari Master User aktif</span>`, E.sales)}
@@ -787,7 +799,7 @@
       </div><div class="totals" id="qtn-totals">${qtnTotals(d)}</div>`;
     return `<div class="qtn-form">${top}
       <div class="qtn-grid"><div>${left}</div><div>${right}</div></div>
-      <p class="qtn-h">Harga</p><div class="qtn-grid">${harga}</div>${bayarHtml(d, E)}</div>`;
+      <p class="qtn-h">Harga</p>${pjGratis(pj) || (d.gratis && pj && pj.jenis === 'public') ? `${gratisNote(null, pjGratis(pj) ? 'Program gratis' : 'Quotation gratis')}<div class="totals" id="qtn-totals">${qtnTotals(d)}</div>` : `<div class="qtn-grid">${harga}</div>${bayarHtml(d, E)}`}</div>`;
   }
 
   // Cara pembayaran (input/Master - Buat Program/2026-11-13-multi-master-batal-top-refund/ butir 4): Full payment atau TOP.
@@ -800,7 +812,7 @@
   const topSum = t => r2((t || []).reduce((s, x) => s + (Number(x.persen) || 0), 0));
   const topNom = (t, total) => (t.base === total && t.nominal !== '' && t.nominal != null ? Number(t.nominal) : Math.round(total * (Number(t.persen) || 0) / 100));
   const pctTxt = p => String(r2(Number(p) || 0)).replace('.', ',');
-  const qtnDraftTotal = d => qtnNilai({ pj: d.pj, pjm: d.pjm, ppn: d.ppn, diskon: d.diskon, lain: d.lain, skema: d.skema, allin: d.allin, kuota: d.kuota, paketMaks: d.paketMaks, tambahPs: d.tambahPs }).total;
+  const qtnDraftTotal = d => qtnNilai({ pj: d.pj, pjm: d.pjm, gratis: d.gratis, ppn: d.ppn, diskon: d.diskon, lain: d.lain, skema: d.skema, allin: d.allin, kuota: d.kuota, paketMaks: d.paketMaks, tambahPs: d.tambahPs }).total;
   const tpSumTxt = (d, total) => { const n = d.termin.reduce((s, t) => s + topNom(t, total), 0);
     return `Total ${rp(n)} (${pctTxt(topSum(d.termin))}%) dari Grand total ${rp(total)}${Math.abs(topSum(d.termin) - 100) > 0.05 ? ` · selisih ${rp(total - n)}` : ''}`; };
   const bayarTxt = k => (isTop(k) ? `TOP ${k.termin.length} termin: ${k.termin.map((t, i) => `Termin ${i + 1} ${t.nominal ? `${rp(t.nominal)} / ` : ''}${pctTxt(t.persen)}% (${t.ket})`).join('; ')}` : 'Full payment');
@@ -835,6 +847,7 @@
     else if (n === 'tujuan') { d.tujuan = val; d.company = ''; d.up = ''; d.alamat = ''; d.kepada = ''; }
     else if (n === 'company') qtnSetCompany(d, Number(val) || '', 'company');
     else if (n === 'kuota') { d.kuota = val === '' ? '' : Math.max(Math.floor(Number(val) || 0), 0); if (d.err) delete d.err.kuota; form.querySelector('#qtn-totals').innerHTML = qtnTotals(d); return; }
+    else if (n === 'gratis') { d.gratis = t.checked; if (!t.checked) d.alasanGratis = ''; }
     else if (n === 'ppn') { d.ppn = t.checked; form.querySelector('#qtn-totals').innerHTML = qtnTotals(d); return; }
     else if (n === 'skema') {
       d.skema = val; d.diskon = '';
@@ -919,7 +932,7 @@
     if (allin && !(Number(d.allin) > 0)) E.allin = 'Harga all-in wajib diisi';
     if (pj && !allin && (Number(d.diskon) || 0) > hargaPj(pj, d.pjm)) E.diskon = 'Diskon tidak boleh melebihi harga / peserta';
     if (allin && (Number(d.diskon) || 0) > (Number(d.allin) || 0)) E.diskon = 'Diskon tidak boleh melebihi harga all-in';
-    if (d.bayarCara === 'top') {
+    if (d.bayarCara === 'top' && !pjGratis(pj) && !d.gratis) {
       const t = d.termin || [];
       if (t.length < 2) E.termin = 'TOP minimal 2 termin';
       else if (t.some(x => !(Number(x.persen) > 0) || !String(x.ket || '').trim())) E.termin = 'Isi nominal atau persentase (> 0) dan keterangan setiap termin';
@@ -930,7 +943,9 @@
   // Data header quotation (tanpa peserta: peserta datang dari link).
   function qtnData(d) {
     const pjD = db.quot.find(x => x.id === d.pj) || {}, jenis = pjD.jenis || 'public';
-    return { pj: d.pj, pjm: bisaPerProgram(pjD) && d.pjm !== '' && d.pjm != null ? d.pjm : null, tanggal: d.tanggal, berlaku: d.berlaku, sales: d.sales, sumber: d.sumber, tujuan: d.tujuan,
+    const qg = jenis === 'public' && !pjGratis(pjD) && !!d.gratis; // [QGR]
+    if (pjGratis(pjD) || qg) Object.assign(d, { ppn: false, diskon: 0, lain: 0, bayarCara: 'full' }); // [PGR] tanpa harga
+    return { gratis: qg, alasanGratis: qg ? String(d.alasanGratis || '').trim() : '', pj: d.pj, pjm: bisaPerProgram(pjD) && d.pjm !== '' && d.pjm != null ? d.pjm : null, tanggal: d.tanggal, berlaku: d.berlaku, sales: d.sales, sumber: d.sumber, tujuan: d.tujuan,
       company: d.tujuan === 'company' ? d.company : '', up: d.tujuan === 'company' ? (d.up || '').trim() : '', kepada: d.tujuan === 'personal' ? (d.kepada || '').trim() : '',
       alamat: (d.alamat || '').trim(), ppn: d.ppn, kuota: Number(d.kuota) || 0,
       skema: jenis === 'b2b' ? 'allin' : 'peserta', allin: jenis === 'b2b' ? Number(d.allin) || 0 : 0,
@@ -1008,7 +1023,7 @@
         form.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ket-acc')) d.ketOpen[e.target.dataset.k] = e.target.open; }, true);
         form.addEventListener('input', e => {
           const t = e.target;
-          if (t.name === 'up' || t.name === 'alamat' || t.name === 'kepada') d[t.name] = t.value;
+          if (t.name === 'up' || t.name === 'alamat' || t.name === 'kepada' || t.name === 'alasanGratis') d[t.name] = t.value;
           if (t.dataset.cn && d.coNew) d.coNew[t.dataset.cn] = t.value;
           if (t.name === 'kuota') { d.kuota = t.value === '' ? '' : Math.max(Math.floor(Number(t.value) || 0), 0); form.querySelector('#qtn-totals').innerHTML = qtnTotals(d); }
           if (t.name === 'kfPernyataan') { d.kf.pernyataan = t.value; d.kfTouched = true; const pj = db.quot.find(x => x.id === d.pj), pv = form.querySelector('#kf-prev'); if (pj && pv) pv.innerHTML = kfText(t.value, pjKonf(pj, d.pjm)); }
@@ -1100,7 +1115,7 @@
     const nama = deal ? dealRows(k).map(r => (pesertaById(r.id) || {}).nama).filter(Boolean) : [];
     return pdfPage(`
       <div class="pdf-2col">
-        <div class="pdf-box"><div class="pdf-lbl">Kepada</div><b>${esc(kepadaOf(k))}</b><p class="pdf-nilai-ket">${k.ppn ? 'Nilai Total adalah nilai yang dibayarkan oleh pelanggan, sudah termasuk PPN.' : 'Nilai Total adalah nilai yang dibayarkan oleh pelanggan.'}</p>${esc(k.alamat || '—')}</div>
+        <div class="pdf-box"><div class="pdf-lbl">Kepada</div><b>${esc(kepadaOf(k))}</b><p class="pdf-nilai-ket">${v.gratis ? 'Program ini tidak dipungut biaya.' : k.ppn ? 'Nilai Total adalah nilai yang dibayarkan oleh pelanggan, sudah termasuk PPN.' : 'Nilai Total adalah nilai yang dibayarkan oleh pelanggan.'}</p>${esc(k.alamat || '—')}</div>
         <div class="pdf-box"><div class="pdf-h">Penawaran</div>
           <table class="pdf-kv"><tr><td>Nomor</td><td>: ${esc(k.nomor)}</td></tr><tr><td>Tanggal</td><td>: ${tglPanjang(todayIso)}</td></tr></table></div>
       </div>
@@ -1109,15 +1124,16 @@
           <td>${jd.durasi} hari${jd.jamPembelajaran ? ` · ${jd.jamPembelajaran} JP` : ''}<br>${rangePanjang(jd.tglMulai, jd.tglSelesai)}<br>${esc(mpWaktu(pj, pil) || '—')}<br>${esc(mpLokasi(pj, pil) || '—')}${pjMulti(pj) && !pil ? `<br><span class="pdf-mut">Terdiri dari: ${pj.mps.map(m => `${esc(paketOf(mprogById(m.mp)).judul)} (${rangePanjang(m.tglMulai, m.tglSelesai)}${m.jamPembelajaran ? `, ${m.jamPembelajaran} JP` : ''}${lokSama(pj) ? '' : `, ${esc([m.waktu, m.lokasi].filter(Boolean).join(', ') || '—')}`})`).join('; ')}</span>` : ''}${nama.length ? `<br><span class="pdf-mut">Peserta: ${esc(nama.join(', '))}</span>` : ''}</td>
           ${v.allin ? `<td class="r">1 paket<br><span class="pdf-mut">s.d. ${v.maks} peserta</span></td><td class="r">${rp(v.paket)}<br><span class="pdf-mut">all-in</span></td><td class="r">${v.diskTot ? rp(v.diskTot) : '0'}</td><td class="r">${rp(v.paket)}</td></tr>
           ${v.tambah ? `<tr><td></td><td>Tambahan peserta</td><td>Peserta di atas ${v.maks} (${v.n} peserta)</td><td class="r">${v.lebih} peserta</td><td class="r">${rp(v.tarif)}</td><td class="r">0</td><td class="r">${rp(v.tambah)}</td></tr>` : ''}`
+            : v.gratis ? `<td class="r">${v.n} peserta</td><td class="r">Gratis</td><td class="r">-</td><td class="r">Gratis</td></tr>`
             : `<td class="r">${v.n} peserta</td><td class="r">${rp(v.harga)}</td><td class="r">${v.disk ? rp(v.disk) : '0'}</td><td class="r">${rp(v.sub)}</td></tr>`}</tbody></table>
       <div class="pdf-2col">
         <div><div class="pdf-lbl">Keterangan</div><div class="pdf-line">Up. Ibu/Bapak ${esc(up || '—')}</div>
           <div class="pdf-small">${KET_KAT.filter(([c]) => c !== 'klausul' && ket[c].length).map(([c]) => `${KET_PDF[c]}:<ul class="pdf-dash">${ket[c].map(t => `<li>${esc(t)}</li>`).join('')}</ul>`).join('')}
             ${ket.klausul.map(t => `<p>${esc(t)}</p>`).join('')}
             <p><b>Konfirmasi kehadiran peserta:</b> ${k.link ? `isi lewat https://[domain-aplikasi]/konfirmasi?t=${esc(k.link.token)}` : 'link dibuat saat quotation disimpan'}</p></div></div>
-        <table class="pdf-sum"><tr><td>Sub Total</td><td>${rp(v.sub)}</td></tr><tr><td>Diskon</td><td>${v.diskTot ? `− ${rp(v.diskTot)}` : '0'}</td></tr>
+        ${v.gratis ? '<div><table class="pdf-sum"><tr class="tot"><td>Total</td><td>Gratis</td></tr></table><p class="pdf-small pdf-gratis"><b>Program ini tidak dipungut biaya.</b> Tidak ada tagihan dan tidak ada pembayaran untuk peserta.</p></div>' : `<table class="pdf-sum"><tr><td>Sub Total</td><td>${rp(v.sub)}</td></tr><tr><td>Diskon</td><td>${v.diskTot ? `− ${rp(v.diskTot)}` : '0'}</td></tr>
           <tr><td>PPN (${PPN_RATE}%)</td><td>${rp(v.ppn)}</td></tr><tr><td>Biaya Lain-lain</td><td>${rp(v.lain)}</td></tr><tr class="tot"><td>Total</td><td>${rp(v.total)}</td></tr></table>
-        <p class="pdf-small"><b>Pembayaran:</b> ${isTop(k) ? `TOP ${k.termin.length} termin. ${k.termin.map((t, i) => `Termin ${i + 1}: ${rp(i === k.termin.length - 1 ? v.total - k.termin.slice(0, -1).reduce((s, x) => s + Math.round(v.total * x.persen / 100), 0) : Math.round(v.total * t.persen / 100))} (${pctTxt(t.persen)}%), ${esc(t.ket)}`).join('; ')}.` : 'Full payment (satu kali pembayaran).'}</p>
+        <p class="pdf-small"><b>Pembayaran:</b> ${isTop(k) ? `TOP ${k.termin.length} termin. ${k.termin.map((t, i) => `Termin ${i + 1}: ${rp(i === k.termin.length - 1 ? v.total - k.termin.slice(0, -1).reduce((s, x) => s + Math.round(v.total * x.persen / 100), 0) : Math.round(v.total * t.persen / 100))} (${pctTxt(t.persen)}%), ${esc(t.ket)}`).join('; ')}.` : 'Full payment (satu kali pembayaran).'}</p>`}
       </div>
       <div class="pdf-2col pdf-sign">
         <div>${tglPanjang(todayIso)}<br>${esc(roleOf(s) || 'Sales')}${s.ttd ? `<img class="pdf-ttd-img" src="${s.ttd}" width="190" height="64" alt="Tanda tangan ${esc(s.nama || '')}">` : '<div class="pdf-ttd"></div>'}<b>${esc(s.nama || '—')}</b></div>
@@ -1378,7 +1394,7 @@
         <div class="field" id="deal-err"></div>
         <div class="grid2 gap-t">
           ${dokLama ? field('Dokumen dari Deal sebelumnya', `<ul class="dok-pick">${k.dokumen.map(x => `<li>${fileLink(x.nama)} <span class="muted">${esc(x.oleh || '')} ${esc(x.tgl || '')}</span></li>`).join('')}</ul><span class="hint">Tetap tersimpan; tidak perlu diunggah ulang.</span>`, '', 'span2') : ''}
-          ${field(`${dokLama ? 'Tambah dokumen dari customer' : 'Dokumen dari customer' + req}${QDOK}`, `<label class="pb-drop"><input type="file" name="dokumen" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx" hidden><b>Pilih file dokumen</b><span class="hint">PO, SPK, surat penunjukan, bukti bayar, atau dokumen lain · PDF, JPG, PNG, DOC/DOCX, XLS/XLSX · maks. 5 MB per file · boleh lebih dari satu${dokLama ? ' · opsional' : ''}</span></label>
+          ${field(`${dokLama ? 'Tambah dokumen dari customer' : qtnGratis(k) ? `Dokumen dari customer (opsional, ${gratisLabel(k).toLowerCase()})` : 'Dokumen dari customer' + req}${QDOK}`, `<label class="pb-drop"><input type="file" name="dokumen" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx" hidden><b>Pilih file dokumen</b><span class="hint">PO, SPK, surat penunjukan, bukti bayar, atau dokumen lain · PDF, JPG, PNG, DOC/DOCX, XLS/XLSX · maks. 5 MB per file · boleh lebih dari satu${dokLama ? ' · opsional' : ''}</span></label>
             <ul class="dok-pick" id="deal-files" aria-live="polite"><li class="hint">Belum ada file</li></ul>`, '', 'span2')}
           ${field('Keterangan dokumen', `<input class="input" name="dokKet" maxlength="200" placeholder="mis. PO No. 118/PO/X/2026">`, '', 'span2')}
         </div>`,
@@ -1400,7 +1416,7 @@
         const f = $('#modal-root form'), files = dealFiles.slice();
         fileSimpan(files);
         const salah = files.find(x => !DOK_EXT.includes(x.name.split('.').pop().toLowerCase())), besar = files.find(x => x.size > DOK_MAX);
-        if (!files.length && !dokLama) return invalid(f.elements.dokumen, 'Unggah minimal satu dokumen dari customer (mis. PO)');
+        if (!files.length && !dokLama && !qtnGratis(k)) return invalid(f.elements.dokumen, 'Unggah minimal satu dokumen dari customer (mis. PO)'); // [PGO] program gratis: dokumen opsional
         if (salah) return invalid(f.elements.dokumen, `${salah.name}: hanya PDF, JPG, PNG, DOC/DOCX, atau XLS/XLSX`);
         if (besar) return invalid(f.elements.dokumen, `${besar.name} lebih dari 5 MB`);
         const dokumen = files.map(x => ({ nama: x.name, ukuran: x.size, oleh: meName(), tgl: isoNow().slice(0, 16).replace('T', ' ') }));

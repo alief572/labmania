@@ -26,6 +26,12 @@
   const lokSama = q => !pjMulti(q) || q.lokasiSama !== false;
   const mpLokasi = (q, m) => (m && !lokSama(q) ? m.lokasi || '' : q.lokasi || '');
   const mpWaktu = (q, m) => (m && !lokSama(q) ? m.waktu || '' : q.waktu || '');
+  // Program gratis (input/Master - Buat Program/2026-12-30-program-gratis/ [PGR]): Public saja; harga jual Rp0 terkunci; alasan opsional ([PGO]).
+  // Quotation tetap dipakai untuk pendaftaran peserta tanpa harga; tidak ada invoice.
+  const pjGratis = q => !!(q && q.gratis);
+  // Alasan opsional, teks bebas (input/Master - Buat Program/2026-12-30-alasan-gratis-teks-pengaju-tercatat/ [ATP-1]).
+  const alasanGratisTxt = q => String((q && q.alasanGratis) || '').trim();
+  const gratisTag = q => (pjGratis(q) ? ' <span class="tag tag-gratis">Gratis</span>' : '');
   const mpTargetTxt = q => q.mps.map(m => `<span class="code">${esc(mprogById(m.mp).nomor)}</span> ${mpTarget(q, m)}`).join('<br>');
   const mprogById = id => db.mprog.find(x => x.id === id);
   // Lebih dari satu Master Program: satu objek gabungan (nomor digabung "+", paket = semua Product) untuk pemakai lama.
@@ -98,7 +104,7 @@
       { label: 'Master Program', cls: 'title', render: q => `${esc(paketOf(mpOf(q)).judul)}<br><span class="muted">${esc(mpOf(q).nomor)}</span>` },
       { label: 'Pelaksanaan', render: q => pjMulti(q) ? `${fmtRange(q.tglMulai, q.tglSelesai)}${q.jamPembelajaran ? ` · ${q.jamPembelajaran} JP` : ''}<br><span class="muted">${esc(q.lokasi || '—')} · ${q.mps.length} Master Program: ${q.mps.map(m => `${fmtTgl(m.tglMulai)} ${esc((trainerById(m.trainer) || {}).nama || '—')}${lokSama(q) ? '' : ` (${esc([m.lokasi, m.waktu].filter(Boolean).join(', ') || '—')})`}`).join('; ')}</span>${(q.reschedule || []).length ? `<br><span class="badge st-draft">Reschedule ${q.reschedule.length}×</span>` : ''}` : `${fmtRange(q.tglMulai, q.tglSelesai)}${q.jamPembelajaran ? ` · ${q.jamPembelajaran} JP` : ''}<br><span class="muted">${esc(q.lokasi || '—')}${q.trainer ? ` · Trainer: ${esc((trainerById(q.trainer) || {}).nama || '—')}` : ''}${q.asisten ? ` · Asisten: ${esc(asistenNama(q.asisten))}` : ''}</span>${(q.reschedule || []).length ? `<br><span class="badge st-draft">Reschedule ${q.reschedule.length}×</span>` : ''}` },
       { label: 'Target peserta', cls: 'money', render: q => pjMulti(q) ? (q.status === 'final' ? targetDealTxt(q) : mpTargetTxt(q)) : q.targetPeserta + (q.status === 'final' ? `<br><span class="muted">deal ${dealOf(q)}</span>` : '') },
-      { label: 'Harga jual / peserta', cls: 'money', render: q => rp(q.hargaJual) },
+      { label: 'Harga jual / peserta', cls: 'money', render: q => pjGratis(q) ? `<span class="tag tag-gratis">Gratis</span>${alasanGratisTxt(q) ? `<br><span class="muted">${esc(alasanGratisTxt(q))}</span>` : ''}` : rp(q.hargaJual) },
       { label: 'Status', cls: 'nowrap', render: q => stBadge(q.status) + (q.status === 'final' ? `<br><span class="muted">→ ${NEXT[q.jenis]}</span>` : '') },
       { label: 'Action', cls: 'act', render: qtGear }
     ]);
@@ -160,10 +166,11 @@
     const c = calc(p);
     if (n === 1) {
       if (!isQt()) return paketIds(p).length ? `${esc(paketOf(p).judul)} · ${Number(p.durasi) || 0} hari · ${nPeserta(p)} peserta · ${rp(p.hargaJual)}` : 'Paket Produk belum dipilih';
-      return `${p.jenis === 'b2b' && companyOf(p) ? esc(companyOf(p).nama) + ' · ' : ''}${fmtRange(p.tglMulai, p.tglSelesai)} · ${nPeserta(p)} peserta · ${rp(c.harga)} / peserta`;
+      return `${p.jenis === 'b2b' && companyOf(p) ? esc(companyOf(p).nama) + ' · ' : ''}${fmtRange(p.tglMulai, p.tglSelesai)} · ${nPeserta(p)} peserta · ${pjGratis(p) ? 'Gratis' : `${rp(c.harga)} / peserta`}`;
     }
     if (n === 2) return `Total ${rp(c.fixed)}`;
     if (n === 3) return `Total ${rp(c.totalVar)}`;
+    if (pjGratis(p) && (n === 4 || n === 5)) { const g = n === 5 ? calc(pfAgg()) : c; return `Total biaya <b>${rp(g.hpp)}</b>`; }
     if (n === 5) { const g = calc(pfAgg()); return g.target && g.pendapatan ? `Profit program <b class="${g.profit < 0 ? 'neg' : 'pos'}">${rp(g.profit)}</b>` : '—'; }
     return c.target && c.pendapatan ? `Profit <b class="${c.profit < 0 ? 'neg' : 'pos'}">${rp(c.profit)}</b>` : '—';
   }
@@ -244,6 +251,12 @@
   // Satu simulasi per peserta untuk Master Program, Public, dan B2B; rincian ditulis sederhana (input/Master - Buat Program/2026-10-25-jalur-public-b2b/).
   function simView(p) {
     const c = calc(p), d = Number(p.durasi) || 0;
+    if (pjGratis(p)) {
+      const gb = (cls, tag, big, sub) => `<div class="sx-box ${cls}"><div class="sx-tag">${tag}</div><div class="sx-big">${big}</div><p>${sub}</p></div>`;
+      return `<div class="simx"><section class="sx-panel"><h3>Program gratis</h3>
+        <p class="rowdesc">Tidak ada pendapatan, jadi titik impas, profit, dan target profit tidak dihitung. Yang dipantau adalah biaya program${alasanGratisTxt(p) ? ` (alasan: ${esc(alasanGratisTxt(p))})` : ''}.</p>
+        <div class="trio">${gb('biaya', 'Biaya tetap', rp(c.fixed), 'Keluar berapa pun jumlah pesertanya.')}${gb('biaya', 'Biaya per peserta', rp(c.varPer), `${c.target} peserta = ${rp(c.totalVar)}`)}${gb('profit bad', 'Total biaya program', rp(c.hpp), `Ditanggung Labmania, ${c.target ? `${rp(Math.round(c.hpp / c.target))} per peserta` : 'target peserta belum diisi'}.`)}</div></section></div>`;
+    }
     if (!(c.target > 0) || !(c.pendapatan > 0)) {
       return '<div class="sim-empty">Isi <b>target peserta dan harga jual / peserta</b> di input simulasi untuk melihat hasilnya.</div>';
     }
@@ -338,8 +351,8 @@
       <div class="grid4">
         ${field('Durasi (hari)' + req, numInput('durasi', p.durasi, locked || !!mp, 'step="1" min="1"') + (mp ? hint(`otomatis dari tanggal · master: ${mp.durasi} hari`) : ''), E.durasi)}
         ${field(`Target peserta${isMulti() ? ' (Master Program ini)' : ''}` + req, numInput('targetPeserta', p.targetPeserta, locked, `step="1" min="${p.jenis === 'b2b' ? B2B_MIN : 1}"`) + hint((mp ? `master: ${mp.targetPeserta}` : 'default 10, dapat diubah') + (isMulti() ? ' · peserta yang mengikuti Master Program ini (Paket event + Per program)' : '') + (p.jenis === 'b2b' ? ` · B2B minimal ${B2B_MIN}` : '')), E.targetPeserta)}
-        ${field(`Harga jual ${mp ? '' : 'standar '}/ peserta` + req, numInput('hargaJual', p.hargaJual, locked) + (mp ? hint(`master: ${rp(mp.hargaJual)}`) : ''), E.hargaJual)}
-        ${field('Target profit (opsional)', numInput('targetProfit', p.targetProfit, locked))}
+        ${field(`Harga jual ${mp ? '' : 'standar '}/ peserta` + req, numInput('hargaJual', p.hargaJual, locked || pjGratis(p)) + (pjGratis(p) ? hint('Program gratis: Rp0, tidak dapat diubah') : mp ? hint(`master: ${rp(mp.hargaJual)}`) : ''), E.hargaJual)}
+        ${field('Target profit (opsional)', numInput('targetProfit', pjGratis(p) ? '' : p.targetProfit, locked || pjGratis(p)) + (pjGratis(p) ? hint('Tidak dipakai pada program gratis') : ''))}
       </div></div>`;
   }
 
@@ -383,6 +396,7 @@
     if (!pf.mps) { pf.mps = []; pf.mi = 0; }
     pf.mps[pf.mi] = Object.fromEntries(MPS_F.map(f => [f, pf.p[f]]));
     if (pf.p.lokasiSama !== false) pf.mps.forEach(m => { m.lokasi = pf.p.lokasi; m.waktu = pf.p.waktu; }); // [LTP] lokasi & jam sama
+    if (pf.p.gratis) pf.mps.forEach(m => { m.hargaJual = 0; m.targetProfit = ''; }); // [PGR] harga Rp0 di semua Master Program
     return pf.mps;
   }
   function pfLoad(i) { const pf = state.pf, m = pf.mps[i]; MPS_F.forEach(f => { pf.p[f] = m[f]; }); pf.mi = i; pf.errors = {}; }
@@ -427,7 +441,7 @@
     const tpTot = mps.some(m => tpOf(m) != null) ? mps.reduce((t, m) => t + (tpOf(m) || 0), 0) : null;
     const pct = c => (c.pendapatan > 0 ? `${(c.profit / c.pendapatan * 100).toFixed(1).replace('.', ',')}%` : '—');
     const ja = pjJadwalAgg({}, mps);
-    return `<div class="summary">${sumRow('Jadwal program', `${fmtRange(ja.tglMulai, ja.tglSelesai)} · ${ja.jamPembelajaran || 0} JP`)}${sumRow('Target peserta', `${mps.map(m => `<span class="code">${esc(mprogById(m.mp).nomor)}</span> ${mpTarget(p, m)}`).join(' · ')} <span class="muted">(per Master Program, Paket event + Per program)</span>`)}${sumRow('Harga paket event / peserta', `${rp(tot('harga'))}${p.jenis === 'public' ? ' <span class="muted">(quotation Per program memakai harga Master Program-nya)</span>' : ''}`)}</div>
+    return `<div class="summary">${sumRow('Jadwal program', `${fmtRange(ja.tglMulai, ja.tglSelesai)} · ${ja.jamPembelajaran || 0} JP`)}${sumRow('Target peserta', `${mps.map(m => `<span class="code">${esc(mprogById(m.mp).nomor)}</span> ${mpTarget(p, m)}`).join(' · ')} <span class="muted">(per Master Program, Paket event + Per program)</span>`)}${pjGratis(p) ? sumRow('Harga', '<span class="tag tag-gratis">Gratis</span> <span class="muted">(semua Master Program Rp0)</span>') + sumRow('Total biaya program', rp(tot('hpp'))) : sumRow('Harga paket event / peserta', `${rp(tot('harga'))}${p.jenis === 'public' ? ' <span class="muted">(quotation Per program memakai harga Master Program-nya)</span>' : ''}`)}</div>
       <div class="table-wrap gap-t"><table class="table pj-sum"><thead><tr><th>Master Program</th><th>Jadwal</th><th class="num">Target</th><th class="num">Harga jual / peserta</th><th class="num">Fixed Cost</th><th class="num">Variable Cost</th><th class="num">HPP</th><th class="num">Pendapatan</th><th class="num">Profit</th><th class="num">Margin</th><th class="num">Target profit</th></tr></thead><tbody>
       ${mps.map((m, i) => { const mp = mprogById(m.mp), c = cs[i], tp = tpOf(m);
         return `<tr><td><span class="code">${esc(mp.nomor)}</span> ${esc(paketOf(mp).judul)}</td><td class="nowrap">${mpJadwalTxt(m) || '<span class="muted">—</span>'}${p.lokasiSama === false ? `<br><span class="muted">${esc(m.lokasi || 'lokasi —')}${m.waktu ? ` · ${esc(m.waktu)}` : ''}</span>` : ''}</td>
@@ -474,7 +488,7 @@
 
     const header = `<div class="csec"><p class="csec-h">Header</p><div class="grid3">
       ${field(`No. ${qt ? 'penjualan' + QPJ08 : 'master program' + QMP02}`, `<input class="input" value="${esc(p.nomor || '')}" placeholder="otomatis saat disimpan" disabled>`)}
-      ${field(qt ? 'Jenis penjualan' : 'Jenis', `<div class="static">${qt ? jenisTag(p.jenis) : '<span class="muted">Umum — Public/B2B dipilih di Penjualan Program</span>'}</div>`)}
+      ${field(qt ? 'Jenis penjualan' : 'Jenis', `<div class="static">${qt ? jenisTag(p.jenis) + gratisTag(p) : '<span class="muted">Umum — Public/B2B dipilih di Penjualan Program</span>'}</div>`)}
       ${field('Status', `<div class="static">${stBadge(p.status)}${qt && p.status === 'final' ? ` <span class="muted">→ ${NEXT[p.jenis]}</span>` : ''}</div>`)}
     </div></div>`;
 
@@ -500,6 +514,8 @@
         <div class="grid3">
           ${field(state.pf.mps && state.pf.mps.length > 1 ? 'Master Program (costing yang tampil)' : 'Master Program', `<div class="static"><span class="code">${esc(mp.nomor)}</span> ${esc(paketOf(mp).judul)} <span class="muted">· ${esc(findRec('varian', paketOf(mp).varian).nama)} · ${esc(findRec('jenisSertifikasi', paketOf(mp).sertifikasi).nama)}</span></div>`)}
           ${co}
+          ${b2b ? '' : field('Program gratis', `<label class="chk static"><input type="checkbox" id="pf-gratis" ${p.gratis ? 'checked' : ''} ${locked ? 'disabled' : ''}> Program ini gratis (tidak dipungut biaya)</label><span class="hint">Harga jual semua Master Program menjadi Rp0 dan terkunci. Quotation tetap dibuat untuk pendaftaran peserta, tanpa harga dan tanpa invoice.</span>`, '', p.gratis ? '' : 'span2')}
+          ${!b2b && p.gratis ? field('Alasan program gratis (opsional)', `<input class="input" data-pf="alasanGratis" value="${esc(p.alasanGratis || '')}" maxlength="150" placeholder="mis. Promosi produk baru" ${locked ? 'disabled' : ''}><span class="hint">Tampil di daftar Penjualan Program dan Report Profit Loss</span>`, E.alasanGratis) : ''}
           ${multiHint}
           ${state.pf.mps && state.pf.mps.length > 1 ? field('Lokasi dan waktu', `<label class="chk static"><input type="checkbox" id="pf-sama" ${p.lokasiSama !== false ? 'checked' : ''} ${locked ? 'disabled' : ''}> Semua Master Program di lokasi dan waktu yang sama</label><span class="hint">Hapus centang bila tiap Master Program punya lokasi atau jam sendiri; isi per Master Program.</span>`, '', 'span3') : ''}
           ${field('Tanggal mulai' + req, `<input class="input" type="date" data-pf="tglMulai" value="${esc(p.tglMulai)}" ${locked ? 'disabled' : ''}>`, E.tglMulai)}
@@ -596,6 +612,7 @@
     else if (kind === 'qt' && p.jenis === 'b2b' && Number(p.targetPeserta) < B2B_MIN) E.targetPeserta = `Penjualan B2B minimal ${B2B_MIN} peserta`;
     if (p.hargaJual === '' || p.hargaJual < 0) E.hargaJual = 'Harga jual / peserta wajib diisi';
     if (kind === 'qt' && p.jenis === 'b2b' && !p.company) E.company = 'Pilih Company';
+    if (kind === 'qt' && p.gratis && p.jenis === 'b2b') E.alasanGratis = 'Program gratis hanya untuk Penjualan Program Public';
     if (kind === 'qt' && !p.trainer) E.trainer = 'Pilih trainer'; // to be: wajib, untuk Surat Kerja Trainer
     if (kind === 'qt' && !p.asisten) E.asisten = 'Pilih asisten trainer'; // to be 12-11-2026: PJ-FR-30
     if (!posInt(p.jamPembelajaran)) E.jamPembelajaran = 'Jam Pembelajaran bilangan bulat > 0'; // wajib di Master Program dan Penjualan Program (PJ-FR-29, Q-PJ-25)
@@ -707,10 +724,12 @@
     if (c.profit < 0) w.push('Rugi — pendapatan belum menutup HPP.');
     if (c.bepPeserta === null) w.push('Titik impas tidak tercapai.');
     else if (c.bepPeserta > c.target) w.push(`Titik impas ${c.bepPeserta} peserta, di atas ${c.target} peserta.`);
+    if (pjGratis(rec)) w.length = 0; // [PGR] program gratis: rugi dan titik impas bukan peringatan
     const rows = sumRow('Durasi', `${rec.durasi} hari`) + sumRow('Target peserta', `${c.target} peserta`)
-      + sumRow('Harga jual', `${rp(c.harga)} / peserta`)
+      + (pjGratis(rec) ? sumRow('Harga jual', `Gratis${alasanGratisTxt(rec) ? ` · ${esc(alasanGratisTxt(rec))}` : ''}`) + sumRow('Total biaya program', rp(c.hpp))
+        : sumRow('Harga jual', `${rp(c.harga)} / peserta`)
       + sumRow('Pendapatan', rp(c.pendapatan)) + sumRow('HPP', rp(c.hpp)) + sumRow('Profit', rp(c.profit))
-      + sumRow('Titik impas', c.bepPeserta === null ? 'tidak tercapai' : `${c.bepPeserta} peserta`);
+      + sumRow('Titik impas', c.bepPeserta === null ? 'tidak tercapai' : `${c.bepPeserta} peserta`));
     openModal({
       title: 'Finalkan Penjualan Program',
       body: `<p>Setelah dikonfirmasi, Penjualan Program menjadi <b>Final</b> dan terkunci, lalu masuk ke <b>${NEXT[rec.jenis]}</b> untuk persiapan invoice (modul berikutnya, belum dibuat). Pastikan angka peserta dan harga sudah final.</p>

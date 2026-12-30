@@ -18,7 +18,7 @@
   const COA_SALES = ['Penjualan Konsultasi', 'Penjualan In House Training', 'Penjualan Public Training & Seminar', 'Penjualan HSE Pengujian'];
   const COA_SALES_NO = '0000-00-00';
   const coaSalesDefault = k => isB2bQtn(k) ? 'Penjualan In House Training' : 'Penjualan Public Training & Seminar';
-  const IVC_ST = { uninvoiced: 'Uninvoiced', invoiced: 'Invoiced' };
+  const IVC_ST = { uninvoiced: 'Uninvoiced', invoiced: 'Invoiced', gratis: 'Tanpa invoice (gratis)' };
   const QIVC = (n, t) => q(`Q-IVC-${String(n).padStart(2, '0')}`, t);
   db.inv = [];
   // Nomor invoice otomatis LM-I/AM/INV/MM/yy-zzz (awalan semula LMI/INV/, input/Master - Buat Program/2026-11-02-format-penomoran-penawaran-invoice/).
@@ -52,7 +52,8 @@
   const ivcDonePs = k => invOfQtn(k).flatMap(i => i.peserta);
   const ivcSisaPs = k => { const done = ivcDonePs(k); return dealRows(k).filter(r => !done.includes(r.id)); };
   // Dua status saja (input/Invoice & Pengajuan/2026-10-30-tab-invoiced-filter-jenis/): masih ada peserta Deal yang belum ditagih = Uninvoiced.
-  const ivcStatus = k => (isTop(k) ? (dealRows(k).length && ivcSisaTermin(k).length) : ivcSisaPs(k).length) ? 'uninvoiced' : 'invoiced';
+  // [PGR] quotation program gratis tidak pernah ditagih: status 'gratis', tidak masuk tab Uninvoiced dan tidak menghalangi Close Program.
+  const ivcStatus = k => qtnGratis(k) ? 'gratis' : (isTop(k) ? (dealRows(k).length && ivcSisaTermin(k).length) : ivcSisaPs(k).length) ? 'uninvoiced' : 'invoiced';
   const ivcBadge = s => `<span class="badge st-ivc-${s}">${IVC_ST[s]}</span>`;
   // Perlakuan PPN: dari Master Company; Personal = Perlakuan PPN peserta pemesan di Master Peserta (to be 16-12-2026, butir 10);
   // quotation tanpa PPN = Tanpa PPN (usulan, Q-IVC-07).
