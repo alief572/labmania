@@ -142,6 +142,80 @@ class AlokasiTest extends MasterTestCase
         $this->assertNull(RekeningKoranParser::formatFor('Bank Lain', 5));
     }
 
+    /** CSV BRI dengan data samaran; $ubah mengganti sel per [indeks baris][nama kolom], null pada baris menghapusnya. */
+    private function briCsv(string $sep = ',', array $ubah = []): string
+    {
+        $kolom = ['ID', 'NOREK', 'TGL_TRAN', 'TGL_EFEKTIF', 'JAM_TRAN', 'SEQ', 'DESK_TRAN', 'SALDO_AWAL_MUTASI', 'MUTASI_DEBET', 'MUTASI_KREDIT', 'SALDO_AKHIR_MUTASI', 'GLSIGN', 'TRUSER', 'KODE_TRAN',
+            'KODE_TRAN_TELLER', 'TRREMK', 'TLBDS1', 'TLBDS2', 'REMARK_CUSTOM'];
+        $rows = [
+            ['TGL_TRAN' => '2026-12-01 15:55:51', 'DESK_TRAN' => 'ATM 001 ESB:NBMB:01', 'SALDO_AWAL_MUTASI' => '1000000.63', 'MUTASI_DEBET' => '6500.00', 'MUTASI_KREDIT' => '.00', 'SALDO_AKHIR_MUTASI' => '993500.63', 'TLBDS1' => 'ESB:NBMB:01', 'REMARK_CUSTOM' => 'ATM 001'],
+            ['TGL_TRAN' => '2026-12-02 08:00:12', 'DESK_TRAN' => 'BFST PT CONTOH;WS_OB;1', 'SALDO_AWAL_MUTASI' => '993500.63', 'MUTASI_DEBET' => '.00', 'MUTASI_KREDIT' => '2000000.00', 'SALDO_AKHIR_MUTASI' => '2993500.63', 'TLBDS1' => 'ESB:BFST:02', 'REMARK_CUSTOM' => 'Transfer dari BANK UJI, PT - Contoh Sejahtera'],
+            ['TGL_TRAN' => '2026-12-03 07:52:54', 'DESK_TRAN' => 'PT UJI (INV/12/26-042)', 'SALDO_AWAL_MUTASI' => '2993500.63', 'MUTASI_DEBET' => '.00', 'MUTASI_KREDIT' => '500000.00', 'SALDO_AKHIR_MUTASI' => '3493500.63', 'TLBDS1' => 'INV/12/26-042)', 'REMARK_CUSTOM' => ''],
+        ];
+        $f = fopen('php://memory', 'w+');
+        fputcsv($f, $kolom, $sep, '"', '');
+        foreach ($rows as $i => $r) {
+            if (array_key_exists($i, $ubah) && $ubah[$i] === null) {
+                continue;
+            }
+            $r = array_merge(['NOREK' => '5550001112223'], $r, $ubah[$i] ?? []);
+            fputcsv($f, array_map(fn ($k) => $r[$k] ?? '', $kolom), $sep, '"', '');
+        }
+        fwrite($f, str_repeat($sep, count($kolom) - 1)."\r\n");
+        rewind($f);
+
+        return "\xEF\xBB\xBF".stream_get_contents($f);
+    }
+
+    private function bri(string $csv): array
+    {
+        return RekeningKoranParser::parse(RekeningKoranParser::read($this->tmp($csv)), RekeningKoranParser::BRI);
+    }
+
+    public function test_parser_bri_pemisah_koma_dan_titik_koma(): void
+    {
+        $p = $this->bri($this->briCsv(','));
+        $this->assertSame($p, $this->bri($this->briCsv(';')));
+        $this->assertSame([], $p['errors']);
+        $this->assertSame(['5550001112223', '2026-12-01', '2026-12-03', 1000000.63, 3493500.63, 2500000.0, 6500.0], [$p['header']['account_no'], $p['header']['periode_from'], $p['header']['periode_to'],
+            $p['header']['saldo_awal'], $p['header']['saldo_akhir'], $p['header']['total_debit'], $p['header']['total_credit']]);
+        $this->assertSame([0.0, 2000000.0, 500000.0], array_column($p['rows'], 'nominal_debit'));
+        $this->assertSame([6500.0, 0.0, 0.0], array_column($p['rows'], 'nominal_kredit'));
+        $this->assertSame(['ESB:NBMB:01', 'ESB:BFST:02', ''], array_column($p['rows'], 'reference_no'));
+        $this->assertSame(['ATM 001 ESB:NBMB:01', 'BFST PT CONTOH;WS_OB;1 | Transfer dari BANK UJI, PT - Contoh Sejahtera', 'PT UJI (INV/12/26-042)'], array_column($p['rows'], 'keterangan'));
+        foreach (['BRI', 'Bank BRI', 'PT Bank Rakyat Indonesia (Persero) Tbk'] as $nama) {
+            $this->assertSame(RekeningKoranParser::BRI, RekeningKoranParser::formatFor($nama, 5));
+        }
+        $this->assertNull(RekeningKoranParser::formatFor('Bank Brilian', 5));
+    }
+
+    public function test_parser_bri_melaporkan_berkas_bermasalah(): void
+    {
+        $this->assertStringContainsString('MUTASI_KREDIT', $this->bri(str_replace('MUTASI_KREDIT', 'X', $this->briCsv()))['errors'][1]);
+        $this->assertStringContainsString('Tanggal', $this->bri($this->briCsv(',', [1 => ['TGL_TRAN' => '12/02/2026 08:00']]))['errors'][3]);
+        $this->assertStringContainsString('Tanggal', $this->bri($this->briCsv(',', [1 => ['TGL_TRAN' => '2026-02-31']]))['errors'][3]);
+        // satu sel rusak tidak menular ke baris berikutnya
+        $koma = $this->bri($this->briCsv(';', [1 => ['SALDO_AKHIR_MUTASI' => '2993500,63']]))['errors'];
+        $this->assertSame([3], array_keys($koma));
+        $this->assertStringContainsString('SALDO_AKHIR_MUTASI', $koma[3]);
+        $this->assertStringContainsString('tidak cocok', $this->bri($this->briCsv(',', [1 => ['MUTASI_KREDIT' => '1.00']]))['errors'][3]);
+        $this->assertStringContainsString('tidak bersambung', $this->bri($this->briCsv(',', [1 => null]))['errors'][3]);
+    }
+
+    public function test_unggah_bri_lewat_endpoint(): void
+    {
+        $l = DB::table('list_bank')->insertGetId(['nama_bank' => 'Bank BRI']);
+        $bri = DB::table('ms_bank')->insertGetId(['bank' => (string) $l, 'rekening' => '005550001112223', 'nama' => 'PT LabMania', 'coa_bank' => '1101-02-04', 'deleted' => '0']);
+        $j = $this->login($this->maker)->post('/alokasi/preview', ['id_bank' => $bri, 'file' => UploadedFile::fake()->createWithContent('bri.csv', $this->briCsv(';'))])->assertOk()->json();
+        $this->assertSame([3, []], [count($j['rows']), $j['errors']]);
+        $this->upload($this->briCsv(';'), $bri)->assertSessionHasNoErrors();
+        $h = DB::table('tr_alokasi')->first();
+        $this->assertSame([2500000.0, 6500.0, 3493500.63], [(float) $h->total_debit, (float) $h->total_credit, (float) $h->saldo_akhir]);
+        $this->assertSame(3, DB::table('tr_alokasi_detail')->where('id_bank', $bri)->count());
+        $this->upload($this->bcaCsv(), $bri)->assertSessionHasErrors('file');
+        $this->assertSame(1, DB::table('tr_alokasi')->count());
+    }
+
     private function tmp(string $csv): string
     {
         $f = tempnam(sys_get_temp_dir(), 'alk');

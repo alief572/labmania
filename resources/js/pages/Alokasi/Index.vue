@@ -155,7 +155,7 @@ const statusLabel = (s: string) => (s === 'open' ? 'Open' : s === 'sebagian' ? '
                 <label>Bank <span class="req">*</span><select v-model="upForm.id_bank"><option value="">- Pilih bank -</option><option v-for="b in banks" :key="b.id" :value="b.id" :disabled="!b.supported">{{ b.label }}{{ b.supported ? '' : ' (format belum didukung)' }}</option></select></label>
                 <label>File CSV <span class="req">*</span><input type="file" accept=".csv,.txt" @change="onFile" /></label>
             </div>
-            <div class="al-warn" role="note"><b>PENTING: Ketentuan Format Tanggal File CSV.</b> Format benar: <code>31/07/2026</code> atau <code>2026-07-31</code>. Format salah: <code>08/05/2026</code> (terbaca 8 Mei) dan <code>07/31/2026</code>. Periksa tanggal di Excel sebelum menyimpan CSV.</div>
+            <div class="al-warn" role="note"><b>PENTING: Ketentuan Format Tanggal File CSV.</b> Format benar: <code>31/07/2026</code> atau <code>2026-07-31</code>. Format salah: <code>08/05/2026</code> (terbaca 8 Mei) dan <code>07/31/2026</code>. Periksa tanggal di Excel sebelum menyimpan CSV. <b>Khusus BRI:</b> simpan file <code>.xlsx</code> e-Statement sebagai CSV tanpa mengubah format tanggal (<code>2026-07-31 15:55:51</code>) dan angka (<code>6500.00</code>).</div>
             <p v-if="loadingPrev" class="muted">Membaca berkas…</p>
             <p v-if="prevError || upForm.errors.file || upForm.errors.id_bank" class="error" role="alert">{{ prevError || upForm.errors.file || upForm.errors.id_bank }}</p>
             <template v-if="prev">

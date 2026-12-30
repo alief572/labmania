@@ -11,7 +11,7 @@ Penomoran memakai awalan **ALK-**. Penanda: `[RE-K]` dibaca dari kode Sendigs, `
 
 ## 1. Ringkasan
 
-Alokasi adalah alokasi **baris rekening koran bank**, bukan alokasi pembayaran ke invoice. Pengguna mengunggah CSV rekening koran (BCA, OCBC); tiap baris transaksi lalu di-**split** ke satu atau lebih jenis: 1 Penerimaan Piutang, 2 Unlocated Penerimaan, 3 Pengembalian Kasbon, 4 Mutasi, 5 Transaksi Bank, 6 Pembayaran, 7 Alokasi Kalibrasi, 8 Deposit. **Alokasi tidak menjurnal dan tidak punya approval**; jurnal lahir di modul lanjutan yang belum ada. Jenis 3-7 hanya tampil di daftar penampung read-only, seperti Sendigs `[KEP]`.
+Alokasi adalah alokasi **baris rekening koran bank**, bukan alokasi pembayaran ke invoice. Pengguna mengunggah CSV rekening koran (BCA, OCBC, BRI); tiap baris transaksi lalu di-**split** ke satu atau lebih jenis: 1 Penerimaan Piutang, 2 Unlocated Penerimaan, 3 Pengembalian Kasbon, 4 Mutasi, 5 Transaksi Bank, 6 Pembayaran, 7 Alokasi Kalibrasi, 8 Deposit. **Alokasi tidak menjurnal dan tidak punya approval**; jurnal lahir di modul lanjutan yang belum ada. Jenis 3-7 hanya tampil di daftar penampung read-only, seperti Sendigs `[KEP]`.
 
 ## 2. Aktor dan hak menu (tidak diberikan otomatis)
 
@@ -26,7 +26,7 @@ Alokasi adalah alokasi **baris rekening koran bank**, bukan alokasi pembayaran k
 |---|---|---|
 | ALK-FR-01 | Daftar transaksi bank (server-side): No, Tanggal Transaksi Bank, Bank, Keterangan, Total Debit, Total Credit, Saldo Akhir, Status Alokasi (Open, Sebagian dengan sisa, Selesai, badge jenis), Action (Alokasi, Lihat detail); filter Start, End, Bank, cari, Reset | `[RE-K]` index |
 | ALK-FR-02 | **Upload Rekening Koran**: pilih bank (master), pilih CSV; **pratinjau tanpa menyimpan** (periode, rekening, baris, galat per baris merah, peringatan, 3 transaksi terakhir bank); Proses nonaktif sampai tidak ada galat; kotak "PENTING: Ketentuan Format Tanggal" | `[RE-K]` |
-| ALK-FR-03 | Format parser dari **master bank** (BCA, OCBC); bank lain ditolak; CSV `,` atau `;`; tanggal `d/m/Y`, `d-m-Y`, `Y-m-d`; baris PEND dan tanggal tidak valid dilaporkan sebagai galat | `[RE-K]` + `[USULAN]` |
+| ALK-FR-03 | Format parser dari **master bank** (BCA, OCBC, BRI); bank lain ditolak; CSV `,` atau `;`; tanggal `d/m/Y`, `d-m-Y`, `Y-m-d`; baris PEND dan tanggal tidak valid dilaporkan sebagai galat. **BRI** (e-Statement BRImo `.xlsx` disimpan sebagai CSV): kolom dibaca menurut nama header (`TGL_TRAN`, `DESK_TRAN`, `MUTASI_KREDIT` = uang masuk, `MUTASI_DEBET` = uang keluar, `SALDO_AKHIR_MUTASI`, referensi `ESB:` dari `TLBDS1`); tanggal hanya `Y-m-d` dengan atau tanpa jam; angka bertitik desimal tanpa koma; saldo harus cocok dan bersambung antarbaris | `[RE-K]` + `[USULAN]` |
 | ALK-FR-04 | Proses menyimpan header (nomor `NNN/RKN-KRG/<romawi>/<yy>`), baris, dan log dalam satu transaksi; server **membaca ulang berkas**, bukan hasil pratinjau klien; berkas asli disimpan privat bersama hash | `[RE-K]` + `[USULAN]` |
 | ALK-FR-05 | **Alokasi Manual**: satu baris (bank, tanggal, keterangan, referensi, cheque, debit atau kredit, saldo) dengan hak `tambah` (bukan `is_admin`) | `[RE-K]` + `[USULAN]` |
 | ALK-FR-06 | **Split**: satu atau lebih baris jenis (1-8) dan nominal; total harus sama dengan sisa transaksi (±0,01); status "Sesuai ✓"; simpan menandai transaksi dialokasikan dan menutup header bila semua baris selesai | `[RE-K]` |
@@ -81,6 +81,6 @@ Unlocated Penerimaan dan jurnalnya, Penerimaan Piutang, Kwitansi Deposit, Jurnal
 | Q-ALK-01 | Setelah modul Penerimaan ada: arah dana per jenis dijadikan blokir, atau tetap peringatan? |
 | Q-ALK-02 | Kapan jenis 3 disambung ke Verifikasi Pengembalian Kasbon (spec Sendigs AP-R-23/24 belum terbangun; jurnal Dr bank / Cr 1103-01-14)? Sendigs kini hanya memverifikasi bukti transfer pemohon. |
 | Q-ALK-03 | COA Penerimaan Belum Teridentifikasi (Sendigs `2105-01-05`, belum dikonfirmasi Accounting) untuk Unlocated kelak. |
-| Q-ALK-04 | Format bank lain selain BCA dan OCBC? |
+| Q-ALK-04 | Format bank lain selain BCA, OCBC, dan BRI? |
 | Q-ALK-05 | Rollback split (sebagian Sendigs: hanya jenis 2) diperlukan? |
 | Q-ALK-06 | Sendigs ada inkonsistensi COA piutang kelebihan kasbon (`1103-01-15` didebit, `1103-01-14` dikredit); mana yang berlaku di Labmania? |

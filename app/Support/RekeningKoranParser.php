@@ -6,6 +6,7 @@ namespace App\Support;
  * Parser rekening koran CSV per bank (specs/docs-to-be/fr-nfr-alokasi.md, USULAN menunggu BA; asal perilaku: RE Rekening_koran_parser Sendigs).
  * Format BCA (header "No. rekening : ", data mulai baris ke-8, kolom Tanggal, Keterangan, Cabang, Mutasi "1,000.00 CR|DB", Saldo) dan OCBC (header "PERIOD :", data mulai baris ke-11,
  * kolom Tanggal, -, Ref, Cheque, Keterangan, Kredit, Debit, Saldo). Konvensi Sendigs dipertahankan: nominal_debit = uang masuk (CR), nominal_kredit = uang keluar (DB).
+ * Format BRI (e-Statement BRImo disimpan sebagai CSV, bukan dari Sendigs): header kolom di baris 1, dibaca menurut nama kolom; lihat bri().
  * Beda dari Sendigs: format dipilih dari master bank (bukan kiriman klien), baris pendek tidak memicu notice, tanggal ketat (d/m/Y, d-m-Y, Y-m-d), baris tanpa tanggal valid dilaporkan
  * sebagai galat (Sendigs menyimpan teks apa adanya), dan baris PEND (transaksi pending) tidak dapat dialokasikan.
  */
@@ -15,7 +16,11 @@ class RekeningKoranParser
 
     public const OCBC = 'ocbc';
 
-    /** Format parser dari baris master bank: dikenali dari nama bank (BCA/Central Asia, OCBC/NISP) atau id list_bank bawaan Sendigs (7 dan 22). */
+    public const BRI = 'bri';
+
+    private const BRI_KOLOM = ['NOREK', 'TGL_TRAN', 'DESK_TRAN', 'SALDO_AWAL_MUTASI', 'MUTASI_DEBET', 'MUTASI_KREDIT', 'SALDO_AKHIR_MUTASI', 'TLBDS1', 'REMARK_CUSTOM'];
+
+    /** Format parser dari baris master bank: dikenali dari nama bank (BCA/Central Asia, OCBC/NISP, BRI/Bank Rakyat Indonesia) atau id list_bank bawaan Sendigs (7 dan 22). */
     public static function formatFor(?string $namaBank, mixed $idBank): ?string
     {
         $n = mb_strtolower((string) $namaBank);
@@ -24,6 +29,9 @@ class RekeningKoranParser
         }
         if (str_contains($n, 'bca') || str_contains($n, 'central asia')) {
             return self::BCA;
+        }
+        if (preg_match('/\bbri\b|\bbank rakyat indonesia\b/', $n) === 1) {
+            return self::BRI;
         }
 
         return match ((string) $idBank) {
@@ -86,6 +94,11 @@ class RekeningKoranParser
         $h = ['account_no' => '', 'periode_from' => null, 'periode_to' => null, 'saldo_awal' => null, 'total_debit' => null, 'total_credit' => null, 'saldo_akhir' => null];
         $rows = [];
         $errors = [];
+        if ($format === self::BRI) {
+            ['header' => $bri, 'rows' => $rows, 'errors' => $errors] = self::bri($csv);
+            $h = array_merge($h, $bri);
+            $csv = []; // sudah dibaca; lanjut ke hash dan total di bawah
+        }
         foreach ($csv as $i => $item) {
             $line = $i + 1;
             $c = fn (int $k) => isset($item[$k]) ? trim((string) $item[$k]) : '';
@@ -179,6 +192,85 @@ class RekeningKoranParser
         }
         $h['total_debit'] ??= array_sum(array_column($rows, 'nominal_debit'));
         $h['total_credit'] ??= array_sum(array_column($rows, 'nominal_kredit'));
+
+        return ['header' => $h, 'rows' => $rows, 'errors' => $errors];
+    }
+
+    /**
+     * BRI: tanggal wajib Y-m-d (jam dibuang) dan angka wajib bertitik desimal tanpa koma, karena Excel dapat menukar tanggal/bulan atau menulis "229761348,63".
+     * Saldo tiap baris harus cocok dengan mutasinya dan bersambung dari baris sebelumnya, sehingga baris yang hilang atau berubah ketahuan.
+     *
+     * @param  list<list<string>>  $csv
+     * @return array{header:array<string,mixed>,rows:list<array<string,mixed>>,errors:array<int,string>}
+     */
+    private static function bri(array $csv): array
+    {
+        $kolom = array_flip(array_map(fn ($v) => strtoupper(trim((string) $v)), $csv[0] ?? []));
+        $hilang = array_filter(self::BRI_KOLOM, fn ($k) => ! isset($kolom[$k]));
+        if ($hilang !== []) {
+            return ['header' => [], 'rows' => [], 'errors' => [1 => 'Bukan format CSV BRI, kolom tidak ditemukan: '.implode(', ', $hilang)]];
+        }
+        $h = [];
+        $rows = [];
+        $errors = [];
+        $sen = fn (float $v): int => (int) round($v * 100);
+        $saldoSebelum = null;
+        foreach (array_slice($csv, 1, null, true) as $i => $item) {
+            $line = $i + 1;
+            if (trim(implode('', $item)) === '') {
+                continue;
+            }
+            $c = fn (string $k) => trim((string) ($item[$kolom[$k]] ?? ''));
+            $angka = [];
+            foreach (['SALDO_AWAL_MUTASI', 'MUTASI_DEBET', 'MUTASI_KREDIT', 'SALDO_AKHIR_MUTASI'] as $k) {
+                $angka[$k] = preg_match('/^-?(\d+(\.\d+)?|\.\d+)$/', $c($k)) === 1 ? (float) $c($k) : null;
+            }
+            [$awal, $keluar, $masuk, $akhir] = array_values($angka);
+            $sebelum = $saldoSebelum;
+            $saldoSebelum = $akhir;
+            $salah = array_keys($angka, null, true);
+            if ($salah !== []) {
+                $errors[$line] = $salah[0].' bukan angka yang valid ('.$c($salah[0]).'); gunakan titik desimal tanpa pemisah ribuan';
+
+                continue;
+            }
+            $tgl = preg_match('/^(\d{4}-\d{2}-\d{2})( \d{1,2}:\d{2}(:\d{2})?)?$/', $c('TGL_TRAN'), $m) === 1 ? self::date($m[1]) : null;
+            if ($tgl === null) {
+                $errors[$line] = 'Tanggal tidak valid ('.$c('TGL_TRAN').'); format BRI harus YYYY-MM-DD';
+
+                continue;
+            }
+            if ($keluar < 0 || $masuk < 0) {
+                $errors[$line] = 'Mutasi tidak boleh minus';
+
+                continue;
+            }
+            if ($sen($awal) - $sen($keluar) + $sen($masuk) !== $sen($akhir)) {
+                $errors[$line] = 'Saldo akhir tidak cocok dengan saldo awal dan mutasi';
+
+                continue;
+            }
+            if ($sebelum !== null && $sen($sebelum) !== $sen($awal)) {
+                $errors[$line] = 'Saldo tidak bersambung dengan baris sebelumnya; mungkin ada transaksi yang hilang';
+
+                continue;
+            }
+            $h['account_no'] ??= $c('NOREK');
+            $h['saldo_awal'] ??= $awal;
+            $h['saldo_akhir'] = $akhir;
+            $h['periode_from'] = min($h['periode_from'] ?? $tgl, $tgl);
+            $h['periode_to'] = max($h['periode_to'] ?? $tgl, $tgl);
+            if ($keluar <= 0 && $masuk <= 0) {
+                continue;
+            }
+            $ket = $c('DESK_TRAN');
+            $remark = $c('REMARK_CUSTOM');
+            if ($remark !== '' && ! str_contains($ket, $remark)) {
+                $ket = $ket === '' ? $remark : $ket.' | '.$remark;
+            }
+            $rows[] = ['line' => $line, 'tanggal_transaksi' => $tgl, 'keterangan' => $ket, 'cabang' => '', 'nominal_debit' => $masuk, 'nominal_kredit' => $keluar,
+                'saldo' => $akhir, 'reference_no' => str_starts_with($c('TLBDS1'), 'ESB:') ? $c('TLBDS1') : '', 'cheque_no' => ''];
+        }
 
         return ['header' => $h, 'rows' => $rows, 'errors' => $errors];
     }

@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Alokasi rekening koran bank (specs/docs-to-be/fr-nfr-alokasi.md, USULAN menunggu BA; asal perilaku: RE modul alokasi Sendigs).
- * Pengguna mengunggah CSV rekening koran (BCA, OCBC); tiap baris di-split ke jenis alokasi 1-8. Alokasi tidak menjurnal dan tidak punya approval; jenis 1, 2, 8 belum punya modul lanjutan
+ * Pengguna mengunggah CSV rekening koran (BCA, OCBC, BRI); tiap baris di-split ke jenis alokasi 1-8. Alokasi tidak menjurnal dan tidak punya approval; jenis 1, 2, 8 belum punya modul lanjutan
  * (Penerimaan Piutang, Unlocated, Deposit) dan jenis 3-7 hanya muncul di daftar penampung, seperti Sendigs.
  * Beda dari Sendigs: izin per aksi, query terparameter, bank dan format parser dari master (bukan kiriman klien), preview tidak menyimpan dan simpan membaca ulang berkas di server,
  * nomor dikunci + UNIQUE, split dikunci baris, berkas CSV privat (Sendigs: folder publik, tipe bebas, tidak dibuang), tanpa fitur legacy approve/update/delete pending.
@@ -107,7 +107,7 @@ class Alokasi
     public static function preview(mixed $file, mixed $idBank): array
     {
         $bank = self::bank($idBank);
-        $format = $bank['format'] ?? self::fail('id_bank', 'Format rekening koran untuk bank ini belum didukung (BCA dan OCBC).');
+        $format = $bank['format'] ?? self::fail('id_bank', 'Format rekening koran untuk bank ini belum didukung (BCA, OCBC, dan BRI).');
         $file = self::checkFile($file);
         $parsed = RekeningKoranParser::parse(RekeningKoranParser::read($file->getRealPath()), $format);
         $warnings = [];
@@ -167,7 +167,7 @@ class Alokasi
     public static function import(mixed $file, mixed $idBank): object
     {
         $bank = self::bank($idBank);
-        $format = $bank['format'] ?? self::fail('id_bank', 'Format rekening koran untuk bank ini belum didukung (BCA dan OCBC).');
+        $format = $bank['format'] ?? self::fail('id_bank', 'Format rekening koran untuk bank ini belum didukung (BCA, OCBC, dan BRI).');
         $file = self::checkFile($file);
         $parsed = RekeningKoranParser::parse(RekeningKoranParser::read($file->getRealPath()), $format);
         if ($parsed['errors'] !== []) {
