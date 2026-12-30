@@ -244,9 +244,10 @@ const statusLabel = (s: string) => (s === 'open' ? 'Open' : s === 'sebagian' ? '
 .al-del { color: #9C2636; border-color: #E3B4BA; font-size: 18px; line-height: 1; }
 .al-del:disabled { opacity: .45; cursor: not-allowed; }
 .al-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-bottom: 12px; }
-.al-form label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-70); }
+.al-form label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-70); }
 .al-form .full { grid-column: 1 / -1; }
-.al-form input, .al-form select { margin: 0; width: 100%; }
+.al-form input, .al-form select { margin: 5px 0 0; width: 100%; }
+.al-form small { display: block; margin-top: 5px; }
 .al-warn { margin: 0 0 12px; padding: 10px 14px; background: #FBEDEF; border: 1px solid #E3B4BA; border-left: 4px solid #9C2636; border-radius: 6px; color: #7B1C2A; font-size: 13px; }
 .al-dup { margin: 8px 0; padding: 8px 12px; background: #FFF8E8; border: 1px solid #E8CF8E; border-left: 4px solid #D99A1E; border-radius: 6px; color: #6B4A00; font-size: 13px; }
 .al-sum { margin: 10px 0; font-size: 13px; }
