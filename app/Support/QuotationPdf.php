@@ -34,8 +34,8 @@ class QuotationPdf
             $q['id_template_konfirmasi'] ? (array) DB::table('ms_template_konfirmasi')->where('id', $q['id_template_konfirmasi'])->first() : []];
     }
 
-    /** Tanda tangan sales (KRL-9) sebagai data URI; null bila belum diunggah atau berkas tidak sah, sehingga blok tetap kosong untuk tanda tangan basah. */
-    private static function signature(?string $stored): ?string
+    /** Tanda tangan Master User (sales KRL-9, pembuat Invoice IVC-FR-22) sebagai data URI; null bila belum diunggah atau berkas tidak sah, sehingga blok tetap kosong untuk tanda tangan basah. */
+    public static function signature(?string $stored): ?string
     {
         if (! $stored) {
             return null;

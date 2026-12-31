@@ -90,7 +90,7 @@ trait Phase5Scenarios
 
     private function invoice5(bool $paid = false, string $perlakuan = 'PKP'): object
     {
-        $id = Invoice::save($this->ids5['so'], ['tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR5', 'coa_penjualan' => 902, 'perlakuan_ppn' => $perlakuan]);
+        $id = Invoice::save($this->ids5['so'], ['nomor' => 'INV5/'.(DB::table('invoice')->count() + 1), 'tgl_jatuh_tempo' => '2026-11-14', 'pembeli' => ['nama' => 'Pembeli Uji', 'alamat' => 'Alamat Uji', 'nomor' => '3275000000000001'], 'tanggal' => '2026-11-14', 'no_faktur' => 'FAKTUR5', 'coa_penjualan' => 902, 'perlakuan_ppn' => $perlakuan]);
         if ($paid) {
             Invoice::record($id, ['tanggal' => '2026-11-14', 'keterangan' => 'Lunas']);
         }

@@ -77,7 +77,7 @@ class ProgramCancelMysqlTest extends MysqlTestCase
 
     public function test_batal_final_dengan_invoice_dibayar_membuat_refund_dan_membebaskan_surat_tugas(): void
     {
-        $invoice = Invoice::row(Invoice::save($this->ids5['so'], ['tanggal' => '2026-11-14', 'no_faktur' => 'F', 'coa_penjualan' => DB::table('coa_master')->value('id'), 'perlakuan_ppn' => 'PKP']));
+        $invoice = Invoice::row(Invoice::save($this->ids5['so'], ['nomor' => 'INV-BATAL-1', 'tgl_jatuh_tempo' => '2026-11-14', 'pembeli' => ['nama' => 'Pembeli Uji', 'alamat' => 'Alamat Uji', 'nomor' => '3275000000000001'], 'tanggal' => '2026-11-14', 'no_faktur' => 'F', 'coa_penjualan' => DB::table('coa_master')->value('id'), 'perlakuan_ppn' => 'PKP']));
         Invoice::record($invoice->id, ['tanggal' => '2026-11-14', 'keterangan' => 'Lunas']);
         $this->post('/penjualan-program/'.$this->ids5['p'].'/batalkan', ['alasan' => 'Klien membatalkan'])->assertSessionHasNoErrors();
 

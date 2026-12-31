@@ -47,7 +47,7 @@
     <tr><td style="{{ $isi }}">Lebih Bayar</td><td align="right" style="{{ $isi }}">0</td></tr>
 </table>
 <div style="clear:both;height:18mm;"></div>
-@include('pdf.ttd-finance', ['nilai' => $nilai, 'nama' => $issuer['penanda_tangan'], 'satuBaris' => true])
+@include('pdf.ttd-finance', ['nilai' => $nilai, 'pembuat' => $pembuat, 'satuBaris' => true])
 @else
 <h3 style="text-align:center;margin:0;">KUITANSI</h3><div style="text-align:center;">({{ $invoice->no_kuitansi }})</div>
 <table style="margin-top:4mm;"><tr><td style="{{ $sel }}"><b>Tanggal</b></td><td style="{{ $sel }}">: {{ $pdf->tgl($tgl) }}</td></tr><tr><td style="{{ $sel }}"><b>Kepada</b></td><td style="{{ $sel }}">: {{ $kepada }}</td></tr></table>
@@ -55,5 +55,5 @@
 <table style="margin-left:6mm;"><tr><td style="{{ $sel }}"><b>Jumlah pembayaran</b></td><td style="{{ $sel }}">: Rp. {{ $angka($nilai) }}</td></tr>
     <tr><td style="{{ $sel }}"><b>Keperluan</b></td><td style="{{ $sel }}">: Pembayaran invoice {{ $invoice->nomor }} · {{ $judul }} · {{ $pdf->rentang($p['tgl_mulai'], $p['tgl_selesai']) }}</td></tr></table>
 <p style="margin-left:6mm;">Terima kasih atas kepercayaan Anda yang telah menggunakan layanan dari kami.</p>
-@include('pdf.ttd-finance', ['nilai' => $nilai, 'nama' => $issuer['penanda_tangan'], 'kanan' => true])
+@include('pdf.ttd-finance', ['nilai' => $nilai, 'pembuat' => $pembuat, 'kanan' => true])
 @endif

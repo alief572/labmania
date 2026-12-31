@@ -10,14 +10,12 @@ import { money, type Snapshot, type Journal } from '../../types/salesOrder';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
-const props = defineProps<{ source: Omit<Snapshot, 'produk'> & { amounts: Record<string, string>; termin?: { ke: number; dari: number; persen: string; keterangan: string } | null }; coa: number | ''; accounts: { id: number; no_perkiraan: string; nama: string; kdcab: string }[]; journal: Journal[]; saran: { bulan: number; tahun: string; nomor_urut: number }; configurationErrors: Record<string, string[]>; tanggal: string }>();
-const form = useForm({ id_sales_order: props.source.so.id, termin_ke: props.source.termin?.ke ?? '', tanggal: props.tanggal, no_faktur: '', coa_penjualan: props.coa, perlakuan_ppn: props.source.perlakuan_ppn, ...props.saran });
-// Saran ikut Tanggal Invoice selama Finance belum mengubah nomornya.
-const manual = ref(false);
-watch(() => props.saran, (saran) => { if (!manual.value) Object.assign(form, saran); });
-const nomorSaran = computed(() => `LM-I/AM/INV/${String(props.saran.bulan).padStart(2, '0')}/${props.saran.tahun}-${String(props.saran.nomor_urut).padStart(3, '0')}`);
-const nomor = computed(() => `LM-I/AM/INV/${String(form.bulan).padStart(2, '0')}/${String(form.tahun).padStart(2, '0')}-${String(form.nomor_urut).padStart(3, '0')}`);
-const save = () => confirmation.form(form, 'post', '/invoicing', { title: 'Buat Invoice dari Sales Order?', text: `${props.source.so.nomor}: ${money(props.source.amounts.total_tagihan)}. Nomor ${nomor.value}. Perlakuan PPN ${treatmentLabels[props.source.quotation.is_ppn ? form.perlakuan_ppn : 'NON']}. Periksa tanggal, nomor, dan COA sebelum menyimpan.`, confirmLabel: 'Ya, buat Invoice' });
+const props = defineProps<{ source: Omit<Snapshot, 'produk'> & { amounts: Record<string, string>; termin?: { ke: number; dari: number; persen: string; keterangan: string } | null }; coa: number | ''; accounts: { id: number; no_perkiraan: string; nama: string; kdcab: string }[]; journal: Journal[]; nomorTerakhir: string | null; pembeli: { nama: string; alamat: string; jenis: string; nomor: string; id_customer: string | null; sumber: string }; configurationErrors: Record<string, string[]>; tanggal: string }>();
+const form = useForm({ id_sales_order: props.source.so.id, termin_ke: props.source.termin?.ke ?? '', tanggal: props.tanggal, tgl_jatuh_tempo: props.tanggal, nomor: '', no_faktur: '', keterangan_tambahan: '', coa_penjualan: props.coa, perlakuan_ppn: props.source.perlakuan_ppn, pembeli: { nama: props.pembeli.nama, alamat: props.pembeli.alamat, nomor: props.pembeli.nomor } });
+// Jatuh Tempo mengikuti Tanggal Invoice sampai diubah Finance.
+const tempoDiubah = ref(false);
+watch(() => form.tanggal, (tanggal) => { if (!tempoDiubah.value || form.tgl_jatuh_tempo < tanggal) form.tgl_jatuh_tempo = tanggal; });
+const save = () => confirmation.form(form, 'post', '/invoicing', { title: 'Buat Invoice dari Sales Order?', text: `${props.source.so.nomor}: ${money(props.source.amounts.total_tagihan)}. Nomor ${form.nomor}. Perlakuan PPN ${treatmentLabels[props.source.quotation.is_ppn ? form.perlakuan_ppn : 'NON']}. Periksa tanggal, nomor, dan COA sebelum menyimpan.`, confirmLabel: 'Ya, buat Invoice' });
 const b2b = computed(() => props.source.program.jenis === 'b2b');
 const sectionStart = computed(() => b2b.value ? 2 : 1);
 const recipient = computed(() => props.source.quotation.tujuan === 'company' ? props.source.company?.name_customer || props.source.quotation.kepada_nama : props.source.peserta[0]?.nama || props.source.quotation.kepada_nama);
@@ -28,7 +26,7 @@ const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: 
     <Head title="Add Invoicing" />
     <AppLayout title="Add Invoicing" full-width>
         <div class="pf-formbar"><Link class="kt-btn" :href="appUrl('/invoicing')">Kembali</Link><h1>Add Invoicing</h1><span class="ref">IVC-FR-04 – IVC-FR-11</span><TutorialButton /></div>
-        <div class="notice invoice-context"><p>No. Program <span class="code">{{ source.program.nomor }}</span> <span class="tag" :class="b2b ? 'tag-b2b' : 'tag-public'">{{ b2b ? 'B2B' : 'Public' }}</span> &middot; {{ source.judul }}</p><p>Sales Order <span class="code">{{ source.so.nomor }}</span> &middot; Quotation <span class="code">{{ source.quotation.nomor }}</span> &middot; {{ source.peserta.length }} peserta deal <template v-if="source.perlakuan_ppn">&middot; {{ source.termin ? 'nilai tagihan termin' : 'nilai tagihan' }} <b>{{ money(source.amounts.total_tagihan) }}</b></template></p></div>
+        <div class="notice invoice-context"><p>No. Program <span class="code">{{ source.program.nomor }}</span> <span class="tag" :class="b2b ? 'tag-b2b' : 'tag-public'">{{ b2b ? 'B2B' : 'Public' }}</span> &middot; {{ source.judul }}</p><p>No. SO <span class="code">{{ source.so.nomor }}</span> &middot; No. Penawaran <span class="code">{{ source.quotation.nomor }}</span> &middot; {{ source.peserta.length }} peserta deal <template v-if="source.perlakuan_ppn">&middot; {{ source.termin ? 'nilai tagihan termin' : 'nilai tagihan' }} <b>{{ money(source.amounts.total_tagihan) }}</b></template></p></div>
         <form class="invoice-create" @submit.prevent="save">
             <p v-for="error in form.errors" :key="error" class="error" role="alert">{{ error }}</p>
             <section class="panel"><h2><span class="section-number">1</span> Data Invoice</h2>
@@ -40,12 +38,19 @@ const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: 
                     <div v-else class="field"><span>Perlakuan PPN</span><div class="ro muted">Tanpa PPN</div></div>
                 </div><div class="invoice-fields">
                     <label><span>Tanggal Invoice<span class="req" aria-hidden="true"> *</span></span><input v-model="form.tanggal" type="date" required @change="preview" /></label>
-                    <div class="field" @input="manual = true"><span>Nomor Invoice</span>
-                        <div class="invoice-nomor"><span class="code">LM-I/AM/INV/</span><input v-model.number="form.bulan" type="number" min="1" max="12" required aria-label="Bulan" /><span>/</span><input v-model="form.tahun" inputmode="numeric" pattern="[0-9]{2}" maxlength="2" required aria-label="Tahun, 2 digit" /><span>-</span><input v-model.number="form.nomor_urut" type="number" min="1" max="99999" required aria-label="Nomor urut" /></div>
-                        <small class="muted">LM-I/AM/INV/ dari sistem; isi bulan, tahun, dan nomor. Saran nomor berikutnya: {{ nomorSaran }}</small></div>
+                    <label><span>Tanggal Jatuh Tempo<span class="req" aria-hidden="true"> *</span></span><input v-model="form.tgl_jatuh_tempo" type="date" :min="form.tanggal" required @input="tempoDiubah = true" /><small class="muted">Mengikuti Tanggal Invoice sampai diubah</small></label>
+                    <label><span>Nomor Invoice<span class="req" aria-hidden="true"> *</span></span><input v-model="form.nomor" maxlength="50" required autocomplete="off" placeholder="Nomor sesuai format Finance" /><small class="muted">Diisi lengkap oleh Finance, tidak boleh sama dengan invoice lain.<template v-if="nomorTerakhir"> Terakhir dibuat: <span class="code">{{ nomorTerakhir }}</span></template></small></label>
                     <label v-if="source.quotation.is_ppn">Nomor Faktur (opsional)<input v-model="form.no_faktur" maxlength="100" placeholder="Boleh diisi setelah faktur terbit" /></label>
                     <div v-else class="field"><span>Nomor Faktur</span><div class="ro muted">Tidak perlu: tanpa PPN</div></div>
                 </div></div>
+                <template v-if="source.quotation.is_ppn"><h3 class="invoice-sub">Data Pembeli sesuai NPWP <small class="muted">dicetak di invoice; perubahan ikut tersimpan ke {{ pembeli.sumber }}</small></h3>
+                <div class="invoice-head"><div class="invoice-fields">
+                    <label><span>Nama<span class="req" aria-hidden="true"> *</span></span><input v-model="form.pembeli.nama" maxlength="254" required :readonly="!pembeli.id_customer" placeholder="Nama sesuai NPWP" /><small v-if="!pembeli.id_customer" class="muted">Nama peserta; diubah di Master Peserta</small></label>
+                    <label><span>{{ pembeli.jenis }}<span class="req" aria-hidden="true"> *</span></span><input v-model="form.pembeli.nomor" maxlength="30" required inputmode="numeric" :placeholder="pembeli.jenis === 'NIK' ? '16 digit' : '15 atau 16 digit'" /></label>
+                </div><div class="invoice-fields">
+                    <label><span>Alamat<span class="req" aria-hidden="true"> *</span></span><textarea v-model="form.pembeli.alamat" rows="4" maxlength="254" required placeholder="Alamat sesuai NPWP"></textarea></label>
+                </div></div></template>
+                <label class="invoice-ket"><span>Keterangan tambahan <span class="muted">(opsional)</span></span><textarea v-model="form.keterangan_tambahan" rows="2" maxlength="500" placeholder="mis. No PO customer: PO/2026/123"></textarea><small class="muted">Dicetak sebagai butir terakhir Keterangan hanya bila diisi. Dapat diubah setelah invoice dibuat.</small></label>
             </section>
             <section v-if="b2b" class="panel"><h2><span class="section-number">2</span> Cara Tagih</h2><p>Quotation <b>all-in ke company</b>: satu invoice untuk seluruh {{ source.peserta.length }} peserta Deal.</p></section>
             <section class="panel"><h2><span class="section-number">{{ sectionStart + 1 }}</span> Rincian Tagihan</h2>
@@ -64,8 +69,9 @@ const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: 
 </template>
 
 <style scoped>
-.invoice-nomor { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-.invoice-nomor input { width: 5.5rem; }
+.invoice-sub { margin: 20px 0 12px; font-size: 14px; }
+.invoice-sub small { font-weight: 400; }
+.invoice-ket { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
 .invoice-context { display: block; }
 .invoice-context p { margin: 0; }
 .invoice-context p + p { margin-top: 8px; }

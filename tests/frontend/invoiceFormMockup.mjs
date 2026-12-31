@@ -12,7 +12,7 @@ code = code.replace(/import \{ useConfirmedMutation \} from [^;]+;/, 'const useC
 code = code.replace(/import \{ Head, Link, router, useForm \} from ['"]@inertiajs\/vue3['"];?/, `import {useForm} from '${import.meta.resolve('@inertiajs/vue3')}'; const Head={render:()=>null}, Link={inheritAttrs:false,setup:(_,{slots})=>()=>slots.default?.()}, router={};`);
 code = code.replace(/from (['"])([^'"]+)\1/g, (_, quote, path) => `from '${path.startsWith('.') ? new URL(path + '.ts', file).href : import.meta.resolve(path)}'`);
 const component = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)).default;
-const fixture = () => ({ source: { so: { id: 7, nomor: 'SO-7' }, quotation: { nomor: 'Q-7', tujuan: 'personal', kepada_nama: 'Penerima', alamat: '<Alamat>', up_nama: '', skema_harga: 'peserta', is_ppn: 1, harga_peserta: '800000', diskon: '0', harga_allin: '10000000' }, program: { id: 3, nomor: 'PJP-3', jenis: 'public' }, judul: '<Judul>', company: null, peserta: [{id:1,nama:'Peserta Satu'}, {id:2,nama:'Peserta Dua'}], amounts: { penjualan: '123456' }, perlakuan_ppn: 'PKP', termin: null }, coa: 12, accounts: [{id:12,no_perkiraan:'4101-01-03',nama:'Penjualan sah',kdcab:''}], journal: [], configurationErrors: {}, tanggal:'2026-11-21' });
+const fixture = () => ({ source: { so: { id: 7, nomor: 'SO-7' }, quotation: { nomor: 'Q-7', tujuan: 'personal', kepada_nama: 'Penerima', alamat: '<Alamat>', up_nama: '', skema_harga: 'peserta', is_ppn: 1, harga_peserta: '800000', diskon: '0', harga_allin: '10000000' }, program: { id: 3, nomor: 'PJP-3', jenis: 'public' }, judul: '<Judul>', company: null, peserta: [{id:1,nama:'Peserta Satu'}, {id:2,nama:'Peserta Dua'}], amounts: { penjualan: '123456' }, perlakuan_ppn: 'PKP', termin: null }, coa: 12, accounts: [{id:12,no_perkiraan:'4101-01-03',nama:'Penjualan sah',kdcab:''}], journal: [], configurationErrors: {}, tanggal:'2026-11-21', nomorTerakhir: 'INV-LAMA-1', pembeli: { nama:'Pembeli Uji', alamat:'Alamat NPWP', jenis:'NIK', nomor:'3275000000000001', id_customer:null, sumber:'Master Peserta' } });
 const render = p => renderToString(createSSRApp(component, p));
 const sections = html => [...html.matchAll(/<h2[^>]*><span[^>]*>(\d+)<\/span>/g)].map(x=>Number(x[1]));
 let p = fixture(); let html = await render(p);
@@ -21,6 +21,7 @@ assert.doesNotMatch(html, /> Cara Tagih</);
 assert.match(html, /Rp 123\.456/);
 assert.match(html, /&lt;Judul&gt;/); assert.match(html, /&lt;Alamat&gt;/);
 assert.match(html, /Penjualan sah/); assert.match(html, /readonly/);
+assert.match(html, /INV-LAMA-1/); assert.match(html, /Tanggal Jatuh Tempo/); assert.match(html, /Alamat NPWP/); assert.doesNotMatch(html, /LM-I\/AM\/INV/);
 p = fixture(); p.source.program.jenis='b2b'; p.source.quotation.tujuan='company'; p.source.quotation.skema_harga='allin'; p.source.company={name_customer:'Customer Sah'};
 html = await render(p);
 assert.deepEqual(sections(html), [1,2,3,4,5]); assert.match(html,/Customer Sah/); assert.match(html,/Cara Tagih/); assert.match(html,/Harga all-in/);
@@ -28,7 +29,7 @@ p=fixture(); p.source.termin={ke:2,dari:3,persen:'30',keterangan:'Pembayaran tah
 html=await render(p);
 assert.match(html,/Termin 2 dari 3/); assert.match(html,/Pembayaran tahap 2/); assert.match(html,/Konfigurasi belum lengkap/); assert.match(html,/<button[^>]*disabled[^>]*>Save<\/button>/);
 p=fixture(); p.source.quotation.is_ppn=0; html=await render(p);
-assert.match(html,/Tidak perlu/); assert.doesNotMatch(html,/placeholder="Nomor Faktur"/);
+assert.match(html,/Tidak perlu/); assert.doesNotMatch(html,/Data Pembeli/); assert.doesNotMatch(html,/placeholder="Nomor Faktur"/);
 assert.doesNotMatch(source, /invoice-actions|position:\s*sticky|v-model="query"/);
 assert.match(source, /<AppLayout title="Add Invoicing" full-width>/);
 console.log('Invoice form: render Public/B2B/TOP/tanpa PPN, nilai server, escaping dan blokir konfigurasi lulus.');

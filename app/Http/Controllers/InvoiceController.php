@@ -147,9 +147,7 @@ class InvoiceController extends Controller
             $errors = $e->errors();
         }
 
-        $tanggal = Carbon::parse($r->input('tanggal') ?: today());
-
-        return Inertia::render('Invoice/Form', ['saran' => ['bulan' => (int) $tanggal->format('n'), 'tahun' => $tanggal->format('y'), 'nomor_urut' => Invoice::saranUrut((int) $tanggal->format('n'), $tanggal->format('y'))], 'source' => array_intersect_key($source, array_flip(['so', 'quotation', 'program', 'judul', 'company', 'sales', 'peserta', 'amounts', 'perlakuan_ppn', 'termin'])),
+        return Inertia::render('Invoice/Form', ['nomorTerakhir' => DB::table('invoice')->orderByDesc('id')->value('nomor'), 'pembeli' => $source['tagihan']['pembeli'], 'source' => array_intersect_key($source, array_flip(['so', 'quotation', 'program', 'judul', 'company', 'sales', 'peserta', 'amounts', 'perlakuan_ppn', 'termin'])),
             'coa' => $coa ?: '', 'accounts' => Coa::query()->orderBy('no_perkiraan')->orderBy('id')->get(['id', 'no_perkiraan', 'nama', 'kdcab']), 'journal' => $journal, 'configurationErrors' => $errors, 'tanggal' => $r->input('tanggal', today()->toDateString())]);
     }
 
@@ -157,7 +155,9 @@ class InvoiceController extends Controller
     {
         Gate::authorize('menu', ['invoicing', 'Add']);
         $input = $r->validate(['id_sales_order' => 'required|integer|min:1', 'termin_ke' => 'nullable|integer|min:1|max:12', 'tanggal' => 'required|date_format:Y-m-d', 'no_faktur' => 'nullable|string|max:100', 'coa_penjualan' => 'required|integer|min:1', 'perlakuan_ppn' => 'nullable|in:PKP,WAPU,KB,NONPKP',
-            'bulan' => 'required|integer|between:1,12', 'tahun' => 'required|digits:2', 'nomor_urut' => 'required|integer|between:1,99999']);
+            'nomor' => 'required|string|max:50', 'tgl_jatuh_tempo' => 'required|date_format:Y-m-d|after_or_equal:tanggal', 'keterangan_tambahan' => 'nullable|string|max:500',
+            'pembeli' => 'nullable|array', 'pembeli.nama' => 'nullable|string|max:254', 'pembeli.alamat' => 'nullable|string|max:254', 'pembeli.nomor' => 'nullable|string|max:30',
+        ], ['nomor.required' => 'Nomor Invoice wajib diisi.', 'tgl_jatuh_tempo.required' => 'Tanggal Jatuh Tempo wajib diisi.', 'tgl_jatuh_tempo.after_or_equal' => 'Jatuh tempo tidak boleh sebelum Tanggal Invoice.']);
         $id = Invoice::save($input['id_sales_order'], $input);
 
         return redirect('/invoicing?tab=invoiced')->with('success', 'Invoice '.Invoice::row($id)->nomor.' tersimpan.');
@@ -170,7 +170,7 @@ class InvoiceController extends Controller
         $s = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
         unset($i->snapshot);
 
-        $props = ['invoice' => $i, 'snapshot' => $s,
+        $props = ['invoice' => $i, 'snapshot' => $s, 'pembuat' => Invoice::pembuat($i)['nama'],
             'journal' => DB::table('invoice_jurnal')->where('id_invoice', $id)->orderBy('jenis')->orderBy('urutan')->get(),
             'setor' => DB::table('invoice_bukti_setor')->where('id_invoice', $id)->first(),
             'canManage' => $i->status === 'invoiced' && ! Sales::program($i->id_penjualan)->closed_date && Gate::allows('menu', ['invoicing', 'Manage']), 'today' => today()->toDateString()];
@@ -185,6 +185,14 @@ class InvoiceController extends Controller
         Invoice::faktur($id, $in);
 
         return back()->with('success', 'Nomor Faktur tersimpan.');
+    }
+
+    public function keterangan(Request $r, int $id)
+    {
+        Gate::authorize('menu', ['invoicing', 'Manage']);
+        Invoice::keterangan($id, $r->validate(['keterangan_tambahan' => 'nullable|string|max:500'])['keterangan_tambahan'] ?? null);
+
+        return back()->with('success', 'Keterangan tambahan tersimpan.');
     }
 
     public function payment(Request $r, int $id)
@@ -212,7 +220,7 @@ class InvoiceController extends Controller
         $config = $this->printConfig();
         $snapshot = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
         $pajak = (bool) $snapshot['quotation']['is_ppn'];
-        $pdf = QuotationPdf::document('Invoice '.$i->nomor, view('pdf.invoice', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render(),
+        $pdf = QuotationPdf::document('Invoice '.$i->nomor, view('pdf.invoice', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config, 'pembuat' => Invoice::pembuat($i)])->render(),
             watermark: $i->status === 'batal' ? 'BATAL' : null, header: view('pdf.kop-finance', ['pajak' => $pajak, 'invoice' => true])->render(),
             margin: 13, footerHtml: view('pdf.invoice-footer', ['kode' => $pajak ? $config['kode_dokumen'] : null])->render());
         write_log('Invoice', 'Cetak', 'Cetak '.$i->nomor, [], 'invoice', $id, $i->nomor);
@@ -228,7 +236,7 @@ class InvoiceController extends Controller
         $i = Invoice::kuitansi($id);
         $snapshot = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
         $pajak = (bool) $snapshot['quotation']['is_ppn'];
-        $html = view('pdf.kuitansi', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config])->render();
+        $html = view('pdf.kuitansi', ['invoice' => $i, 'snapshot' => $snapshot, 'issuer' => $config, 'pembuat' => Invoice::pembuat($i)])->render();
         $pdf = $pajak
             ? QuotationPdf::document('Kuitansi '.$i->no_kuitansi, $html, header: view('pdf.kop-kuitansi')->render(), margin: 16,
                 footerHtml: view('pdf.invoice-footer', ['kode' => 'FR/LMI-TR-01/06/Ed.Rev-1.1', 'berlaku' => '01/01/2025'])->render())

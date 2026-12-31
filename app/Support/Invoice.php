@@ -127,6 +127,10 @@ class Invoice
     {
         $ppn = (bool) $q->is_ppn;
         $kurang = [];
+        $person = $people->first();
+        $master = ! $q->id_customer && ($person->id_peserta ?? null) ? DB::table('ms_peserta')->where('id', $person->id_peserta)->whereNull('deleted_date')->first() : null;
+        // Peserta di bawah company: Data Pembeli mengikuti Master Company (IVC-FR-20).
+        $induk = ($master->id_customer ?? null) ? DB::table('master_customer')->where('id_customer', $master->id_customer)->whereNull('deleted_date')->first() : null;
         if ($q->id_customer) {
             $target = ['master' => 'Master Company', 'nama' => $company?->name_customer ?? $q->id_customer, 'url' => '/master/company?q='.$q->id_customer];
             if (trim((string) $company?->address_office) === '') {
@@ -136,23 +140,26 @@ class Invoice
                 $kurang[] = 'NPWP';
             }
         } else {
-            $person = $people->first();
-            $master = ($person->id_peserta ?? null) ? DB::table('ms_peserta')->where('id', $person->id_peserta)->whereNull('deleted_date')->first() : null;
             $target = ['master' => 'Master Peserta', 'nama' => $master->nama ?? $person->nama ?? '-', 'url' => '/master/peserta'.($master ? '?q='.$master->kode : '')];
-            if (trim((string) $q->alamat) === '' && trim((string) ($master->alamat ?? '')) === '') {
+            if (trim((string) $q->alamat) === '' && trim((string) ($master->alamat ?? '')) === '' && trim((string) $induk?->address_office) === '') {
                 $kurang[] = 'Alamat';
             }
-            if ($ppn && ! self::npwpSah($master->npwp_instansi ?? null) && trim((string) ($master->nik ?? $person->nik ?? '')) === '') {
+            if ($ppn && ! self::npwpSah($induk?->npwp) && ! self::npwpSah($master->npwp_instansi ?? null) && trim((string) ($master->nik ?? $person->nik ?? '')) === '') {
                 $kurang[] = 'NPWP atau NIK';
             }
         }
 
-        // Identitas pembeli untuk cetak: NPWP, atau NIK bila peserta personal tidak punya NPWP.
-        $npwp = $q->id_customer ? ($company->npwp ?? null) : ($master->npwp_instansi ?? null);
+        // Data Pembeli sesuai NPWP (IVC-FR-20): Company dari vat_name / npwp_address / npwp; Personal dari Master Peserta, NIK bila tanpa NPWP.
+        $co = $q->id_customer ? $company : $induk;
+        $npwp = $co ? $co->npwp : ($master->npwp_instansi ?? null);
+        $pakaiNpwp = $co || self::npwpSah($npwp);
         $pembeli = [
-            'alamat' => trim((string) ($q->id_customer ? ($company->address_office ?? '') : ($q->alamat ?: ($master->alamat ?? '')))),
-            'jenis' => self::npwpSah($npwp) || $q->id_customer ? 'NPWP' : 'NIK',
-            'nomor' => self::npwpSah($npwp) || $q->id_customer ? (string) $npwp : (string) ($master->nik ?? $person->nik ?? ''),
+            'nama' => trim((string) ($co ? $co->vat_name : ($master->nama ?? $person->nama ?? ''))),
+            'alamat' => trim((string) ($co ? $co->npwp_address : (($master->alamat ?? null) ?: $q->alamat))),
+            'jenis' => $pakaiNpwp ? 'NPWP' : 'NIK',
+            'nomor' => (string) ($pakaiNpwp ? $npwp : ($master->nik ?? $person->nik ?? '')),
+            'id_customer' => $co?->id_customer, 'id_peserta' => $co ? null : ($master->id ?? null),
+            'sumber' => $co ? 'Master Company '.$co->name_customer : 'Master Peserta',
         ];
 
         return ['kurang' => $kurang, 'pembeli' => $pembeli] + $target;
@@ -161,6 +168,48 @@ class Invoice
     private static function npwpSah(?string $npwp): bool
     {
         return (bool) preg_match('/^(\d{15}|\d{16})$/', preg_replace('/[.\-\s]/', '', (string) $npwp));
+    }
+
+    /** Isian Data Pembeli dari form, divalidasi dan dinormalkan; sumber dan jenis identitas tetap dari server. */
+    private static function pembeli(array $asal, array $in): array
+    {
+        // Nama Personal = nama peserta; hanya diubah di Master Peserta.
+        $baru = ['nama' => $asal['id_customer'] ? trim((string) ($in['nama'] ?? '')) : $asal['nama'], 'alamat' => trim((string) ($in['alamat'] ?? '')),
+            'jenis' => $asal['jenis'], 'nomor' => preg_replace('/[.\-\s]/', '', (string) ($in['nomor'] ?? ''))];
+        $galat = array_filter([
+            'pembeli.nama' => $baru['nama'] === '' ? 'Nama sesuai NPWP wajib diisi.' : null,
+            'pembeli.alamat' => $baru['alamat'] === '' ? 'Alamat sesuai NPWP wajib diisi.' : null,
+            'pembeli.nomor' => $asal['jenis'] === 'NIK' ? (preg_match('/^\d{16}$/', $baru['nomor']) ? null : 'NIK harus 16 digit.') : (self::npwpSah($baru['nomor']) ? null : 'NPWP harus 15 atau 16 digit.'),
+        ]);
+        if ($galat) {
+            throw ValidationException::withMessages($galat);
+        }
+
+        return $baru;
+    }
+
+    /** Data Pembeli yang diubah di Add Invoicing ikut memperbarui master dalam transaksi Save yang sama (IVC-FR-20). */
+    private static function simpanPembeli(array $asal, array $baru): void
+    {
+        [$table, $key, $id, $modul, $audit, $kolom] = $asal['id_customer']
+            ? ['master_customer', 'id_customer', $asal['id_customer'], 'Master Company', ['modified_by' => Auth::id(), 'modified_on' => now()], ['nama' => 'vat_name', 'alamat' => 'npwp_address', 'nomor' => 'npwp']]
+            : ['ms_peserta', 'id', $asal['id_peserta'], 'Master Peserta', ['updated_by' => Auth::id(), 'updated_date' => now()], ['alamat' => 'alamat', 'nomor' => $asal['jenis'] === 'NIK' ? 'nik' : 'npwp_instansi']];
+        $old = $id ? DB::table($table)->where($key, $id)->lockForUpdate()->first() : null;
+        if (! $old) {
+            return;
+        }
+        $rapi = fn (string $f, $v) => $f === 'nomor' ? preg_replace('/[.\-\s]/', '', (string) $v) : trim((string) $v);
+        $ubah = [];
+        foreach ($kolom as $f => $c) {
+            if ($rapi($f, $old->$c) !== $baru[$f]) {
+                $ubah[$c] = $baru[$f];
+            }
+        }
+        if ($ubah) {
+            DB::table($table)->where($key, $id)->update($ubah + $audit);
+            $ref = $asal['id_customer'] ?: $old->kode;
+            write_log($modul, 'Edit', 'Data pembeli '.$ref.' diperbarui dari Add Invoicing', ['old' => (array) $old, 'new' => array_merge((array) $old, $ubah, $audit)], $table, $asal['id_customer'] ? null : $id, $ref);
+        }
     }
 
     public static function pesanTagihan(array $tagihan): string
@@ -255,7 +304,7 @@ class Invoice
                 ->when($state, fn ($w) => $w->where('termin_ke', $ke))->first();
             if ($existing) {
                 $faktur = trim($input['no_faktur'] ?? '');
-                if ($existing->tanggal !== $input['tanggal'] || ($existing->no_faktur ?? '') !== $faktur || (isset($input['nomor_urut']) && $existing->nomor !== self::nomor($input)) || (int) $existing->coa_penjualan !== (int) $input['coa_penjualan'] || (! empty($input['perlakuan_ppn']) && $existing->perlakuan_ppn !== $input['perlakuan_ppn'])) {
+                if ($existing->tanggal !== $input['tanggal'] || $existing->tgl_jatuh_tempo !== $input['tgl_jatuh_tempo'] || ($existing->no_faktur ?? '') !== $faktur || $existing->nomor !== trim($input['nomor']) || (int) $existing->coa_penjualan !== (int) $input['coa_penjualan'] || (! empty($input['perlakuan_ppn']) && $existing->perlakuan_ppn !== $input['perlakuan_ppn'])) {
                     throw ValidationException::withMessages(['invoice' => 'SO sudah memiliki Invoice aktif dengan data berbeda.']);
                 }
 
@@ -272,11 +321,10 @@ class Invoice
             self::requireFakturUnik($faktur);
             $rows = self::journal($source['amounts'], $source['perlakuan_ppn']);
             $accounts = self::accounts($rows, $input['coa_penjualan']);
-            $date = Carbon::parse($input['tanggal']);
-            // Tanpa isian nomor (pemanggil internal) dipakai saran; form selalu mengirim nomornya.
-            $number = self::nomor($input + ['bulan' => (int) $date->format('n'), 'tahun' => $date->format('y'), 'nomor_urut' => self::saranUrut((int) $date->format('n'), $date->format('y'))]);
-            if (DB::table('invoice')->where('nomor', $number)->lockForUpdate()->exists()) {
-                throw ValidationException::withMessages(['nomor_urut' => 'Nomor Invoice '.$number.' sudah dipakai.']);
+            // Nomor teks bebas dari Finance (IVC-FR-05); unik tanpa membedakan huruf besar/kecil.
+            $number = trim($input['nomor']);
+            if (DB::table('invoice')->whereRaw('LOWER(nomor) = ?', [mb_strtolower($number)])->lockForUpdate()->exists()) {
+                throw ValidationException::withMessages(['nomor' => 'Nomor Invoice '.$number.' sudah dipakai invoice lain.']);
             }
             // Snapshot hanya fakta cetak; token, path berkas dan konfigurasi privat tidak disalin.
             $snapshot = array_intersect_key($source, array_flip(['so', 'program', 'judul', 'produk', 'sales', 'company', 'perlakuan_ppn']));
@@ -289,8 +337,13 @@ class Invoice
                 $snapshot['quotation']['kepada_nama'] = $source['peserta']->first()->nama;
                 $snapshot['quotation']['up_nama'] = $source['peserta']->first()->nama;
             }
-            $snapshot['pembeli'] = $source['tagihan']['pembeli'];
-            $header = ['nomor' => $number, 'tanggal' => $input['tanggal'], 'id_sales_order' => $soId, 'id_quotation' => $q->id, 'id_penjualan' => $so->id_penjualan,
+            $asal = $source['tagihan']['pembeli'];
+            $snapshot['pembeli'] = array_intersect_key($asal, array_flip(['nama', 'alamat', 'jenis', 'nomor']));
+            if ($q->is_ppn) {
+                $snapshot['pembeli'] = self::pembeli($asal, $input['pembeli'] ?? []);
+                self::simpanPembeli($asal, $snapshot['pembeli']);
+            }
+            $header = ['nomor' => $number, 'tanggal' => $input['tanggal'], 'tgl_jatuh_tempo' => $input['tgl_jatuh_tempo'], 'keterangan_tambahan' => trim($input['keterangan_tambahan'] ?? '') ?: null, 'id_sales_order' => $soId, 'id_quotation' => $q->id, 'id_penjualan' => $so->id_penjualan,
                 'cara_tagih' => 'satu', 'termin_ke' => $ke, 'perlakuan_ppn' => $source['perlakuan_ppn'], 'no_faktur' => $faktur !== '' ? $faktur : null,
                 ...$source['amounts'], 'coa_penjualan' => $input['coa_penjualan'], 'status' => 'invoiced', 'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), ...self::audit()];
             $id = DB::table('invoice')->insertGetId($header);
@@ -310,31 +363,38 @@ class Invoice
         });
     }
 
-    public const AWALAN = 'LM-I/AM/INV/';
-
-    /** Nomor manual Finance (IVC-FR-05): awalan dari sistem, bulan, tahun 2 digit, dan urutan minimal 3 digit. */
-    public static function nomor(array $in): string
-    {
-        return sprintf('%s%02d/%02d-%03d', self::AWALAN, $in['bulan'], $in['tahun'], $in['nomor_urut']);
-    }
-
-    /** Saran urutan: terbesar pada bulan-tahun itu + 1. Nomor lama LMI/INV ikut dihitung agar urutan tidak mengulang dari 001. */
-    public static function saranUrut(int $bulan, string $tahun): int
-    {
-        $akhiran = sprintf('/%02d/%02d-', $bulan, $tahun);
-        $max = 0;
-        foreach (DB::table('invoice')->where('nomor', 'like', '%'.$akhiran.'%')->pluck('nomor') as $nomor) {
-            $max = max($max, (int) substr((string) strrchr($nomor, '-'), 1));
-        }
-
-        return $max + 1;
-    }
-
     private static function requireFakturUnik(string $faktur, ?int $kecuali = null): void
     {
         if ($faktur !== '' && DB::table('invoice')->where('no_faktur', $faktur)->where('status', 'invoiced')->when($kecuali, fn ($q) => $q->where('id', '!=', $kecuali))->lockForUpdate()->exists()) {
             throw ValidationException::withMessages(['no_faktur' => 'Nomor Faktur sudah dipakai invoice lain.']);
         }
+    }
+
+    /** Ubah Keterangan tambahan setelah Invoice dibuat (IVC-FR-21); tidak menyentuh nilai atau jurnal. */
+    public static function keterangan(int $id, ?string $teks): void
+    {
+        Sales::transaction(function () use ($id, $teks) {
+            Sales::open(Sales::program(self::row($id)->id_penjualan, true));
+            $old = self::row($id, true);
+            if ($old->status !== 'invoiced') {
+                throw ValidationException::withMessages(['keterangan_tambahan' => 'Invoice Batal tidak dapat diubah.']);
+            }
+            $baru = trim((string) $teks) ?: null;
+            if ($baru === $old->keterangan_tambahan) {
+                return;
+            }
+            $new = ['keterangan_tambahan' => $baru, 'updated_by' => Auth::id(), 'updated_date' => now()];
+            DB::table('invoice')->where('id', $id)->update($new);
+            write_log('Invoice', 'Edit', 'Keterangan tambahan '.$old->nomor, ['old' => (array) $old, 'new' => array_merge((array) $old, $new)], 'invoice', $id, $old->nomor);
+        });
+    }
+
+    /** Pembuat Invoice = penanda tangan Invoice dan Kuitansi (IVC-FR-22). @return array{nama: string, ttd: ?string} */
+    public static function pembuat(object $invoice): array
+    {
+        $u = DB::table('users as u')->leftJoin('ms_user_karyawan as k', 'k.id_user', '=', 'u.id_user')->where('u.id_user', $invoice->created_by)->first(['u.nm_lengkap', 'k.nama', 'k.ttd_file']);
+
+        return ['nama' => $u?->nama ?: ($u?->nm_lengkap ?: (string) config('labmania.invoice.print.penanda_tangan')), 'ttd' => QuotationPdf::signature($u?->ttd_file)];
     }
 
     /** Isi / Ubah Nomor Faktur setelah faktur terbit (IVC-FR-17). */

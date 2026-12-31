@@ -39,7 +39,7 @@ class CompanyController extends Controller
             $query = (clone $base)
                 ->when(($f['jenis'] ?? null) !== null, fn ($q) => $q->where('jenis_instansi', $f['jenis']));
 
-            return ServerDataTable::response($request, $base, $query, [null, 'id_customer', 'name_customer', 'jenis_instansi', 'kota', 'aktif', null], ['id_customer', 'name_customer', 'jenis_instansi', 'address_office', 'id_prov', 'provinsi', 'id_city', 'kota', 'telephone', 'email', 'pic_name', 'pic_jabatan', 'pic_hp', 'pic_email', 'npwp', 'aktif', 'kurang'], 'id_customer', ['id_customer', 'name_customer', 'jenis_instansi', 'kota', 'provinsi', 'pic_name'], function ($r) {
+            return ServerDataTable::response($request, $base, $query, [null, 'id_customer', 'name_customer', 'jenis_instansi', 'kota', 'aktif', null], ['id_customer', 'name_customer', 'jenis_instansi', 'address_office', 'id_prov', 'provinsi', 'id_city', 'kota', 'telephone', 'email', 'pic_name', 'pic_jabatan', 'pic_hp', 'pic_email', 'npwp', 'vat_name', 'npwp_address', 'aktif', 'kurang'], 'id_customer', ['id_customer', 'name_customer', 'jenis_instansi', 'kota', 'provinsi', 'pic_name'], function ($r) {
                 $r->aktif = self::isActive($r->activation) ? 1 : 0;
                 // Belum lengkap = data pajak yang wajib sebelum Invoice (NPWP); dihitung, bukan kolom.
                 $r->kurang = Invoice::pajakKurang($r);
@@ -65,6 +65,7 @@ class CompanyController extends Controller
             'id_prov' => 'nullable|string|max:20', 'provinsi' => 'nullable|string|max:100', 'id_kab' => 'nullable|string|max:20', 'kabupaten' => 'nullable|string|max:100',
             'telp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'email' => 'nullable|email|max:150', 'picNama' => 'nullable|string|max:100', 'picJabatan' => 'nullable|string|max:100',
             'picTelp' => ['nullable', 'regex:/^\+?\d{9,15}$/'], 'picEmail' => 'nullable|email|max:150', 'npwp' => 'nullable|string|max:40',
+            'npwpNama' => 'nullable|string|max:254', 'npwpAlamat' => 'nullable|string|max:254',
         ], [
             'nama.required' => 'Nama Company wajib diisi.', 'jenis.in' => 'Jenis Instansi tidak valid.',
             'telp.regex' => 'Nomor hanya angka, 9–15 digit.', 'email.email' => 'Format email tidak valid.',
@@ -83,7 +84,7 @@ class CompanyController extends Controller
             'telephone' => $opt('telp'), 'email' => $opt('email'),
             'pic_name' => $opt('picNama'), 'pic_jabatan' => $opt('picJabatan'), 'pic_hp' => $opt('picTelp'), 'pic_email' => $opt('picEmail'),
             // Tentatif di sini, tetapi wajib terisi sebelum Invoice dibuat (IVC-FR-04).
-            'npwp' => $npwp !== '' ? $npwp : null,
+            'npwp' => $npwp !== '' ? $npwp : null, 'vat_name' => $opt('npwpNama'), 'npwp_address' => $opt('npwpAlamat'),
         ];
     }
 

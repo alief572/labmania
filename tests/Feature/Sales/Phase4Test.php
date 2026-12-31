@@ -29,6 +29,7 @@ class Phase4Test extends MasterTestCase
         (require base_path('database/migrations/2027_01_14_090000_invoice_tgl_faktur.php'))->up();
         (require base_path('database/migrations/2027_01_15_090000_invoice_no_kuitansi.php'))->up();
         (require base_path('database/migrations/2027_01_17_090000_perlakuan_ppn_nonpkp.php'))->up();
+        (require base_path('database/migrations/2027_02_01_090000_invoice_nomor_manual_jatuh_tempo.php'))->up();
         $this->seedPhase4();
     }
 }
