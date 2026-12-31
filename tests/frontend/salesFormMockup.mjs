@@ -37,6 +37,15 @@ actions.revealInvalid({ target: new Field() });
 assert.deepEqual(attributes, [['open', '']], 'Bagian tertutup dibuka sebelum fokus validasi');
 actions.revealInvalid({ target: null });
 
+// Program gratis dicentang sebelum memilih Master Program: harga dan target profit tetap 0 (PJ-FR-41).
+const pilih = script.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'source').getText(script);
+for (const [is_gratis, harga, profit] of [[true, 0, 0], [false, 600000, 1000000]]) {
+    const isi = { id_master_program: 1, is_gratis }, parts = { value: [] };
+    new Function('form', 'parts', 'current', 'props', 'masterById', 'money', 'cleanCosts', `${ts.transpile(pilih)}; source();`)(
+        isi, parts, { value: 0 }, { program: { id: null } }, () => ({ id: 1, harga_jual_peserta: '600000', target_profit: '1000000', biaya: [] }), Number, x => x);
+    assert.deepEqual([isi.harga_jual_peserta, isi.target_profit, parts.value[0].harga_jual_peserta, parts.value[0].target_profit], [harga, profit, harga, profit]);
+}
+
 const template = descriptor.template.content;
 assert.doesNotMatch(source, /choiceSearch|choice-search|matches\(/, 'Pencarian pilihan tambahan tidak ada pada mockup');
 assert.doesNotMatch(template, /v-model="form\.jenis"|v-model="b\.id_satuan"/, 'Jenis tidak diedit di form; satuan biaya mengikuti kelompok seperti mockup');

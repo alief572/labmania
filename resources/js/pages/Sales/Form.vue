@@ -51,7 +51,7 @@ function source() {
     const m = masterById(form.id_master_program);
     if (!m || props.program.id) return;
     form.jam_pembelajaran = m.jam_pembelajaran; form.target_peserta = m.target_peserta; form.lokasi_sama = true;
-    form.harga_jual_peserta = money(m.harga_jual_peserta); form.target_profit = money(m.target_profit);
+    form.harga_jual_peserta = form.is_gratis ? 0 : money(m.harga_jual_peserta); form.target_profit = form.is_gratis ? 0 : money(m.target_profit);
     form.biaya = cleanCosts(m.biaya);
     parts.value = [{ id_master_program: m.id, judul: m.judul, tgl_mulai: '', tgl_selesai: '', jam_pembelajaran: m.jam_pembelajaran, id_trainer: '', id_asisten: '', harga_jual_peserta: form.harga_jual_peserta, target_profit: form.target_profit, biaya: form.biaya, target_peserta: form.target_peserta, lokasi: form.lokasi ?? '', waktu: form.waktu ?? '' }];
     current.value = 0;
