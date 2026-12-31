@@ -36,8 +36,8 @@ try {
     await retry;
     assert.equal(loading.data, null);
 } finally { globalThis.fetch = original; }
-for (const page of ['Index', 'Batch']) {
-    const source = readFileSync(new URL(`../../resources/js/pages/Quotation/${page}.vue`, import.meta.url), 'utf8');
+for (const page of ['Quotation/Index', 'Quotation/Batch', 'Sales/Index']) {
+    const source = readFileSync(new URL(`../../resources/js/pages/${page}.vue`, import.meta.url), 'utf8');
     assert.match(source, /<QuotationCreateModal/);
     assert.doesNotMatch(source, /:href="appUrl\(`?['"]?\/quotation\/create/);
 }

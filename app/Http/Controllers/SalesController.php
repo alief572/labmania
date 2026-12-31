@@ -60,7 +60,8 @@ class SalesController extends Controller
             $p->ubah_jadwal = Reschedule::directReason($p, $quoted->has($p->id)) === null;
             $p->costing = Sales::costingOf($p, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all(), $parts);
             $p->warnings = Costing::warnings($p->costing, $p->target_peserta);
-            $p->lewat_hari_h = Sales::lewatHariH($p);
+            // Sama dengan can_add di Daftar Quotation: B2B hanya satu quotation selain Batal (QTN-FR-03).
+            $p->can_add_quotation = $p->status === 'final' && ! $p->closed_date && ! Sales::lewatHariH($p) && ($p->jenis !== 'b2b' || ! $quoted->has($p->id));
 
             return $p;
         });

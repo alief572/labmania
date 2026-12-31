@@ -611,6 +611,22 @@ trait Phase3Scenarios
         $this->getJson($url)->assertForbidden();
     }
 
+    public function test_daftar_penjualan_menandai_program_yang_boleh_ditambah_quotation(): void
+    {
+        $this->login($this->admin());
+        $public = $this->program();
+        $b2b = $this->program(true);
+        $boleh = fn (int $id) => collect($this->get('/penjualan-program')->assertOk()->viewData('page')['props']['rows']['data'])->firstWhere('id', $id)->can_add_quotation;
+        $this->assertTrue($boleh($public));
+        $this->assertTrue($boleh($b2b));
+        $this->quote($public);
+        $q = $this->quote($b2b, ['kuota_peserta' => 10, 'harga_allin' => 25000000]);
+        $this->assertTrue($boleh($public));
+        $this->assertFalse($boleh($b2b));
+        DB::table('quotation')->where('id', $q->id)->update(['status' => 'batal']);
+        $this->assertTrue($boleh($b2b));
+    }
+
     public function test_batch_pdf_merges_uploaded_pdf_and_image_and_reports_missing_letter(): void
     {
         $this->login($this->admin());
