@@ -23,7 +23,7 @@ const stamp = (d?: string | null) => (d ? new Date(d.replace(' ', 'T')).toLocale
         <div class="batch-card">
             <ServerTable :url="appUrl(`/sales-order/program/${program.id}/data`)" label="Sales Order program" :columns='[{"title":"No","orderable":false},{"title":"Nomor SO","orderable":true},{"title":"No. Quotation","orderable":true},{"title":"Kepada","orderable":true},{"title":"Peserta deal","orderable":false},{"title":"Nilai","orderable":false,"className":"dt-body-right"},{"title":"Status","orderable":true},{"title":"Action","orderable":false}]' :filters="{}" refresh-on-visit>
                 <template #cell-0="{ number }">{{ number }}</template>
-                <template #cell-1="{ row: p }"><Link data-tour-next="soDetail" class="code" :href="appUrl(`/sales-order/${p.id}`)">{{ p.nomor }}</Link><small>{{ fmt(p.tanggal) }}</small></template>
+                <template #cell-1="{ row: p }"><Link data-tour-next="soDetail" class="code" :href="appUrl(`/sales-order/${p.id}`)">{{ p.nomor }}</Link><span v-if="p.penanda" class="tag tag-notif">{{ p.penanda }}</span><small>{{ fmt(p.tanggal) }}</small></template>
                 <template #cell-2="{ row: p }"><span class="code">{{ p.nomor_quotation }}</span></template>
                 <template #cell-3="{ row: p }"><span class="tag" :class="p.tujuan === 'company' ? 'tag-b2b' : 'tag-public'">{{ p.tujuan === 'company' ? 'Company' : 'Personal' }}</span> {{ p.kepada_nama }}<small v-if="p.up_nama">u.p. {{ p.up_nama }}</small></template>
                 <template #cell-4="{ row: p }"><b>{{ p.jumlah_peserta }}</b> peserta<small>{{ p.nama_peserta }}</small></template>

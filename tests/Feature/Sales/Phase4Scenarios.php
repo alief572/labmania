@@ -329,6 +329,71 @@ trait Phase4Scenarios
         }
     }
 
+    public function test_catatan_request_invoice_versi_komentar_dan_penanda_per_user(): void
+    {
+        $this->travel(8)->hours();
+        config(['labmania.document_root' => $root = storage_path('framework/testing/so-catatan-'.bin2hex(random_bytes(6)))]);
+        $sales = \App\Models\User::findOrFail(DB::table('users')->value('id_user'));
+        $finance = $this->admin();
+        $url = '/sales-order/'.$this->so;
+        $tanda = fn () => \App\Support\SalesOrderCatatan::penanda([$this->so])[$this->so] ?? null;
+        try {
+            $this->login($sales);
+            $this->post($url.'/catatan', ['catatan' => ' '])->assertSessionHasErrors('catatan');
+            $this->post($url.'/catatan', ['catatan' => str_repeat('x', 1001)])->assertSessionHasErrors('catatan');
+            // Catatan ikut popup Siap dibuatkan invoice.
+            $this->post($url.'/siap-invoice', ['catatan' => 'Minta backdate'])->assertSessionHasNoErrors();
+            $this->assertSame('siap', SalesOrder::row($this->so)->status);
+            $this->assertNull($tanda(), 'Penulis tidak melihat penanda miliknya sendiri.');
+
+            $this->login($finance);
+            $this->assertSame('Catatan baru', $tanda());
+            $this->getJson('/sales-order/program/'.SalesOrder::row($this->so)->id_penjualan.'/data')->assertOk()->assertJsonPath('data.0.penanda', 'Catatan baru');
+            $this->getJson('/invoicing/data')->assertOk()->assertJsonPath('data.0.penanda', 'Catatan baru');
+            $this->getJson('/sales-order/data')->assertOk()->assertJsonPath('data.0.penanda', 1);
+            $this->travel(1)->minutes();
+            $this->get($url)->assertInertia(fn ($p) => $p->where('catatan.versi.0.teks', 'Minta backdate')->where('catatan.bisa', true));
+            $this->assertNull($tanda());
+            $this->post($url.'/komentar', ['komentar' => 'Butuh PO', 'file' => \Illuminate\Http\UploadedFile::fake()->create('virus.exe', 10)])->assertSessionHasErrors('file');
+            $this->post($url.'/komentar', ['komentar' => 'Butuh PO', 'file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('po.pdf', '%PDF-1.4 uji')])->assertSessionHasNoErrors();
+            $dokumen = '/documents/so_komentar/'.DB::table('sales_order_komentar')->value('id');
+            $this->get($dokumen)->assertOk();
+
+            $this->travel(1)->minutes();
+            $this->login($sales);
+            $this->assertSame('1 komentar baru', $tanda());
+            $this->post($url.'/catatan', ['catatan' => 'Minta backdate 30-11'])->assertSessionHasNoErrors();
+            $this->post($url.'/catatan', ['catatan' => 'Minta backdate 30-11'])->assertSessionHasNoErrors();
+            $this->assertSame(['Minta backdate', 'Minta backdate 30-11'], DB::table('sales_order_catatan')->orderBy('id')->pluck('catatan')->all());
+            $this->travel(1)->minutes();
+            $this->login($finance);
+            $this->assertSame('Catatan diubah', $tanda());
+            // Membuka Add Invoicing juga menandai sudah dibaca.
+            $this->get('/invoicing/create?id_sales_order='.$this->so)->assertInertia(fn ($p) => $p->has('catatan.versi', 2)->has('catatan.komentar', 1));
+            $this->assertNull($tanda());
+            $id = Invoice::save($this->so, $this->invoiceInput());
+            $this->get('/invoicing/'.$id)->assertInertia(fn ($p) => $p->has('catatan.versi', 2));
+
+            // Tanpa hak Sales Order maupun Invoicing: ditolak, termasuk lampiran.
+            $luar = \App\Models\User::forceCreate(['username' => 'luar_uji', 'nm_lengkap' => 'Luar Uji', 'password' => 'x', 'st_aktif' => 1, 'deleted' => 0]);
+            $this->login($luar);
+            $this->post($url.'/catatan', ['catatan' => 'x'])->assertForbidden();
+            $this->post($url.'/komentar', ['komentar' => 'x'])->assertForbidden();
+            $this->get($dokumen)->assertForbidden();
+
+            $this->login($sales);
+            DB::table('sales_order')->update(['status' => 'batal']);
+            $this->post($url.'/catatan', ['catatan' => 'x'])->assertSessionHasErrors('catatan');
+            $this->post($url.'/komentar', ['komentar' => 'x'])->assertSessionHasErrors('komentar');
+            DB::table('sales_order')->update(['status' => 'open']);
+            DB::table('quotation')->update(['is_gratis' => 1]);
+            $this->post($url.'/catatan', ['catatan' => 'x'])->assertSessionHasErrors('catatan');
+            $this->get($url)->assertInertia(fn ($p) => $p->where('catatan', null));
+        } finally {
+            File::deleteDirectory($root);
+        }
+    }
+
     public function test_account_ambiguity_invalid_ids_and_missing_faktur_are_rejected(): void
     {
         SalesOrder::ready($this->so);

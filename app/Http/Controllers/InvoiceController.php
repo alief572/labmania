@@ -8,6 +8,7 @@ use App\Support\Quotation;
 use App\Support\QuotationPdf;
 use App\Support\Reconfirmation;
 use App\Support\Sales;
+use App\Support\SalesOrderCatatan;
 use App\Support\ServerDataTable;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -108,6 +109,12 @@ class InvoiceController extends Controller
         $done = ($f['tab'] ?? 'uninvoiced') === 'invoiced';
         ServerDataTable::scope($r, $this->query(['tab' => $done ? 'invoiced' : 'uninvoiced']));
         $rows = $this->query($f)->pipe(fn ($builder) => ServerDataTable::page($r, $builder, ($done ? [null, 'i.nomor', 's.nomor', 'q.nomor', null, 'i.perlakuan_ppn', 'i.total_tagihan', 'i.status', null] : [null, 's.nomor', 'q.nomor', 'q.kepada_nama', 'p.nomor', 'u.nama', null, null, 's.status', null]), $done ? 'i.id' : 's.id'))->through(fn ($r) => $this->listing($r, $done));
+        $penanda = SalesOrderCatatan::penanda($rows->pluck($done ? 'id_sales_order' : 'id')->unique()->all());
+        $rows->through(function ($x) use ($penanda, $done) {
+            $x->penanda = $penanda[$done ? $x->id_sales_order : $x->id] ?? null;
+
+            return $x;
+        });
 
         $choices = ['tab' => $done ? 'invoiced' : 'uninvoiced', 'jenis' => $f['jenis'] ?? null];
         $programs = $this->query($choices)->reorder()->select('p.id', 'p.nomor')->distinct()->orderBy('p.nomor')->get();
@@ -147,7 +154,9 @@ class InvoiceController extends Controller
             $errors = $e->errors();
         }
 
-        return Inertia::render('Invoice/Form', ['nomorTerakhir' => DB::table('invoice')->orderByDesc('id')->value('nomor'), 'pembeli' => $source['tagihan']['pembeli'], 'source' => array_intersect_key($source, array_flip(['so', 'quotation', 'program', 'judul', 'company', 'sales', 'peserta', 'amounts', 'perlakuan_ppn', 'termin'])),
+        SalesOrderCatatan::baca($r->integer('id_sales_order'));
+
+        return Inertia::render('Invoice/Form', ['catatan' => SalesOrderCatatan::panel($r->integer('id_sales_order')), 'nomorTerakhir' => DB::table('invoice')->orderByDesc('id')->value('nomor'), 'pembeli' => $source['tagihan']['pembeli'], 'source' => array_intersect_key($source, array_flip(['so', 'quotation', 'program', 'judul', 'company', 'sales', 'peserta', 'amounts', 'perlakuan_ppn', 'termin'])),
             'coa' => $coa ?: '', 'accounts' => Coa::query()->orderBy('no_perkiraan')->orderBy('id')->get(['id', 'no_perkiraan', 'nama', 'kdcab']), 'journal' => $journal, 'configurationErrors' => $errors, 'tanggal' => $r->input('tanggal', today()->toDateString())]);
     }
 
@@ -170,7 +179,7 @@ class InvoiceController extends Controller
         $s = json_decode($i->snapshot, true, 512, JSON_THROW_ON_ERROR);
         unset($i->snapshot);
 
-        $props = ['invoice' => $i, 'snapshot' => $s, 'pembuat' => Invoice::pembuat($i)['nama'],
+        $props = ['invoice' => $i, 'snapshot' => $s, 'pembuat' => Invoice::pembuat($i)['nama'], 'catatan' => SalesOrderCatatan::panel((int) $i->id_sales_order),
             'journal' => DB::table('invoice_jurnal')->where('id_invoice', $id)->orderBy('jenis')->orderBy('urutan')->get(),
             'setor' => DB::table('invoice_bukti_setor')->where('id_invoice', $id)->first(),
             'canManage' => $i->status === 'invoiced' && ! Sales::program($i->id_penjualan)->closed_date && Gate::allows('menu', ['invoicing', 'Manage']), 'today' => today()->toDateString()];

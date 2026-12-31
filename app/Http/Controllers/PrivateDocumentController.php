@@ -13,6 +13,7 @@ use App\Support\PrAsset;
 use App\Support\PrDepartemen;
 use App\Support\PriceSup;
 use App\Support\SalesOrder;
+use App\Support\SalesOrderCatatan;
 use App\Support\TransportInput;
 use App\Support\TransportPengajuan;
 use Illuminate\Http\Request;
@@ -54,6 +55,8 @@ class PrivateDocumentController extends Controller
             abort_unless(Gate::allows('menu', ['transport_input', 'View']) || Gate::allows('menu', ['transport_list', 'View']) || TransportPengajuan::approver(), 403);
         } elseif ($source === 'expense_lap') {
             abort_unless(Gate::allows('menu', ['expense_lap', 'View']) || Gate::allows('menu', ['expense_lap_list', 'View']) || Gate::allows('menu', ['verifikasi_pengembalian_kasbon', 'View']) || ExpenseLap::approver(), 403);
+        } elseif ($source === 'so_komentar') {
+            SalesOrderCatatan::authorize();
         } elseif ($reportFile) {
             ExpenseReports::authorizeView();
         } elseif ($priceFile) {

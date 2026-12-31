@@ -705,6 +705,8 @@ Route::middleware(['auth', 'verified.account'])->group(function () {
         Route::get('/{id}/pdf', [SalesOrderController::class, 'pdf'])->whereNumber('id');
         Route::get('/{id}/letters', [SalesOrderController::class, 'letters'])->whereNumber('id');
         Route::get('/{id}/documents/{source}/{documentId}', [PrivateDocumentController::class, 'salesOrder'])->whereNumber(['id', 'documentId']);
+        Route::post('/{id}/catatan', [SalesOrderController::class, 'catatan'])->whereNumber('id');
+        Route::post('/{id}/komentar', [SalesOrderController::class, 'komentar'])->whereNumber('id');
         Route::post('/{id}/siap-invoice', [SalesOrderController::class, 'ready'])->whereNumber('id');
     });
     Route::get('/surat-kerja-trainer/{id}', [SalesOrderController::class, 'assignment'])->whereNumber('id');

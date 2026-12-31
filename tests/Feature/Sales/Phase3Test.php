@@ -37,6 +37,7 @@ class Phase3Test extends MasterTestCase
         (require base_path('database/migrations/2027_01_25_090000_penjualan_lokasi_target_master.php'))->up();
         (require base_path('database/migrations/2027_01_25_100000_quotation_cakupan.php'))->up();
         (require base_path('database/migrations/2027_02_02_090000_program_quotation_gratis.php'))->up();
+        (require base_path('database/migrations/2027_02_03_090000_sales_order_catatan.php'))->up();
     }
 
     public function test_halaman_quotation_memuat_jumlah_tab_dan_ringkasan_batch(): void

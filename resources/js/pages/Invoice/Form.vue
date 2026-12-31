@@ -5,12 +5,13 @@ import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import InvoiceAmounts from '../../components/InvoiceAmounts.vue';
+import SalesOrderNotes from '../../components/SalesOrderNotes.vue';
 import InvoiceJournal from '../../components/InvoiceJournal.vue';
-import { money, type Snapshot, type Journal } from '../../types/salesOrder';
+import { money, type Snapshot, type SoNotes, type Journal } from '../../types/salesOrder';
 import { useConfirmedMutation } from '../../composables/confirmedMutation';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
-const props = defineProps<{ source: Omit<Snapshot, 'produk'> & { amounts: Record<string, string>; termin?: { ke: number; dari: number; persen: string; keterangan: string } | null }; coa: number | ''; accounts: { id: number; no_perkiraan: string; nama: string; kdcab: string }[]; journal: Journal[]; nomorTerakhir: string | null; pembeli: { nama: string; alamat: string; jenis: string; nomor: string; id_customer: string | null; sumber: string }; configurationErrors: Record<string, string[]>; tanggal: string }>();
+const props = defineProps<{ source: Omit<Snapshot, 'produk'> & { amounts: Record<string, string>; termin?: { ke: number; dari: number; persen: string; keterangan: string } | null }; coa: number | ''; accounts: { id: number; no_perkiraan: string; nama: string; kdcab: string }[]; journal: Journal[]; catatan?: SoNotes | null; nomorTerakhir: string | null; pembeli: { nama: string; alamat: string; jenis: string; nomor: string; id_customer: string | null; sumber: string }; configurationErrors: Record<string, string[]>; tanggal: string }>();
 const form = useForm({ id_sales_order: props.source.so.id, termin_ke: props.source.termin?.ke ?? '', tanggal: props.tanggal, tgl_jatuh_tempo: props.tanggal, nomor: '', no_faktur: '', keterangan_tambahan: '', coa_penjualan: props.coa, perlakuan_ppn: props.source.perlakuan_ppn, pembeli: { nama: props.pembeli.nama, alamat: props.pembeli.alamat, nomor: props.pembeli.nomor } });
 // Jatuh Tempo mengikuti Tanggal Invoice sampai diubah Finance.
 const tempoDiubah = ref(false);
@@ -27,6 +28,7 @@ const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: 
     <AppLayout title="Add Invoicing" full-width>
         <div class="pf-formbar"><Link class="kt-btn" :href="appUrl('/invoicing')">Kembali</Link><h1>Add Invoicing</h1><span class="ref">IVC-FR-04 – IVC-FR-11</span><TutorialButton /></div>
         <div class="notice invoice-context"><p>No. Program <span class="code">{{ source.program.nomor }}</span> <span class="tag" :class="b2b ? 'tag-b2b' : 'tag-public'">{{ b2b ? 'B2B' : 'Public' }}</span> &middot; {{ source.judul }}</p><p>No. SO <span class="code">{{ source.so.nomor }}</span> &middot; No. Penawaran <span class="code">{{ source.quotation.nomor }}</span> &middot; {{ source.peserta.length }} peserta deal <template v-if="source.perlakuan_ppn">&middot; {{ source.termin ? 'nilai tagihan termin' : 'nilai tagihan' }} <b>{{ money(source.amounts.total_tagihan) }}</b></template></p></div>
+        <SalesOrderNotes v-if="catatan" class="invoice-notes" :data="catatan" />
         <form class="invoice-create" @submit.prevent="save">
             <p v-for="error in form.errors" :key="error" class="error" role="alert">{{ error }}</p>
             <section class="panel"><h2><span class="section-number">1</span> Data Invoice</h2>
@@ -72,6 +74,7 @@ const preview = () => router.get(appUrl('/invoicing/create'), { id_sales_order: 
 .invoice-sub { margin: 20px 0 12px; font-size: 14px; }
 .invoice-sub small { font-weight: 400; }
 .invoice-ket { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.invoice-notes { margin-bottom: 16px; }
 .invoice-context { display: block; }
 .invoice-context p { margin: 0; }
 .invoice-context p + p { margin-top: 8px; }

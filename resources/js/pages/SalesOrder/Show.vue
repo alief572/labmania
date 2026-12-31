@@ -4,9 +4,10 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import PageHead from '../../components/PageHead.vue';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ReadyInvoice from '../../components/ReadyInvoice.vue';
-import { money, type Snapshot, type Tagihan } from '../../types/salesOrder';
+import SalesOrderNotes from '../../components/SalesOrderNotes.vue';
+import { money, type Snapshot, type SoNotes, type Tagihan } from '../../types/salesOrder';
 import { rangePanjang, tglPanjang, tglWaktu } from '../../composables/tanggal';
-defineProps<Omit<Snapshot, 'perlakuan_ppn'> & { gratis: boolean; tagihan: Tagihan | null; calc: Record<string, string>; closed: boolean; canManage: boolean; canInvoice: boolean; pendingReconfirmation: boolean; exited: {id:number;nama:string;keluar_jenis:string;keluar_alasan:string}[]; revisions: {revisi:number;created_date:string}[]; invoice: { id: number; nomor: string } | null; termin?: { urutan: number; persen: string; keterangan: string }[]; invoices?: { id: number; nomor: string; termin_ke: number | null; total_tagihan: string; tanggal_bayar: string | null }[]; documents: { id: number; nama_file: string; ukuran_byte: number; created_date: string; nm_lengkap: string }[]; companyConfirmation: { id: number; surat_konfirmasi_nama: string } | null }>();
+defineProps<Omit<Snapshot, 'perlakuan_ppn'> & { catatan: SoNotes | null; gratis: boolean; tagihan: Tagihan | null; calc: Record<string, string>; closed: boolean; canManage: boolean; canInvoice: boolean; pendingReconfirmation: boolean; exited: {id:number;nama:string;keluar_jenis:string;keluar_alasan:string}[]; revisions: {revisi:number;created_date:string}[]; invoice: { id: number; nomor: string } | null; termin?: { urutan: number; persen: string; keterangan: string }[]; invoices?: { id: number; nomor: string; termin_ke: number | null; total_tagihan: string; tanggal_bayar: string | null }[]; documents: { id: number; nama_file: string; ukuran_byte: number; created_date: string; nm_lengkap: string }[]; companyConfirmation: { id: number; surat_konfirmasi_nama: string } | null }>();
 const page = usePage();
 const LANGKAH: Record<string, string> = {
     open: 'Periksa isi Sales Order dan surat konfirmasi peserta. Bila sudah benar, tandai Siap dibuatkan invoice.',
@@ -30,8 +31,9 @@ const allowed = (menu: string) => ((page.props.permissions as Record<string, str
             <p class="qv-next"><span class="muted">Langkah berikutnya:</span> {{ LANGKAH[stage(so, invoice)] }}</p>
             <p v-if="so.status === 'batal'" class="notice">{{ so.batal_sebab === 'program' ? 'Batal karena Penjualan Program dibatalkan' : 'Batal karena reschedule program' }}. Saat batal: {{ so.batal_peserta ?? 0 }} peserta · {{ money(so.batal_nilai ?? 0) }}. Rincian di bawah mengikuti data quotation saat ini.</p>
             <p v-if="so.status === 'open' && tagihan?.kurang.length" class="notice">Data tagihan belum lengkap: {{ tagihan.kurang.join(', ') }}. <Link :href="appUrl(tagihan.url)">Lengkapi di {{ tagihan.master }} ({{ tagihan.nama }})</Link></p>
-            <div class="row-actions"><ReadyInvoice v-if="canManage && so.status === 'open' && tagihan" :so="{ ...so, tagihan }" :kepada="quotation.kepada_nama" :count="peserta.length" :total="calc.grand_total!" /><a class="primary" :href="appUrl(`/sales-order/${so.id}/pdf`)" target="_blank" rel="noopener">Print Out SO</a><Link v-if="allowed('quotation_program')" :href="appUrl(`/quotation/${quotation.id}`)">Buka quotation</Link></div>
+            <div class="row-actions"><ReadyInvoice v-if="canManage && so.status === 'open' && tagihan" :so="{ ...so, tagihan, ada_catatan: !!catatan?.versi.length }" :kepada="quotation.kepada_nama" :count="peserta.length" :total="calc.grand_total!" /><a class="primary" :href="appUrl(`/sales-order/${so.id}/pdf`)" target="_blank" rel="noopener">Print Out SO</a><Link v-if="allowed('quotation_program')" :href="appUrl(`/quotation/${quotation.id}`)">Buka quotation</Link></div>
         </section>
+        <SalesOrderNotes v-if="catatan" :data="catatan" />
         <section v-if="termin?.length" class="panel"><h2>Pembayaran TOP</h2><p>{{ termin.length }} termin, satu termin satu invoice.</p>
             <div class="table-wrap"><table><caption class="sr-only">Termin dan invoice</caption><thead><tr><th>Termin</th><th>Persentase</th><th>Keterangan</th><th>Invoice</th><th class="money">Total tagihan</th><th>Pembayaran</th></tr></thead>
                 <tbody><tr v-for="t in termin" :key="t.urutan">

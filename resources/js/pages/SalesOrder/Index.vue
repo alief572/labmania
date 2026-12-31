@@ -7,7 +7,7 @@ import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import { money, type PageRows, type Program } from '../../types/salesOrder';
-type Row = Program & { judul: string; jumlah_so: number; peserta_deal: number; nilai_so: string; statuses: Record<string, number>; program_nomor?: string; status?: string; tanggal?: string; facts?: { judul: string; program: Program; trainer: { nama: string; bidang_keahlian: string }; asisten: { nama: string } } | null };
+type Row = Program & { judul: string; jumlah_so: number; peserta_deal: number; nilai_so: string; penanda?: number; is_gratis?: number | boolean; statuses: Record<string, number>; program_nomor?: string; status?: string; tanggal?: string; facts?: { judul: string; program: Program; trainer: { nama: string; bidang_keahlian: string }; asisten: { nama: string } } | null };
 const props = defineProps<{ rows: PageRows<Row>; filters: Record<string, string>; tab: string; counts: { so: number; batal: number; surat: number }; years?: number[] }>();
 const page = usePage();
 const canViewHistory = computed(() => ((page.props.permissions as Record<string, string[]>)?.penjualan_program ?? []).includes('View'));
@@ -49,10 +49,10 @@ const statusText = (p: Row) => Object.entries(p.statuses ?? {}).map(([s, n]) => 
             </div>
             <ServerTable :keyword="filters.q || ''" v-if="tab === 'so'" :url="appUrl('/sales-order/data')" label="Sales Order" :columns='[{"title":"No","orderable":false},{"title":"Penjualan Program","orderable":true},{"title":"Sales Order","orderable":false},{"title":"Peserta deal","orderable":false,"className":"dt-body-right"},{"title":"Nilai SO","orderable":false,"className":"dt-body-right"},{"title":"Action","orderable":false}]' :filters="{ ...filters, tab }" refresh-on-visit>
                 <template #cell-0="{ number }">{{ number }}</template>
-                <template #cell-1="{ row: p }"><span class="code">{{ p.nomor }}</span> <span class="tag" :class="p.jenis === 'b2b' ? 'tag-b2b' : 'tag-public'">{{ p.jenis === 'b2b' ? 'B2B' : 'Public' }}</span><br>{{ p.judul }}<small>{{ range(p.tgl_mulai, p.tgl_selesai) }} · {{ p.lokasi || '—' }}</small></template>
+                <template #cell-1="{ row: p }"><span class="code">{{ p.nomor }}</span> <span class="tag" :class="p.jenis === 'b2b' ? 'tag-b2b' : 'tag-public'">{{ p.jenis === 'b2b' ? 'B2B' : 'Public' }}</span> <span v-if="p.penanda" class="tag tag-notif">{{ p.penanda }} SO dengan catatan/komentar baru</span><br>{{ p.judul }}<small>{{ range(p.tgl_mulai, p.tgl_selesai) }} · {{ p.lokasi || '—' }}</small></template>
                 <template #cell-2="{ row: p }"><b>{{ p.jumlah_so }}</b> SO<small>{{ statusText(p) }}</small></template>
                 <template #cell-3="{ row: p }">{{ p.peserta_deal }}</template>
-                <template #cell-4="{ row: p }">{{ money(p.nilai_so) }}</template>
+                <template #cell-4="{ row: p }"><span v-if="p.is_gratis" class="tag tag-gratis">Gratis</span><template v-else>{{ money(p.nilai_so) }}</template></template>
                 <template #cell-5="{ row: p }"><ActionMenu><Link data-tour-next="soProg" :href="appUrl(`/sales-order/program/${p.id}`)">Lihat SO</Link><a v-if="canViewHistory" :href="appUrl(`/penjualan-program/${p.id}/reschedule#riwayat-reschedule`)">Lihat riwayat</a></ActionMenu></template>
             </ServerTable>
             <ServerTable :keyword="filters.q || ''" v-else-if="tab === 'batal'" :url="appUrl('/sales-order/data')" label="SO Batal" :columns='[{"title":"No","orderable":false},{"title":"Nomor SO","orderable":true},{"title":"Quotation","orderable":true},{"title":"Penjualan Program","orderable":true},{"title":"Dibatalkan","orderable":true},{"title":"Saat batal","orderable":false,"className":"dt-body-right"},{"title":"Diganti oleh","orderable":false},{"title":"Action","orderable":false}]' :filters="{ ...filters, tab }" refresh-on-visit>

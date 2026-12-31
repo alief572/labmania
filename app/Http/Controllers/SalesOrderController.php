@@ -7,6 +7,7 @@ use App\Support\Quotation;
 use App\Support\QuotationPdf;
 use App\Support\Sales;
 use App\Support\SalesOrder;
+use App\Support\SalesOrderCatatan;
 use App\Support\ServerDataTable;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
@@ -63,7 +64,10 @@ class SalesOrderController extends Controller
         $titles = $tab === 'so' ? Sales::titles($rows->pluck('id_master_program')->unique()->all()) : [];
         $deals = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $ids)->where('x.status', 'deal')->selectRaw('q.id_penjualan, COUNT(*) as jumlah')->groupBy('q.id_penjualan')->pluck('jumlah', 'id_penjualan');
         $summaries = [];
+        $penanda = [];
         if ($tab === 'so') {
+            $soIds = DB::table('sales_order')->whereIn('id_penjualan', $ids)->where('status', '!=', 'batal')->pluck('id_penjualan', 'id');
+            $penanda = $soIds->intersectByKeys(SalesOrderCatatan::penanda($soIds->keys()->all()))->countBy()->all();
             DB::table('quotation as q')->join('sales_order as so', 'so.id_quotation', '=', 'q.id')->whereIn('so.id_penjualan', $ids)
                 ->join('penjualan_program as p', 'p.id', '=', 'q.id_penjualan')->select('q.*', 'p.is_gratis as program_gratis', 'so.status as so_status', 'so.id as so_id')->selectRaw("(SELECT COUNT(*) FROM invoice i WHERE i.id_sales_order = so.id AND i.status = 'invoiced') as n_invoice")
                 ->orderBy('q.id')->chunkById(250, function ($quotes) use (&$summaries) {
@@ -79,7 +83,7 @@ class SalesOrderController extends Controller
                     }
                 }, 'q.id', 'id');
         }
-        $tab === 'batal' ?: $rows->through(function ($p) use ($tab, $titles, $deals, $summaries) {
+        $tab === 'batal' ?: $rows->through(function ($p) use ($tab, $titles, $deals, $summaries, $penanda) {
             $p->peserta_deal = (int) ($deals[$tab === 'so' ? $p->id : $p->id_penjualan] ?? 0);
             if ($tab === 'surat') {
                 $p->facts = json_decode($p->snapshot ?? '', true);
@@ -93,6 +97,7 @@ class SalesOrderController extends Controller
             $p->jumlah_so = $summary['jumlah'];
             $p->nilai_so = (string) $summary['nilai'];
             $p->statuses = $summary['statuses'];
+            $p->penanda = $penanda[$p->id] ?? 0;
 
             return $p;
         });
@@ -116,8 +121,10 @@ class SalesOrderController extends Controller
         $companies = DB::table('master_customer')->whereIn('id_customer', $quotes->pluck('id_customer')->filter())->get()->keyBy('id_customer');
         $invoices = DB::table('invoice')->whereIn('id_sales_order', $orders->pluck('id'))->where('status', 'invoiced')->orderBy('id')->get(['id', 'nomor', 'id_sales_order'])->groupBy('id_sales_order');
         $users = DB::table('users')->whereIn('id_user', $orders->pluck('siap_by')->filter())->pluck('nm_lengkap', 'id_user');
+        $penanda = SalesOrderCatatan::penanda($orders->pluck('id')->all());
+        $bercatatan = DB::table('sales_order_catatan')->whereIn('id_sales_order', $orders->pluck('id'))->distinct()->pluck('id_sales_order')->flip();
 
-        return $orders->map(function ($so) use ($quotes, $people, $invoices, $users, $companies, $program) {
+        return $orders->map(function ($so) use ($quotes, $people, $invoices, $users, $companies, $program, $penanda, $bercatatan) {
             $q = $quotes[$so->id_quotation];
             $ps = $people->get($q->id, collect());
             $so->nomor_quotation = Sales::display($q);
@@ -133,6 +140,8 @@ class SalesOrderController extends Controller
             $so->invoice = $invoices->get($so->id)?->first();
             $so->status_tampil = $so->gratis ? SalesOrder::GRATIS : ($so->invoice && Invoice::complete($q, $so->id) ? 'Invoiced' : ($so->status === 'siap' ? 'Siap invoice' : 'Belum siap invoice'));
             $so->siap_nama = $users[$so->siap_by] ?? null;
+            $so->penanda = $penanda[$so->id] ?? null;
+            $so->ada_catatan = $bercatatan->has($so->id);
 
             return $so;
         });
@@ -167,14 +176,38 @@ class SalesOrderController extends Controller
     {
         Gate::authorize('menu', ['sales_order', 'View']);
         $data = SalesOrder::detail(SalesOrder::row($id));
+        SalesOrderCatatan::baca($id);
 
-        return Inertia::render('SalesOrder/Show', $data + ['canManage' => ! $data['closed'] && Gate::allows('menu', ['sales_order', 'Manage']), 'canInvoice' => ! $data['closed'] && Gate::allows('menu', ['invoicing', 'Add'])]);
+        return Inertia::render('SalesOrder/Show', $data + ['catatan' => SalesOrderCatatan::panel($id), 'canManage' => ! $data['closed'] && Gate::allows('menu', ['sales_order', 'Manage']), 'canInvoice' => ! $data['closed'] && Gate::allows('menu', ['invoicing', 'Add'])]);
     }
 
-    public function ready(int $id)
+    public function catatan(Request $request, int $id)
+    {
+        SalesOrderCatatan::authorize();
+        SalesOrderCatatan::tulis($id, $request->validate(['catatan' => 'required|string|max:1000'], ['catatan.required' => 'Catatan wajib diisi.'])['catatan']);
+
+        return back()->with('success', 'Catatan disimpan.');
+    }
+
+    public function komentar(Request $request, int $id)
+    {
+        SalesOrderCatatan::authorize();
+        $in = $request->validate(['komentar' => 'required|string|max:1000', 'file' => 'nullable|file|max:5120|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx'], ['komentar.required' => 'Komentar wajib diisi.', 'file.max' => 'Ukuran lampiran maksimal 5 MB.']);
+        SalesOrderCatatan::komentar($id, $in['komentar'], $request->file('file'));
+
+        return back()->with('success', 'Komentar terkirim.');
+    }
+
+    public function ready(Request $request, int $id)
     {
         Gate::authorize('menu', ['sales_order', 'Manage']);
-        SalesOrder::ready($id);
+        $catatan = trim((string) ($request->validate(['catatan' => 'nullable|string|max:1000'])['catatan'] ?? ''));
+        Sales::transaction(function () use ($id, $catatan) {
+            SalesOrder::ready($id);
+            if ($catatan !== '') {
+                SalesOrderCatatan::tulis($id, $catatan);
+            }
+        });
 
         return back()->with('success', 'SO Siap dibuatkan invoice.');
     }

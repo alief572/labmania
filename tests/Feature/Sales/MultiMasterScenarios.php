@@ -279,6 +279,7 @@ trait MultiMasterScenarios
         (require base_path('database/migrations/2027_01_25_090000_penjualan_lokasi_target_master.php'))->up();
         (require base_path('database/migrations/2027_01_25_100000_quotation_cakupan.php'))->up();
         (require base_path('database/migrations/2027_02_02_090000_program_quotation_gratis.php'))->up();
+        (require base_path('database/migrations/2027_02_03_090000_sales_order_catatan.php'))->up();
         $this->assertSame(1, DB::table('penjualan_program_master')->where('id_penjualan', $id)->count());
         $this->assertNotNull(DB::table('penjualan_program_biaya')->where('id_penjualan', $id)->value('id_penjualan_master'));
     }

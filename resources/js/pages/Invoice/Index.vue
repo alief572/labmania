@@ -19,7 +19,7 @@ let timer:ReturnType<typeof setTimeout>|undefined;
 watch(()=>[f.jenis,f.tahun,f.program,f.perlakuan_ppn,f.pembayaran,f.status],()=>{clearTimeout(timer);search();});
 watch(()=>f.q,()=>{clearTimeout(timer);timer=setTimeout(search,300);});
 const excel=computed(()=>appUrl('/invoicing/excel?'+new URLSearchParams(Object.entries(values()).filter(([,value])=>value!=='')).toString()));
-type Detail=Pick<InstanceType<typeof InvoiceDetail>['$props'],'invoice'|'snapshot'|'journal'|'setor'|'canManage'|'today'|'pembuat'>;
+type Detail=Pick<InstanceType<typeof InvoiceDetail>['$props'],'invoice'|'snapshot'|'journal'|'setor'|'canManage'|'today'|'pembuat'|'catatan'>;
 const opened=ref(false),loading=ref(false),error=ref(''),detail=ref<Detail|null>(null),initialAction=ref('');
 let requestController:AbortController|undefined;
 async function open(id:number,action=''){
@@ -55,7 +55,7 @@ const uninvoicedColumns=[{title:'No',orderable:false},{title:'No. Sales Order',o
             </form>
             <ServerTable v-if="tab==='uninvoiced'" class="ivc-table" :url="appUrl('/invoicing/data')" label="Uninvoiced" :keyword="filters.q || ''" :columns="uninvoicedColumns" :filters="{...filters,tab}" refresh-on-visit @loaded="result=>{if(result.meta?.counts)tableCounts=result.meta.counts as typeof props.counts}">
                 <template #cell-0="{number}">{{number}}</template>
-                <template #cell-1="{row:p}"><span class="code">{{p.nomor_so}}</span><small>{{tglPanjang(p.tanggal)}}</small></template>
+                <template #cell-1="{row:p}"><span class="code">{{p.nomor_so}}</span> <span v-if="p.penanda" class="tag tag-notif">{{p.penanda}}</span><small>{{tglPanjang(p.tanggal)}}</small></template>
                 <template #cell-2="{row:p}"><span class="code">{{p.nomor_quotation}}</span><small>{{tglPanjang(p.tanggal_quotation)}}</small></template>
                 <template #cell-3="{row:p}"><span class="tag">{{p.tujuan==='company'?'Company':'Personal'}}</span> {{p.kepada_nama}}<small>{{ppnLabel(p)}}</small></template>
                 <template #cell-4="{row:p}">{{p.judul}}<small><span class="tag" :class="p.jenis==='b2b'?'tag-b2b':'tag-public'">{{p.jenis==='b2b'?'B2B':'Public'}}</span> {{rangePanjang(p.tgl_mulai,p.tgl_selesai)}}<template v-if="p.lokasi"> · {{p.lokasi}}</template></small></template>
@@ -68,7 +68,7 @@ const uninvoicedColumns=[{title:'No',orderable:false},{title:'No. Sales Order',o
             <ServerTable v-else class="ivc-table" :url="appUrl('/invoicing/data')" label="Invoiced" :keyword="filters.q || ''" :columns="invoicedColumns" :filters="{...filters,tab}" refresh-on-visit @loaded="result=>{if(result.meta?.counts)tableCounts=result.meta.counts as typeof props.counts}">
                 <template #cell-0="{number}">{{number}}</template>
                 <template #cell-1="{row:p}"><button type="button" class="inv-link code" @click="open(p.id)">{{p.nomor}}</button><small>{{tglPanjang(p.tanggal)}}<template v-if="p.termin_ke"> · Termin {{p.termin_ke}}<template v-if="p.termin"> dari {{p.termin.dari}}</template></template></small></template>
-                <template #cell-2="{row:p}"><span class="code">{{p.nomor_so}}</span> <span v-if="p.status_so==='batal'" class="badge st-keluar">Batal</span><small>{{tglPanjang(p.tanggal_so)}}</small></template>
+                <template #cell-2="{row:p}"><span class="code">{{p.nomor_so}}</span> <span v-if="p.penanda" class="tag tag-notif">{{p.penanda}}</span> <span v-if="p.status_so==='batal'" class="badge st-keluar">Batal</span><small>{{tglPanjang(p.tanggal_so)}}</small></template>
                 <template #cell-3="{row:p}"><span class="code">{{p.nomor_quotation}}</span><small>{{tglPanjang(p.tanggal_quotation)}}</small></template>
                 <template #cell-4="{row:p}"><span class="tag">{{p.tujuan==='company'?'Company':'Personal'}}</span> {{p.kepada_nama}}<small>{{p.jumlah_peserta}} peserta</small></template>
                 <template #cell-5="{row:p}">{{ppnLabel(p)}}<small><template v-if="p.no_faktur">Faktur {{p.no_faktur}}</template><span v-else-if="p.is_ppn && p.status!=='batal'" class="neg">Nomor faktur belum diisi</span><template v-else>Tanpa faktur</template><template v-if="p.perlakuan_ppn==='WAPU'"> · {{p.setor_tanggal?'setor '+tglPanjang(p.setor_tanggal):'bukti setor belum'}}</template></small></template>

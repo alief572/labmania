@@ -4,14 +4,15 @@ import { ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import ConfirmDialog from './ConfirmDialog.vue';
 import InvoiceAmounts from './InvoiceAmounts.vue';
+import SalesOrderNotes from './SalesOrderNotes.vue';
 import InvoiceJournal from './InvoiceJournal.vue';
-import { money, type Snapshot, type Journal } from '../types/salesOrder';
+import { money, type Snapshot, type SoNotes, type Journal } from '../types/salesOrder';
 import { rangePanjang, tglPanjang } from '../composables/tanggal';
 import { useConfirmedMutation } from '../composables/confirmedMutation';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 type InvoiceRow = { id: number; nomor: string; tanggal: string; tgl_jatuh_tempo: string; keterangan_tambahan: string | null; no_faktur: string | null; tgl_faktur?: string | null; perlakuan_ppn: string; status: string; termin_ke?: number | null; batal_alasan?: string; batal_date?: string; tanggal_bayar: string | null; keterangan_bayar: string | null; penjualan: string; dpp: string; ppn: string; biaya_lain: string; total_tagihan: string; piutang: string };
-const props = defineProps<{ invoice: InvoiceRow; snapshot: Snapshot; journal: Journal[]; setor: { tanggal: string; nomor: string | null } | null; canManage: boolean; today: string; pembuat?: string; initialAction?: string }>();
+const props = defineProps<{ invoice: InvoiceRow; snapshot: Snapshot; journal: Journal[]; setor: { tanggal: string; nomor: string | null } | null; canManage: boolean; today: string; pembuat?: string; catatan?: SoNotes | null; initialAction?: string }>();
 const emit=defineEmits<{saved:[];busy:[value:boolean]}>();
 const fakturable = () => props.canManage && props.invoice.status==='invoiced' && !!props.snapshot.quotation.is_ppn;
 const eligible = (value?:string) => value==='faktur' ? fakturable() : value==='keterangan' ? props.canManage : props.canManage && props.invoice.status==='invoiced' && (value==='pembayaran' ? !props.invoice.tanggal_bayar : value==='bukti-setor' && props.invoice.perlakuan_ppn==='WAPU' && BigInt(props.invoice.ppn)>0n && !props.setor);
@@ -55,6 +56,7 @@ const save = () => confirmation.form(form, 'post', `/invoicing/${props.invoice.i
             <dt>Pembayaran</dt><dd>{{ invoice.tanggal_bayar ? `Dibayar ${tglPanjang(invoice.tanggal_bayar)}${invoice.keterangan_bayar ? ` · ${invoice.keterangan_bayar}` : ''}` : 'Belum dibayar' }}</dd>
             <dt v-if="setor">Bukti setor WAPU</dt><dd v-if="setor">{{ tglPanjang(setor.tanggal) }}<template v-if="setor.nomor"> · {{ setor.nomor }}</template></dd>
         </dl></section>
+        <SalesOrderNotes v-if="catatan" :data="catatan" readonly />
         <section class="panel"><h2>Rincian Tagihan</h2><p>{{ snapshot.quotation.skema_harga === 'allin' ? 'All-in 1 company' : 'Satu Invoice per SO' }} · {{ snapshot.peserta.length }} peserta Deal · Harga {{ money(snapshot.quotation.skema_harga === 'allin' ? snapshot.quotation.harga_allin : snapshot.quotation.harga_peserta) }} · Diskon {{ money(snapshot.quotation.diskon) }}</p></section>
         <section class="panel"><h2>Perhitungan</h2><div class="invoice-amounts"><InvoiceAmounts :amounts="{ penjualan: invoice.penjualan, dpp: invoice.dpp, ppn: invoice.ppn, biaya_lain: invoice.biaya_lain, total_tagihan: invoice.total_tagihan, piutang: invoice.piutang }" :treatment="invoice.perlakuan_ppn" :taxed="!!snapshot.quotation.is_ppn" /></div></section>
         <section class="panel"><h2>Jurnal Invoice &amp; Bukti Setor</h2><InvoiceJournal :rows="journal" :program="snapshot.program.nomor" /></section>

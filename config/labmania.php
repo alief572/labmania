@@ -38,6 +38,8 @@ return [
     'legacy_document_root' => env('LEGACY_DOCUMENT_ROOT'),
     'document_root' => storage_path('app/private/documents'),
     'documents' => [
+        // Lampiran komentar Sales Order: hak View Sales Order atau Invoicing diperiksa di PrivateDocumentController.
+        'so_komentar' => ['table' => 'sales_order_komentar', 'path' => 'file_lampiran', 'name' => 'nama_file', 'menu' => 'sales_order', 'prefix' => 'uploads/sales_order_komentar/'],
         'expense' => ['table' => 'pengajuan_biaya_lampiran', 'path' => 'file_path', 'name' => 'nama_file', 'menu' => 'pengajuan_biaya', 'prefix' => 'uploads/pengajuan_biaya/'],
         'bnsp' => ['table' => 'quotation_peserta_sertifikat', 'path' => 'file_sertifikat_bnsp', 'name' => 'no_sertifikat_bnsp', 'menu' => 'manage_peserta', 'prefix' => 'uploads/sertifikat/'],
         'refund' => ['table' => 'sales_order_refund', 'path' => 'bukti_transfer', 'name' => 'bukti_transfer_nama', 'menu' => 'refund_daftar', 'prefix' => 'uploads/refund/'],
