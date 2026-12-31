@@ -343,7 +343,7 @@ trait Phase3Scenarios
         $this->login($this->admin());
         $p = $this->program();
 
-        // Perlakuan PPN dipilih saat invoice; data Non PKP lama di master tidak memengaruhi quotation.
+        // Perlakuan PPN dibaca saat invoice; data Non PKP lama di master tidak memengaruhi quotation.
         DB::table('master_customer')->where('id_customer', 'CO-001')->update(['perlakuan_ppn' => 'NONPKP']);
         $company = $this->quote($p, ['tujuan' => 'company', 'id_customer' => 'CO-001']);
         $this->assertEquals(11, $company->ppn_persen);

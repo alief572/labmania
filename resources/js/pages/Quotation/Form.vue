@@ -70,7 +70,7 @@ async function addCompany() {
         companyList.value.push(result.company);
         form.id_customer = result.company.id_customer; company();
         newCompany.open = false;
-        newCompany.saved = `Company ${result.company.name_customer} tersimpan di Master Company (Belum lengkap; NPWP wajib sebelum invoice).`;
+        newCompany.saved = `Company ${result.company.name_customer} tersimpan di Master Company (Belum lengkap; NPWP dan Perlakuan PPN wajib sebelum invoice).`;
     } catch (e) { newCompany.error = e instanceof Error ? e.message : 'Company belum dapat ditambahkan.'; } finally { newCompany.busy = false; }
 }
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -311,7 +311,7 @@ const statement = computed(() => {
                                 <span v-else class="hint">{{ b2b ? 'Mengikuti Company Penjualan Program B2B' : 'Dari Master Company aktif, atau tambah Company baru di sini' }}</span></div>
                             <div v-if="!b2b && newCompany.open" class="co-new span2" role="group" aria-label="Company baru">
                                 <p class="qtn-h">Company baru</p>
-                                <p class="hint">Tersimpan ke Master Company. Data lain dilengkapi nanti di Master Company; NPWP wajib sebelum invoice dibuat.</p>
+                                <p class="hint">Tersimpan ke Master Company. Data lain dilengkapi nanti di Master Company; NPWP dan Perlakuan PPN wajib sebelum invoice dibuat.</p>
                                 <div class="grid2">
                                     <label class="field" :class="{ 'has-err': newCompany.errors.nama }">Nama Company <b class="req">*</b><input ref="newCompanyName" v-model="newCompany.nama" maxlength="100" :aria-invalid="!!newCompany.errors.nama" @input="newCompany.errors.nama = ''" @keydown.enter.prevent="addCompany" /><span v-if="newCompany.errors.nama" class="error">{{ newCompany.errors.nama }}</span></label>
                                     <label class="field" :class="{ 'has-err': newCompany.errors.alamat }">Alamat Lengkap <textarea v-model="newCompany.alamat" maxlength="255" rows="2" :aria-invalid="!!newCompany.errors.alamat" @input="newCompany.errors.alamat = ''"></textarea><span v-if="newCompany.errors.alamat" class="error">{{ newCompany.errors.alamat }}</span></label>

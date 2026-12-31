@@ -91,7 +91,7 @@ class InvoiceController extends Controller
             $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first() : null;
             $r->tagihan = Invoice::dataTagihan($q, $company, DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'deal')->orderBy('id')->get());
             $r->kepada_nama = $r->kepada_nama ?: ($company->name_customer ?? '');
-            $r->perlakuan_ppn = $q->is_ppn ? '' : 'NON';
+            $r->perlakuan_ppn = $q->is_ppn ? $r->tagihan['perlakuan'] : 'NON';
             $r->total_tagihan = Quotation::calculate($q, $r->jumlah_peserta)['grand_total'];
             $state = Invoice::terminState($q, $r->id);
             $r->pembayaran = $state ? ['cara' => 'top', 'jumlah' => $state['total'], 'berikutnya' => $state['next'],
@@ -134,8 +134,8 @@ class InvoiceController extends Controller
     public function create(Request $r)
     {
         Gate::authorize('menu', ['invoicing', 'Add']);
-        $r->validate(['id_sales_order' => 'required|integer|min:1', 'coa_penjualan' => 'nullable|integer|min:1', 'tanggal' => 'nullable|date_format:Y-m-d', 'perlakuan_ppn' => 'nullable|in:PKP,WAPU,KB,NONPKP']);
-        $source = Invoice::source($r->integer('id_sales_order'), $r->input('perlakuan_ppn'));
+        $r->validate(['id_sales_order' => 'required|integer|min:1', 'coa_penjualan' => 'nullable|integer|min:1', 'tanggal' => 'nullable|date_format:Y-m-d']);
+        $source = Invoice::source($r->integer('id_sales_order'));
         // Redirect hanya bila tagihan SO sudah lengkap; SO TOP yang masih punya termin belum tertagih tetap membuka form.
         if ($source['invoice'] && ! $source['termin']) {
             return redirect('/invoicing/'.$source['invoice']->id);
@@ -146,10 +146,8 @@ class InvoiceController extends Controller
         $errors = [];
         try {
             $coa = $coa ?: Invoice::account($source['program']['jenis'])->id;
-            if ($source['perlakuan_ppn'] !== '') {
-                $rows = Invoice::journal($source['amounts'], $source['perlakuan_ppn']);
-                $journal = Invoice::journals($rows, Invoice::accounts($rows, $coa), '(nomor saat Save)', $source['quotation']->nomor, $r->input('tanggal', today()->toDateString()), $source['perlakuan_ppn']);
-            }
+            $rows = Invoice::journal($source['amounts'], $source['perlakuan_ppn']);
+            $journal = Invoice::journals($rows, Invoice::accounts($rows, $coa), '(nomor saat Save)', $source['quotation']->nomor, $r->input('tanggal', today()->toDateString()), $source['perlakuan_ppn']);
         } catch (ValidationException $e) {
             $errors = $e->errors();
         }
@@ -163,7 +161,7 @@ class InvoiceController extends Controller
     public function store(Request $r)
     {
         Gate::authorize('menu', ['invoicing', 'Add']);
-        $input = $r->validate(['id_sales_order' => 'required|integer|min:1', 'termin_ke' => 'nullable|integer|min:1|max:12', 'tanggal' => 'required|date_format:Y-m-d', 'no_faktur' => 'nullable|string|max:100', 'coa_penjualan' => 'required|integer|min:1', 'perlakuan_ppn' => 'nullable|in:PKP,WAPU,KB,NONPKP',
+        $input = $r->validate(['id_sales_order' => 'required|integer|min:1', 'termin_ke' => 'nullable|integer|min:1|max:12', 'tanggal' => 'required|date_format:Y-m-d', 'no_faktur' => 'nullable|string|max:100', 'coa_penjualan' => 'required|integer|min:1',
             'nomor' => 'required|string|max:50', 'tgl_jatuh_tempo' => 'required|date_format:Y-m-d|after_or_equal:tanggal', 'keterangan_tambahan' => 'nullable|string|max:500',
             'pembeli' => 'nullable|array', 'pembeli.nama' => 'nullable|string|max:254', 'pembeli.alamat' => 'nullable|string|max:254', 'pembeli.nomor' => 'nullable|string|max:30',
         ], ['nomor.required' => 'Nomor Invoice wajib diisi.', 'tgl_jatuh_tempo.required' => 'Tanggal Jatuh Tempo wajib diisi.', 'tgl_jatuh_tempo.after_or_equal' => 'Jatuh tempo tidak boleh sebelum Tanggal Invoice.']);
