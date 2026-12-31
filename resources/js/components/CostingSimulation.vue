@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { calc, profitParticipants, rupiah } from '../composables/costing';
 
-const props = defineProps<{ result: ReturnType<typeof calc>; participants: number | string; price: number | string; targetProfit: number | string }>();
+const props = defineProps<{ result: ReturnType<typeof calc>; participants: number | string; price: number | string; targetProfit: number | string; gratis?: boolean; alasan?: string | null }>();
 const target = computed(() => Number(props.targetProfit) || 0);
 const goal = computed(() => profitParticipants(props.result.fixed, props.result.varPer, Number(props.price), target.value));
 const maximum = computed(() => Math.max(10, Math.ceil(Math.max(Number(props.participants), props.result.bep ?? 0, goal.value ?? 0) * 1.2)));
@@ -20,7 +20,16 @@ const scenarios = computed(() => [...new Set([Number(props.participants), ...(pr
 
 <template>
     <div class="costing-simulation">
-        <p v-if="Number(participants) <= 0 || Number(price) <= 0" class="sim-empty">Isi target peserta dan harga jual / peserta untuk melihat simulasi.</p>
+        <section v-if="gratis" class="sx-panel">
+            <h3>Program gratis</h3>
+            <p class="rowdesc">Tidak ada pendapatan, jadi titik impas, profit, dan target profit tidak dihitung. Yang dipantau adalah biaya program{{ alasan?.trim() ? ` (alasan: ${alasan.trim()})` : '' }}.</p>
+            <div class="simulation-cards trio">
+                <div class="biaya"><span>Biaya tetap</span><strong>{{ rupiah(result.fixed) }}</strong><p>Keluar berapa pun jumlah pesertanya.</p></div>
+                <div class="biaya"><span>Biaya per peserta</span><strong>{{ rupiah(result.varPer) }}</strong><p>{{ Number(participants) || 0 }} peserta = {{ rupiah(result.totalVar) }}</p></div>
+                <div class="simulation-loss"><span>Total biaya program</span><strong>{{ rupiah(result.hpp) }}</strong><p>Ditanggung Labmania, {{ Number(participants) > 0 ? `${rupiah(result.hppPerPax)} per peserta` : 'target peserta belum diisi' }}.</p></div>
+            </div>
+        </section>
+        <p v-else-if="Number(participants) <= 0 || Number(price) <= 0" class="sim-empty">Isi target peserta dan harga jual / peserta untuk melihat simulasi.</p>
         <template v-else>
             <section class="sx-panel">
             <h3>Titik impas (BEP)</h3>

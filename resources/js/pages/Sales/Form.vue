@@ -172,7 +172,7 @@ function status(kind: 'finalkan') {
                 <h2 id="sales-header" class="csec-h">Header</h2>
                 <div class="grid3">
                     <label>No. penjualan<input :value="program.nomor || ''" placeholder="otomatis saat disimpan" readonly /></label>
-                    <div><span class="field-label">Jenis penjualan</span><div class="static"><span class="tag">{{ form.jenis === 'b2b' ? 'B2B' : 'Public' }}</span></div></div>
+                    <div><span class="field-label">Jenis penjualan</span><div class="static"><span class="tag">{{ form.jenis === 'b2b' ? 'B2B' : 'Public' }}</span><span v-if="!b2bProgram && form.is_gratis" class="tag tag-gratis">Gratis</span></div></div>
                     <div><span class="field-label">Status</span><div class="static"><span class="badge" :class="'st-' + program.status">{{ STATUS_LABEL[program.status] ?? program.status }}{{ program.closed_date ? ' · Closed' : '' }}</span></div></div>
                 </div>
             </section>
@@ -265,14 +265,13 @@ function status(kind: 'finalkan') {
                 <summary id="sales-simulation" class="csec-h">4. Simulasi Hasil<span v-if="multi" class="code">{{ activeLabel }}</span><span class="muted">apakah penjualan ini untung, dan berapa titik impasnya</span><span class="step-sum">{{ form.is_gratis ? `Total biaya ${rupiah((multi ? programResult : result).hpp)}` : `Profit ${rupiah((multi ? programResult : result).profit)}` }}</span></summary>
                 <div class="step-body">
                     <div class="sim-in"><h3>Input simulasi <span class="muted">sama dengan bagian 1 — ubah di sini atau di bagian 1, keduanya ikut berubah</span></h3><div class="grid4">
-                        <label>Durasi (hari)<input :value="days" type="number" readonly /></label>
-                        <label>Target peserta{{ multi ? ' (Master Program ini)' : '' }}<input v-model="form.target_peserta" type="number" :min="form.jenis === 'b2b' ? 10 : 1" :disabled="!editable || form.processing" required /></label>
-                        <label>Harga jual / peserta (Rp)<MoneyInput v-model="form.harga_jual_peserta" :disabled="!editable || form.processing || form.is_gratis" required /></label>
-                        <label>Target profit (opsional)<MoneyInput v-model="form.target_profit" :disabled="!editable || form.processing || form.is_gratis" /></label>
+                        <label>Durasi (hari)<input :value="days" type="number" readonly /><small class="hint">otomatis dari tanggal{{ masterById(form.id_master_program)?.durasi_hari ? ` · master: ${masterById(form.id_master_program)?.durasi_hari} hari` : '' }}</small></label>
+                        <label>Target peserta{{ multi ? ' (Master Program ini)' : '' }}<input v-model="form.target_peserta" type="number" :min="form.jenis === 'b2b' ? 10 : 1" :disabled="!editable || form.processing" required /><small v-if="masterById(form.id_master_program)" class="hint">master: {{ masterById(form.id_master_program)?.target_peserta }}{{ form.jenis === 'b2b' ? ' · B2B minimal 10' : '' }}</small></label>
+                        <label>Harga jual / peserta (Rp)<MoneyInput v-model="form.harga_jual_peserta" :disabled="!editable || form.processing || form.is_gratis" required /><small v-if="form.is_gratis" class="hint">Program gratis: Rp0, tidak dapat diubah</small><small v-else-if="masterById(form.id_master_program)" class="hint">master: {{ rupiah(Number(masterById(form.id_master_program)?.harga_jual_peserta)) }}</small></label>
+                        <label>Target profit (opsional)<MoneyInput v-model="form.target_profit" :disabled="!editable || form.processing || form.is_gratis" /><small v-if="form.is_gratis" class="hint">Tidak dipakai pada program gratis</small></label>
                     </div></div>
                     <p v-if="multi" class="hint">Ringkasan seluruh program ({{ parts.length }} Master Program): pendapatan, HPP, dan profit = jumlah semua Master Program pada targetnya masing-masing; biaya per hari memakai durasi tiap Master Program.</p>
-                    <div v-if="form.is_gratis" class="notice"><p><b>Program gratis.</b> Tidak ada pendapatan, jadi titik impas, profit, dan target profit tidak dihitung.</p><p>Biaya tetap <b>{{ rupiah((multi ? programResult : result).fixed) }}</b> · Biaya per peserta <b>{{ rupiah((multi ? programResult : result).varPer) }}</b> · Total biaya program <b>{{ rupiah((multi ? programResult : result).hpp) }}</b>, ditanggung Labmania.</p></div>
-                    <CostingSimulation v-else :result="multi ? programResult : result" :participants="multi ? programResult.target : form.target_peserta" :price="multi ? programResult.price : form.harga_jual_peserta" :target-profit="multi ? programTarget : form.target_profit" />
+                    <CostingSimulation :gratis="form.is_gratis" :alasan="form.alasan_gratis" :result="multi ? programResult : result" :participants="multi ? programResult.target : form.target_peserta" :price="multi ? programResult.price : form.harga_jual_peserta" :target-profit="multi ? programTarget : form.target_profit" />
                     <p v-if="!form.is_gratis && ((multi ? programResult : result).profit < 0 || ((multi ? programResult : result).bep ?? Infinity) > Number(multi ? programResult.target : form.target_peserta))" class="notice">Target belum mencapai titik impas.</p>
                 </div>
             </details>
@@ -306,9 +305,8 @@ function status(kind: 'finalkan') {
                         </table>
                     </div>
                     <p class="hint">Fixed Cost dijumlah apa adanya dari tiap Master Program. Bila ada biaya yang dipakai bersama (mis. lokasi yang sama), sesuaikan nominalnya di Fixed Cost Master Program terkait (klik namanya di tabel atas).</p>
-                    <p v-if="form.is_gratis" class="notice"><b>Program gratis.</b> Total biaya program <b>{{ rupiah(programResult.hpp) }}</b>, ditanggung Labmania.</p>
-                    <template v-else><h3 class="csec-sub">Simulasi nilai program (gabungan)</h3>
-                    <CostingSimulation :result="programResult" :participants="programResult.target" :price="programResult.price" :target-profit="programTarget" /></template>
+                    <h3 class="csec-sub">Simulasi nilai program (gabungan)</h3>
+                    <CostingSimulation :gratis="form.is_gratis" :alasan="form.alasan_gratis" :result="programResult" :participants="programResult.target" :price="programResult.price" :target-profit="programTarget" />
                 </div>
             </details>
             <p v-for="e in transition.errors" :key="e" class="error" role="alert">{{ e }}</p>
