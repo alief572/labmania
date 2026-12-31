@@ -85,8 +85,10 @@ class QuotationPdf
             $parts = count($masters) > 1 ? array_map(fn ($m) => ['judul' => Sales::title((int) $m['id_master_program']), 'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'],
                 'jam_pembelajaran' => $m['jam_pembelajaran'], 'trainer' => DB::table('ms_trainer')->where('id', $m['id_trainer'])->value('nama'),
                 'target' => (int) ($m['target_peserta'] ?? $p->target_peserta), 'harga' => (float) $m['harga_jual_peserta'], 'lokasi' => $m['lokasi'] ?? null, 'waktu' => $m['waktu'] ?? null], $masters) : [];
+            $paket = DB::table('master_program as m')->join('paket_produk as pp', 'pp.id', '=', 'm.id_paket_produk')->leftJoin('ms_jenis_sertifikasi as js', 'js.id', '=', 'pp.id_jenis_sertifikasi')
+                ->leftJoin('ms_varian_pelaksanaan as v', 'v.id', '=', 'pp.id_varian_pelaksanaan')->where('m.id', $p->id_master_program)->first(['js.nama as sertifikasi', 'v.nama as varian']);
             $html = view('pdf.program-offer', ['p' => $p, 'title' => Sales::title($p->id_master_program), 'parts' => $parts,
-                'jenisSertifikasi' => DB::table('master_program as m')->join('paket_produk as pp', 'pp.id', '=', 'm.id_paket_produk')->leftJoin('ms_jenis_sertifikasi as js', 'js.id', '=', 'pp.id_jenis_sertifikasi')->where('m.id', $p->id_master_program)->value('js.nama'),
+                'jenisSertifikasi' => $paket?->sertifikasi, 'varian' => $paket?->varian,
                 'company' => $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->first() : null,
                 'trainer' => DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama')])->render();
             $layout->page($m, $html, $layout->foot('Penjualan Program', '{PAGENO}', now()->format('d/m/Y')));

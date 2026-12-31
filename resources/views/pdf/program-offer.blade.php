@@ -14,18 +14,28 @@
 @endif
 </p>
 <p>Dengan hormat, bersama ini kami menawarkan program berikut:</p>
-<table class="tbl"><tbody>
-    <tr><th>Program</th><td>{{ $title }}@if (! empty($jenisSertifikasi)) <span style="color:#555">({{ $jenisSertifikasi }})</span>@endif</td></tr>
-    <tr><th>Pelaksanaan</th><td>{{ implode(' · ', array_filter([$rentang($p->tgl_mulai, $p->tgl_selesai), $p->waktu, $p->lokasi ?: '—'])) }}</td></tr>
-    <tr><th>Durasi</th><td>{{ $p->durasi_hari }} hari</td></tr>
-    <tr><th>Jam Pembelajaran</th><td>{{ $p->jam_pembelajaran }} JP</td></tr>
-    @if(! empty($parts))
-    <tr><th>Terdiri dari</th><td>@foreach($parts as $x){{ $x['judul'] }} · {{ $rentang($x['tgl_mulai'], $x['tgl_selesai']) }} · {{ $x['jam_pembelajaran'] }} JP · Trainer {{ $x['trainer'] }}@if(! $p->lokasi_sama) · {{ implode(', ', array_filter([$x['lokasi'], $x['waktu']])) }}@endif<br>@endforeach</td></tr>
-    @else
-    <tr><th>Trainer</th><td>{{ $trainer }}</td></tr>
-    @endif
-    <tr><th>Harga / peserta</th><td>Rp {{ number_format($p->harga_jual_peserta, 0, ',', '.') }}</td></tr>
-    <tr><th>Jumlah peserta</th><td>@if(! empty($parts))@foreach($parts as $x){{ $x['judul'] }}: {{ $x['target'] }} peserta<br>@endforeach @else{{ $p->target_peserta }} peserta @endif</td></tr>
-    <tr><th>Total</th><td><b>Rp {{ number_format(! empty($parts) ? array_sum(array_map(fn ($x) => $x['target'] * $x['harga'], $parts)) : $p->harga_jual_peserta * $p->target_peserta, 0, ',', '.') }}</b></td></tr>
+@php
+    $rp = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
+    $baris = fn (array $x) => implode('<br>', array_map('e', $x));
+    // Judul program sudah memuat varian di belakangnya; varian dipindah ke keterangan abu-abu.
+    $varian = $varian ?? null;
+    $judul = $varian && str_ends_with($title, ' · '.$varian) ? substr($title, 0, -strlen(' · '.$varian)) : $title;
+    $info = implode(' · ', array_filter([$judul !== $title ? $varian : null, $jenisSertifikasi ?? null]));
+    $rows = [
+        ['Program', e($judul).($info ? ' <span style="color:#6E7390">('.e($info).')</span>' : '')],
+        ['Pelaksanaan', e($rentang($p->tgl_mulai, $p->tgl_selesai).' · '.($p->lokasi ?: '—'))],
+        ['Durasi', e($p->durasi_hari.' hari')],
+        empty($parts)
+            ? ['Trainer', e($trainer ?: '—')]
+            : ['Terdiri dari', $baris(array_map(fn ($x) => implode(' · ', array_filter([$x['judul'], $rentang($x['tgl_mulai'], $x['tgl_selesai']), $x['jam_pembelajaran'].' JP', 'Trainer '.$x['trainer'], $p->lokasi_sama ? null : implode(', ', array_filter([$x['lokasi'], $x['waktu']]))])), $parts))],
+        ['Harga / peserta', $rp($p->harga_jual_peserta)],
+        ['Jumlah peserta', empty($parts) ? e($p->target_peserta.' peserta') : $baris(array_map(fn ($x) => $x['judul'].': '.$x['target'].' peserta', $parts))],
+        ['Total', $rp(empty($parts) ? $p->harga_jual_peserta * $p->target_peserta : array_sum(array_map(fn ($x) => $x['target'] * $x['harga'], $parts)))],
+    ];
+@endphp
+<table style="width:100%;border-collapse:collapse;border:0.2mm solid #D5DDEA"><tbody>
+@foreach ($rows as $i => [$label, $isi])
+    <tr><td style="width:28%;padding:2.2mm 3mm;vertical-align:top;text-align:left{{ $i % 2 ? '' : ';background-color:#E3E9F4' }}">{{ $label }}</td><td style="padding:2.2mm 3mm;vertical-align:top;text-align:right;font-weight:bold{{ $i % 2 ? '' : ';background-color:#E3E9F4' }}">{!! $isi !!}</td></tr>
+@endforeach
 </tbody></table>
-<p>Angka diambil dari Penjualan Program Final dan tidak dapat diubah di sini.</p>
+<p style="color:#6E7390">Angka diambil dari Penjualan Program Final dan tidak dapat diubah di sini.</p>
