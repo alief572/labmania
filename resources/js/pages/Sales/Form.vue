@@ -205,10 +205,10 @@ function status(kind: 'finalkan') {
                         <div v-if="parts.length"><span class="field-label">{{ multi ? 'Master Program (costing yang tampil)' : 'Master Program' }}</span><div class="static"><span class="code">{{ masterById(form.id_master_program)?.nomor }}</span> {{ masterById(form.id_master_program)?.judul }}</div></div>
                         <label v-else>Master Program<select v-model="form.id_master_program" required :disabled="!!program.id" @change="source"><option value="">— Pilih Master Program Final —</option><option v-for="m in masters" :key="m.id" :value="m.id">{{ m.nomor }} · {{ m.judul }}</option></select></label>
                         <label v-if="form.jenis === 'b2b'">Company<select v-model="form.id_customer" required><option value="">— Pilih Company aktif —</option><option v-for="c in companies" :key="c.id_customer" :value="c.id_customer">{{ c.id_customer }} — {{ c.name_customer }}</option></select><small class="hint">dari Master Company</small></label>
+                        <div v-if="!b2bProgram" :class="{ span2: !form.is_gratis }"><span class="field-label">Program gratis</span><label class="chk static"><input v-model="form.is_gratis" type="checkbox" @change="toggleGratis" /> Program ini gratis (tidak dipungut biaya)</label><small class="hint">Harga jual semua Master Program menjadi Rp0 dan terkunci. Quotation tetap dibuat untuk pendaftaran peserta, tanpa harga dan tanpa invoice.</small></div>
+                        <label v-if="!b2bProgram && form.is_gratis">Alasan program gratis (opsional)<input v-model="form.alasan_gratis" maxlength="150" placeholder="mis. Promosi produk baru" /><small class="hint">Tampil di daftar Penjualan Program dan Report Profit Loss</small></label>
                         <p v-if="multi" class="hint span3 mp-aktif-note">Tanggal, Jam Pembelajaran, trainer, asisten,<template v-if="!form.lokasi_sama"> lokasi, waktu,</template> dan target peserta di bawah milik <b>{{ activeLabel }}</b>. Pilih Master Program lain di tabel untuk mengisinya.</p>
                         <div v-if="multi" class="span3"><span class="field-label">Lokasi dan waktu</span><label class="chk"><input v-model="form.lokasi_sama" type="checkbox" @change="toggleSama" /> Semua Master Program di lokasi dan waktu yang sama</label></div>
-                        <div v-if="!b2bProgram" class="span3"><span class="field-label">Program gratis</span><label class="chk"><input v-model="form.is_gratis" type="checkbox" @change="toggleGratis" /> Program ini gratis (tidak dipungut biaya)</label><small class="hint">Harga jual semua Master Program menjadi Rp0 dan terkunci. Quotation tetap dibuat untuk pendaftaran peserta, tanpa harga dan tanpa invoice.</small></div>
-                        <label v-if="!b2bProgram && form.is_gratis" class="span3">Alasan program gratis (opsional)<input v-model="form.alasan_gratis" maxlength="150" placeholder="mis. Promosi produk baru" /><small class="hint">Tampil di daftar Penjualan Program dan Report Profit Loss</small></label>
                         <label>Tanggal mulai<input v-model="form.tgl_mulai" type="date" required /></label>
                         <label>Tanggal selesai<input v-model="form.tgl_selesai" type="date" :min="form.tgl_mulai" required /><small class="hint">durasi = selesai − mulai + 1 hari</small></label>
                         <label>Waktu{{ multi && !form.lokasi_sama ? ' (Master Program ini)' : '' }}<input v-model="form.waktu" maxlength="50" placeholder="mis. 09.00–15.15 WIB" /><small class="hint">Jam pelaksanaan; tercetak di Penawaran &amp; Formulir Konfirmasi</small></label>
@@ -347,6 +347,7 @@ details:not([open]) > summary .step-sum { display: inline; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 18px; }
 .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 14px; }
 .grid3 > *, .grid3 label { min-width: 0; }
+.grid3 .span2 { grid-column: span 2; }
 .span3 { grid-column: 1 / -1; }
 .field-label, .sales-form label { font-size: 13px; font-weight: 600; }
 .static { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
@@ -397,6 +398,7 @@ details:not([open]) > summary .step-sum { display: inline; }
 .page-actions { margin-top: 16px; }
 @media (max-width: 760px) {
     .grid3, .grid4, .sum-head { grid-template-columns: minmax(0, 1fr); }
+    .grid3 .span2 { grid-column: auto; }
     .step-sum { width: 100%; margin-left: 26px; }
     .pickrow select { flex-basis: 100%; }
 }
