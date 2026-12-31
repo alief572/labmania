@@ -49,7 +49,7 @@ class ExpensePdf
         })->all();
         $company = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->first() : null;
         $customer = $company?->name_customer ?? 'Public';
-        $sales = DB::table('quotation as q')->join('ms_user_karyawan as s', 's.id', '=', 'q.id_sales')->where('q.id_penjualan', $p->id)->where('q.status', 'deal')->distinct()->pluck('s.nama')->implode(', ');
+        $team = Expenses::teamNames((int) $p->id);
         $kind = $h->jenis === 'kasbon' ? 'Kasbon' : 'Direct Payment';
         $category = $h->tipe_biaya === 'fixed' ? 'Fixed Cost' : 'Variable Cost';
         $approver = $h->approved_by ? DB::table('users')->where('id_user', $h->approved_by)->value('nm_lengkap') : null;
@@ -60,7 +60,7 @@ class ExpensePdf
 
         return ['judul' => 'Print '.$kind.' - '.$h->nomor, 'nomor' => $h->nomor, 'kind' => $kind, 'category' => $category,
             'program' => ['nomor' => Sales::display($p), 'customer' => $customer, 'alamat' => $company?->address_office ?: '-', 'judul' => Sales::title((int) $p->id_master_program),
-                'trainer' => DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama') ?: '-', 'sales' => $sales ?: '-',
+                'trainer' => $team['trainer'] ?: '-', 'sales' => $team['sales']->implode(', ') ?: '-',
                 'waktu' => '('.$tgl($p->tgl_mulai).') - ('.$tgl($p->tgl_selesai ?: $p->tgl_mulai).')', 'lokasi' => $p->lokasi ?: '-'],
             'keterangan' => $h->deskripsi, 'keperluan' => $customer.', '.Sales::display($p).', '.$kind.' '.$category,
             'rows' => $rows, 'total' => Expenses::money($h->total), 'total_qty' => (string) $details->reduce(fn ($c, $d) => $c->plus((string) $d->qty), BigDecimal::zero())->toScale(2),

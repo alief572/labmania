@@ -80,6 +80,45 @@ trait Phase6Scenarios
         $this->assertStringNotContainsString('00123456', DB::table('logs')->where('module', 'Pengajuan Biaya')->value('data'));
     }
 
+    public function test_tim_program_semua_user_tercatat_di_tiga_menu(): void
+    {
+        $karyawan = fn (User $u, string $kode) => DB::table('ms_user_karyawan')->insertGetId(['kode' => $kode, 'nama' => 'Karyawan '.$kode, 'id_user' => $u->id_user, 'aktif' => 1]);
+        $u = [];
+        foreach (['pembuat', 'sales_draft', 'sales_batal', 'trainer1', 'trainer2', 'asisten1', 'asisten2', 'luar'] as $nama) {
+            $u[$nama] = $this->user6('tim_'.$nama);
+            foreach (['pengajuan_biaya', 'monitoring_budget', 'report_profit_loss'] as $menu) {
+                $this->grant6($u[$nama], $menu, 'lihat');
+            }
+        }
+        $trainer = fn (string $n) => DB::table('ms_trainer')->insertGetId(['kode' => 'TIM-'.$n, 'nama' => 'Trainer '.$n, 'aktif' => 1, 'id_user' => $u[$n]->id_user]);
+        [$t1, $t2, $a1, $a2] = [$trainer('trainer1'), $trainer('trainer2'), $karyawan($u['asisten1'], 'A1'), $karyawan($u['asisten2'], 'A2')];
+        DB::table('penjualan_program')->where('id', $this->program6)->update(['created_by' => $u['pembuat']->id_user, 'id_trainer' => $t1, 'id_asisten' => $a1]);
+        $master = DB::table('penjualan_program')->where('id', $this->program6)->value('id_master_program');
+        foreach ([[$t1, $a1], [$t2, $a2]] as $i => [$t, $a]) {
+            DB::table('penjualan_program_master')->insert(['id_penjualan' => $this->program6, 'id_master_program' => $master + $i, 'urutan' => $i + 1, 'id_trainer' => $t, 'id_asisten' => $a, 'durasi_hari' => 1, 'harga_jual_peserta' => 0, 'tgl_mulai' => '2026-11-10', 'tgl_selesai' => '2026-11-10']);
+        }
+        foreach (['sales_draft' => 'draft', 'sales_batal' => 'batal'] as $nama => $status) {
+            DB::table('quotation')->insert(['nomor' => 'QTN-'.$status, 'id_penjualan' => $this->program6, 'id_sales' => $karyawan($u[$nama], $nama), 'tanggal' => '2026-11-01', 'berlaku_sampai' => '2026-11-30', 'status' => $status, 'kuota_peserta' => 1]);
+        }
+        foreach ($u as $nama => $user) {
+            $this->login6($user);
+            $tim = ! in_array($nama, ['sales_batal', 'luar'], true);
+            DB::table('penjualan_program')->where('id', $this->program6)->update(['closed_date' => null]);
+            $this->get('/pengajuan-biaya')->assertInertia(fn ($p) => $p->where('counts.program', (int) $tim));
+            $this->get('/pengajuan-biaya/program/'.$this->program6)->assertStatus($tim ? 200 : 403);
+            $this->get('/pengajuan-biaya/monitoring')->assertInertia(fn ($p) => $p->where('summary.program', (int) $tim));
+            DB::table('penjualan_program')->where('id', $this->program6)->update(['closed_date' => '2026-11-12 10:00:00']);
+            $this->get('/report/profit-loss')->assertInertia(fn ($p) => $p->where('total.program', (int) $tim));
+        }
+        $names = Expenses::teamNames($this->program6);
+        $this->assertSame(['Karyawan sales_draft', 'Sales Enam'], $names['sales']->all());
+        $this->assertSame(['Trainer trainer1, Trainer trainer2', 'Karyawan A1, Karyawan A2'], [$names['trainer'], $names['asisten']]);
+        // Tercatat sebagai tim tidak memberi hak mengajukan; aksi tetap dari Role & Permission.
+        DB::table('penjualan_program')->where('id', $this->program6)->update(['closed_date' => null]);
+        $this->login6($u['asisten2']);
+        $this->post('/pengajuan-biaya/program/'.$this->program6.'/pengajuan', $this->input6())->assertForbidden();
+    }
+
     public function test_approval_paid_and_closed_existing_requests(): void
     {
         $id = Expenses::save($this->program6, $this->input6());

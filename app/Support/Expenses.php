@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -18,13 +19,38 @@ class Expenses
             ->where('u.id_user', Auth::id())->where('g.nm_group', $name)->where('g.id_group', '<>', 1)->exists();
     }
 
+    /** Tim program (PB-FR-19): semua user yang tercatat di Penjualan Program dan quotation selain Batal. Dipakai juga MB-FR-08 dan PL-FR-12. */
     public static function team($query, string $alias = 'p'): void
     {
-        $query->where(function ($w) use ($alias) {
-            $w->whereExists(fn ($q) => $q->selectRaw('1')->from('quotation as tq')->join('ms_user_karyawan as u', 'u.id', '=', 'tq.id_sales')
-                ->whereColumn('tq.id_penjualan', $alias.'.id')->where('tq.status', 'deal')->where('u.id_user', Auth::id()))
-                ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('ms_trainer as t')->whereColumn('t.id', $alias.'.id_trainer')->where('t.id_user', Auth::id()));
-        });
+        $query->where(fn ($w) => $w->where($alias.'.created_by', Auth::id())
+            ->orWhereExists(self::sales($alias)->where('x.id_user', Auth::id()))
+            ->orWhereExists(self::crew('trainer', $alias)->where('x.id_user', Auth::id()))
+            ->orWhereExists(self::crew('asisten', $alias)->where('x.id_user', Auth::id())));
+    }
+
+    /** Sales (x) quotation selain Batal milik program $alias. */
+    public static function sales(string $alias = 'p'): Builder
+    {
+        return DB::table('ms_user_karyawan as x')->whereExists(fn ($q) => $q->selectRaw('1')->from('quotation as tq')
+            ->whereColumn('tq.id_sales', 'x.id')->whereColumn('tq.id_penjualan', $alias.'.id')->where('tq.status', '!=', 'batal'));
+    }
+
+    /** Trainer / asisten (x) setiap Master Program milik program $alias; program lama tanpa baris Master memakai kolom header. */
+    public static function crew(string $kind, string $alias = 'p'): Builder
+    {
+        return DB::table(($kind === 'trainer' ? 'ms_trainer' : 'ms_user_karyawan').' as x')->where(fn ($w) => $w->whereColumn('x.id', $alias.'.id_'.$kind)
+            ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('penjualan_program_master as pm')->whereColumn('pm.id_penjualan', $alias.'.id')->whereColumn('pm.id_'.$kind, 'x.id')));
+    }
+
+    /** Nama tim program untuk daftar, halaman program, dan cetak. */
+    public static function teamNames(int $id): array
+    {
+        $names = fn (Builder $q) => $q->crossJoin('penjualan_program as p')->where('p.id', $id)->orderBy('x.nama')->pluck('x.nama');
+        $p = DB::table('penjualan_program as p')->leftJoin('master_customer as c', 'c.id_customer', '=', 'p.id_customer')->leftJoin('users as u', 'u.id_user', '=', 'p.created_by')
+            ->where('p.id', $id)->first(['p.id_customer', 'c.name_customer', 'u.nm_lengkap']);
+
+        return ['sales' => $names(self::sales()), 'trainer' => $names(self::crew('trainer'))->implode(', '), 'asisten' => $names(self::crew('asisten'))->implode(', '),
+            'pembuat' => $p->nm_lengkap, 'company' => $p->id_customer ? $p->name_customer : 'Public'];
     }
 
     public static function scope($query, string $alias = 'p'): void

@@ -99,12 +99,6 @@ class ExpenseReportController extends Controller
         return $q;
     }
 
-    private function team(object $p): array
-    {
-        return ['sales' => DB::table('quotation as q')->join('ms_user_karyawan as s', 's.id', '=', 'q.id_sales')->where('q.id_penjualan', $p->id)->where('q.status', 'deal')->distinct()->pluck('s.nama'),
-            'trainer' => DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama'), 'company' => $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('name_customer') : 'Public'];
-    }
-
     /** Tambah Expense Report, langkah 1: Pilih Program (ER-FR-03). */
     public function create(Request $r)
     {
@@ -119,7 +113,7 @@ class ExpenseReportController extends Controller
         $titles = Sales::titles($rows->pluck('id_master_program')->unique()->all());
         $rows->through(function ($p) use ($titles) {
             $p->judul = $titles[$p->id_master_program] ?? '';
-            $p->tim = $this->team($p);
+            $p->tim = Expenses::teamNames((int) $p->id);
 
             return $p;
         });
@@ -151,7 +145,7 @@ class ExpenseReportController extends Controller
             $cards[$cat] = ['budget' => $budgets[$cat]['budget'], 'on_process' => (string) $rows->where('status', 'Waiting Approval')->sum('total'), 'rows' => $rows];
         }
         $p->judul = Sales::title($p->id_master_program);
-        $p->tim = $this->team($p);
+        $p->tim = Expenses::teamNames((int) $p->id);
         // Mockup erInfo: Lokasi / Alamat ditambah alamat customer B2B.
         $p->alamat_customer = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('address_office') : null;
 
@@ -162,7 +156,7 @@ class ExpenseReportController extends Controller
     {
         $p = Sales::program((int) $kasbon->id_penjualan);
         $p->judul = Sales::title($p->id_master_program);
-        $p->tim = $this->team($p);
+        $p->tim = Expenses::teamNames((int) $p->id);
         $real = $report ? collect(ExpenseReports::details($report->id))->keyBy('id_pengajuan_detail') : collect();
         // Preview jurnal di form memakai akun yang sama dengan jurnal server (ExpenseReports::journal).
         $coa = ExpenseReports::accounts($kasbon);
@@ -253,7 +247,7 @@ class ExpenseReportController extends Controller
         $kasbon = DB::table('pengajuan_biaya')->where('id', $r->id_pengajuan)->first();
         $p = Sales::program((int) $kasbon->id_penjualan);
         $p->judul = Sales::title($p->id_master_program);
-        $p->tim = $this->team($p);
+        $p->tim = Expenses::teamNames((int) $p->id);
         $p->alamat_customer = $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('address_office') : null;
         $names = DB::table('users')->whereIn('id_user', array_filter([$r->request_by, $r->approved_by, $r->verified_by, $r->reimburse_by]))->pluck('nm_lengkap', 'id_user');
         $r->pemohon = $names[$r->request_by] ?? '';
@@ -369,9 +363,9 @@ class ExpenseReportController extends Controller
         ServerDataTable::scope($r, $q);
         $q->when($f['q'] ?? null, fn ($w, $v) => $w->where(fn ($z) => $z->where('r.nomor', 'like', '%'.$v.'%')->orWhere('p.nomor', 'like', '%'.$v.'%')->orWhere('k.nomor', 'like', '%'.$v.'%')->orWhere('u.nm_lengkap', 'like', '%'.$v.'%')->orWhere('r.keterangan', 'like', '%'.$v.'%')));
         // Kolom mockup listErAppr: No, Nomor Expense / Pengajuan, Program / Customer, Sales / Trainer, Keterangan, Tahap, Selisih, Action.
-        $rows = $this->decorate($this->select($q)->addSelect('p.id_trainer', 'p.id_customer')->orderByDesc('r.id')->pipe(fn ($b) => ServerDataTable::page($r, $b, [null, 'r.nomor', 'p.nomor', null, 'r.keterangan', null, 'r.selisih', null], 'r.id')));
+        $rows = $this->decorate($this->select($q)->orderByDesc('r.id')->pipe(fn ($b) => ServerDataTable::page($r, $b, [null, 'r.nomor', 'p.nomor', null, 'r.keterangan', null, 'r.selisih', null], 'r.id')));
         $rows->through(function ($row) {
-            $row->tim = $this->team((object) ['id' => $row->id_penjualan, 'id_trainer' => $row->id_trainer, 'id_customer' => $row->id_customer]);
+            $row->tim = Expenses::teamNames((int) $row->id_penjualan);
 
             return $row;
         });

@@ -61,8 +61,7 @@ class MonitoringBudget
                 $w->where('p.nomor', 'like', $v)
                     ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id', 'p.id_master_program')->where('k.judul', 'like', $v))
                     ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_customer as c')->whereColumn('c.id_customer', 'p.id_customer')->where('c.name_customer', 'like', $v))
-                    ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('quotation as qq')->join('ms_user_karyawan as s', 's.id', '=', 'qq.id_sales')->whereColumn('qq.id_penjualan', 'p.id')->where('qq.status', 'deal')->where('s.nama', 'like', $v))
-                    ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('ms_trainer as t')->whereColumn('t.id', 'p.id_trainer')->where('t.nama', 'like', $v));
+                    ->orWhereExists(Expenses::sales()->where('x.nama', 'like', $v))->orWhereExists(Expenses::crew('trainer')->where('x.nama', 'like', $v));
             });
         }
 

@@ -45,8 +45,8 @@ class ExpenseController extends Controller
             $base->where(function ($w) use ($v, $done) {
                 $w->where('p.nomor', 'like', $v)->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_program as m')->join('paket_produk as k', 'k.id', '=', 'm.id_paket_produk')->whereColumn('m.id', 'p.id_master_program')->where('k.judul', 'like', $v))
                     ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('master_customer as c')->whereColumn('c.id_customer', 'p.id_customer')->where('c.name_customer', 'like', $v))
-                    ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('quotation as q')->join('ms_user_karyawan as s', 's.id', '=', 'q.id_sales')->whereColumn('q.id_penjualan', 'p.id')->where('q.status', 'deal')->where('s.nama', 'like', $v))
-                    ->orWhereExists(fn ($z) => $z->selectRaw('1')->from('ms_trainer as t')->whereColumn('t.id', 'p.id_trainer')->where('t.nama', 'like', $v));
+                    ->orWhereExists(Expenses::sales()->where('x.nama', 'like', $v))->orWhereExists(Expenses::crew('trainer')->where('x.nama', 'like', $v))
+                    ->orWhereExists(Expenses::crew('asisten')->where('x.nama', 'like', $v));
                 if ($done) {
                     $w->orWhere('h.nomor', 'like', $v)->orWhere('h.deskripsi', 'like', $v)->orWhere('u.nm_lengkap', 'like', $v);
                 }
@@ -69,7 +69,7 @@ class ExpenseController extends Controller
                 $x->budget = $budgets[$x->id];
                 $x->waiting = DB::table('pengajuan_biaya')->where('id_penjualan', $x->id)->where('status', 'menunggu')->count();
                 $x->pengajuan_count = DB::table('pengajuan_biaya')->where('id_penjualan', $x->id)->where('status', '!=', 'batal')->count();
-                $x->tim = $this->team($x);
+                $x->tim = Expenses::teamNames((int) $x->id);
             }
 
             return $x;
@@ -81,13 +81,6 @@ class ExpenseController extends Controller
         }
 
         return Inertia::render('Expenses/Index', $props);
-    }
-
-    private function team(object $p): array
-    {
-        return ['sales' => DB::table('quotation as q')->join('ms_user_karyawan as s', 's.id', '=', 'q.id_sales')->where('q.id_penjualan', $p->id)->where('q.status', 'deal')->distinct()->pluck('s.nama'),
-            'trainer' => DB::table('ms_trainer')->where('id', $p->id_trainer)->value('nama'),
-            'company' => $p->id_customer ? DB::table('master_customer')->where('id_customer', $p->id_customer)->value('name_customer') : 'Public'];
     }
 
     public function program(Request $r, int $id)
@@ -118,7 +111,7 @@ class ExpenseController extends Controller
         }
         $p->judul = Sales::title($p->id_master_program);
         $p->nomor = Sales::display($p);
-        $p->tim = $this->team($p);
+        $p->tim = Expenses::teamNames((int) $p->id);
         $category = $r->validate(['kategori' => 'nullable|in:fixed,variable'])['kategori'] ?? 'fixed';
         $creating = $r->validate(['buat' => 'nullable|in:pengajuan,overbudget'])['buat'] ?? null;
         if ($creating) {

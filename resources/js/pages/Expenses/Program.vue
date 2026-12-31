@@ -52,9 +52,11 @@ const sisaItem=(key:string)=>money(props.budget.items.find(b=>b.key===key)?.sisa
         <section class="panel pb-head">
             <dl class="pb-kvs">
                 <div><dt>No. Program</dt><dd><span class="code">{{ program.nomor }}</span> <span class="tag" :class="program.jenis === 'b2b' ? 'tag-b2b' : 'tag-public'">{{ program.jenis === 'b2b' ? 'B2B' : 'Public' }}</span></dd></div>
-                <div><dt>Sales (quotation)</dt><dd>{{ program.tim?.sales.join(', ') || 'Belum ada quotation' }}</dd></div>
+                <div><dt>Sales (quotation selain Batal)</dt><dd>{{ program.tim?.sales.join(', ') || 'Belum ada quotation' }}</dd></div>
                 <div><dt>Customer</dt><dd>{{ program.jenis === 'b2b' ? program.tim?.company || '—' : 'Public' }}</dd></div>
                 <div><dt>Trainer</dt><dd>{{ program.tim?.trainer || '—' }}</dd></div>
+                <div><dt>Asisten</dt><dd>{{ program.tim?.asisten || '—' }}</dd></div>
+                <div><dt>Dibuat oleh</dt><dd>{{ program.tim?.pembuat || '—' }}</dd></div>
                 <div><dt>Program</dt><dd>{{ program.judul }}</dd></div>
                 <div><dt>Waktu</dt><dd>{{ rangeSingkat(program.tgl_mulai, program.tgl_selesai) }}<template v-if="program.waktu"> · {{ program.waktu }}</template></dd></div>
                 <div><dt>Lokasi</dt><dd>{{ program.lokasi || '—' }}</dd></div>
