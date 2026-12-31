@@ -3,7 +3,7 @@
    urutan muat ada di Labmania.html (core.js pertama, main.js terakhir). */
 'use strict';
   // ---------- Pengajuan Biaya (PB-FR-01 – PB-FR-20, draf 2; input/Invoice & Pengajuan/2026-11-04-jawaban-pengajuan-biaya/) ----------
-  // Tim program (Sales quotation, Trainer, Manajemen) mengajukan biaya ke Manajemen; cakupan pengajuan + approval (pencairan Finance menyusul).
+  // Tim program (user yang tercatat di Penjualan Program dan quotation, ditambah Manajemen) mengajukan biaya ke Manajemen; cakupan pengajuan + approval (pencairan Finance menyusul).
   const QPB = (n, t) => q(`Q-PB-${String(n).padStart(2, '0')}`, t);
   const PB_ST = { menunggu: 'Menunggu Approval', disetujui: 'Disetujui', ditolak: 'Ditolak', batal: 'Batal' };
   const PB_JENIS = { kasbon: 'Kasbon', dp: 'Direct Payment' };
@@ -35,13 +35,19 @@
   if (db.trainer[0]) db.trainer[0].user = db.user[db.user.length - 1].id;
   { const pj = db.quot.find(x => x.status === 'final' && x.jenis === 'b2b'); if (pj && db.trainer[0]) pj.trainer = db.trainer[0].id; }
 
-  // Tim program (PB-FR-19): Sales di quotation yang tidak Batal, akun trainer, group Manajemen.
+  // Tim program (PB-FR-19; input/Master - Buat Program/2026-12-30-alasan-gratis-teks-pengaju-tercatat/ [ATP-2]): semua user yang
+  // tercatat di Penjualan Program dan quotationnya, yaitu pembuat Penjualan Program, trainer (akun login) dan asisten setiap
+  // Master Program, Sales setiap quotation selain Batal; ditambah Manajemen seperti sebelumnya.
   const timOf = pj => {
-    const sales = [...new Set(db.qtn.filter(k => k.pj === pj.id && k.status === 'deal').map(k => k.sales).filter(Boolean))];
-    const tr = trainerById(pj.trainer);
-    return { sales, trainer: tr, trainerUser: tr && tr.user ? tr.user : '' };
+    const sales = [...new Set(db.qtn.filter(k => k.pj === pj.id && k.status !== 'batal').map(k => k.sales).filter(Boolean))];
+    const mps = pjMps(pj), trainers = [...new Set(mps.map(m => m.trainer || pj.trainer).filter(Boolean))].map(trainerById).filter(Boolean);
+    const tr = trainers[0] || trainerById(pj.trainer);
+    const asisten = [...new Set(mps.map(m => m.asisten || pj.asisten).filter(Boolean))];
+    const pembuat = (db.user.find(u => u.nama === pj.createdBy) || {}).id || '';
+    const users = [...new Set([...sales, ...trainers.map(t => t.user), ...asisten, pembuat].filter(Boolean))];
+    return { sales, trainer: tr, trainers, trainerUser: tr && tr.user ? tr.user : '', asisten, pembuat, users };
   };
-  const inTim = pj => { if (isMgmt()) return true; const t = timOf(pj); return t.sales.includes(state.me) || (t.trainerUser && t.trainerUser === state.me); };
+  const inTim = pj => isMgmt() || timOf(pj).users.includes(state.me);
   const pbProgs = () => db.quot.filter(x => x.status === 'final');
   const pbVisible = () => pbProgs().filter(x => seeAllData() || inTim(x));
   const canAjukan = pj => !pj.closed && (isSuper() || (can('pb', 'a') && (inTim(pj) || isAdmin()))); // program Closed tidak dapat diajukan (PB-FR-20)
@@ -103,7 +109,7 @@
       const mgr = db.user[0].id, t = timOf(pj), by = t.sales[0] || t.trainerUser || mgr;
       const it = (kat, name, qty) => { const x = pbItems(pj, kat).find(i => i.item === name); return { key: x.key, item: x.item, qty, harga: x.harga, total: qty * x.harga, ob: 0 }; };
       const nb = (item, qty, harga) => ({ key: 'n' + uid(), item, baru: true, qty, harga, total: qty * harga, ob: qty * harga });
-      const mkPb = (o, items) => db.pb.push(Object.assign({ id: uid(), pj: pj.id, items, total: sumBy(items, 'total'), ob: sumBy(items, 'ob'), obAlasan: '', files: [], apprBy: '', apprAt: '', alasanTolak: '' }, o));
+      const mkPb = (o, items) => db.pb.push(Object.assign({ id: uid(), pj: pj.id, butuh: addDays(o.tanggal, 5), items, total: sumBy(items, 'total'), ob: sumBy(items, 'ob'), obAlasan: '', files: [], apprBy: '', apprAt: '', alasanTolak: '' }, o));
       mkPb({ nomor: lmiNo('DP', '2026-11-02'), kat: 'variable', jenis: 'dp', tanggal: '2026-11-02', desk: 'Coffee break tambahan 5 peserta observer dari client (3 hari) dan name tag peserta',
         bank: 'Mandiri', norek: '1310099988877', nmRek: 'CV Contoh Katering', files: ['invoice-tambahan-observer.pdf'], status: 'paid', by, apprBy: mgr, apprAt: '2026-11-02 14:10',
         paidBy: mgr, paidAt: '2026-11-03', paidKet: 'Transfer Mandiri', obAlasan: 'Client menambah 5 peserta observer selama 3 hari; name tag & lanyard tidak ada di costing.' },
@@ -129,8 +135,8 @@
   const pbProgStatus = pj => { const w = pbWaiting(pj), n = pbOf(pj).filter(x => x.status !== 'batal').length;
     return w ? `<span class="badge st-pb-menunggu">${w} Waiting Approval</span>` : n ? '<span class="badge st-pb-berjalan">Berjalan</span>' : '<span class="badge st-draft">Belum ada pengajuan</span>'; };
   const timCell = pj => { const t = timOf(pj);
-    return `<b>Sales:</b> ${t.sales.length ? esc(t.sales.map(userName).join(', ')) : '<span class="muted">—</span>'}<br><span class="muted">Trainer: ${esc((t.trainer || {}).nama || '—')}</span>`; };
-  const viewPb = () => `${pageHead('Pengajuan Biaya', 'Tim program (Sales di quotation, Trainer, Manajemen) mengajukan biaya program (Kasbon / Direct Payment) ke Manajemen. Satu baris = satu Penjualan Program <b>Final</b>; budget = costing Penjualan Program Final. Hanya program yang terkait dengan Anda yang tampil; Admin melihat semua.', 'PB-FR-01 – PB-FR-04 · PB-FR-21 – PB-FR-24')}
+    return `<b>Sales:</b> ${t.sales.length ? esc(t.sales.map(userName).join(', ')) : '<span class="muted">—</span>'}<br><span class="muted">Trainer: ${esc(t.trainers.map(x => x.nama).join(', ') || '—')} · Asisten: ${esc(t.asisten.map(userName).join(', ') || '—')}</span>`; };
+  const viewPb = () => `${pageHead('Pengajuan Biaya', 'Tim program (semua user yang tercatat di Penjualan Program dan quotationnya: pembuat, trainer, asisten, Sales; ditambah Manajemen) mengajukan biaya program (Kasbon / Direct Payment) ke Manajemen. Satu baris = satu Penjualan Program <b>Final</b>; budget = costing Penjualan Program Final. Hanya program yang terkait dengan Anda yang tampil; Admin melihat semua.', 'PB-FR-01 – PB-FR-04 · PB-FR-21 – PB-FR-24')}
     <div class="notice"><span>Login sebagai <b>${esc(meUser().nama || '—')}</b> (${esc(meRole() || '—')}): ${isSuper() ? 'Superadmin — semua program' : isAdmin() ? 'Admin — semua program' : isMgmt() ? 'Manajemen — termasuk tim semua program' : 'program tempat Anda menjadi Sales di quotation Deal atau Trainer'}.</span></div>
     <div class="card"><div class="tabs">${[['ajukan', 'Ajukan Biaya', pbVisible().length], ['diajukan', 'Sudah Diajukan', pbSent().length]].map(([t, l, n]) =>
       `<button class="tab ${state.pbTab === t ? 'active' : ''}" data-act="pb-tab" data-tab="${t}">${l}<span class="nav-count">${n}</span></button>`).join('')}</div>
@@ -143,6 +149,9 @@
       <div id="list">${state.pbTab === 'diajukan' ? listPbSent() : listPbProg()}</div></div>`;
 
   // Tab Sudah Diajukan: semua pengajuan Kasbon / Direct Payment pada program yang dapat dilihat user, beserta progresnya.
+  // Tanggal dibutuhkan (request BA 21-12-2026, input/Invoice & Pengajuan/2026-12-21-pph23-informasi-tanggal-dibutuhkan/ [PIT-2]): diisi pengaju,
+  // ikut tampil di approval, Lihat, Print Pengajuan, dan Tandai Paid (pengganti sementara Request Payment). Waiting Payment yang lewat tanggal ditandai.
+  const pbButuhTxt = r => (r.butuh ? `<br><span class="${r.status === 'disetujui' && r.butuh < todayIso ? 'neg' : 'muted'}">dibutuhkan ${tglPanjang(r.butuh)}${r.status === 'disetujui' && r.butuh < todayIso ? ' (lewat)' : ''}</span>` : '');
   const pbSent = () => { const ids = pbVisible().map(pj => pj.id); return db.pb.filter(p => ids.includes(p.pj)); };
   function listPbSent() {
     const rows = pbSent().filter(r => (state.pbJ === 'all' || r.jenis === state.pbJ) && (state.pbS === 'all' || r.status === state.pbS)
@@ -150,7 +159,7 @@
       .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.id - a.id);
     return listBlock(rows, [
       NO_COL,
-      { label: 'No. Pengajuan', cls: 'nowrap', render: r => `<span class="code">${esc(r.nomor)}</span><br>${pbJenisTag(r.jenis)}${pbObTag(r)}<br><span class="muted">${tglPanjang(r.tanggal)}</span>` },
+      { label: 'No. Pengajuan', cls: 'nowrap', render: r => `<span class="code">${esc(r.nomor)}</span><br>${pbJenisTag(r.jenis)}${pbObTag(r)}<br><span class="muted">${tglPanjang(r.tanggal)}</span>${pbButuhTxt(r)}` },
       { label: 'Program', render: r => { const pj = pjById(r.pj); return `<button class="btn btn-ghost sm" data-act="pb-open" data-id="${pj.id}">${esc(pj.nomor)}</button><br><span class="muted">${esc(paketOf(mpOf(pj)).judul)}</span>`; } },
       { label: 'Kategori / Deskripsi', render: r => `<b>${PB_KAT[r.kat]}</b><br>${esc(r.desk)}` },
       { label: 'Total', cls: 'money', render: pbTotCell },
@@ -168,7 +177,7 @@
   function pbPaid(r) {
     if (!canPay()) return toast('Anda tidak punya hak Manage di Pengajuan Biaya (Role & Permission)', 'warn');
     openModal({ title: `Tandai Paid — ${esc(r.nomor)}`, saveLabel: 'Tandai Paid',
-      body: `<p class="hint top">${PB_JENIS[r.jenis]} ${rp(r.total)} ke ${esc(r.bank)} · ${esc(r.norek)} a.n. ${esc(r.nmRek)}. Setelah ditandai, progres menjadi <b>Paid</b> dan tidak dapat diubah.${QPB(17, 'Siapa yang menandai Paid (Finance / Admin)? Perlu bukti transfer wajib? Sementara: user dengan hak Manage Pengajuan Biaya, tanggal bayar wajib, keterangan opsional.')}</p>
+      body: `<p class="hint top">${PB_JENIS[r.jenis]} ${rp(r.total)} ke ${esc(r.bank)} · ${esc(r.norek)} a.n. ${esc(r.nmRek)}${r.butuh ? `, dibutuhkan <b>${tglPanjang(r.butuh)}</b>` : ''}. Setelah ditandai, progres menjadi <b>Paid</b> dan tidak dapat diubah.${QPB(17, 'Siapa yang menandai Paid (Finance / Admin)? Perlu bukti transfer wajib? Sementara: user dengan hak Manage Pengajuan Biaya, tanggal bayar wajib, keterangan opsional.')}</p>
         ${field(`Tanggal bayar${req}`, `<input class="input" type="date" name="tgl" value="${todayIso}" max="${todayIso}">`)}
         ${field('Keterangan / bukti transfer', '<input class="input" name="ket" maxlength="150" placeholder="mis. Transfer BCA, no. referensi">')}`,
       onSave: f => {
@@ -199,8 +208,9 @@
     const r = (l, v) => `<div class="pb-kv"><span>${l}</span><b>${v}</b></div>`;
     const trU = t.trainerUser ? (db.user.find(u => u.id === t.trainerUser) || {}).username : '';
     return `<section class="card pad pb-head"><div class="pb-kvs">
-      ${r('No. Program', `<span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)}`)}${r('Sales (quotation)', t.sales.length ? esc(t.sales.map(userName).join(', ')) : '<span class="muted">Belum ada quotation</span>')}
+      ${r('No. Program', `<span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)}`)}${r('Sales (quotation selain Batal)', t.sales.length ? esc(t.sales.map(userName).join(', ')) : '<span class="muted">Belum ada quotation</span>')}
       ${r('Customer', pj.jenis === 'b2b' ? esc((c || {}).nama || '—') : 'Public')}${r('Trainer', t.trainer ? `${esc(t.trainer.nama)} <span class="muted">· ${trU ? `akun ${esc(trU)}` : 'belum punya akun login'}${QPB(13, 'Trainer perlu akun login (field Akun login di Master Trainer, usulan) agar dapat mengajukan.')}</span>` : '—')}
+      ${r('Asisten', t.asisten.length ? esc(t.asisten.map(userName).join(', ')) : '—')}${t.pembuat ? r('Dibuat oleh', esc(userName(t.pembuat))) : ''}
       ${r('Program', esc(paketOf(mpOf(pj)).judul))}${r('Waktu', `${fmtRange(pj.tglMulai, pj.tglSelesai)}${pj.waktu ? ` · ${esc(pj.waktu)}` : ''}`)}
       ${r('Lokasi', esc(pj.lokasi || '—'))}${r('Durasi · Target peserta', `${pj.durasi} hari · ${pjMulti(pj) ? pj.mps.map(m => `${esc(mprogById(m.mp).nomor)} ${mpTarget(pj, m)}`).join(' / ') : pj.targetPeserta} peserta`)}</div></section>`; };
   const kpi3 = s => `<div class="kpis pb-kpis"><div class="kpi"><div class="kpi-l">Budget</div><div class="kpi-v">${rp(s.budget)}</div>${s.ob ? `<div class="kpi-s">termasuk overbudget disetujui ${rp(s.ob)}</div>` : ''}</div>
@@ -219,7 +229,7 @@
         <div class="pb-btns">${btn('pb-add', '+ Add Pengajuan', 'btn-accent')}${can2 ? '<span class="hint">Jenis Kasbon / Direct Payment dipilih di form</span>' : (pj.closed ? '<span class="hint">Program sudah Closed — tidak dapat diajukan lagi.</span>' : '<span class="hint">Anda tidak punya hak Add Pengajuan Biaya (Role & Permission).</span>')}</div>
         <div class="table-wrap"><table class="table"><thead><tr><th class="num">No</th><th>No. Pengajuan</th><th>Deskripsi</th><th class="money">Total</th><th>Jenis</th><th>Request By</th><th>Status</th><th>Tanggal</th><th class="act">Option</th></tr></thead><tbody>
           ${list.length ? list.map((p, i) => `<tr class="${p.status === 'batal' || p.status === 'ditolak' ? 'is-off' : ''}"><td class="num">${i + 1}</td><td class="nowrap"><span class="code">${esc(p.nomor)}</span>${p.ob > 0 ? '<br>' + pbObTag(p) : ''}</td><td>${esc(p.desk)}</td><td class="money">${pbTotCell(p)}</td>
-            <td>${pbJenisTag(p.jenis)}</td><td>${esc(userName(p.by))}</td><td class="nowrap">${pbBadge(p.status)}</td><td class="nowrap">${tglPanjang(p.tanggal)}</td><td class="act">${rowGear(p, 'pb-view', 'pb-cancel')}</td></tr>`).join('')
+            <td>${pbJenisTag(p.jenis)}</td><td>${esc(userName(p.by))}</td><td class="nowrap">${pbBadge(p.status)}</td><td class="nowrap">${tglPanjang(p.tanggal)}${pbButuhTxt(p)}</td><td class="act">${rowGear(p, 'pb-view', 'pb-cancel')}</td></tr>`).join('')
             : '<tr><td colspan="9" class="empty">Belum ada pengajuan.</td></tr>'}</tbody></table></div></section>`;
     };
     return `<div class="pf-formbar"><button type="button" class="btn btn-ghost sm" data-act="pb-back">← Kembali</button><h2>Pengajuan ${esc(pj.nomor)}</h2><span class="ref">PB-FR-03, PB-FR-04</span></div>
@@ -230,7 +240,7 @@
   // Form Add Pengajuan (PB-FR-05 – PB-FR-11): satu tombol, jenis dipilih di form.
   function pbForm(pj, kat) {
     if (!canAjukan(pj)) return toast('Anda tidak punya hak mengajukan untuk program ini', 'warn');
-    state.pbf = { pj: pj.id, kat, jenis: '', d: { desk: '', bank: '', norek: '', nmRek: '', rows: {}, files: [], nb: [], obAlasan: '' } };
+    state.pbf = { pj: pj.id, kat, jenis: '', d: { desk: '', butuh: '', bank: '', norek: '', nmRek: '', rows: {}, files: [], nb: [], obAlasan: '' } };
     state.view = 'pbForm'; render(); window.scrollTo(0, 0);
   }
   function pbSetJenis(j) {
@@ -254,7 +264,7 @@
       ${field('Kategori', `<div class="static">${PB_KAT[F.kat]}</div>`)}
       ${field('Request By', `<div class="static">${esc(me.nama || '—')}</div>${inTim(pj) ? '' : `<span class="warn"><i>!</i>${esc(me.nama || 'User')} bukan tim program ini</span>`}`)}
       ${field('Tanggal', `<input class="input" value="${tglPanjang(todayIso)}" readonly>`)}
-      <div></div>
+      ${field('Tanggal dibutuhkan' + req, `<input class="input" type="date" name="butuh" value="${esc(d.butuh)}" min="${todayIso}"><span class="hint">Kapan dana dibutuhkan; ikut tampil sampai pembayaran</span>`)}
       ${field('Deskripsi / Keterangan' + req, `<textarea class="input" name="desk" rows="2" placeholder="Deskripsi / Keterangan">${esc(d.desk)}</textarea>`, '', 'span3')}</div>`);
     const s2 = sec(2, 'Informasi Pengajuan', 'posisi budget per item', `<div class="table-wrap"><table class="table pb-info"><thead>
       <tr><th rowspan="2">No.</th><th rowspan="2">Item</th><th colspan="3" class="grp">Estimasi</th><th colspan="2" class="grp">Terpakai</th><th rowspan="2" class="money">Overbudget<br>disetujui</th><th rowspan="2" class="money">Sisa</th></tr>
@@ -305,7 +315,7 @@
       if (n.startsWith('q-') || n.startsWith('h-')) { const k = n.slice(2), r = d.rows[k] = d.rows[k] || {};
         if (n[0] === 'q') r.qty = t.value; else r.harga = num(digits(t.value)); refresh(); }
       else if (m) { const x = d.nb[+m[2]]; if (m[1] === 'n') x.nama = t.value; else if (m[1] === 'q') x.qty = t.value; else x.harga = num(digits(t.value)); refresh(); }
-      else if (['desk', 'bank', 'norek', 'nmRek', 'obAlasan'].includes(n)) d[n] = t.value;
+      else if (['desk', 'butuh', 'bank', 'norek', 'nmRek', 'obAlasan'].includes(n)) d[n] = t.value;
     });
     form.addEventListener('click', e => {
       if (e.target.id === 'pb-nb-add') { d.nb.push({ nama: '', qty: '', harga: '' }); render(); const el = $(`[name="nbn-${d.nb.length - 1}"]`); if (el) el.focus(); }
@@ -322,6 +332,8 @@
       const f = form.elements; let ok = true;
       if (!F.jenis) ok = invalid(form.querySelector('.pb-radios'), 'Pilih jenis pengajuan: Kasbon atau Direct Payment');
       if (!d.desk.trim()) ok = invalid(f.desk, 'Deskripsi wajib diisi');
+      if (!d.butuh) ok = invalid(f.butuh, 'Tanggal dibutuhkan wajib diisi');
+      else if (d.butuh < todayIso) ok = invalid(f.butuh, 'Tanggal dibutuhkan tidak boleh sebelum hari ini');
       const its = pbItems(pj, F.kat), calc = pbObCalc(its, d);
       its.forEach(it => { if (pbRowCalc(it, d.rows[it.key] || {}).qty < 0) ok = invalid(f[`q-${it.key}`], 'Qty tidak boleh minus'); });
       const rows = calc.rows.map(r => ({ key: r.it.key, item: r.it.item, qty: r.qty, harga: r.harga, total: r.total, ob: r.ob }));
@@ -337,7 +349,7 @@
       if (!d.nmRek.trim()) ok = invalid(f.nmRek, 'Nama Rekening wajib diisi');
       if (F.jenis === 'dp' && !d.files.length) ok = invalid(f.files, 'Bukti tagihan wajib untuk Direct Payment');
       if (!ok) { toast('Lengkapi isian yang wajib', 'warn'); return; }
-      const rec = { id: uid(), nomor: lmiNo(PB_KODE[F.jenis], todayIso), pj: pj.id, kat: F.kat, jenis: F.jenis, tanggal: todayIso, desk: d.desk.trim(), items: rows, total: sumBy(rows, 'total'),
+      const rec = { id: uid(), nomor: lmiNo(PB_KODE[F.jenis], todayIso), pj: pj.id, kat: F.kat, jenis: F.jenis, tanggal: todayIso, butuh: d.butuh, desk: d.desk.trim(), items: rows, total: sumBy(rows, 'total'),
         bank: d.bank.trim(), norek: d.norek.trim(), nmRek: d.nmRek.trim(), files: d.files, status: 'menunggu', by: state.me, apprBy: '', apprAt: '', alasanTolak: '', ob: obNom, obAlasan: obNom > 0 ? d.obAlasan.trim() : '' };
       db.pb.push(rec); toast(`${PB_JENIS[F.jenis]} ${rec.nomor} diajukan: ${rp(rec.total)}${obNom ? ` (overbudget ${rp(obNom)})` : ''}, menunggu approval Manajemen`);
       state.pbf = null; state.pbPj = pj.id; go('pbProg');
@@ -356,7 +368,7 @@
     const pj = pjById(r.pj), s = pbSum(pj, r.kat), ob = r.ob > 0;
     return `<div class="summary">${sumRow('No. Program', `${jenisTag(pj.jenis)} <span class="code">${esc(pj.nomor)}</span> · ${esc(paketOf(mpOf(pj)).judul)}`)}
       ${sumRow('No. Pengajuan', `<span class="code">${esc(r.nomor)}</span> ${pbJenisTag(r.jenis)}${pbObTag(r)} · ${PB_KAT[r.kat]}`)}${sumRow('Status', pbBadge(r.status))}${sumRow('Progres', pbProgress(r))}
-      ${sumRow('Deskripsi', esc(r.desk))}${sumRow('Request By', esc(userName(r.by)))}
+      ${sumRow('Deskripsi', esc(r.desk))}${sumRow('Tanggal dibutuhkan', r.butuh ? tglPanjang(r.butuh) : '<span class="muted">tidak diisi</span>')}${sumRow('Request By', esc(userName(r.by)))}
       ${ob ? sumRow('Overbudget', `<b class="pb-obnom">${rp(r.ob)}</b> <span class="muted">· dalam budget ${rp(r.total - r.ob)}</span><br>Alasan: ${esc(r.obAlasan)}`) : ''}
       ${sumRow('Rekening tujuan', `${esc(r.bank)} · ${esc(r.norek)} · a.n. ${esc(r.nmRek)}`)}${sumRow('Bukti', fileLinks(r.files))}
       ${sumRow(`Posisi budget ${PB_KAT[r.kat]}`, `Budget ${rp(s.budget)}${s.ob ? ` (termasuk overbudget disetujui ${rp(s.ob)})` : ''} · Aktual ${rp(s.used)} · Sisa ${rp(s.sisa)}`)}</div>
@@ -417,7 +429,7 @@
     const lamp = r.files || [];
     return `<section class="pdf-page pbp">
       <h1>Print ${jenis} - ${esc(r.nomor)}</h1>
-      <div class="pbp-head">${kv([['No. Program', esc(pj.nomor)], ['Customer', esc(cust)], ['Address', esc((c || {}).alamat || '-')], ['Program', esc(paketOf(mpOf(pj)).judul)], ['Keterangan', esc(r.desk)]])}
+      <div class="pbp-head">${kv([['No. Program', esc(pj.nomor)], ['Customer', esc(cust)], ['Address', esc((c || {}).alamat || '-')], ['Program', esc(paketOf(mpOf(pj)).judul)], ['Keterangan', esc(r.desk)], ['Dibutuhkan', r.butuh ? tglPanjang(r.butuh) : '-']])}
         ${kv([['Trainer', esc((t.trainer || {}).nama || '-')], ['Sales', t.sales.length ? esc(t.sales.map(userName).join(', ')) : '-'], ['Waktu', `(${tglPanjang(pj.tglMulai)}) - (${tglPanjang(pj.tglSelesai)})`], ['Lokasi', esc(pj.lokasi || '-')], ['Keperluan', `${esc(cust)}, ${esc(pj.nomor)}, ${jenis} ${kat}`]])}</div>
       <p class="pbp-sub">List Item ${kat}</p>
       <table class="pbp-tbl"><thead><tr><th rowspan="2">No.</th><th rowspan="2">Item</th><th colspan="2">Estimasi</th><th rowspan="2">Total Budget</th><th colspan="3">Pengajuan</th><th rowspan="2">Sisa Qty</th><th rowspan="2">Sisa Budget</th></tr>
@@ -448,7 +460,7 @@
     const rows = db.pb.filter(r => r.status === 'menunggu' && matches([r.nomor, pjById(r.pj).nomor, userName(r.by), r.desk, r.obAlasan]));
     return listBlock(rows, [
       NO_COL,
-      { label: 'No. Pengajuan', cls: 'nowrap', render: r => `<span class="code">${esc(r.nomor)}</span>${pbObTag(r)}<br><span class="muted">${tglPanjang(r.tanggal)}</span>` },
+      { label: 'No. Pengajuan', cls: 'nowrap', render: r => `<span class="code">${esc(r.nomor)}</span>${pbObTag(r)}<br><span class="muted">${tglPanjang(r.tanggal)}</span>${pbButuhTxt(r)}` },
       { label: 'No. Program', cls: 'nowrap', render: r => { const pj = pjById(r.pj); return `${jenisTag(pj.jenis)} <span class="code">${esc(pj.nomor)}</span><br><span class="muted">${esc(paketOf(mpOf(pj)).judul)}</span>`; } },
       { label: 'Kategori / Jenis', render: r => `${PB_KAT[r.kat]}<br>${pbJenisTag(r.jenis)}` },
       { label: 'Deskripsi', render: r => `${esc(r.desk)}${r.ob > 0 ? `<br><span class="muted">Alasan overbudget: ${esc(r.obAlasan)}</span>` : ''}` },
@@ -539,7 +551,7 @@
       const mgr = db.user[0].id, fin = (db.user.find(u => roleOf(u) === 'Keuangan') || db.user[0]).id, by = timOf(pj).sales[0] || mgr;
       const it = (kat, name, qty) => { const x = pbItems(pj, kat).find(i => i.item === name); return x && { key: x.key, item: x.item, qty, harga: x.harga, total: qty * x.harga }; };
       const kas = (tgl, kat, desk, items, paidAt) => { const rows = items.filter(Boolean);
-        const p = { id: uid(), nomor: lmiNo('KS', tgl), pj: pj.id, kat, jenis: 'kasbon', tanggal: tgl, desk, items: rows, total: sumBy(rows, 'total'), bank: 'BCA', norek: '1234567890',
+        const p = { id: uid(), nomor: lmiNo('KS', tgl), pj: pj.id, kat, jenis: 'kasbon', tanggal: tgl, butuh: addDays(tgl, 3), desk, items: rows, total: sumBy(rows, 'total'), bank: 'BCA', norek: '1234567890',
           nmRek: userName(by), files: [], status: 'paid', by, apprBy: mgr, apprAt: `${tgl} 11:00`, alasanTolak: '', paidBy: mgr, paidAt, paidKet: 'Transfer BCA' };
         db.pb.push(p); return p; };
       const er = (p, tgl, ket, real, status, alasan = '') => {

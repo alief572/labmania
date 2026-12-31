@@ -139,6 +139,9 @@
     'so-view-q': el => { const s = soOfQtn(qtnById(el)); if (s) soView(s); else toast('Quotation ini belum punya Sales Order', 'warn'); },
     'so-print': el => soPrint(soById(+el.dataset.id)),
     'so-siap': el => soSiap(soById(+el.dataset.id)),
+    'so-cat-edit': el => soCatEdit(soById(+el.dataset.id)),
+    'so-cat-hist': el => soCatHist(soById(+el.dataset.id)),
+    'so-kom-add': el => soKomAdd(soById(+el.dataset.id)),
     'so-tab': el => { state.soTab = el.dataset.tab; state.page = 1; state.q = ''; render(); },
     'skt-view': el => { closeModal(); sktView(sktById(+el.dataset.id)); },
     'skt-print': el => sktPrint(sktById(+el.dataset.id)),
@@ -172,6 +175,7 @@
     'ivc-print': el => ivcPrint(db.inv.find(x => x.id === +el.dataset.id)),
     'ivc-kwt': el => { closeModal(); ivcKwitansi(db.inv.find(x => x.id === +el.dataset.id)); },
     'ivc-faktur': el => ivcFaktur(db.inv.find(x => x.id === +el.dataset.id)),
+    'ivc-ket': el => { closeModal(); ivcKet(db.inv.find(x => x.id === +el.dataset.id)); },
     'ivc-coretax': () => ivcCoretax(),
     // Peringatan data tagihan belum lengkap: buka Master Company / Master Peserta (16-12-2026 butir 4).
     'syarat-co': el => { closeModal(); companyForm(db.company.find(c => c.id === +el.dataset.id)); },
@@ -341,7 +345,7 @@
   });
 
   const NUM_FIELDS = ['durasi', 'targetPeserta', 'hargaJual', 'targetProfit'];
-  const TEXT_FIELDS = ['tglMulai', 'tglSelesai', 'waktu', 'lokasi'];
+  const TEXT_FIELDS = ['tglMulai', 'tglSelesai', 'waktu', 'lokasi', 'alasanGratis'];
   const inCostForm = () => state.view === 'mpForm' || state.view === 'qtForm';
   function onProgramInput(t) {
     const p = state.pf.p;
@@ -388,6 +392,12 @@
     if (t.id === 'fjenis') { state.jenis = t.value; state.page = 1; $('#list').innerHTML = currentList(); }
     // [LTP] centang lokasi & jam sama: lokasi & jam Master Program yang tampil berlaku untuk semua.
     if (t.id === 'pf-sama' && inCostForm()) { pfStore(); state.pf.p.lokasiSama = t.checked; pfStore(); render(); }
+    // [PGR] Program gratis: harga semua Master Program Rp0; dilepas = kembali ke harga Master Program.
+    if (t.id === 'pf-gratis' && inCostForm()) {
+      const pf = state.pf; pfStore(); pf.p.gratis = t.checked;
+      if (t.checked) { pf.p.hargaJual = 0; pf.p.targetProfit = ''; } else { pf.p.hargaJual = (mprogById(pf.p.mp) || {}).hargaJual || ''; (pf.mps || []).forEach(m => { m.hargaJual = (mprogById(m.mp) || {}).hargaJual || ''; }); pf.p.alasanGratis = ''; }
+      pfStore(); render();
+    }
     if (t.id === 'srt-mp') { state.srtMp = { pj: state.mpPj, i: t.value }; render(); }
     if (t.dataset.field && state.form) {
       state.form.rows[+t.dataset.row][t.dataset.field] = Number(t.value) || '';

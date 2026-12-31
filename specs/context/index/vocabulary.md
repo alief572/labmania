@@ -19,6 +19,7 @@ wrong search, not with everything.
 | You hear | It is | Not |
 |---|---|---|
 | "paket" | Tiga hal berbeda: **Paket event** = cakupan quotation (`quotation.id_penjualan_master` NULL, QTN-FR-48); **harga paket B2B** = all-in s.d. 25 peserta (QTN-FR-20); **Paket Produk** = Product di Master Data | Mencari "paket" di Penjualan Program: jenis gabungan Paket / Hybrid sudah dihapus `[CQP]` |
+| "gratis" | **Program gratis**: Penjualan Program Public dengan `penjualan_program.is_gratis` = 1, alasan opsional teks bebas `alasan_gratis` (PJ-FR-41); quotation tanpa harga, SO tanpa invoice. **Quotation gratis**: satu quotation gratis di program Public berbayar, `quotation.is_gratis` = 1 (QTN-FR-52) | Diskon 100% per peserta, sponsor (tidak ada istilah sponsor) |
 | "event" | Satu **Penjualan Program** (`penjualan_program`), boleh berisi beberapa Master Program (`penjualan_program_master`) | Tabel atau menu bernama event |
 
 Four trap shapes worth watching for, all of which produce a confident wrong

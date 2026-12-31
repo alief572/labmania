@@ -12,7 +12,7 @@
   const mpSyarat = pj => {
     const qs = qtnOfPj(pj).filter(k => k.status === 'deal'), out = [];
     if (!pjSelesai(pj)) out.push(`acara belum selesai (tanggal selesai ${fmtRange(pj.tglSelesai)})`);
-    const nIvc = qs.filter(k => ivcStatus(k) !== 'invoiced').length;
+    const nIvc = qs.filter(k => ivcStatus(k) === 'uninvoiced').length; // [PGR] quotation gratis tidak ditagih
     if (nIvc) out.push(`${nIvc} quotation Deal masih punya peserta yang belum ditagih`);
     const nBayar = qs.reduce((n, k) => n + invOfQtn(k).filter(i => !i.bayar).length, 0);
     if (nBayar) out.push(`${nBayar} invoice belum dibayar`);
@@ -425,7 +425,7 @@
       { label: 'Peserta', cls: 'mon-c-ps', render: x => `<b>${esc(x.p.nama)}</b><br><span class="muted">${esc([x.p.data && x.p.data.jabatan, pesertaCo(x.p)].filter(Boolean).join(' · '))}</span><br><span class="muted">${esc(x.p.telp || '—')}</span><br><span class="muted mon-kontak">${esc(x.p.email || '—')}</span>${x.s.catatan ? `<span class="mon-cat">Catatan: ${esc(x.s.catatan)}</span>` : ''}` },
       { label: 'Program', cls: 'mon-c-pr', render: x => `<span class="code">${esc(x.pj.nomor)}</span> ${jenisTag(x.pj.jenis)}<br><span class="mon-judul">${esc(mpJudul(x.pj))}</span><br><span class="muted">${fmtRange(x.pj.tglMulai, x.pj.tglSelesai)} · ${esc(monTipe(x.pj))}</span><br><span class="muted"><span class="code">${esc(x.k.nomor)}</span> · PIC ${esc((salesOf(x.k) || {}).nama || '—')}</span>` },
       { label: 'Invoice' + QMON(2, 'Status bayar belum ada di sistem (modul Invoice belum mencatat pelunasan). Monitoring menampilkan nomor invoice saja; status lunas ditambahkan setelah pelunasan tersedia di Invoice?'), cls: 'nowrap',
-        render: x => { const inv = monInv(x.k, x.p); return inv ? `<span class="code">${esc(inv.nomor)}</span>` : '<span class="badge off">Uninvoiced</span>'; } },
+        render: x => { const inv = monInv(x.k, x.p); return inv ? `<span class="code">${esc(inv.nomor)}</span>` : qtnGratis(x.k) ? '<span class="tag tag-gratis">Gratis</span>' : '<span class="badge off">Uninvoiced</span>'; } },
       { label: 'Sertifikat', cls: 'mon-c-st', render: sertCell },
       { label: 'Action', cls: 'act', render: x => gearMenu({ id: x.p.id }, [['sert-open', 'Kelola Sertifikat'], ...(monSert(x.pj) ? [['mon-bnsp', 'Sertifikasi LSP/BNSP']] : []), ['mon-note', 'Catatan'], ['qtn-view-ps', 'Lihat quotation']])
         .replace(`data-act="qtn-view-ps" data-id="${x.p.id}"`, `data-act="qtn-view-ps" data-id="${x.k.id}"`) }
@@ -518,7 +518,7 @@
     const html = `<html><head><meta charset="utf-8"></head><body><table border="1"><tr><th colspan="${H.length}">Monitoring Peserta ${esc(tglPanjang(todayIso))}</th></tr><tr>${H.map(h => `<th>${h}</th>`).join('')}</tr>
       ${rows.map((x, i) => { const b = monSert(x.pj), inv = monInv(x.k, x.p), d = x.p.data || {}, s = x.s;
         return `<tr>${cell(i + 1)}${cell(x.p.nama)}${cell(pesertaCo(x.p))}${cell(d.jabatan)}${txt(d.nik)}${cell(x.p.email)}${txt(x.p.telp)}${cell(mpJudul(x.pj))}${cell(x.pj.nomor)}${cell(rangePanjang(x.pj.tglMulai, x.pj.tglSelesai))}${cell(monTipe(x.pj))}
-          ${cell(x.pj.lokasi)}${cell((salesOf(x.k) || {}).nama)}${cell(x.k.tujuan === 'company' ? x.k.up : '')}${cell(x.k.nomor)}${cell(inv ? inv.nomor : 'Uninvoiced')}${cell(s.noLatih)}${cell(SERT_KIRIM[s.kirim])}${cell(s.tglKirim)}
+          ${cell(x.pj.lokasi)}${cell((salesOf(x.k) || {}).nama)}${cell(x.k.tujuan === 'company' ? x.k.up : '')}${cell(x.k.nomor)}${cell(inv ? inv.nomor : qtnGratis(x.k) ? 'Gratis' : 'Uninvoiced')}${cell(s.noLatih)}${cell(SERT_KIRIM[s.kirim])}${cell(s.tglKirim)}
           ${cell(b ? SERT_METODE[s.metode] : '')}${cell(b ? s.lsp : '')}${cell(b ? s.skema : '')}${cell(b ? SERT_HASIL[s.hasil] : '')}${cell(b ? s.noBnsp : '')}${cell(b ? s.bnspTerima : '')}${cell(b ? s.bnspKirim : '')}${cell(b ? SERT_IDCARD[s.idcard] : '')}${cell(b ? s.berlaku : '')}${cell(s.catatan)}</tr>`; }).join('')}</table></body></html>`;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + html], { type: 'application/vnd.ms-excel' }));

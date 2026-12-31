@@ -14,7 +14,8 @@
      ['Nina Kurnia', 'Perempuan', 'Laboratorium Kalibrasi Prima'], ['Hendra Wijaya', 'Laki-laki', 'Laboratorium Kalibrasi Prima'], ['Lina Marlina', 'Perempuan', 'PT Analitika Jaya'],
      ['Dimas Prakoso', 'Laki-laki', 'Laboratorium Kalibrasi Prima'], ['Yusuf Hidayat', 'Laki-laki', 'PT Air Bersih Nusantara'], ['Rizky Ramadhan', 'Laki-laki', 'PT Air Bersih Nusantara'], ['Putri Ayu', 'Perempuan', 'Laboratorium Klinik Sehat Sentosa'], ['Bayu Saputra', 'Laki-laki', co2.nama],
      ['Wulan Sari', 'Perempuan', 'PT Analitika Jaya'], ['Arif Budiman', 'Laki-laki', 'Laboratorium Lingkungan Bekasi'], ['Sinta Dewi', 'Perempuan', 'PT Mutu Pangan Lestari'], ['Galih Permana', 'Laki-laki', 'PT Air Bersih Nusantara'],
-     ['Taufik Hidayat', 'Laki-laki', 'Laboratorium Kalibrasi Prima'], ['Rina Wulandari', 'Perempuan', 'PT Analitika Jaya'], ['Eko Prasetyo', 'Laki-laki', 'PT Mutu Pangan Lestari']]
+     ['Taufik Hidayat', 'Laki-laki', 'Laboratorium Kalibrasi Prima'], ['Rina Wulandari', 'Perempuan', 'PT Analitika Jaya'], ['Eko Prasetyo', 'Laki-laki', 'PT Mutu Pangan Lestari'],
+     ['Sari Indah', 'Perempuan', 'Laboratorium Klinik Sehat Sentosa'], ['Hana Pertiwi', 'Perempuan', 'Laboratorium Klinik Sehat Sentosa'], ['Joko Susilo', 'Laki-laki', 'Laboratorium Lingkungan Bekasi'], ['Mega Puspita', 'Perempuan', 'Puskesmas Bekasi Timur']]
       .forEach(([nama, gender, instansi], i) => db.peserta.push({ id: uid(), kode: nextCode('PS'), nama, gender, company: instansi === co2.nama ? co2.id : '', alamat: instansi === co2.nama ? '' : `${instansi}, Kota Bekasi`, instansi, bidang,
         provinsi: instansi === co2.nama ? co2.provinsi : 'Jawa Barat', kota: instansi === co2.nama ? co2.kota : 'Kota Bekasi', telp: `08121000${String(20 + i).padStart(4, '0')}`,
         email: `${nama.toLowerCase().replace(/[^a-z]+/g, '.')}@contoh.id` }));
@@ -42,6 +43,8 @@
     // Acara sudah lewat, satu-satunya invoice sudah dibayar: siap Close Program.
     const pjSiap = mkPj('Hotel Santika Bekasi', hari(-12));
     const qSiap = mkQ(pjSiap, ['Andi Pratama']);
+    // Quotation gratis di program berbayar ([QGR]): narasumber diundang gratis; tanpa invoice, Close tetap bisa.
+    const qSiapGratis = mkQ(pjSiap, ['Sari Indah'], { gratis: true, alasanGratis: 'Undangan narasumber', ppn: false, dokumen: [] });
     // Acara sudah lewat, belum bisa Close: satu invoice belum dibayar, satu quotation Deal belum ditagih.
     const pjBelum = mkPj('Hotel Horison Bekasi', hari(-8));
     const qBelumA = mkQ(pjBelum, ['Siti Rahmawati']), qBelumB = mkQ(pjBelum, ['Dewi Lestari']);
@@ -84,6 +87,8 @@
     mkQ(pjSrt, ['Wulan Sari']); mkQ(pjSrt, ['Arif Budiman'], { pjm: 1 });
     // Dua program paralel di hari yang sama (mis. offline dan online): uji pilihan Cetak satu Master Program saja.
     const pjSrt1 = mkPjMulti('Hotel Amaris Bekasi', [{ tglMulai: hari(-5), tglSelesai: hari(-4) }, { tglMulai: hari(-5), tglSelesai: hari(-4) }], 'public', { sertManual: true });
+    // Target berbeda per Master Program (Manage Peserta deal / target per program, [LTP]): Pelatihan 20, Sertifikasi 15.
+    Object.assign(pjSrt1.mps[0], { targetPeserta: 20 }); Object.assign(pjSrt1.mps[1], { targetPeserta: 15 }); pjJadwalAgg(pjSrt1, pjSrt1.mps);
     mkQ(pjSrt1, ['Sinta Dewi']); mkQ(pjSrt1, ['Galih Permana'], { pjm: 1 });
     // Lokasi, jam, dan target per Master Program (input/Master - Buat Program/2026-12-22-lokasi-jam-target-per-program/ [LTP]):
     // dua program paralel di hari yang sama, offline pagi dan online siang; target 20 dan 15; satu quotation Deal Paket event
@@ -93,12 +98,25 @@
     Object.assign(pjBeda.mps[1], { lokasi: 'Online (Zoom)', waktu: '13.00–16.00 WIB', targetPeserta: 15 });
     pjJadwalAgg(pjBeda, pjBeda.mps);
     mkQ(pjBeda, ['Taufik Hidayat'], { tanggal: hari(-2) }); mkQ(pjBeda, ['Rina Wulandari', 'Eko Prasetyo'], { pjm: 1, tanggal: hari(-2) });
+    // Program gratis (input/Master - Buat Program/2026-12-30-program-gratis/ [PGR]): Public, harga Rp0, alasan opsional ([PGO]), quotation tanpa harga, tanpa invoice.
+    const dokGratis = t => ({ dokumen: [{ nama: 'Penawaran-gratis-ditandatangani.pdf', ukuran: 180000, oleh: 'Contoh User Dua', tgl: `${t} 10:00` }], dokKet: 'Penawaran ditandatangani peserta' });
+    const gratis = alasan => ({ gratis: true, alasanGratis: alasan, hargaJual: 0, targetProfit: '', targetPeserta: 30 });
+    // Akan datang: satu quotation Deal (SO terbit, tanpa invoice) dan satu Terkirim; uji form, Penawaran, dan SO.
+    const pjGratis = mkPj('Aula Labmania Bekasi', hari(40), mp1, 'public', gratis('Promosi produk baru'));
+    const qGratis = mkQ(pjGratis, ['Hana Pertiwi', 'Joko Susilo'], Object.assign({ ppn: false, tanggal: hari(-4) }, dokGratis(hari(-2))));
+    mkQ(pjGratis, [], Object.assign({ status: 'terkirim', ppn: false, kuota: 10, tanggal: hari(-2) }, kCo));
+    // Acara sudah lewat, tanpa invoice: siap Close Program, lalu masuk Report Profit Loss.
+    const pjGratisLewat = mkPj('Gedung Serbaguna Bekasi', hari(-7), mp1, 'public', gratis('CSR untuk laboratorium puskesmas'));
+    const qGratisLewat = mkQ(pjGratisLewat, ['Mega Puspita'], { ppn: false, dokumen: [] }); // Deal tanpa dokumen (boleh untuk program gratis, [PGO])
+    // Program gratis tanpa alasan (alasan opsional), quotation Terkirim dengan dua pendaftar: uji Deal tanpa dokumen.
+    const pjGratisTanpa = mkPj('Laboratorium Labmania Cikarang', hari(25), mp1, 'public', { gratis: true, hargaJual: 0, targetProfit: '', targetPeserta: 20 });
+    mkQ(pjGratisTanpa, ['Hana Pertiwi', 'Joko Susilo'], { status: 'terkirim', ppn: false, kuota: 5, tanggal: hari(-3) });
     // Siap dibuatkan quotation: Public dan B2B Final tanpa quotation.
     mkPj('Hotel Ibis Jakarta Cawang', hari(40));
     mkPj('In house — Sidoarjo', hari(35), mp2, 'b2b', { company: co2.id, targetPeserta: 15 });
 
     qpsSeed(); // peserta quotation baru → isian Konfirmasi Kehadiran (surat contoh ikut dibuat)
-    [qSiap, qBelumA, qBelumB, qClosed, qH1a, qH1b, qH1c, qRa, qRb, qRc, qDu].forEach(k => soCreate(k, addDays(k.tanggal, 2)));
+    [qSiap, qBelumA, qBelumB, qClosed, qH1a, qH1b, qH1c, qRa, qRb, qRc, qDu, qGratis, qGratisLewat, qSiapGratis].forEach(k => soCreate(k, addDays(k.tanggal, 2)));
     mkInv(qSiap, true); mkInv(qBelumA, false); mkInv(qClosed, true); mkInv(qH1a, true); mkInv(qH1b, false); mkInv(qRa, true); mkInv(qRb, false); mkInv(qDu, true);
     pjClosed.closed = { by: 'Contoh User Dua', at: `${hari(-5)}T16:00` };
     reschedApply(pjH1, { mulai: hari(0), trainer: pjH1.trainer, asisten: pjH1.asisten, alasan: 'Ruang pelatihan tidak tersedia', evidence: ['Surat-pembatalan-ruang.jpg'], oleh: 'Contoh User Dua', waktuUbah: `${hari(-2)}T10:00` });

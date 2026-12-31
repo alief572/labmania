@@ -10,8 +10,8 @@
   const QSO3 = q('Q-SO-03', 'Terjawab sebagian 12-11-2026: Sales/Marketing yang menandai Siap dibuatkan invoice. Masih terbuka: perlu syarat tertentu, dan bisa dibatalkan?');
   const QSO4 = q('Q-SO-04', 'Terjawab 12-11-2026: Labmania tidak punya format resmi dan kode dokumen SO. Tata letak ini (mengikuti Penawaran, ditambah daftar peserta Deal) yang dipakai.');
   db.so = [];
-  const SO_ST = { open: 'Belum siap invoice', siap: 'Siap invoice', invoiced: 'Invoiced', batal: 'Batal (reschedule)' };
-  const SO_BADGE = { open: 'st-draft', siap: 'st-ivc-uninvoiced', invoiced: 'st-ivc-invoiced', batal: 'st-ps-keluar' };
+  const SO_ST = { open: 'Belum siap invoice', siap: 'Siap invoice', invoiced: 'Invoiced', batal: 'Batal (reschedule)', gratis: 'Tanpa invoice (gratis)' };
+  const SO_BADGE = { open: 'st-draft', siap: 'st-ivc-uninvoiced', invoiced: 'st-ivc-invoiced', batal: 'st-ps-keluar', gratis: 'st-gratis' };
   // Nomor SO LMI/SO/MM/yy-zzz, pola sama dengan Penawaran dan Invoice (jawaban 12-11-2026, Q-SO-01).
   const soNo = tgl => lmiNo('SO', tgl);
   // Nomor tampil: nomor dasar + "-rev{n}" setelah program di-reschedule dengan tanggal baru (SO-FR-16, sama dengan Penawaran).
@@ -24,7 +24,8 @@
   const qtnOfSo = s => db.qtn.find(k => k.id === s.qtn);
   const soById = id => db.so.find(s => s.id === id);
   // Status tampil: Invoiced diturunkan dari invoice quotation-nya (semua peserta Deal sudah ditagih).
-  const soStatus = s => { if (s.status === 'batal') return 'batal'; const k = qtnOfSo(s); return invOfQtn(k).length && ivcStatus(k) === 'invoiced' ? 'invoiced' : s.status; };
+  // [PGR] program gratis: SO tetap terbit (konfirmasi pesanan, Surat Tugas) tetapi tidak pernah ditandai siap invoice.
+  const soStatus = s => { if (s.status === 'batal') return 'batal'; const k = qtnOfSo(s); if (qtnGratis(k)) return 'gratis'; return invOfQtn(k).length && ivcStatus(k) === 'invoiced' ? 'invoiced' : s.status; };
   const soBadge = s => `<span class="badge ${SO_BADGE[soStatus(s)]}">${SO_ST[soStatus(s)]}</span>`;
   const soSiapOk = k => { const s = soOfQtn(k); return !!s && s.status === 'siap'; };
   const soOfPj = pj => db.so.filter(s => s.pj === pj.id && s.status !== 'batal');
@@ -97,6 +98,14 @@
     const s = soCreate(k, k.tanggal);
     if (invOfQtn(k).length || i % 2) Object.assign(s, { status: 'siap', siapBy: 'Admin Sistem', siapAt: `${k.tanggal} 15:00` });
   });
+  // Data contoh catatan request invoice ([RTL-6]): SO company ber-PPN yang belum ditagih dan tidak ikut contoh reschedule,
+  // ditandai siap dengan riwayat catatan dua versi dan satu komentar Finance.
+  { const s = db.so.find(x => { const k = qtnOfSo(x); return x.status === 'open' && k.tujuan === 'company' && k.ppn && !invOfQtn(k).length; });
+    if (s) { Object.assign(s, { status: 'siap', siapBy: 'Contoh User Dua', siapAt: `${s.tanggal} 15:00` });
+      const u1 = (db.user[1] || db.user[0]).id, u0 = db.user[0].id, t = s.siapAt.slice(0, 10);
+      s.catatan = [{ teks: 'Customer minta invoice bertanggal akhir bulan program.', by: u1, at: `${t} 15:05:00` },
+        { teks: 'Customer minta invoice bertanggal akhir bulan program (backdate). No PO customer menyusul, mohon dicantumkan di keterangan tambahan.', by: u1, at: `${t} 16:20:00` }];
+      s.komentar = [{ teks: 'Backdate bisa. PO customer belum diunggah di Dokumen Deal, invoice ditahan sampai PO ada.', file: '', by: u0, at: `${t} 17:02:00` }]; } }
 
   // ---------- Daftar Sales Order per program (SO-FR-02) ----------
   const soProgs = () => db.quot.filter(pj => soOfPj(pj).length);
@@ -132,7 +141,7 @@
     if (!all.length) return '<div class="empty-state"><h2>Belum ada SO Batal</h2><p>Sales Order pindah ke sini bila program di-reschedule setelah quotation-nya Deal (SO baru dengan nomor yang sama + "-rev" terbentuk saat Deal ulang), atau bila Penjualan Program dibatalkan.</p></div>';
     return listBlock(rows, [
       NO_COL,
-      { label: 'Nomor SO', cls: 'nowrap', render: s => `<button type="button" class="btn btn-ghost sm" data-act="so-view" data-id="${s.id}">${esc(soNomor(s))}</button><br><span class="muted">${tglPanjang(s.tanggal)}</span>` },
+      { label: 'Nomor SO', cls: 'nowrap', render: s => `<button type="button" class="btn btn-ghost sm" data-act="so-view" data-id="${s.id}">${esc(soNomor(s))}</button><br><span class="muted">${tglPanjang(s.tanggal)}</span>${soNotifTag(s)}` },
       { label: 'Quotation', render: s => { const k = qtnOfSo(s); return `<span class="code">${esc(k.nomor)}</span><br><span class="muted">${esc(kepadaOf(k))}</span>`; } },
       { label: 'Penjualan Program', cls: 'title', render: s => { const pj = db.quot.find(x => x.id === s.pj); return `<span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)}<br><span class="muted">${fmtRange(pj.tglMulai, pj.tglSelesai)}</span>`; } },
       { label: 'Dibatalkan', render: s => `<span class="badge st-ps-keluar">${s.batal.sebab === 'program' ? 'Program batal' : `Reschedule rev${s.batal.rev}`}</span><br><span class="muted">${fmtWaktu(String(s.batal.waktu).replace('T', ' '))}</span>` },
@@ -167,7 +176,7 @@
     return listBlock(rows, [
       NO_COL,
       { label: 'Penjualan Program', cls: 'title', render: pj => `<span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)}<br>${progJudul(pj)}` },
-      { label: 'Sales Order', render: pj => { const l = soOfPj(pj); return `<b>${l.length}</b> SO<br><span class="muted">${soCount(l).map(([st, n]) => `${n} ${SO_ST[st].toLowerCase()}`).join(', ')}</span>`; } },
+      { label: 'Sales Order', render: pj => { const l = soOfPj(pj), nb = l.filter(soNotif).length; return `<b>${l.length}</b> SO<br><span class="muted">${soCount(l).map(([st, n]) => `${n} ${SO_ST[st].toLowerCase()}`).join(', ')}</span>${nb ? `<br><span class="tag tag-notif">${nb} SO ada catatan / komentar baru</span>` : ''}`; } },
       { label: 'Peserta deal', cls: 'money', render: pj => soOfPj(pj).reduce((t, s) => t + dealRows(qtnOfSo(s)).length, 0) },
       { label: 'Nilai SO', cls: 'money', render: pj => rp(soOfPj(pj).reduce((t, s) => t + soNilai(s).total, 0)) },
       { label: 'Action', cls: 'act', render: pj => gearMenu(pj, [['so-prog', 'Lihat SO']]) }
@@ -189,12 +198,12 @@
     const rows = soOfPj(pj).sort((a, b) => a.id - b.id);
     return listBlock(rows, [
       NO_COL,
-      { label: 'Nomor SO', cls: 'nowrap', render: s => `<button type="button" class="btn btn-ghost sm" data-act="so-view" data-id="${s.id}">${esc(soNomor(s))}</button><br><span class="muted">${tglPanjang(s.tanggal)}</span>` },
+      { label: 'Nomor SO', cls: 'nowrap', render: s => `<button type="button" class="btn btn-ghost sm" data-act="so-view" data-id="${s.id}">${esc(soNomor(s))}</button><br><span class="muted">${tglPanjang(s.tanggal)}</span>${soNotifTag(s)}` },
       { label: 'No. Quotation', cls: 'nowrap', render: s => `<span class="code">${esc(qtnOfSo(s).nomor)}</span>` },
       { label: 'Kepada', render: s => { const k = qtnOfSo(s); return `${tujuanTag(k.tujuan)} ${esc(kepadaOf(k))}${k.tujuan === 'company' && k.up ? `<br><span class="muted">u.p. ${esc(k.up)}</span>` : ''}`; } },
       { label: 'Peserta deal', render: s => { const d = dealRows(qtnOfSo(s)), nm = d.slice(0, 2).map(r => (pesertaById(r.id) || {}).nama).filter(Boolean);
         return `<b>${d.length}</b> peserta<br><span class="muted">${esc(nm.join(', '))}${d.length > 2 ? `, +${d.length - 2} lainnya` : ''}</span>`; } },
-      { label: 'Nilai', cls: 'money', render: s => rp(soNilai(s).total) },
+      { label: 'Nilai', cls: 'money', render: s => (soNilai(s).gratis ? '<span class="tag tag-gratis">Gratis</span>' : rp(soNilai(s).total)) },
       { label: 'Status', cls: 'nowrap', render: s => `${soBadge(s)}${s.status === 'siap' && s.siapAt ? `<br><span class="muted">${esc(s.siapBy)} · ${fmtWaktu(s.siapAt)}</span>` : ''}` },
       { label: 'Action', cls: 'act', render: s => gearMenu(s, soAksi(s)) }
     ]);
@@ -208,7 +217,8 @@
     const sec = (n, t, hint, b) => `<section class="card pad ivc-sec"><p class="ivc-sec-h"><span class="ivc-no">${n}</span>${t}${hint ? ` <span class="muted">${hint}</span>` : ''}</p>${b}</section>`;
     const kv = rows => `<div class="qv-kv">${rows.map(([l, x]) => `<div><span>${l}</span><b>${x}</b></div>`).join('')}</div>`;
     const LANGKAH = { open: 'Periksa isi Sales Order dan surat konfirmasi peserta. Bila sudah benar, tandai <b>Siap dibuatkan invoice</b>.',
-      siap: 'Sales Order sudah siap. Finance membuat invoice di menu Invoicing, tab Uninvoiced.', invoiced: 'Semua peserta Deal sudah ditagih.' };
+      siap: 'Sales Order sudah siap. Finance membuat invoice di menu Invoicing, tab Uninvoiced.', invoiced: 'Semua peserta Deal sudah ditagih.',
+      gratis: 'Gratis: Sales Order dipakai sebagai konfirmasi pesanan dan dasar Surat Tugas, tanpa invoice.' };
     const panel = `<section class="card pad qv-panel">
       <div class="qv-panel-top">${soBadge(s)}</div>
       <p class="qv-next"><span class="muted">Langkah berikutnya:</span> ${LANGKAH[st]}${st === 'open' ? QSO3 : ''}</p>
@@ -217,7 +227,7 @@
         ${st === 'open' ? `<button type="button" class="btn btn-primary" data-act="so-siap" data-id="${s.id}">Siap dibuatkan invoice</button>` : ''}
         <button type="button" class="btn ${st === 'open' ? 'btn-outline' : 'btn-primary'}" data-act="so-print" data-id="${s.id}">Print Out SO</button>
         <button type="button" class="btn btn-outline" data-act="qtn-view" data-id="${k.id}">Buka quotation</button></div></div></section>`;
-    const harga = `<div class="totals">${v.allin
+    const harga = v.gratis ? `<div class="totals"><div class="tr grand"><span><b>Total Sales Order</b> <span class="muted">${v.n} peserta deal</span></span><span><b>Gratis</b></span></div></div><p class="hint">Program ini tidak dipungut biaya.</p>` : `<div class="totals">${v.allin
       ? `<div class="tr"><span>Harga all-in <span class="muted">${v.n} peserta deal</span></span><span>${rp(v.sub)}</span></div><div class="tr"><span>Diskon <span class="muted">Rupiah total</span></span><span>− ${rp(v.diskTot)}</span></div>`
       : `<div class="tr"><span>Subtotal <span class="muted">${v.n} peserta deal × ${rp(v.harga)}</span></span><span>${rp(v.sub)}</span></div><div class="tr"><span>Diskon <span class="muted">${v.n} × ${rp(v.disk)}</span></span><span>− ${rp(v.diskTot)}</span></div>`}
       <div class="tr"><span>Setelah diskon</span><span>${rp(v.dpp)}</span></div><div class="tr"><span>PPN ${k.ppn ? `${PPN_RATE}%` : '<span class="muted">(tidak dikenakan)</span>'}</span><span>${rp(v.ppn)}</span></div><div class="tr"><span>Biaya lain-lain</span><span>${rp(v.lain)}</span></div>
@@ -233,6 +243,7 @@
     return `${pageHead(`Sales Order ${esc(soNomor(s))}`, `${esc(kepadaOf(k))} · ${esc(pk.judul)} · ${esc(varianTxt(pj))} · program <span class="code">${esc(pj.nomor)}</span>`, 'SO-FR-05',
       `<button type="button" class="btn btn-ghost" data-act="so-prog" data-id="${pj.id}">← Sales Order ${esc(pj.nomor)}</button>`)}
       ${panel}
+      ${st === 'gratis' ? '' : soCatatanPanel(s)}
       <div class="qtn-grid">${sec(1, 'Data Sales Order', '', kv([['Nomor SO', `<span class="code">${esc(soNomor(s))}</span>${QSO1}`], ['Tanggal', `${tglPanjang(s.tanggal)}${QSO2}`], ['Revisi', `${s.status === 'batal' ? (s.batal.sebab === 'program' ? `Batal karena Penjualan Program dibatalkan (${fmtWaktu(String(s.batal.waktu).replace('T', ' '))}): ${esc(s.batal.alasan)}` : `Batal karena reschedule rev${s.batal.rev} (${fmtWaktu(String(s.batal.waktu).replace('T', ' '))})${s.digantiOleh ? `, diganti ${esc(soNomor(soById(s.digantiOleh)))}` : ', menunggu Deal ulang'}`) : s.rev ? `rev${s.rev} · Deal ulang setelah reschedule${s.gantikan ? `, menggantikan ${esc(soNomor(soById(s.gantikan)))}` : ''}` : 'Belum pernah direvisi'}${(pj.reschedule || []).length ? ` <button type="button" class="btn btn-ghost sm" data-act="qt-open" data-id="${pj.id}">Lihat riwayat reschedule</button>` : ''}${QSO6}`], ['Status', soBadge(s)], ['Dari quotation', `<span class="code">${esc(k.nomor)}</span> · Deal`], ['Sales', esc(sl.nama || '—')], ['Penjualan Program', `<span class="code">${esc(pj.nomor)}</span> ${jenisTag(pj.jenis)}`]]))}
         ${sec(2, 'Ditujukan Kepada', '', kv([['Tujuan', tujuanTag(k.tujuan)], ['Kepada', esc(kepadaOf(k))], ['u.p.', esc(k.tujuan === 'company' ? k.up || '—' : kepadaOf(k))], ['Alamat', esc(k.alamat || '—')], ...(k.tujuan === 'company' ? [['Perlakuan PPN', PERLAKUAN[ivcPerlakuan(k)]]] : [])]))}</div>
       ${sec(3, 'Program', '', kv([['Paket', `${esc(pk.nomor)} · ${esc(pk.judul)}`], ['Varian', esc(varianTxt(pj))], ['Sertifikat', esc(findRec('jenisSertifikasi', pk.sertifikasi).nama)], ['Jadwal', `${rangePanjang(pj.tglMulai, pj.tglSelesai)}${pj.waktu ? ` · ${esc(pj.waktu)}` : ''}`], ['Lokasi', esc(pj.lokasi || '—')], ...(isB2bQtn(k) ? [['Skema harga', isAllin(k) ? 'All-in 1 company' : 'Per peserta']] : [])]))}
@@ -240,11 +251,11 @@
       ${sec(5, 'Dokumen Deal', 'dokumen dari customer yang diunggah saat quotation ditandai Deal', dokList(k))}
       ${sec(6, 'Peserta Deal & Confirmation Letter', 'surat bertanda tangan yang diunggah calon peserta lewat link Konfirmasi Kehadiran (Public dan B2B)',
         `<p class="hint top"><button type="button" class="btn btn-outline sm" data-act="qtn-cl" data-id="${k.id}" ${ps.length ? '' : 'disabled'}>Confirmation Letter (semua peserta Deal)</button></p>${psTbl}${keluarTxt(k)}`)}
-      ${sec(7, 'Invoice', st === 'open' ? 'belum dapat dibuat: Sales Order belum ditandai siap' : '', inv.length
+      ${st === 'gratis' ? sec(7, 'Invoice', '', '<p class="hint">Gratis: tidak ada invoice.</p>') : sec(7, 'Invoice', st === 'open' ? 'belum dapat dibuat: Sales Order belum ditandai siap' : '', inv.length
         ? `<p>${inv.map(i => `<button type="button" class="btn btn-ghost sm" data-act="ivc-view" data-id="${i.id}">${esc(i.nomor)}</button>`).join(' ')}</p>`
         : `<p class="hint">${st === 'siap' ? 'Siap dibuatkan invoice. Invoice dibuat Finance di menu <b>Invoicing</b>, tab Uninvoiced.' : 'Tandai <b>Siap dibuatkan invoice</b> agar Sales Order ini muncul di Invoicing.'}</p>`)}`;
   }
-  function soView(s) { state.soView = s.id; state.view = 'soDetail'; render(); window.scrollTo(0, 0); }
+  function soView(s) { soBaca(s); state.soView = s.id; state.view = 'soDetail'; render(); window.scrollTo(0, 0); }
   function soProgView(pj) { state.soPj = pj.id; state.view = 'soProg'; state.q = ''; render(); window.scrollTo(0, 0); }
 
   // ---------- PDF Sales Order (SO-FR-06; tata letak usulan, Q-SO-04) ----------
@@ -262,13 +273,13 @@
       <table class="pdf-tbl"><thead><tr><th>No Catalog</th><th>Item</th><th>Deskripsi</th><th class="r">Kts.</th><th class="r">Harga</th><th class="r">Diskon</th><th class="r">Total Harga</th></tr></thead>
         <tbody><tr><td>${esc(pk.nomor)}</td><td>${esc(pk.judul)}<br><span class="pdf-mut">${esc(varianTxt(pj))}</span></td>
           <td>${pj.durasi} hari<br>${rangePanjang(pj.tglMulai, pj.tglSelesai)}<br>${esc(pj.waktu || '—')}<br>${esc(pj.lokasi || '—')}</td>
-          <td class="r">${v.n} peserta</td>${v.allin ? `<td class="r">${rp(v.sub)}<br><span class="pdf-mut">all-in</span></td><td class="r">${v.diskTot ? rp(v.diskTot) : '0'}</td>` : `<td class="r">${rp(v.harga)}</td><td class="r">${v.disk ? rp(v.disk) : '0'}</td>`}<td class="r">${rp(v.sub)}</td></tr></tbody></table>
+          <td class="r">${v.n} peserta</td>${v.gratis ? '<td class="r">Gratis</td><td class="r">-</td><td class="r">Gratis</td></tr></tbody></table>' : `${v.allin ? `<td class="r">${rp(v.sub)}<br><span class="pdf-mut">all-in</span></td><td class="r">${v.diskTot ? rp(v.diskTot) : '0'}</td>` : `<td class="r">${rp(v.harga)}</td><td class="r">${v.disk ? rp(v.disk) : '0'}</td>`}<td class="r">${rp(v.sub)}</td></tr></tbody></table>`}
       <div class="pdf-2col">
         <div><div class="pdf-lbl">Peserta Deal (${ps.length})</div>
           <table class="pdf-tbl pdf-ps"><thead><tr><th>No</th><th>Nama</th><th>Instansi</th></tr></thead><tbody>
             ${ps.map((p, n) => `<tr><td>${n + 1}</td><td>${esc(p.nama)}</td><td>${esc(pesertaCo(p))}</td></tr>`).join('')}</tbody></table></div>
-        <table class="pdf-sum"><tr><td>Sub Total</td><td>${rp(v.sub)}</td></tr><tr><td>Diskon</td><td>${v.diskTot ? `− ${rp(v.diskTot)}` : '0'}</td></tr>
-          <tr><td>PPN (${PPN_RATE}%)</td><td>${rp(v.ppn)}</td></tr><tr><td>Biaya Lain-lain</td><td>${rp(v.lain)}</td></tr><tr class="tot"><td>Total</td><td>${rp(v.total)}</td></tr></table>
+        ${v.gratis ? '<div><table class="pdf-sum"><tr class="tot"><td>Total</td><td>Gratis</td></tr></table><p class="pdf-small pdf-gratis"><b>Program ini tidak dipungut biaya.</b></p></div>' : `<table class="pdf-sum"><tr><td>Sub Total</td><td>${rp(v.sub)}</td></tr><tr><td>Diskon</td><td>${v.diskTot ? `− ${rp(v.diskTot)}` : '0'}</td></tr>
+          <tr><td>PPN (${PPN_RATE}%)</td><td>${rp(v.ppn)}</td></tr><tr><td>Biaya Lain-lain</td><td>${rp(v.lain)}</td></tr><tr class="tot"><td>Total</td><td>${rp(v.total)}</td></tr></table>`}
       </div>
       <div class="pdf-2col pdf-sign">
         <div>${tglPanjang(todayIso)}<br>${esc(roleOf(sl) || 'Sales')}<div class="pdf-ttd"></div><b>${esc(sl.nama || '—')}</b></div>
@@ -288,6 +299,64 @@
     });
   }
 
+  // ---------- Catatan Request Invoice dan Komentar (SO-FR-28, SO-FR-29; input/Invoice & Pengajuan/2026-12-31-review-tim-labmania-invoice/ [RTL-6]) ----------
+  // Catatan diisi tim yang meminta invoice (mis. backdate, request customer); setiap simpan = versi baru, jadi riwayat tidak hilang.
+  // Komentar untuk Finance / tim lain (request tidak bisa dipenuhi, dokumen kurang), boleh berlampiran (usulan).
+  // Penanda di daftar SO dan tab Uninvoiced: ada catatan / komentar dari user lain sejak user ini terakhir membuka SO atau Add Invoicing (usulan).
+  const soCatNow = s => (s && s.catatan && s.catatan.length ? s.catatan[s.catatan.length - 1] : null);
+  function soBaca(s) { if (!s) return; s.baca = s.baca || {}; s.baca[state.me] = isoNow(); }
+  function soNotif(s) {
+    if (!s) return null;
+    const lihat = (s.baca || {})[state.me] || '', baru = x => x.by !== state.me && x.at > lihat;
+    const cat = (s.catatan || []).filter(baru), kom = (s.komentar || []).filter(baru);
+    if (!cat.length && !kom.length) return null;
+    return [cat.length ? ((s.catatan || []).length > 1 ? 'Catatan diubah' : 'Catatan baru') : '', kom.length ? `${kom.length} komentar baru` : ''].filter(Boolean).join(' · ');
+  }
+  const soNotifTag = s => { const t = soNotif(s); return t ? `<br><span class="tag tag-notif">${t}</span>` : ''; };
+  const soUserNm = id => (db.user.find(u => u.id === id) || {}).nama || '—';
+  // Panel di detail SO, Add Invoicing, dan Lihat Invoice (ro = hanya baca, karena Lihat Invoice sudah berupa pop up).
+  function soCatatanPanel(s, ro = false) {
+    if (!s) return '';
+    const c = soCatNow(s), kom = s.komentar || [], bisa = !ro && s.status !== 'batal';
+    return `<section class="card pad so-cat"><div class="so-cat-h"><b>Catatan Request Invoice</b>${c ? ` <span class="muted">diubah ${esc(soUserNm(c.by))} · ${fmtWaktu(c.at)}</span>` : ''}
+        <span class="so-cat-act">${(s.catatan || []).length > 1 ? `<button type="button" class="btn btn-ghost sm" data-act="so-cat-hist" data-id="${s.id}">Riwayat (${s.catatan.length} versi)</button>` : ''}${bisa ? `<button type="button" class="btn btn-outline sm" data-act="so-cat-edit" data-id="${s.id}">${c ? 'Ubah catatan' : 'Tulis catatan'}</button>` : ''}</span></div>
+      <p class="so-cat-isi${c ? '' : ' kosong'}">${c ? esc(c.teks).replace(/\n/g, '<br>') : `<span class="muted">Belum ada catatan.${bisa ? ' Tulis request khusus customer (mis. backdate) agar Finance dan tim lain dapat mengecek.' : ''}</span>`}</p>
+      <div class="so-kom"><b>Komentar</b> <span class="muted">${kom.length || 'belum ada'}</span>
+        ${kom.map(x => `<div class="so-kom-i"><span class="muted">${esc(soUserNm(x.by))} · ${fmtWaktu(x.at)}</span><p>${esc(x.teks).replace(/\n/g, '<br>')}</p>${x.file ? `<span class="so-kom-file">Lampiran: ${esc(x.file)}</span>` : ''}</div>`).join('')}
+        ${bisa ? `<button type="button" class="btn btn-ghost sm" data-act="so-kom-add" data-id="${s.id}">+ Tambah komentar</button>` : ''}</div></section>`;
+  }
+  function soCatEdit(s) {
+    const c = soCatNow(s);
+    openModal({ title: `Catatan Request Invoice — ${esc(soNomor(s))}`, saveLabel: 'Simpan',
+      body: `${field('Catatan' + req, `<textarea class="input" name="teks" rows="5" maxlength="1000" placeholder="mis. Customer minta invoice bertanggal 30-11-2026 (backdate)">${esc(c ? c.teks : '')}</textarea><span class="hint">Versi sebelumnya tetap tersimpan di riwayat. User lain melihat penanda <b>Catatan diubah</b> di daftar SO dan Invoicing.</span>`)}`,
+      onSave: f => {
+        const v = f.teks.value.trim();
+        if (!v) return invalid(f.teks, 'Catatan wajib diisi');
+        if (c && v === c.teks) return;
+        (s.catatan = s.catatan || []).push({ teks: v, by: state.me, at: isoNow() }); soBaca(s);
+        logAct('Sales Order', 'Sales Order', 'Edit', soNomor(s), s.id, `Catatan request invoice ${soNomor(s)} ${c ? 'diubah' : 'ditulis'}`, [{ f: 'Catatan Request Invoice', old: c ? c.teks : '—', new: v }]);
+        toast('Catatan disimpan');
+      } });
+  }
+  function soCatHist(s) {
+    const l = (s.catatan || []).slice().reverse();
+    openModal({ title: `Riwayat Catatan — ${esc(soNomor(s))}`, info: true,
+      body: `<ol class="so-hist">${l.map((x, n) => `<li><span class="muted">Versi ${l.length - n} · ${esc(soUserNm(x.by))} · ${fmtWaktu(x.at)}${n ? '' : ' · berlaku'}</span><p>${esc(x.teks).replace(/\n/g, '<br>')}</p></li>`).join('')}</ol>` });
+  }
+  function soKomAdd(s) {
+    openModal({ title: `Komentar — ${esc(soNomor(s))}`, saveLabel: 'Kirim',
+      body: `${field('Komentar' + req, '<textarea class="input" name="teks" rows="4" maxlength="1000" placeholder="mis. Request backdate tidak dapat dipenuhi karena …"></textarea>')}
+        ${field('Lampiran <span class="muted">(opsional)</span>', `<input class="input" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"><span class="hint">PDF, JPG, PNG, DOC/DOCX, XLS/XLSX, maks. ${FILE_MB} MB</span>`)}`,
+      onSave: f => {
+        const v = f.teks.value.trim(), file = f.file.files[0];
+        if (!v) return invalid(f.teks, 'Komentar wajib diisi');
+        if (file && file.size > FILE_MB * 1024 * 1024) return invalid(f.file, `Ukuran maksimal ${FILE_MB} MB`);
+        (s.komentar = s.komentar || []).push({ teks: v, file: file ? file.name : '', by: state.me, at: isoNow() }); soBaca(s);
+        logAct('Sales Order', 'Sales Order', 'Tambah', soNomor(s), s.id, `Komentar di ${soNomor(s)}${file ? ` dengan lampiran ${file.name}` : ''}`);
+        toast('Komentar terkirim');
+      } });
+  }
+
   // ---------- Siap dibuatkan invoice (SO-FR-07) ----------
   function soSiap(s) {
     if (soStatus(s) !== 'open') { toast(`${soNomor(s)} sudah ${SO_ST[soStatus(s)].toLowerCase()}`, 'warn'); return; }
@@ -303,9 +372,14 @@
     openModal({
       title: 'Siap dibuatkan invoice',
       body: `<p style="margin:0 0 10px">Tandai <b>${esc(soNomor(s))}</b> (${esc(kepadaOf(k))}, ${dealRows(k).length} peserta deal, ${rp(soNilai(s).total)}) siap dibuatkan invoice?</p>
-        <p class="hint">Setelah ditandai, Sales Order ini muncul di menu <b>Invoicing</b> tab Uninvoiced dan Finance dapat membuat invoice-nya.${QSO3}</p>`,
+        <p class="hint">Setelah ditandai, Sales Order ini muncul di menu <b>Invoicing</b> tab Uninvoiced dan Finance dapat membuat invoice-nya.${QSO3}</p>
+        ${soCatNow(s) ? '' : field('Catatan Request Invoice <span class="muted">(opsional)</span>', '<textarea class="input" name="catatan" rows="3" maxlength="1000" placeholder="mis. Customer minta invoice bertanggal akhir bulan (backdate)"></textarea><span class="hint">Dapat diubah nanti di detail SO; setiap perubahan tersimpan di riwayat.</span>')}`,
       saveLabel: 'Siap dibuatkan invoice',
-      onSave: () => { Object.assign(s, { status: 'siap', siapBy: meName(), siapAt: isoNow() }); toast(`${soNomor(s)} siap dibuatkan invoice`); }
+      onSave: f => { Object.assign(s, { status: 'siap', siapBy: meName(), siapAt: isoNow() });
+        const cat = f.catatan && f.catatan.value.trim();
+        if (cat) { (s.catatan = s.catatan || []).push({ teks: cat, by: state.me, at: isoNow() }); soBaca(s);
+          logAct('Sales Order', 'Sales Order', 'Edit', soNomor(s), s.id, `Catatan request invoice ${soNomor(s)} ditulis`, [{ f: 'Catatan Request Invoice', old: '—', new: cat }]); }
+        toast(`${soNomor(s)} siap dibuatkan invoice`); }
     });
   }
 

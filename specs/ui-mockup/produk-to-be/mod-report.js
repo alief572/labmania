@@ -21,25 +21,29 @@
     const c = calc(pj), inv = plInvAll(pj).filter(i => i.status !== 'batal'), docs = plDocs(pj);
     const kat = k => docs.filter(d => d.p.kat === k).reduce((t, d) => t + sumBy(d.rows, 'total'), 0);
     const pendapatan = sumBy(inv, 'penjualan'), refund = plRf(pj).reduce((t, rf) => t + rfNominal(rf), 0), fixed = kat('fixed'), variable = kat('variable');
-    const bersih = pendapatan - refund, biaya = fixed + variable, profit = bersih - biaya, peserta = inv.reduce((t, i) => t + i.peserta.length, 0);
+    const bersih = pendapatan - refund, biaya = fixed + variable, profit = bersih - biaya, gratis = pjGratis(pj);
+    // [PGR] program gratis tidak punya invoice: peserta aktual = peserta Deal, pendapatan Rp0, profit = minus biaya.
+    // [QGR] quotation gratis di program berbayar: pesertanya ikut dihitung (tanpa invoice), pendapatannya tidak.
+    const qGratis = gratis ? [] : qtnOfPj(pj).filter(k => k.gratis && k.status === 'deal'), nGratis = qGratis.reduce((t, k) => t + dealRows(k).length, 0);
+    const peserta = gratis ? dealOf(pj) : inv.reduce((t, i) => t + i.peserta.length, 0) + nGratis;
     // Keterangan selisih pendapatan (Q-PL-18, input/Laporan Profit Loss/2026-12-10-keterangan-selisih-diskon/): karena jumlah peserta,
     // karena diskon quotation (dari quotation yang di-invoice; aplikasi: snapshot invoice), dan sisanya (mis. harga paket B2B all-in).
     const diskon = [...new Set(inv.map(i => i.qtn))].map(id => db.qtn.find(k => k.id === id)).filter(Boolean).reduce((t, k) => t + qtnNilai(k, dealRows(k)).diskTot, 0);
     // [LTP] beberapa Master Program: peserta dihitung per Master Program (kursi program; peserta Paket event di tiap Master Program,
     // Per program di program pilihannya) dan selisihnya × harga Master Program itu.
     const qOf = i => db.qtn.find(k => k.id === i.qtn);
-    const aktMp = c.multi ? c.parts.map((x, m) => inv.reduce((t, i) => t + (qOf(i) && ikutMp(qOf(i), m) ? i.peserta.length : 0), 0)) : null;
+    const aktMp = c.multi ? c.parts.map((x, m) => gratis ? dealMp(pj, m) : inv.reduce((t, i) => t + (qOf(i) && ikutMp(qOf(i), m) ? i.peserta.length : 0), 0) + qGratis.reduce((t, k) => t + (ikutMp(k, m) ? dealRows(k).length : 0), 0)) : null;
     const pesPlan = c.multi ? c.parts.reduce((t, x) => t + x.n, 0) : c.target, pesAkt = c.multi ? aktMp.reduce((t, v) => t + v, 0) : peserta;
-    const dPeserta = c.multi ? c.parts.reduce((t, x, m) => t + (aktMp[m] - x.n) * x.h, 0) : (peserta - c.target) * c.harga, dDiskon = -diskon, dLain = (pendapatan - c.pendapatan) - dPeserta - dDiskon;
+    const dPeserta = c.multi ? c.parts.reduce((t, x, m) => t + (aktMp[m] - x.n) * x.h, 0) : (peserta - c.target) * c.harga, dDiskon = -diskon, dGratis = -qGratis.reduce((t, k) => t + dealRows(k).length * hargaPj(pj, k.pjm), 0), dLain = (pendapatan - c.pendapatan) - dPeserta - dDiskon - dGratis;
     return {
       pj,
-      plan: { peserta: pesPlan, pendapatan: c.pendapatan, diskon: 0, refund: 0, bersih: c.pendapatan, fixed: c.fixed, variable: c.totalVar, biaya: c.hpp, profit: c.profit, dPeserta: 0, dDiskon: 0, dLain: 0 },
-      akt: { peserta: pesAkt, pendapatan, diskon, refund, bersih, fixed, variable, biaya, profit, dPeserta, dDiskon, dLain }
+      plan: { peserta: pesPlan, pendapatan: c.pendapatan, diskon: 0, refund: 0, bersih: c.pendapatan, fixed: c.fixed, variable: c.totalVar, biaya: c.hpp, profit: c.profit, dPeserta: 0, dDiskon: 0, dLain: 0, dGratis: 0, nGratis: 0 },
+      akt: { peserta: pesAkt, pendapatan, diskon, refund, bersih, fixed, variable, biaya, profit, dPeserta, dDiskon, dLain, dGratis, nGratis }
     };
   }
   // Satu kalimat keterangan selisih pendapatan plan vs aktual.
   const plKet = (T, harga) => { const a = T.akt, dPs = a.peserta - T.plan.peserta;
-    return `Selisih pendapatan ${plSel(a.pendapatan - T.plan.pendapatan)}: jumlah peserta ${harga && dPs ? `(${dPs > 0 ? '+' : dPs < 0 ? '−' : ''}${Math.abs(dPs)} × ${rp(harga)}) ` : ''}${plSel(a.dPeserta)}, diskon quotation ${plSel(a.dDiskon)}${a.dLain ? `, harga paket / lainnya ${plSel(a.dLain)}` : ''}.`; };
+    return `Selisih pendapatan ${plSel(a.pendapatan - T.plan.pendapatan)}: jumlah peserta ${harga && dPs ? `(${dPs > 0 ? '+' : dPs < 0 ? '−' : ''}${Math.abs(dPs)} × ${rp(harga)}) ` : ''}${plSel(a.dPeserta)}, diskon quotation ${plSel(a.dDiskon)}${a.dGratis ? `, peserta gratis ${a.nGratis} orang ${plSel(a.dGratis)}` : ''}${a.dLain ? `, harga paket / lainnya ${plSel(a.dLain)}` : ''}.`; };
   const plMargin = (profit, bersih) => bersih ? `${(profit / bersih * 100).toFixed(1).replace('.', ',')}%` : '-';
   const plJudul = pj => (paketOf(mpOf(pj)) || {}).judul || '-';
   // Waktu Closed tersimpan "YYYY-MM-DD HH:MM:SS" atau "YYYY-MM-DDTHH:MM" (data uji); keduanya ditampilkan sama.
@@ -51,7 +55,7 @@
   const plRows = () => plAll().filter(pj => ymOk(pj.tglMulai) && (state.plJenis === 'all' || pj.jenis === state.plJenis))
     .map(plCalc).filter(r => state.plHasil === 'all' || (state.plHasil === 'untung' ? r.akt.profit >= 0 : r.akt.profit < 0))
     .sort((a, b) => (b.pj.tglMulai || '').localeCompare(a.pj.tglMulai || ''));
-  const plTotal = rows => { const t = (s, f) => rows.reduce((x, r) => x + r[s][f], 0), keys = ['peserta', 'pendapatan', 'diskon', 'refund', 'bersih', 'fixed', 'variable', 'biaya', 'profit', 'dPeserta', 'dDiskon', 'dLain'];
+  const plTotal = rows => { const t = (s, f) => rows.reduce((x, r) => x + r[s][f], 0), keys = ['peserta', 'pendapatan', 'diskon', 'refund', 'bersih', 'fixed', 'variable', 'biaya', 'profit', 'dPeserta', 'dDiskon', 'dLain', 'dGratis', 'nGratis'];
     return { plan: Object.fromEntries(keys.map(k => [k, t('plan', k)])), akt: Object.fromEntries(keys.map(k => [k, t('akt', k)])) }; };
   // Baris Plan / Aktual / Selisih, dipakai di ringkasan dan rincian program (PL-FR-04, PL-FR-06, PL-FR-07).
   const PL_BARIS = [['peserta', 'Peserta', true, false], ['pendapatan', 'Pendapatan (sebelum PPN)', true, true], ['refund', 'Refund', false, true], ['bersih', 'Pendapatan Bersih', true, true],
@@ -79,7 +83,7 @@
   function listPl() {
     if (!plAll().length) return `<div class="empty-state"><h2>Belum ada program Closed yang dapat Anda lihat</h2><p>Program masuk laporan setelah di-Close di <b>Manage Peserta</b>. Close hanya bisa dilakukan bila acara selesai, invoice dibayar, semua kasbon punya Expense Report Selesai, dan tidak ada pengajuan biaya yang menunggu.</p></div>`;
     const rows = plRows().filter(r => matches([r.pj.nomor, plJudul(r.pj), plCust(r.pj)]));
-    const T = plTotal(rows), nRugi = rows.filter(r => r.akt.profit < 0).length;
+    const T = plTotal(rows), nGratis = rows.filter(r => pjGratis(r.pj)).length, nRugi = rows.filter(r => r.akt.profit < 0 && !pjGratis(r.pj)).length;
     // Empat kartu ringkasan (PL-FR-04): angka besar = aktual, baris kecil = plan dan selisih. Profit = titik fokus halaman.
     const kartu = (label, akt, plan, d, naik, extra, cls = '') => `<div class="kpi ${cls}"><div class="kpi-l">${label}</div><div class="kpi-v">${akt}</div>
       <div class="kpi-s">plan ${plan} · ${d}</div>${extra ? `<div class="kpi-s">${extra}</div>` : ''}</div>`;
@@ -88,20 +92,20 @@
       ${kartu('Peserta', T.akt.peserta, T.plan.peserta, `<span class="${dPs < 0 ? 'neg' : 'pos'}">${dPs > 0 ? '+' : dPs < 0 ? '−' : ''}${Math.abs(dPs)}</span>`, true, `${rows.length} program`)}
       ${kartu('Pendapatan Bersih', rp(T.akt.bersih), rp(T.plan.bersih), plSel(T.akt.bersih - T.plan.bersih), true, `setelah diskon ${rp(T.akt.diskon)} · refund ${rp(T.akt.refund)}`)}
       ${kartu('Total Biaya', rp(T.akt.biaya), rp(T.plan.biaya), plSel(T.akt.biaya - T.plan.biaya, false), false, `fixed ${rp(T.akt.fixed)} · variable ${rp(T.akt.variable)}`)}
-      ${kartu('Profit (Rugi)', rp(T.akt.profit), rp(T.plan.profit), plSel(T.akt.profit - T.plan.profit), true, `margin ${plMargin(T.akt.profit, T.akt.bersih)} · ${rows.length - nRugi} untung, ${nRugi} rugi`, T.akt.profit < 0 ? 'bad' : 'good')}
+      ${kartu('Profit (Rugi)', rp(T.akt.profit), rp(T.plan.profit), plSel(T.akt.profit - T.plan.profit), true, `margin ${plMargin(T.akt.profit, T.akt.bersih)} · ${rows.length - nRugi - nGratis} untung, ${nRugi} rugi${nGratis ? `, ${nGratis} gratis` : ''}`, T.akt.profit < 0 ? 'bad' : 'good')}
     </div>
     <details class="pl-det"><summary>Ringkasan Plan vs Aktual per komponen</summary>${plPva(T)}</details>`;
     // Sel angka: aktual tebal di atas, plan kecil di bawah; selisih profit di kolom sendiri.
     const sel = (akt, plan, bad) => `<b class="${bad ? 'neg' : ''}">${akt}</b><br><span class="muted">plan ${plan}</span>`;
     const tabel = listBlock(rows, [NO_COL,
       { label: 'Program', cls: 'pl-prog', render: r => `<button type="button" class="inv-link code" data-act="pl-view" data-id="${r.pj.id}">${esc(r.pj.nomor)}</button>
-        <div class="pl-judul">${esc(plJudul(r.pj))}</div><div class="muted pl-meta">${jenisTag(r.pj.jenis)} ${fmtRange(r.pj.tglMulai, r.pj.tglSelesai)} · ${esc(plCust(r.pj))}</div>` },
+        <div class="pl-judul">${esc(plJudul(r.pj))}</div><div class="muted pl-meta">${jenisTag(r.pj.jenis)}${gratisTag(r.pj)} ${fmtRange(r.pj.tglMulai, r.pj.tglSelesai)} · ${esc(plCust(r.pj))}${pjGratis(r.pj) && alasanGratisTxt(r.pj) ? `<br>Gratis: ${esc(alasanGratisTxt(r.pj))}` : ''}</div>` },
       { label: 'Peserta', cls: 'money', render: r => sel(r.akt.peserta, r.plan.peserta) },
       { label: 'Pendapatan Bersih', cls: 'money', render: r => sel(rp(r.akt.bersih), rp(r.plan.bersih)) + (r.akt.diskon ? `<br><span class="muted">diskon ${rp(r.akt.diskon)}</span>` : '') },
       { label: 'Total Biaya', cls: 'money', render: r => sel(rp(r.akt.biaya), rp(r.plan.biaya)) },
       { label: 'Profit (Rugi)', cls: 'money', render: r => sel(rp(r.akt.profit), rp(r.plan.profit), r.akt.profit < 0) },
       { label: 'Selisih Profit', cls: 'money', render: r => plSel(r.akt.profit - r.plan.profit) },
-      { label: 'Margin', cls: 'money', render: r => `<span class="${r.akt.profit < 0 ? 'neg' : ''}">${plMargin(r.akt.profit, r.akt.bersih)}</span>` },
+      { label: 'Margin', cls: 'money', render: r => pjGratis(r.pj) ? '<span class="muted">gratis</span>' : `<span class="${r.akt.profit < 0 ? 'neg' : ''}">${plMargin(r.akt.profit, r.akt.bersih)}</span>` },
       // Aksi per program (permintaan BA 11-12-2026): Lihat Rincian dan Cetak.
       { label: 'Aksi', cls: 'act', render: r => gearMenu({ id: r.pj.id }, [['pl-view', 'Lihat Rincian'], ['pl-print', 'Cetak']]) }]);
     return `${ringkas}<p class="hint pl-cap">Angka tebal = aktual, angka kecil = plan. Klik nomor program untuk rincian invoice, refund, dan biaya per item.</p>${tabel}`;
@@ -125,9 +129,9 @@
     openModal({
       title: `Profit Loss ${esc(pj.nomor)}`, wide: 'x', cancelLabel: 'Tutup', saveLabel: 'Cetak',
       onSave: () => { setTimeout(() => plPrint(pj)); },
-      body: `<p class="hint" style="margin-top:0">${esc(plJudul(pj))} · ${jenisTag(pj.jenis)} ${fmtRange(pj.tglMulai, pj.tglSelesai)} · ${esc(plCust(pj))} · Closed oleh ${esc(pj.closed.by)}, ${plWaktu(pj.closed.at)}</p>
+      body: `${pjGratis(pj) ? `<div class="notice gratis-note"><span><b>Program gratis</b>${alasanGratisTxt(pj) ? ` (${esc(alasanGratisTxt(pj))})` : ''}: tidak ada invoice dan pendapatan, jadi profit = minus total biaya. Bandingkan biaya aktual dengan plan.</span></div>` : ''}<p class="hint" style="margin-top:0">${esc(plJudul(pj))} · ${jenisTag(pj.jenis)}${gratisTag(pj)} ${fmtRange(pj.tglMulai, pj.tglSelesai)} · ${esc(plCust(pj))} · Closed oleh ${esc(pj.closed.by)}, ${plWaktu(pj.closed.at)}</p>
         <h3 class="pl-h">1. Plan vs Aktual</h3>${plPva(r, pjMulti(pj) ? 0 : Number(pj.hargaJual) || 0)}
-        <h3 class="pl-h">2. Invoice</h3>${tbl([['No. Invoice'], ['Tanggal'], ['Peserta', 'money'], ['Penjualan', 'money'], ['PPN', 'money'], ['Biaya lain-lain', 'money'], ['Total Tagihan', 'money'], ['Pembayaran']], invRows, 'Belum ada invoice.')}
+        <h3 class="pl-h">2. Invoice</h3>${tbl([['No. Invoice'], ['Tanggal'], ['Peserta', 'money'], ['Penjualan', 'money'], ['PPN', 'money'], ['Biaya lain-lain', 'money'], ['Total Tagihan', 'money'], ['Pembayaran']], invRows, pjGratis(pj) ? 'Program gratis: tidak ada invoice.' : 'Belum ada invoice.')}
         <p class="hint">Pendapatan = kolom <b>Penjualan</b> (sebelum PPN). PPN dan biaya lain-lain tidak dihitung sebagai pendapatan.</p>
         <h3 class="pl-h">3. Refund selesai</h3>${tbl([['No. Refund'], ['Peserta / Company'], ['Invoice'], ['Nominal', 'money']], rfRows, 'Tidak ada Refund pada program ini.')}
         <h3 class="pl-h">4. Biaya per item</h3>${tbl([['Kategori'], ['Item'], ['Plan', 'money'], ['Aktual', 'money'], ['Selisih', 'money']], itRows, 'Belum ada item biaya.')}
@@ -146,13 +150,13 @@
       ['Refund', '-', rp(A.refund), '-'], ['Pendapatan Bersih', rp(P.bersih), rp(A.bersih), sg(A.bersih - P.bersih), true], ['Biaya Fixed', rp(P.fixed), rp(A.fixed), sg(A.fixed - P.fixed)],
       ['Biaya Variable', rp(P.variable), rp(A.variable), sg(A.variable - P.variable)], ['Total Biaya', rp(P.biaya), rp(A.biaya), sg(A.biaya - P.biaya), true],
       ['Profit (Rugi)', rp(P.profit), rp(A.profit), sg(A.profit - P.profit), true], ['Margin', plMargin(P.profit, P.bersih), plMargin(A.profit, A.bersih), '']];
-    const ket = `Selisih pendapatan ${sg(A.pendapatan - P.pendapatan)}: jumlah peserta${dPs ? ` (${sgN(dPs)} × ${rp(harga)})` : ''} ${sg(A.dPeserta)}; diskon quotation ${sg(A.dDiskon)}${A.dLain ? `; harga paket / lainnya ${sg(A.dLain)}` : ''}.`;
+    const ket = `Selisih pendapatan ${sg(A.pendapatan - P.pendapatan)}: jumlah peserta${dPs ? ` (${sgN(dPs)} × ${rp(harga)})` : ''} ${sg(A.dPeserta)}; diskon quotation ${sg(A.dDiskon)}${A.dGratis ? `; peserta gratis ${A.nGratis} orang ${sg(A.dGratis)}` : ''}${A.dLain ? `; harga paket / lainnya ${sg(A.dLain)}` : ''}.`;
     const h1 = `<h3 class="pdf-title">LAPORAN PROFIT LOSS PROGRAM</h3>
       <div class="pdf-2col">
         <div class="pdf-box"><table class="pdf-kv"><tr><td>No. Program</td><td>: ${esc(pj.nomor)}</td></tr><tr><td>Program</td><td>: ${esc(plJudul(pj))}</td></tr>
           <tr><td>Jenis</td><td>: ${JENIS[pj.jenis]}</td></tr><tr><td>Customer</td><td>: ${esc(plCust(pj))}</td></tr></table></div>
         <div class="pdf-box"><table class="pdf-kv"><tr><td>Tanggal acara</td><td>: ${rangePanjang(pj.tglMulai, pj.tglSelesai)}</td></tr><tr><td>Lokasi</td><td>: ${esc(pj.lokasi || '-')}</td></tr>
-          <tr><td>Closed</td><td>: ${plWaktu(pj.closed.at)}, ${esc(pj.closed.by)}</td></tr><tr><td>Harga jual / peserta</td><td>: ${rp(harga)} (sebelum PPN)</td></tr></table></div>
+          <tr><td>Closed</td><td>: ${plWaktu(pj.closed.at)}, ${esc(pj.closed.by)}</td></tr><tr><td>Harga jual / peserta</td><td>: ${pjGratis(pj) ? `Gratis${alasanGratisTxt(pj) ? ` (${esc(alasanGratisTxt(pj))})` : ''}` : `${rp(harga)} (sebelum PPN)`}</td></tr></table></div>
       </div>
       <table class="pdf-tbl"><thead><tr><th>Komponen</th><th class="r">Plan</th><th class="r">Aktual</th><th class="r">Selisih</th></tr></thead><tbody>
         ${baris.map(([l, p, a, d, b]) => `<tr${b ? ' class="pl-pdf-b"' : ''}><td>${l}</td><td class="r">${p}</td><td class="r">${a}</td><td class="r">${d}</td></tr>`).join('')}</tbody></table>
@@ -220,6 +224,7 @@
       + R([C('', 'Default')]) + R([C('Keterangan selisih pendapatan', 'h'), C('', 'h'), C('Aktual', 'h'), C('Selisih', 'h')])
       + R([C('Karena jumlah peserta'), C(''), C(''), C(T.akt.dPeserta, 'num')])
       + R([C('Karena diskon quotation'), C(''), C(T.akt.diskon, 'num'), C(T.akt.dDiskon, 'num')])
+      + R([C('Karena peserta gratis'), C(''), C(T.akt.nGratis, 'int'), C(T.akt.dGratis, 'num')])
       + R([C('Harga paket / lainnya'), C(''), C(''), C(T.akt.dLain, 'num')])
       + R([C('Total selisih pendapatan', 'txtB'), C('', 'txtB'), C('', 'txtB'), C(T.akt.pendapatan - T.plan.pendapatan, 'numB')])
       + R([C('', 'Default')]) + R([C('Jumlah program', 'txtB'), C(rows.length, 'intB')]) + R([C('Untung'), C(rows.length - nRugi, 'int')]) + R([C('Rugi'), C(nRugi, 'int')]);
