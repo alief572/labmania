@@ -26,7 +26,7 @@ watch(() => filter.value.kelengkapan, () => { appliedFilters.value = { ...filter
 const wil = useWilayah();
 const editing = ref<Row | null>(null);
 const adding = ref(false);
-const PPN: Record<string, string> = { PKP: 'PKP', WAPU: 'WAPU', KB: 'Kawasan Berikat' };
+const PPN: Record<string, string> = { PKP: 'PKP', WAPU: 'WAPU', KB: 'Kawasan Berikat', NONPKP: 'Non PKP (tanpa PPN)' };
 const ppnCompany = computed(() => PPN[props.companies.find((c) => c.id_customer === form.id_customer)?.perlakuan_ppn ?? ''] ?? 'Belum diisi di Master Company');
 const form = useForm({ nama: '', alamat: '', gender: '', instansi: '', bidang: '' as string | number, id_prov: '', provinsi: '', id_kab: '', kabupaten: '', no_telp: '', email: '', nik: '', npwp_instansi: '', id_customer: '', ppn_perlakuan: 'PKP' });
 watch(() => form.id_customer, () => {

@@ -52,15 +52,15 @@ class PesertaCompanyTest extends MasterTestCase
         $this->getJson('/master/company/data')->assertOk()->assertJsonPath('data.0.kurang', []);
     }
 
-    public function test_perlakuan_ppn_master_hanya_pkp_wapu_kb(): void
+    public function test_perlakuan_ppn_master_tersimpan_dan_divalidasi(): void
     {
-        $this->post('/master/company', $this->company(['perlakuan_ppn' => 'NONPKP']))->assertSessionHasErrors('perlakuan_ppn');
+        $this->post('/master/company', $this->company(['perlakuan_ppn' => 'LAIN']))->assertSessionHasErrors('perlakuan_ppn');
         $this->post('/master/company', $this->company(['perlakuan_ppn' => 'WAPU']))->assertSessionHasNoErrors();
         $co = DB::table('master_customer')->first();
         $this->assertSame('WAPU', $co->perlakuan_ppn);
-        $this->post('/master/peserta', $this->peserta(['ppn_perlakuan' => 'NONPKP']))->assertSessionHasErrors('ppn_perlakuan');
-        $this->post('/master/peserta', $this->peserta(['ppn_perlakuan' => 'KB']))->assertSessionHasNoErrors();
-        $this->assertSame('KB', DB::table('ms_peserta')->orderByDesc('id')->value('ppn_perlakuan'));
+        $this->post('/master/peserta', $this->peserta(['ppn_perlakuan' => 'LAIN']))->assertSessionHasErrors('ppn_perlakuan');
+        $this->post('/master/peserta', $this->peserta(['ppn_perlakuan' => 'NONPKP']))->assertSessionHasNoErrors();
+        $this->assertSame('NONPKP', DB::table('ms_peserta')->orderByDesc('id')->value('ppn_perlakuan'));
         // Di bawah company: mengikuti company, tidak disimpan di peserta.
         $this->put('/master/peserta/'.DB::table('ms_peserta')->value('id'), $this->peserta(['ppn_perlakuan' => 'KB', 'id_customer' => $co->id_customer]))->assertSessionHasNoErrors();
         $this->assertNull(DB::table('ms_peserta')->value('ppn_perlakuan'));

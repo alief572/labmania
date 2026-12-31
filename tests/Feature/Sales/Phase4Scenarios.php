@@ -112,12 +112,12 @@ trait Phase4Scenarios
         $this->assertSame([], SalesOrder::detail(SalesOrder::row($this->so))['tagihan']['kurang']);
         DB::table('quotation')->update(['is_ppn' => 1]);
 
-        // Peserta pemesan di Master Peserta: NPWP cukup, Perlakuan PPN-nya dipakai invoice; Non PKP lama menahan proses.
+        // Peserta pemesan di Master Peserta: NPWP cukup, Perlakuan PPN-nya dipakai invoice; nilai tidak sah menahan proses.
         $id = DB::table('ms_peserta')->insertGetId(['kode' => 'PS-9', 'nama' => 'Pemesan', 'npwp_instansi' => '012345678901000', 'ppn_perlakuan' => 'KB']);
         DB::table('quotation_peserta')->update(['id_peserta' => $id]);
         $this->post($url)->assertSessionHasNoErrors();
         $this->assertSame('KB', Invoice::source($this->so)['perlakuan_ppn']);
-        DB::table('ms_peserta')->update(['ppn_perlakuan' => 'NONPKP']);
+        DB::table('ms_peserta')->update(['ppn_perlakuan' => 'LAIN']);
         $this->assertSame(['Perlakuan PPN'], Invoice::source($this->so)['tagihan']['kurang']);
         $this->post('/invoicing', $this->invoiceInput() + ['perlakuan_ppn' => 'PKP'])->assertSessionHasErrors('invoice');
         $this->assertSame(0, DB::table('invoice')->count());
@@ -224,17 +224,21 @@ trait Phase4Scenarios
         $this->assertNull(Invoice::row($id)->no_faktur);
     }
 
-    public function test_non_pkp_lama_menahan_invoice_dan_hitungan_historisnya_tetap(): void
+    public function test_invoice_company_non_pkp_tanpa_ppn_dan_jurnal_dua_baris(): void
     {
         DB::table('master_customer')->insert(['id_customer' => 'CO-NP', 'name_customer' => 'Company Non PKP', 'address_office' => 'Jl. Uji', 'npwp' => '012345678901000', 'perlakuan_ppn' => 'NONPKP']);
-        DB::table('quotation')->update(['id_customer' => 'CO-NP', 'tujuan' => 'company']);
-        DB::table('sales_order')->where('id', $this->so)->update(['status' => 'siap']);
-        $this->post('/invoicing', $this->invoiceInput())->assertSessionHasErrors('invoice');
-        $this->assertSame(0, DB::table('invoice')->count());
+        DB::table('quotation')->update(['id_customer' => 'CO-NP', 'tujuan' => 'company', 'ppn_persen' => Invoice::ppnPersen('CO-NP', null)]);
+        $this->post('/sales-order/'.$this->so.'/siap-invoice')->assertSessionHasNoErrors();
 
-        $amounts = Invoice::calculate(Quotation::row(DB::table('quotation')->value('id')), 2, 'NONPKP');
-        $this->assertSame(0, (int) $amounts['ppn']);
-        $this->assertCount(2, Invoice::journal($amounts, 'NONPKP'));
+        $i = Invoice::row(Invoice::save($this->so, $this->invoiceInput()));
+        $this->assertSame(['NONPKP', 0], [$i->perlakuan_ppn, (int) $i->ppn]);
+        $this->assertGreaterThan(0, (int) $i->dpp);
+        $this->assertEquals((int) $i->penjualan + (int) $i->biaya_lain, (int) $i->total_tagihan);
+        $this->assertSame((int) Quotation::calculate(Quotation::row($i->id_quotation), 2)['grand_total'], (int) $i->total_tagihan);
+        $journals = DB::table('invoice_jurnal')->where('id_invoice', $i->id)->get();
+        $this->assertCount(2, $journals);
+        $this->assertStringEndsWith(' - Non PKP', $journals->first()->deskripsi);
+        $this->get('/invoicing/'.$i->id.'/pdf')->assertOk();
     }
 
     public function test_historical_wapu_uses_snapshot_when_master_source_changes(): void

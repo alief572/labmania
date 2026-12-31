@@ -376,6 +376,11 @@ class Quotation
                 self::customerDocument($id, $file);
             }
             $update = ['status' => 'deal', 'deal_by' => Auth::id(), 'deal_date' => now(), 'dokumen_keterangan' => $note ?? $old->dokumen_keterangan, 'updated_by' => Auth::id(), 'updated_date' => now()];
+            // PPN mengikuti peserta pemesan yang benar-benar Deal; quotation yang sudah ditagih tidak diubah.
+            if (! DB::table('invoice')->where('id_quotation', $id)->where('status', 'invoiced')->exists()) {
+                $pemesan = DB::table('quotation_peserta')->where('id_quotation', $id)->where('status', 'deal')->orderBy('id')->first();
+                $update['ppn_persen'] = Invoice::ppnPersen($old->tujuan === 'company' ? $old->id_customer : null, $pemesan);
+            }
             if ($again) {
                 $update += ['deal_ulang_revisi' => null, 'deal_ulang_waktu' => null, 'deal_ulang_selesai_revisi' => $old->revisi, 'deal_ulang_selesai_date' => now()];
             }

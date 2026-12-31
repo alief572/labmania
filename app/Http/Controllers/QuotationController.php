@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Costing;
+use App\Support\Invoice;
 use App\Support\Quotation;
 use App\Support\QuotationFiles;
 use App\Support\QuotationPdf;
@@ -222,8 +223,8 @@ class QuotationController extends Controller
             $form['nomor'] = Sales::display($q);
         }
 
-        $props = ['gratis' => $q ? Quotation::gratis($q, $p) : false, 'bolehGratis' => ! $q || (int) $q->created_by === (int) Auth::id(), 'quotation' => $form, 'programs' => array_values($programs),
-            'companies' => DB::table('master_customer')->whereIn('activation', ['aktif', 'active', '1'])->get(['id_customer', 'name_customer', 'pic_name', 'address_office', 'kota']),
+        $props = ['nonPkpPeserta' => $q && $q->tujuan === 'personal' && Invoice::ppnPersen(null, self::pemesan($q->id)) === 0, 'gratis' => $q ? Quotation::gratis($q, $p) : false, 'bolehGratis' => ! $q || (int) $q->created_by === (int) Auth::id(), 'quotation' => $form, 'programs' => array_values($programs),
+            'companies' => DB::table('master_customer')->whereIn('activation', ['aktif', 'active', '1'])->get(['id_customer', 'name_customer', 'pic_name', 'address_office', 'kota', 'perlakuan_ppn']),
             'sales' => DB::table('ms_user_karyawan')->where('aktif', 1)->get(['id', 'nama']), 'templates' => $templates, 'fields' => TemplateController::KF_FIELDS,
             'keteranganOptions' => DB::table('ms_template_keterangan')->where('aktif', 1)->orderBy('id')->get(),
             'peserta' => $q ? Quotation::participantDocuments(DB::table('quotation_peserta')->where('id_quotation', $q->id)->get()) : [],
@@ -340,7 +341,9 @@ class QuotationController extends Controller
         }
         $in['skema_harga'] = $b2b ? 'allin' : 'peserta';
         $in['harga_peserta'] = $gratis ? 0 : $hargaPeserta;
-        $in['ppn_persen'] = 11;
+        // Personal: peserta pemesan baru ada setelah quotation tersimpan; dihitung ulang saat Deal.
+        $pemesan = $old ? self::pemesan($old->id) : null;
+        $in['ppn_persen'] = Invoice::ppnPersen($in['id_customer'], $pemesan);
         $in['paket_maks_peserta'] = $b2b ? ($old?->paket_maks_peserta ?? 25) : null;
         $in['tambahan_per_peserta'] = $b2b ? ($old?->tambahan_per_peserta ?? 300000) : null;
         $in['id_template_konfirmasi'] = $template?->id;
@@ -351,6 +354,11 @@ class QuotationController extends Controller
         }
 
         return [$in, $details, $termin];
+    }
+
+    private static function pemesan(int $id): ?object
+    {
+        return DB::table('quotation_peserta')->where('id_quotation', $id)->where('status', '!=', 'batal')->orderBy('id')->first();
     }
 
     public function store(Request $r)

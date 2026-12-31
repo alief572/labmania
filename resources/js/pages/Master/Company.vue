@@ -26,8 +26,7 @@ watch(() => filter.value.jenis, () => { appliedFilters.value = { ...filter.value
 const wil = useWilayah();
 const editing = ref<Row | null>(null);
 const adding = ref(false);
-// Non PKP tidak dipakai (FR-31): nilai lama tampil sebagai belum diisi.
-const PPN: Record<string, string> = { PKP: 'PKP', WAPU: 'WAPU', KB: 'Kawasan Berikat' };
+const PPN: Record<string, string> = { PKP: 'PKP', WAPU: 'WAPU', KB: 'Kawasan Berikat', NONPKP: 'Non PKP (tanpa PPN)' };
 const form = useForm({ nama: '', jenis: '', alamat: '', id_prov: '', provinsi: '', id_kab: '', kabupaten: '', telp: '', email: '', picNama: '', picJabatan: '', picTelp: '', picEmail: '', npwp: '', perlakuan_ppn: 'PKP', npwpNama: '', npwpAlamat: '' });
 watch(() => form.id_prov, async (code, old) => {
     form.provinsi = wil.nameOf(wil.provinces.value, code);

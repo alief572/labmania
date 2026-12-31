@@ -12,8 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 class Invoice
 {
-    /** Pilihan di Master Company / Peserta ([KPN-1]: Non PKP tidak dipakai; nilai lama dianggap belum diisi). */
-    public const PERLAKUAN = ['PKP', 'WAPU', 'KB'];
+    /** Pilihan di Master Company / Peserta. Non PKP tetap dipakai (keputusan 31-12-2026, menggantikan [KPN-1]). */
+    public const PERLAKUAN = ['PKP', 'WAPU', 'KB', 'NONPKP'];
 
     public static function uninvoiced()
     {
@@ -150,7 +150,7 @@ class Invoice
             }
         }
 
-        $perlakuan = $q->id_customer ? $company?->perlakuan_ppn : ($induk ? $induk->perlakuan_ppn : (($master->ppn_perlakuan ?? null) ?: 'PKP'));
+        $perlakuan = $q->id_customer ? $company?->perlakuan_ppn : self::perlakuan($induk, $master);
         if ($ppn && ! in_array($perlakuan, self::PERLAKUAN, true)) {
             $kurang[] = 'Perlakuan PPN';
             if ($induk) {
@@ -173,6 +173,21 @@ class Invoice
         ];
 
         return ['perlakuan' => $perlakuan, 'kurang' => $kurang, 'pembeli' => $pembeli] + $target;
+    }
+
+    /** Peserta di bawah company mengikuti company; peserta personal bawaan PKP. */
+    private static function perlakuan(?object $company, ?object $master): ?string
+    {
+        return $company ? $company->perlakuan_ppn : (($master->ppn_perlakuan ?? null) ?: 'PKP');
+    }
+
+    /** Persen PPN quotation: 0 untuk customer Non PKP, agar nilainya sama dengan Invoice. Personal memakai peserta pemesan. */
+    public static function ppnPersen(?string $idCustomer, ?object $person): int
+    {
+        $company = fn (?string $id) => $id ? DB::table('master_customer')->where('id_customer', $id)->whereNull('deleted_date')->first(['perlakuan_ppn']) : null;
+        $master = ! $idCustomer && ($person->id_peserta ?? null) ? DB::table('ms_peserta')->where('id', $person->id_peserta)->whereNull('deleted_date')->first(['id_customer', 'ppn_perlakuan']) : null;
+
+        return self::perlakuan($company($idCustomer ?: ($master->id_customer ?? null)), $master) === 'NONPKP' ? 0 : 11;
     }
 
     private static function npwpSah(?string $npwp): bool
