@@ -587,7 +587,7 @@
   // Field lain tentatif; NPWP dan Perlakuan PPN wajib sebelum invoice (IVC-FR-04). Penanda Belum lengkap: NPWP, Provinsi/Kota, atau PIC kosong.
   const coKurang = r => [['npwp', 'NPWP'], ['provinsi', 'Provinsi'], ['kota', 'Kota/Kabupaten'], ['picNama', 'PIC']].filter(([k]) => !r[k]).map(([, l]) => l);
   function companyForm(rec) {
-    const r = rec || { nama: '', jenis: '', alamat: '', provinsi: '', kota: '', telp: '', email: '', picNama: '', picJabatan: '', picTelp: '', picEmail: '', npwp: '', ppnPerlakuan: 'PKP' };
+    const r = rec || { nama: '', jenis: '', alamat: '', provinsi: '', kota: '', telp: '', email: '', picNama: '', picJabatan: '', picTelp: '', picEmail: '', npwp: '', ppnPerlakuan: 'PKP', npwpNama: '', npwpAlamat: '' };
     const inp = (name, val, extra = '') => `<input class="input" name="${name}" value="${esc(val)}" ${extra}>`;
     const sec = t => `<div class="form-sec span2">${t}</div>`;
     openModal({
@@ -614,10 +614,12 @@
         ${sec('5 · Pajak')}
         ${field('NPWP Company', inp('npwp', r.npwp, 'inputmode="numeric" placeholder="15 atau 16 digit"') + '<span class="hint">Wajib sebelum invoice dibuat</span>')}
         ${field('Perlakuan PPN' + q('Q-IVC-05', 'Pilihan PKP, WAPU, Kawasan Berikat (permintaan BA 16-12-2026; Non PKP tidak dipakai dulu): dipakai invoice untuk perhitungan & jurnal. WAPU biasanya BUMN; Kawasan Berikat tidak bayar PPN.'), `<select class="input" name="ppnPerlakuan">${PPN_PL.map(([v, l]) => `<option value="${v}" ${(r.ppnPerlakuan || 'PKP') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="hint">Dipakai di Invoice (IVC-FR-04)</span>`)}
+        ${field('Nama sesuai NPWP', inp('npwpNama', r.npwpNama, 'maxlength="254"') + '<span class="hint">Dicetak di Data Pembeli invoice; boleh diisi atau diubah dari Add Invoicing</span>')}
+        ${field('Alamat sesuai NPWP', inp('npwpAlamat', r.npwpAlamat, 'maxlength="254"'))}
       </div>`,
       onMount: bindKota,
       onSave: f => {
-        const keys = ['nama', 'jenis', 'alamat', 'provinsi', 'kota', 'telp', 'email', 'picNama', 'picJabatan', 'picTelp', 'picEmail', 'npwp', 'ppnPerlakuan'];
+        const keys = ['nama', 'jenis', 'alamat', 'provinsi', 'kota', 'telp', 'email', 'picNama', 'picJabatan', 'picTelp', 'picEmail', 'npwp', 'ppnPerlakuan', 'npwpNama', 'npwpAlamat'];
         const v = {};
         keys.forEach(k => { v[k] = f[k].value.trim(); });
         let ok = true;
@@ -769,7 +771,7 @@
         </div>
         ${sec('Tanda Tangan <span class="muted">untuk PDF Penawaran</span>')}
         ${field('Gambar tanda tangan', `<div class="ttd-box"><div class="ttd-prev" id="ttd-prev">${r.ttd ? `<img src="${r.ttd}" width="190" height="64" alt="Tanda tangan ${esc(r.nama)}">` : '<span class="muted">Belum ada tanda tangan</span>'}</div>
-          <div><input class="input" type="file" name="ttd" accept="image/png,image/jpeg"><span class="hint">PNG atau JPG, maks. 1 MB, latar putih atau transparan. Tercetak di PDF Penawaran bila user ini menjadi Sales quotation.</span>
+          <div><input class="input" type="file" name="ttd" accept="image/png,image/jpeg"><span class="hint">PNG atau JPG, maks. 1 MB, latar putih atau transparan. Tercetak di PDF Penawaran bila user ini menjadi Sales quotation, dan di Invoice serta Kuitansi yang dibuat user ini.</span>
           ${r.ttd ? '<label class="ttd-hapus"><input type="checkbox" name="ttdHapus"> Hapus tanda tangan</label>' : ''}</div></div>`, '', 'span2')}
         ${sec('Akun Login <span class="muted">— tambahan di luar form acuan</span>')}
         ${field('', `<label><input type="checkbox" name="akun" ${r.akun ? 'checked' : ''}> User ini dapat login ke sistem</label>`, '', 'span2')}
