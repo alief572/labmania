@@ -65,7 +65,8 @@ class QuotationController extends Controller
         $deals = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $ids)->where('x.status', 'deal')->selectRaw('q.id_penjualan, COUNT(*) as jumlah')->groupBy('q.id_penjualan')->pluck('jumlah', 'id_penjualan');
         $canAdd = Gate::allows('menu', [self::MENU, 'Add']);
         $perMaster = Quotation::programParts($rows->items());
-        $rows->through(function ($p) use ($titles, $costs, $statuses, $deals, $canAdd, $parts, $perMaster) {
+        $dealGratis = Quotation::dealGratis($ids);
+        $rows->through(function ($p) use ($titles, $costs, $statuses, $deals, $canAdd, $parts, $perMaster, $dealGratis) {
             $p->nomor = Sales::display($p);
             $p->judul = $titles[$p->id_master_program] ?? '';
             $groups = $statuses->get($p->id, collect());
@@ -73,9 +74,10 @@ class QuotationController extends Controller
             $p->jumlah_quotation = $p->quotation_status->sum();
             $p->deal = (int) ($deals[$p->id] ?? 0);
             $p->menunggu = (int) ($groups->firstWhere('status', 'terkirim')?->kuota ?? 0);
-            $p->bep = Sales::costingOf($p, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all(), $parts)['bep_peserta'];
+            $costing = Sales::costingOf($p, $costs->get($p->id, collect())->map(fn ($b) => (array) $b)->all(), $parts);
+            $p->bep = $costing['bep_peserta'];
             $p->mps = array_map(fn ($m) => array_intersect_key($m, array_flip(['nomor', 'deal', 'target'])), $perMaster[$p->id]);
-            $p->kurang_bep = $perMaster[$p->id] ? Quotation::kurangBep($perMaster[$p->id]) : null;
+            $p->kurang_bep = Quotation::kurangBepProgram($p, $perMaster[$p->id], $costing, $p->deal, (int) ($dealGratis[$p->id] ?? 0));
             $p->can_add = ! $p->closed_date && ! Sales::lewatHariH($p) && $canAdd && ($p->jenis !== 'b2b' || $groups->where('status', '!=', 'batal')->isEmpty());
 
             return $p;
@@ -138,6 +140,7 @@ class QuotationController extends Controller
                 $rows->through(function ($q) use ($p, $masters) {
                     $q->nomor = Sales::display($q);
                     $q->calc = Quotation::calculate($q, Quotation::count($q));
+                    $q->gratis = Quotation::gratis($q, $p);
                     $q->link_closed = Reconfirmation::targets($q)->exists() ? ($p->closed_date || now('Asia/Jakarta')->gte(Reconfirmation::deadline($p)) ? 'Konfirmasi ulang ditutup' : null) : Sales::linkState($q, $p);
                     $q->terisi = DB::table('quotation_peserta')->where('id_quotation', $q->id)->count();
                     $q->redeal = Quotation::redealMarker($q);
@@ -155,9 +158,10 @@ class QuotationController extends Controller
         $p->nomor = Sales::display($p);
         // Ringkasan header (mockup bpRows): peserta per status dan jumlah quotation batch ini; Aktif = Deal + Menunggu.
         $perStatus = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->where('q.id_penjualan', $id)->groupBy('x.status')->selectRaw('x.status, COUNT(*) as n')->pluck('n', 'x.status');
+        $costing = Sales::costingOf($p, Sales::costsFor([$id])->get($id, collect())->map(fn ($b) => (array) $b)->all(), Sales::partsFor([$id]));
         $summary = ['deal' => (int) ($perStatus['deal'] ?? 0), 'menunggu' => (int) ($perStatus['menunggu'] ?? 0), 'batal' => (int) ($perStatus['batal'] ?? 0), 'keluar' => (int) ($perStatus['keluar'] ?? 0),
             'quotation' => DB::table('quotation')->where('id_penjualan', $id)->count(), 'harga' => (float) $p->harga_jual_peserta,
-            'bep' => Sales::costingOf($p, Sales::costsFor([$id])->get($id, collect())->map(fn ($b) => (array) $b)->all(), Sales::partsFor([$id]))['bep_peserta']];
+            'bep' => $costing['bep_peserta'], 'kurang_bep' => Quotation::kurangBepProgram($p, Quotation::programParts([$p])[$id], $costing, (int) ($perStatus['deal'] ?? 0), (int) (Quotation::dealGratis([$id])[$id] ?? 0))];
         $summary['total'] = $summary['deal'] + $summary['menunggu'] + $summary['batal'] + $summary['keluar'];
         $summary['aktif'] = $summary['deal'] + $summary['menunggu'];
 
@@ -193,7 +197,7 @@ class QuotationController extends Controller
         }
         $form = $q ? (array) $q : ['id' => null, 'nomor' => '', 'status' => 'draft', 'id_penjualan' => $programId ?? '', 'tanggal' => today()->toDateString(), 'berlaku_sampai' => now()->format('Y').'-12-31', 'id_sales' => '', 'sumber_info' => 'Sales',
             'tujuan' => $p?->jenis === 'b2b' ? 'company' : 'personal', 'id_customer' => $p?->id_customer ?? '', 'up_nama' => '', 'kepada_nama' => '', 'alamat' => '', 'kuota_peserta' => $p?->jenis === 'b2b' ? 10 : 1,
-            'harga_allin' => $p?->jenis === 'b2b' ? $p->harga_jual_peserta * 10 : 0, 'diskon' => 0, 'is_ppn' => 1, 'biaya_lain' => 0, 'cara_bayar' => 'full', 'id_template_konfirmasi' => '', 'konfirmasi_isian' => [], 'konfirmasi_pernyataan' => '', 'kolom_peserta_b2b' => []];
+            'harga_allin' => $p?->jenis === 'b2b' ? $p->harga_jual_peserta * 10 : 0, 'diskon' => 0, 'is_ppn' => 1, 'is_gratis' => 0, 'alasan_gratis' => '', 'biaya_lain' => 0, 'cara_bayar' => 'full', 'id_template_konfirmasi' => '', 'konfirmasi_isian' => [], 'konfirmasi_pernyataan' => '', 'kolom_peserta_b2b' => []];
         foreach (['konfirmasi_isian', 'kolom_peserta_b2b'] as $key) {
             $form[$key] = is_array($form[$key] ?? null) ? $form[$key] : (json_decode($form[$key] ?? '[]', true) ?: []);
         }
@@ -211,14 +215,14 @@ class QuotationController extends Controller
         $perMaster = Quotation::programParts($programs, $q?->id);
         foreach ($programs as $program) {
             $program->mps = $perMaster[$program->id];
-            $program->kurang_bep = $program->mps ? Quotation::kurangBep($program->mps) : null;
+            $program->kurang_bep = $program->mps && ! $program->is_gratis ? Quotation::kurangBep($program->mps) : null;
         }
 
         if ($q) {
             $form['nomor'] = Sales::display($q);
         }
 
-        $props = ['quotation' => $form, 'programs' => array_values($programs),
+        $props = ['gratis' => $q ? Quotation::gratis($q, $p) : false, 'bolehGratis' => ! $q || (int) $q->created_by === (int) Auth::id(), 'quotation' => $form, 'programs' => array_values($programs),
             'companies' => DB::table('master_customer')->whereIn('activation', ['aktif', 'active', '1'])->get(['id_customer', 'name_customer', 'pic_name', 'address_office', 'kota']),
             'sales' => DB::table('ms_user_karyawan')->where('aktif', 1)->get(['id', 'nama']), 'templates' => $templates, 'fields' => TemplateController::KF_FIELDS,
             'keteranganOptions' => DB::table('ms_template_keterangan')->where('aktif', 1)->orderBy('id')->get(),
@@ -250,8 +254,19 @@ class QuotationController extends Controller
             'id_template_konfirmasi' => 'nullable|integer', 'konfirmasi_isian' => 'required|array|min:1|max:30', 'konfirmasi_isian.*' => 'string|max:80', 'konfirmasi_pernyataan' => 'required|string|max:2000',
             'kolom_peserta_b2b' => 'present|array', 'kolom_peserta_b2b.*' => Rule::in(['jabatan', 'email', 'wa', 'nik']), 'keterangan' => 'present|array|max:100',
             'keterangan.*.kategori' => ['required', Rule::in(['syarat', 'termasuk', 'tidak', 'dokumen', 'klausul'])], 'keterangan.*.teks' => 'required|string|max:2000',
-            'cara_bayar' => 'nullable|in:full,top', 'termin' => 'nullable|array|max:12', 'termin.*.persen' => 'required|numeric|gt:0|lt:100', 'termin.*.keterangan' => 'required|string|max:150']);
+            'cara_bayar' => 'nullable|in:full,top', 'termin' => 'nullable|array|max:12', 'termin.*.persen' => 'required|numeric|gt:0|lt:100', 'termin.*.keterangan' => 'required|string|max:150',
+            'is_gratis' => 'nullable|boolean', 'alasan_gratis' => 'nullable|string|max:150']);
         $in['cara_bayar'] ??= 'full';
+        // Quotation gratis (QTN-FR-52) hanya di program Public berbayar dan hanya dicentang Sales pembuat quotation; program gratis (QTN-FR-51) tidak perlu centang.
+        $in['is_gratis'] = ! empty($in['is_gratis']) && $p->jenis === 'public' && ! $p->is_gratis;
+        if ($old && $in['is_gratis'] !== (bool) $old->is_gratis && (int) $old->created_by !== (int) Auth::id()) {
+            throw ValidationException::withMessages(['is_gratis' => 'Quotation gratis hanya dapat diubah oleh Sales yang membuat quotation ini.']);
+        }
+        $in['alasan_gratis'] = $in['is_gratis'] ? (trim((string) ($in['alasan_gratis'] ?? '')) ?: null) : null;
+        $gratis = Quotation::gratis($in, $p);
+        if ($gratis) {
+            $in = array_replace($in, ['diskon' => 0, 'biaya_lain' => 0, 'is_ppn' => false, 'cara_bayar' => 'full']);
+        }
         $termin = $in['cara_bayar'] === 'top' ? array_map(fn ($t) => ['persen' => round((float) $t['persen'], 2), 'keterangan' => $t['keterangan']], $in['termin'] ?? []) : [];
         if ($in['cara_bayar'] === 'top') {
             // QTN-FR-44: minimal 2 termin, total 100% dengan toleransi pembulatan 0,05%.
@@ -324,7 +339,7 @@ class QuotationController extends Controller
             }
         }
         $in['skema_harga'] = $b2b ? 'allin' : 'peserta';
-        $in['harga_peserta'] = $hargaPeserta;
+        $in['harga_peserta'] = $gratis ? 0 : $hargaPeserta;
         $in['ppn_persen'] = 11;
         $in['paket_maks_peserta'] = $b2b ? ($old?->paket_maks_peserta ?? 25) : null;
         $in['tambahan_per_peserta'] = $b2b ? ($old?->tambahan_per_peserta ?? 300000) : null;
@@ -503,8 +518,10 @@ class QuotationController extends Controller
     {
         Gate::authorize('menu', [self::MENU, 'Manage']);
         // Deal ulang (QTN-FR-42): dokumen lama terbawa, unggahan baru opsional.
-        $again = $deal && Quotation::needsRedeal(Quotation::row($id));
-        $in = $r->validate(['dokumen' => ($again ? 'nullable' : 'required').'|array|min:'.($again ? '0' : '1').'|max:20', 'dokumen.*' => 'required|file|max:5120|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx', 'dokumen_keterangan' => 'nullable|string|max:200', 'peserta' => $deal ? 'required|array|min:1' : 'nullable|array', 'peserta.*' => 'integer']);
+        $row = Quotation::row($id);
+        // Program / quotation gratis boleh Deal tanpa dokumen ([PGO-1]).
+        $opsional = $deal && (Quotation::needsRedeal($row) || Quotation::gratis($row));
+        $in = $r->validate(['dokumen' => ($opsional ? 'nullable' : 'required').'|array|min:'.($opsional ? '0' : '1').'|max:20', 'dokumen.*' => 'required|file|max:5120|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx', 'dokumen_keterangan' => 'nullable|string|max:200', 'peserta' => $deal ? 'required|array|min:1' : 'nullable|array', 'peserta.*' => 'integer']);
         $files = [];
         try {
             foreach ($r->file('dokumen') ?? [] as $file) {

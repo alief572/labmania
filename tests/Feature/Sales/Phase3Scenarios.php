@@ -8,6 +8,7 @@ use App\Support\Quotation;
 use App\Support\QuotationFiles;
 use App\Support\QuotationPdf;
 use App\Support\Sales;
+use App\Support\SalesOrder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -373,6 +374,77 @@ trait Phase3Scenarios
         $snapshot = json_decode(DB::table('surat_kerja_trainer')->value('snapshot'), true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('Trainer Sintetis', $snapshot['trainer']['nama']);
         $this->assertSame('2026-12-20', $snapshot['program']['tgl_mulai']);
+    }
+
+    public function test_program_gratis_harga_nol_deal_tanpa_dokumen_dan_so_tanpa_invoice(): void
+    {
+        $this->login($this->admin());
+        $this->post('/penjualan-program', $this->salesPayload(['jenis' => 'b2b', 'id_customer' => 'CO-001', 'is_gratis' => 1]))->assertSessionHasErrors('is_gratis');
+        $this->post('/penjualan-program', $this->salesPayload(['is_gratis' => 1, 'alasan_gratis' => str_repeat('x', 151)]))->assertSessionHasErrors('alasan_gratis');
+        $this->post('/penjualan-program', $this->salesPayload(['is_gratis' => 1, 'alasan_gratis' => ' Promosi ', 'target_profit' => 500]))->assertSessionHasNoErrors();
+        $id = (int) DB::table('penjualan_program')->value('id');
+        $this->post('/penjualan-program/'.$id.'/finalkan')->assertSessionHasNoErrors();
+        $p = DB::table('penjualan_program')->first();
+        $this->assertSame([1, 'Promosi', 0.0, 0.0, 'final'], [(int) $p->is_gratis, $p->alasan_gratis, (float) $p->harga_jual_peserta, (float) $p->target_profit, $p->status]);
+        $this->assertSame(0.0, (float) DB::table('penjualan_program_master')->value('harga_jual_peserta'));
+        $this->assertSame(1, DB::table('penjualan_program_biaya')->count());
+
+        // Program gratis tidak memakai centang quotation; diskon, PPN, biaya lain, dan TOP diabaikan server.
+        $q = $this->quote($id, ['is_gratis' => 1, 'cara_bayar' => 'top', 'termin' => [['persen' => 50, 'keterangan' => 'a'], ['persen' => 50, 'keterangan' => 'b']]]);
+        $this->assertSame([0, 0.0, 0.0, 0, 'full', 0.0], [(int) $q->is_gratis, (float) $q->diskon, (float) $q->biaya_lain, (int) $q->is_ppn, $q->cara_bayar, (float) $q->harga_peserta]);
+        $this->assertSame(0, DB::table('quotation_termin')->count());
+        $this->assertTrue(Quotation::gratis($q));
+        DB::table('quotation')->update(['status' => 'terkirim']);
+        $pid = $this->participant($q, ['email' => 'gratis@example.test', 'nik' => null]);
+        $html = QuotationPdf::offer(DB::table('quotation')->first(), Sales::program($id), [], [], 'offer');
+        $this->assertStringContainsString('Program ini tidak dipungut biaya.', json_encode($html));
+        $this->assertStringNotContainsString('Full payment', json_encode($html));
+        $this->post('/quotation/'.$q->id.'/deal', ['peserta' => [$pid]])->assertSessionHasNoErrors();
+        $so = DB::table('sales_order')->first();
+        $detail = SalesOrder::detail($so);
+        $this->assertSame(['Tanpa invoice (gratis)', true, null], [$detail['so']['status_tampil'], $detail['gratis'], $detail['tagihan']]);
+        $this->get('/sales-order/'.$so->id)->assertOk();
+        $this->get('/sales-order/'.$so->id.'/pdf')->assertOk();
+        $this->assertStringContainsString('Program ini tidak dipungut biaya.', view('pdf.sales-order', $detail)->render());
+        $this->post('/sales-order/'.$so->id.'/siap-invoice')->assertSessionHasErrors('so');
+        DB::table('sales_order')->update(['status' => 'siap']);
+        $this->get('/invoicing/create?id_sales_order='.$so->id)->assertSessionHasErrors('invoice');
+    }
+
+    public function test_quotation_gratis_di_program_berbayar_hanya_pembuat_dan_masuk_hitungan_bep(): void
+    {
+        $this->login($this->admin());
+        $id = $this->program();
+        $q = $this->quote($id, ['is_gratis' => 1, 'alasan_gratis' => 'Narasumber']);
+        $this->assertSame([1, 'Narasumber', 0.0, 0], [(int) $q->is_gratis, $q->alasan_gratis, (float) $q->harga_peserta, (int) $q->is_ppn]);
+        // Pembuat lain tidak boleh mengubah centang, tetapi boleh mengubah isian lain.
+        DB::table('quotation')->update(['created_by' => 99999]);
+        $this->put('/quotation/'.$q->id, $this->quotePayload($id, ['is_gratis' => 0]))->assertSessionHasErrors('is_gratis');
+        $this->put('/quotation/'.$q->id, $this->quotePayload($id, ['is_gratis' => 1, 'kuota_peserta' => 3]))->assertSessionHasNoErrors();
+        DB::table('quotation')->update(['created_by' => DB::table('users')->value('id_user')]);
+
+        $bayar = $this->quote($id);
+        $this->assertFalse(Quotation::gratis($bayar));
+        $this->assertSame(1000000.0, (float) $bayar->harga_peserta);
+        DB::table('quotation')->update(['status' => 'terkirim']);
+        $a = $this->participant($q, ['email' => 'a@example.test']);
+        $b = $this->participant($bayar, ['email' => 'b@example.test']);
+        $this->post('/quotation/'.$bayar->id.'/deal', ['peserta' => [$b]])->assertSessionHasErrors('dokumen');
+        $this->post('/quotation/'.$bayar->id.'/deal', ['peserta' => [$b], 'dokumen' => [$this->letter()]])->assertSessionHasNoErrors();
+        $costing = ['total_fixed' => 1500000.0, 'var_per_pax' => 100000.0];
+        $program = Sales::program($id);
+        $this->assertNull(Quotation::kurangBepProgram($program, [], $costing, 1, 0), 'Tanpa peserta gratis tetap memakai BEP peserta.');
+        $this->post('/quotation/'.$q->id.'/deal', ['peserta' => [$a]])->assertSessionHasNoErrors();
+        // Kurang = fixed 1.500.000 − margin peserta berbayar 900.000 + variable peserta gratis 100.000.
+        $this->assertSame(700000.0, Quotation::kurangBepProgram($program, [], $costing, 2, Quotation::dealGratis([$id])[$id]));
+        $this->get('/quotation/data')->assertOk();
+        $this->get('/quotation/batch/'.$id)->assertInertia(fn ($p) => $p->where('summary.deal', 2));
+        $this->get('/quotation/'.$q->id)->assertInertia(fn ($p) => $p->where('gratis', true));
+
+        // B2B tidak mengenal quotation gratis.
+        $b2b = $this->program(true);
+        $qb = $this->quote($b2b, ['is_gratis' => 1, 'tujuan' => 'company', 'kuota_peserta' => 10, 'harga_allin' => 5000000, 'id_template_konfirmasi' => null, 'kolom_peserta_b2b' => []]);
+        $this->assertSame([0, 5000000.0], [(int) $qb->is_gratis, (float) $qb->harga_allin]);
     }
 
     public function test_identity_conflict_rolls_back_master_status_order_documents_and_audit(): void

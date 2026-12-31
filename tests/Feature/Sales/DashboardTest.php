@@ -25,7 +25,7 @@ class DashboardTest extends MasterTestCase
         DB::unprepared(file_get_contents(__DIR__.'/../../fixtures/sales_base.sql'));
         (require base_path('database/migrations/2026_11_13_130000_penjualan_quotation_to_be.php'))->up();
         foreach (['2026_11_14_090000_sales_order_invoice.php', '2026_11_14_100000_reschedule_refund.php', '2026_11_17_090000_quotation_top.php', '2026_11_18_100000_refund_approval.php',
-            '2026_11_19_090000_penjualan_batal_dampak.php', '2026_11_19_100000_reschedule_deal_ulang.php', '2026_11_19_110000_penjualan_multi_master.php', '2027_01_25_090000_penjualan_lokasi_target_master.php', '2027_01_25_100000_quotation_cakupan.php'] as $migration) {
+            '2026_11_19_090000_penjualan_batal_dampak.php', '2026_11_19_100000_reschedule_deal_ulang.php', '2026_11_19_110000_penjualan_multi_master.php', '2027_01_25_090000_penjualan_lokasi_target_master.php', '2027_01_25_100000_quotation_cakupan.php', '2027_02_02_090000_program_quotation_gratis.php'] as $migration) {
             (require base_path('database/migrations/'.$migration))->up();
         }
         $this->travelTo(now()->setDate(2026, 11, 13)->startOfDay());
@@ -89,6 +89,16 @@ class DashboardTest extends MasterTestCase
         $this->get('/')->assertInertia(fn ($p) => $p->where('kpi.so.total', 1)->where('kpi.so.siap', 1)->where('kpi.so.invoiced', 0));
         $this->getJson('/dashboard/kpi/so')->assertOk()->assertJsonPath('sales.0.nama', 'Asisten Uji')->assertJsonPath('sales.0.so', 1)->assertJsonPath('sales.0.daftar.0.status', 'siap');
         $this->getJson('/dashboard/kpi/prof/data')->assertOk()->assertJsonPath('data.0.closed', false)->assertJsonPath('data.0.akt_profit', 0);
+    }
+
+    public function test_program_gratis_tidak_diperingatkan_titik_impas(): void
+    {
+        $id = $this->sale('2026-12-01', '2026-12-02', false, 0, 500000);
+        $this->login($this->admin());
+        $ada = fn (): bool => str_contains(json_encode($this->get('/')->viewData('page')['props']), 'Titik impas tidak tercapai');
+        $this->assertTrue($ada());
+        DB::table('penjualan_program')->where('id', $id)->update(['is_gratis' => 1]);
+        $this->assertFalse($ada());
     }
 
     public function test_empty_database_shows_zero_kpi(): void

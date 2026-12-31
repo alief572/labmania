@@ -70,6 +70,14 @@ class Quotation
         ])];
     }
 
+    /** Quotation tanpa tagihan: Penjualan Program gratis (PJ-FR-41) atau Quotation gratis di program berbayar (QTN-FR-52). */
+    public static function gratis(object|array $quotation, ?object $program = null): bool
+    {
+        $q = (array) $quotation;
+
+        return ! empty($q['is_gratis']) || (bool) ($program ? $program->is_gratis ?? 0 : DB::table('penjualan_program')->where('id', $q['id_penjualan'])->value('is_gratis'));
+    }
+
     /** Master Program pilihan quotation Per program (QTN-FR-48); null = Paket event. */
     public static function pilihan(object|array $quotation, array $masters): ?array
     {
@@ -135,6 +143,9 @@ class Quotation
         $numbers = DB::table('master_program')->whereIn('id', $masterIds)->pluck('nomor', 'id');
         $deals = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $ids)->where('x.status', 'deal')
             ->selectRaw('q.id_penjualan, COALESCE(q.id_penjualan_master, 0) as m, COUNT(*) as n')->groupBy('q.id_penjualan', 'q.id_penjualan_master')->get()->groupBy('id_penjualan');
+        // Peserta quotation gratis menambah biaya variable tanpa pendapatan (QTN-FR-52 butir f).
+        $frees = DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $ids)->where('x.status', 'deal')->where('q.is_gratis', 1)
+            ->selectRaw('q.id_penjualan, COALESCE(q.id_penjualan_master, 0) as m, COUNT(*) as n')->groupBy('q.id_penjualan', 'q.id_penjualan_master')->get()->groupBy('id_penjualan');
         $quotas = DB::table('quotation')->whereIn('id_penjualan', $ids)->where('status', '!=', 'batal')->when($except, fn ($w) => $w->where('id', '!=', $except))
             ->selectRaw('id_penjualan, COALESCE(id_penjualan_master, 0) as m, SUM(kuota_peserta) as n')->groupBy('id_penjualan', 'id_penjualan_master')->get()->groupBy('id_penjualan');
         foreach ($multi as $id => $rows) {
@@ -142,13 +153,14 @@ class Quotation
             $sama = (bool) ($p->lokasi_sama ?? true);
             $deal = ($deals[$id] ?? collect())->pluck('n', 'm');
             $kuota = ($quotas[$id] ?? collect())->pluck('n', 'm');
+            $free = ($frees[$id] ?? collect())->pluck('n', 'm');
             $biaya = ($costs[$id] ?? collect())->map(fn ($b) => (array) $b)->groupBy('id_penjualan_master');
             foreach ($rows as $m) {
                 $c = Costing::calculate($m->durasi_hari, 1, 0, ($biaya[$m->id] ?? collect())->all());
                 $out[$id][] = ['id' => (int) $m->id, 'id_master_program' => (int) $m->id_master_program, 'nomor' => $numbers[$m->id_master_program] ?? '', 'judul' => $titles[$m->id_master_program] ?? '',
                     'harga' => (float) $m->harga_jual_peserta, 'target' => (int) ($m->target_peserta ?? $p->target_peserta), 'tgl_mulai' => $m->tgl_mulai, 'tgl_selesai' => $m->tgl_selesai,
                     'durasi_hari' => (int) $m->durasi_hari, 'waktu' => $sama ? $p->waktu : $m->waktu, 'lokasi' => $sama ? $p->lokasi : $m->lokasi,
-                    'deal' => (int) ($deal[0] ?? 0) + (int) ($deal[$m->id] ?? 0), 'kuota_lain' => (int) ($kuota[0] ?? 0) + (int) ($kuota[$m->id] ?? 0),
+                    'deal' => (int) ($deal[0] ?? 0) + (int) ($deal[$m->id] ?? 0), 'kuota_lain' => (int) ($kuota[0] ?? 0) + (int) ($kuota[$m->id] ?? 0), 'gratis' => (int) ($free[0] ?? 0) + (int) ($free[$m->id] ?? 0),
                     'fixed' => $c['total_fixed'], 'margin' => (float) $m->harga_jual_peserta - $c['var_per_pax']];
             }
         }
@@ -159,7 +171,25 @@ class Quotation
     /** BEP gabungan satu event [DCQ-4]: kekurangan margin (Rp) dari peserta Deal setiap Master Program; 0 = sudah lewat BEP. */
     public static function kurangBep(array $parts): float
     {
-        return max(0, array_sum(array_column($parts, 'fixed')) - array_sum(array_map(fn ($x) => $x['deal'] * $x['margin'], $parts)));
+        return max(0, array_sum(array_column($parts, 'fixed')) - array_sum(array_map(fn ($x) => $x['deal'] * $x['margin'] - $x['gratis'] * $x['harga'], $parts)));
+    }
+
+    /** Jumlah peserta Deal dari quotation gratis per Penjualan Program. */
+    public static function dealGratis(array $ids): array
+    {
+        return DB::table('quotation_peserta as x')->join('quotation as q', 'q.id', '=', 'x.id_quotation')->whereIn('q.id_penjualan', $ids)->where('q.is_gratis', 1)->where('x.status', 'deal')
+            ->selectRaw('q.id_penjualan, COUNT(*) as n')->groupBy('q.id_penjualan')->pluck('n', 'id_penjualan')->all();
+    }
+
+    /** Kekurangan BEP (Rp) bila hitungan peserta tidak cukup: beberapa Master Program atau ada peserta quotation gratis; null = pakai BEP peserta. */
+    public static function kurangBepProgram(object $p, array $parts, array $costing, int $deal, int $gratis): ?float
+    {
+        if ($parts || ! empty($p->is_gratis)) {
+            return $parts && empty($p->is_gratis) ? self::kurangBep($parts) : null;
+        }
+        $harga = (float) $p->harga_jual_peserta;
+
+        return $gratis ? self::kurangBep([['fixed' => $costing['total_fixed'], 'deal' => $deal, 'margin' => $harga - $costing['var_per_pax'], 'gratis' => $gratis, 'harga' => $harga]]) : null;
     }
 
     /** Termin TOP quotation berurutan; kosong bila Full payment atau termin kurang dari dua. */
@@ -290,7 +320,7 @@ class Quotation
             }
             // Deal ulang (QTN-FR-42): quotation Terkirim yang sebelumnya Deal lalu direschedule. Dokumen lama terbawa, unggahan baru opsional.
             $again = self::needsRedeal($old);
-            if ($old->status !== 'terkirim' || (! $files && ! ($again && DB::table('quotation_dokumen')->where('id_quotation', $id)->exists()))) {
+            if ($old->status !== 'terkirim' || (! $files && ! self::gratis($old, $program) && ! ($again && DB::table('quotation_dokumen')->where('id_quotation', $id)->exists()))) {
                 throw ValidationException::withMessages(['quotation' => 'Deal memerlukan quotation Terkirim dan dokumen customer.']);
             }
             if ($again && Sales::lewatHariH($program)) {

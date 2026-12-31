@@ -12,7 +12,7 @@ import { rupiah } from '../../composables/costing';
 type Pj = { id: number; nomor: string; judul: string; jenis: string; lokasi: string | null; company: string | null; tgl_mulai: string | null; tgl_selesai: string | null; target: number; status: string };
 type Todo = { type: 'mp' | 'pj'; id: number; nomor: string; judul: string; msg: string; warn: boolean };
 const props = defineProps<{
-    kpi: { final: number; public: number; b2b: number; pendapatan: number; peserta: number; profit: number; margin: number; draft: number; so: { total: number; open: number; siap: number; invoiced: number } };
+    kpi: { final: number; public: number; b2b: number; pendapatan: number; peserta: number; profit: number; margin: number; draft: number; so: { total: number; open: number; siap: number; invoiced: number; gratis: number } };
     periode: { tahun: number | null; bulan: number | null }; years: number[]; jadwal: (Pj & { lewat: boolean })[]; jadwalTotal: number; todo: Todo[]; todoTotal: number; can: { master: boolean; sales: boolean; so: boolean };
 }>();
 
@@ -51,7 +51,7 @@ const margin = (profit: number, dasar: number) => (dasar ? pct(Math.round((profi
 
 type SoRow = { id: number; nomor: string; tanggal: string; program: string; judul: string; quotation: string; status: string; nilai: number };
 type SalesRow = { id: number; nama: string; quotation: number; so: number; nilai: number; status: Record<string, number>; daftar: SoRow[] };
-const SO_ST: [string, string][] = [['open', 'Belum siap invoice'], ['siap', 'Siap invoice'], ['invoiced', 'Invoiced']];
+const SO_ST: [string, string][] = [['open', 'Belum siap invoice'], ['siap', 'Siap invoice'], ['invoiced', 'Invoiced'], ['gratis', 'Tanpa invoice (gratis)']];
 const sales = ref<SalesRow[] | null>(null);
 const picked = ref<SalesRow | null>(null);
 const soError = ref('');
@@ -80,7 +80,7 @@ const pct = (v: number) => String(v).replace('.', ',') + '%';
             <button type="button" class="kpi" role="listitem" @click="open('pend')"><span class="kpi-l">Total pendapatan <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ rupiah(kpi.pendapatan) }}</strong><span class="kpi-s">Angka rencana: {{ kpi.peserta }} target peserta dari {{ kpi.final }} Penjualan Final</span></button>
             <button type="button" class="kpi" :class="kpi.profit < 0 ? 'bad' : 'good'" role="listitem" @click="open('prof')"><span class="kpi-l">Total profit <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ rupiah(kpi.profit) }}</strong><span class="kpi-s">Angka rencana: pendapatan − biaya (HPP) · margin {{ pct(kpi.margin) }}</span></button>
             <button type="button" class="kpi" :class="{ kwarn: kpi.draft }" role="listitem" @click="open('draft')"><span class="kpi-l">Total masih Draft <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ kpi.draft }}</strong><span class="kpi-s">Master Program + Penjualan Program belum Final</span></button>
-            <button type="button" class="kpi" role="listitem" @click="open('so')"><span class="kpi-l">Total Sales Order <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ kpi.so.total }}</strong><span class="kpi-s">Belum siap invoice {{ kpi.so.open }} · Siap invoice {{ kpi.so.siap }} · Invoiced {{ kpi.so.invoiced }}</span></button>
+            <button type="button" class="kpi" role="listitem" @click="open('so')"><span class="kpi-l">Total Sales Order <small class="kpi-more">rincian ›</small></span><strong class="kpi-v">{{ kpi.so.total }}</strong><span class="kpi-s">Belum siap invoice {{ kpi.so.open }} · Siap invoice {{ kpi.so.siap }} · Invoiced {{ kpi.so.invoiced }}<template v-if="kpi.so.gratis"> · Gratis {{ kpi.so.gratis }}</template></span></button>
         </div>
 
         <div class="dash-grid">

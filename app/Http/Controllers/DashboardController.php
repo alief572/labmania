@@ -132,7 +132,7 @@ class DashboardController extends Controller
             $c = $p->c;
             if ($c['pendapatan'] && $c['profit'] < 0) {
                 $todo[] = $base + ['msg' => 'Rugi Rp '.number_format(abs($c['profit']), 0, ',', '.'), 'warn' => true];
-            } elseif ($c['bep_peserta'] === null || $c['bep_peserta'] > (int) $p->target_peserta) {
+            } elseif (! $p->is_gratis && ($c['bep_peserta'] === null || $c['bep_peserta'] > (int) $p->target_peserta)) {
                 $todo[] = $base + ['msg' => $c['bep_peserta'] === null ? 'Titik impas tidak tercapai' : 'Titik impas '.$c['bep_peserta'].' peserta, rencana '.(int) $p->target_peserta, 'warn' => true];
             }
         }

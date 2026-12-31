@@ -7,21 +7,22 @@ use Illuminate\Support\Facades\DB;
 /** Kartu Total Sales Order dan rinciannya per Sales (FR-41 [DSO] [DSS]). SO batal tidak dihitung; status sama dengan menu Sales Order. */
 class DashboardSo
 {
-    public const STATUS = ['open', 'siap', 'invoiced'];
+    public const STATUS = ['open', 'siap', 'invoiced', 'gratis'];
 
     /** @return list<object> SO berlaku dengan status tampil, urut terbaru. $programs = id Penjualan Program dalam periode; null = semua. */
     public static function orders(?array $programs = null): array
     {
         $orders = DB::table('sales_order')->where('status', '<>', 'batal')->when($programs !== null, fn ($q) => $q->whereIn('id_penjualan', $programs))->orderByDesc('id')->get(['id', 'nomor', 'revisi', 'tanggal', 'status', 'id_quotation', 'id_penjualan']);
-        $quotes = DB::table('quotation')->whereIn('id', $orders->pluck('id_quotation'))->get(['id', 'cara_bayar'])->keyBy('id');
+        $quotes = DB::table('quotation as q')->join('penjualan_program as p', 'p.id', '=', 'q.id_penjualan')->whereIn('q.id', $orders->pluck('id_quotation'))->get(['q.id', 'q.cara_bayar', 'q.is_gratis', 'p.is_gratis as program_gratis'])->keyBy('id');
         $termin = DB::table('quotation_termin')->whereIn('id_quotation', $orders->pluck('id_quotation'))->selectRaw('id_quotation, COUNT(*) as n')->groupBy('id_quotation')->pluck('n', 'id_quotation');
         $billed = DB::table('invoice')->whereIn('id_sales_order', $orders->pluck('id'))->where('status', 'invoiced')->get(['id_sales_order', 'termin_ke'])->groupBy('id_sales_order');
 
         return $orders->map(function ($so) use ($quotes, $termin, $billed) {
             $invoices = $billed[$so->id] ?? collect();
-            $perlu = ($quotes[$so->id_quotation]->cara_bayar ?? '') === 'top' ? max(1, (int) ($termin[$so->id_quotation] ?? 1)) : 1;
+            $quote = $quotes[$so->id_quotation];
+            $perlu = $quote->cara_bayar === 'top' ? max(1, (int) ($termin[$so->id_quotation] ?? 1)) : 1;
             $selesai = $perlu > 1 ? $invoices->pluck('termin_ke')->unique()->count() >= $perlu : $invoices->isNotEmpty();
-            $so->status_tampil = $selesai ? 'invoiced' : ($so->status === 'siap' ? 'siap' : 'open');
+            $so->status_tampil = $quote->is_gratis || $quote->program_gratis ? 'gratis' : ($selesai ? 'invoiced' : ($so->status === 'siap' ? 'siap' : 'open'));
 
             return $so;
         })->all();

@@ -27,9 +27,9 @@ const stamp = (d?: string | null) => (d ? new Date(d.replace(' ', 'T')).toLocale
                 <template #cell-2="{ row: p }"><span class="code">{{ p.nomor_quotation }}</span></template>
                 <template #cell-3="{ row: p }"><span class="tag" :class="p.tujuan === 'company' ? 'tag-b2b' : 'tag-public'">{{ p.tujuan === 'company' ? 'Company' : 'Personal' }}</span> {{ p.kepada_nama }}<small v-if="p.up_nama">u.p. {{ p.up_nama }}</small></template>
                 <template #cell-4="{ row: p }"><b>{{ p.jumlah_peserta }}</b> peserta<small>{{ p.nama_peserta }}</small></template>
-                <template #cell-5="{ row: p }">{{ money(p.calc?.grand_total) }}</template>
+                <template #cell-5="{ row: p }"><span v-if="p.gratis" class="tag tag-gratis">Gratis</span><template v-else>{{ money(p.calc?.grand_total) }}</template></template>
                 <template #cell-6="{ row: p }"><span class="badge" :class="p.status_tampil === 'Invoiced' ? 'st-deal' : p.status === 'siap' ? 'st-terkirim' : 'st-draft'">{{ p.status_tampil }}</span><small v-if="p.siap_date">{{ p.siap_nama }} · {{ stamp(p.siap_date) }}</small></template>
-                <template #cell-7="{ row: p }"><ActionMenu><Link data-tour-next="soDetail" :href="appUrl(`/sales-order/${p.id}`)">View</Link><a :href="appUrl(`/sales-order/${p.id}/pdf`)" target="_blank" rel="noopener">Print Out SO</a><ReadyInvoice v-if="canManage && p.status === 'open'" :so="p" :kepada="p.kepada_nama || ''" :count="p.jumlah_peserta || 0" :total="p.calc?.grand_total || '0'" /></ActionMenu></template>
+                <template #cell-7="{ row: p }"><ActionMenu><Link data-tour-next="soDetail" :href="appUrl(`/sales-order/${p.id}`)">View</Link><a :href="appUrl(`/sales-order/${p.id}/pdf`)" target="_blank" rel="noopener">Print Out SO</a><ReadyInvoice v-if="canManage && p.status === 'open' && !p.gratis" :so="p" :kepada="p.kepada_nama || ''" :count="p.jumlah_peserta || 0" :total="p.calc?.grand_total || '0'" /></ActionMenu></template>
             </ServerTable>
         </div>
     </AppLayout>

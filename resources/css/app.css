@@ -544,6 +544,7 @@ progress { accent-color: var(--gold); height: 8px; }
 .tobe-box ol { margin: 0; padding-left: 20px; }
 .tobe-box li { margin: 2px 0; }
 .tag-public { background: var(--navy-50); border-color: var(--navy-100); color: var(--navy); }
+.tag-gratis { background: #e7f5ee; border-color: #9fd3b8; color: #14532d; }
 .tag-b2b { background: var(--orange-50); border-color: #8A6A00; color: #493300; }
 
 .batch-info { margin: 0 0 14px; max-width: 900px; }

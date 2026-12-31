@@ -8,6 +8,9 @@ use Illuminate\Validation\ValidationException;
 
 class SalesOrder
 {
+    /** Status tampil SO program / quotation gratis (SO-FR-27); diturunkan, tidak disimpan di sales_order.status. */
+    public const GRATIS = 'Tanpa invoice (gratis)';
+
     public static function row(int $id, bool $lock = false): object
     {
         return DB::table('sales_order')->where('id', $id)->when($lock, fn ($q) => $q->lockForUpdate())->first() ?? abort(404);
@@ -50,13 +53,14 @@ class SalesOrder
         $people = DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'deal')->orderBy('id')->get();
         $invoice = DB::table('invoice')->where('id_sales_order', $so->id)->where('status', 'invoiced')->orderBy('id')->first(['id', 'nomor', 'tanggal_bayar']);
         $complete = $invoice && Invoice::complete($q, $so->id);
+        $gratis = Quotation::gratis($q, $p);
 
         $facts = self::programSnapshot($p);
         $facts['company'] = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first(['id_customer', 'name_customer', 'address_office', 'npwp', 'vat_name', 'npwp_address']) : null;
 
-        return ['so' => array_replace((array) $so, ['nomor' => Sales::display($so)]) + ['status_tampil' => $so->status === 'batal' ? 'Batal' : ($complete ? 'Invoiced' : ($so->status === 'siap' ? 'Siap invoice' : 'Belum siap invoice')),
+        return ['so' => array_replace((array) $so, ['nomor' => Sales::display($so)]) + ['status_tampil' => $so->status === 'batal' ? 'Batal' : ($gratis ? self::GRATIS : ($complete ? 'Invoiced' : ($so->status === 'siap' ? 'Siap invoice' : 'Belum siap invoice'))),
             'siap_nama' => $so->siap_by ? DB::table('users')->where('id_user', $so->siap_by)->value('nm_lengkap') : null],
-            'quotation' => $q, ...$facts, 'tagihan' => Invoice::dataTagihan($q, $facts['company'], $people), 'closed' => $p->closed_date !== null,
+            'quotation' => $q, ...$facts, 'gratis' => $gratis, 'tagihan' => $gratis ? null : Invoice::dataTagihan($q, $facts['company'], $people), 'closed' => $p->closed_date !== null,
             'pendingReconfirmation' => Reconfirmation::pending($q),
             'exited' => DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'keluar')->get(['id', 'nama', 'keluar_jenis', 'keluar_alasan']),
             'revisions' => DB::table('quotation_revisi')->where('id_quotation', $q->id)->orderByDesc('revisi')->get(['revisi', 'created_date']),
@@ -84,6 +88,9 @@ class SalesOrder
             $q = Quotation::row($old->id_quotation, true);
             if ($q->status !== 'deal' || ! DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'deal')->exists()) {
                 throw ValidationException::withMessages(['so' => 'SO memerlukan quotation dan peserta Deal.']);
+            }
+            if (Quotation::gratis($q, $p)) {
+                throw ValidationException::withMessages(['so' => 'Program atau quotation gratis tidak dibuatkan invoice.']);
             }
             $company = $q->id_customer ? DB::table('master_customer')->where('id_customer', $q->id_customer)->first() : null;
             $tagihan = Invoice::dataTagihan($q, $company, DB::table('quotation_peserta')->where('id_quotation', $q->id)->where('status', 'deal')->orderBy('id')->get());

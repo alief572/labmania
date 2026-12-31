@@ -152,7 +152,7 @@ class ParticipantController extends Controller
             'Training & Sertifikasi' => $q->whereExists($cert)->whereExists($training), default => null,
         };
         match ($f['tindak'] ?? '') {
-            'uninvoiced' => $q->whereNotExists(fn ($w) => $w->selectRaw('1')->from('invoice_peserta as d')->join('invoice as i', 'i.id', '=', 'd.id_invoice')->whereColumn('d.id_quotation_peserta', 'x.id')->where('i.status', 'invoiced')),
+            'uninvoiced' => $q->where('q.is_gratis', 0)->where('p.is_gratis', 0)->whereNotExists(fn ($w) => $w->selectRaw('1')->from('invoice_peserta as d')->join('invoice as i', 'i.id', '=', 'd.id_invoice')->whereColumn('d.id_quotation_peserta', 'x.id')->where('i.status', 'invoiced')),
             'pelatihan' => $q->where('p.tgl_selesai', '<', today()->toDateString())->where(fn ($w) => $w->whereNull('s.status_kirim')->orWhere('s.status_kirim', 'belum')),
             'bnsp' => $q->where('s.hasil', 'kompeten')->whereNull('s.tgl_terima_bnsp'),
             'expired' => $q->whereNotNull('s.berlaku_sampai')->where('s.berlaku_sampai', '<=', today()->addDays(90)->toDateString()), default => null,

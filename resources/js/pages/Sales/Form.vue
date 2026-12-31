@@ -14,7 +14,7 @@ import { finalizeConfirmation } from '../../composables/salesFinalize';
 const confirmation = useConfirmedMutation();
 const { pending: confirming } = confirmation;
 type Cost = { id_rate: number | null; tipe: 'fixed' | 'variable'; item: string; id_satuan: number; nama_satuan: string | null; harga: number | string; is_manual: number | boolean };
-type Program = { ubah_jadwal?: boolean; reschedulable?: boolean; id: number | null; nomor: string; status: string; closed_date: string | null; jenis: string; id_master_program: number | ''; id_customer: string; id_trainer: number | ''; id_asisten: number | ''; tgl_mulai: string; tgl_selesai: string; waktu: string; lokasi: string; jam_pembelajaran: number | string; durasi_hari: number; target_peserta: number; harga_jual_peserta: number | string; target_profit: number | string; biaya: Cost[]; lokasi_sama?: boolean | number };
+type Program = { ubah_jadwal?: boolean; reschedulable?: boolean; id: number | null; nomor: string; status: string; closed_date: string | null; jenis: string; id_master_program: number | ''; id_customer: string; id_trainer: number | ''; id_asisten: number | ''; tgl_mulai: string; tgl_selesai: string; waktu: string; lokasi: string; jam_pembelajaran: number | string; durasi_hari: number; target_peserta: number; harga_jual_peserta: number | string; target_profit: number | string; biaya: Cost[]; lokasi_sama?: boolean | number; is_gratis?: boolean | number; alasan_gratis?: string | null };
 type Master = { id: number; nomor: string; judul: string; durasi_hari?: number; jam_pembelajaran: number; target_peserta: number; harga_jual_peserta: string; target_profit: string; biaya: Cost[] };
 // Satu Master Program dalam penjualan (PJ-FR-32): jadwal, tim, harga, dan biayanya sendiri.
 type Part = { id_master_program: number | ''; judul?: string; tgl_mulai: string; tgl_selesai: string; jam_pembelajaran: number | string; id_trainer: number | ''; id_asisten: number | ''; harga_jual_peserta: number | string; target_profit: number | string; biaya: Cost[]; target_peserta: number | string; lokasi: string; waktu: string };
@@ -24,7 +24,7 @@ const props = defineProps<{ program: Program; masters: Master[]; companies: { id
 const money = (v: unknown) => Math.round(Number(v) || 0);
 const cleanCosts = (list: Cost[]) => list.map((b) => ({ ...b, harga: money(b.harga) })) as Cost[];
 const savedParts: Part[] = ((props.program as unknown as { masters?: Part[] }).masters ?? []).map((m) => ({ ...m, target_peserta: m.target_peserta ?? props.program.target_peserta, lokasi: m.lokasi ?? '', waktu: m.waktu ?? '', harga_jual_peserta: money(m.harga_jual_peserta), target_profit: money(m.target_profit), biaya: cleanCosts(m.biaya ?? []) }));
-const form = useForm({ ...props.program, lokasi_sama: !(props.program.lokasi_sama === false || props.program.lokasi_sama === 0), harga_jual_peserta: money(props.program.harga_jual_peserta) as number | string, target_profit: money(props.program.target_profit) as number | string, biaya: cleanCosts(props.program.biaya) });
+const form = useForm({ ...props.program, is_gratis: !!props.program.is_gratis, alasan_gratis: props.program.alasan_gratis ?? '', lokasi_sama: !(props.program.lokasi_sama === false || props.program.lokasi_sama === 0), harga_jual_peserta: money(props.program.harga_jual_peserta) as number | string, target_profit: money(props.program.target_profit) as number | string, biaya: cleanCosts(props.program.biaya) });
 // parts = semua Master Program; field datar form.* (jadwal, tim, harga, biaya) memegang yang sedang tampil, seperti mockup pfStore/pfLoad.
 const parts = ref<Part[]>(savedParts.length ? savedParts : []);
 const current = ref(0);
@@ -36,6 +36,13 @@ function store() { if (parts.value.length) copy(form, parts.value[current.value]
 function load(i: number) { store(); current.value = i; copy(parts.value[i], form); }
 if (parts.value.length) copy(parts.value[0], form);
 function toggleSama() { if (!form.lokasi_sama) parts.value.forEach((p) => { p.lokasi = form.lokasi ?? ''; p.waktu = form.waktu ?? ''; }); }
+// Program gratis (PJ-FR-41): harga semua Master Program Rp0; centang dilepas = kembali ke harga Master Program.
+function toggleGratis() {
+    store();
+    parts.value.forEach((p) => { p.harga_jual_peserta = form.is_gratis ? 0 : money(masterById(p.id_master_program)?.harga_jual_peserta); p.target_profit = form.is_gratis ? 0 : money(masterById(p.id_master_program)?.target_profit); });
+    if (!form.is_gratis) form.alasan_gratis = '';
+    if (parts.value.length) copy(parts.value[current.value], form);
+}
 const editable = props.program.status === 'draft' && !props.program.closed_date && props.can.edit;
 const errors = computed(() => Object.values(form.errors));
 const masterById = (id: number | '') => props.masters.find((m) => m.id === Number(id));
@@ -57,7 +64,7 @@ function addMaster() {
     const m = masterById(addPick.value); addPick.value = '';
     if (!m || !parts.value.length || parts.value.some((x) => Number(x.id_master_program) === m.id)) return;
     store();
-    parts.value.push({ id_master_program: m.id, judul: m.judul, tgl_mulai: '', tgl_selesai: '', jam_pembelajaran: m.jam_pembelajaran, id_trainer: '', id_asisten: '', harga_jual_peserta: money(m.harga_jual_peserta), target_profit: money(m.target_profit), biaya: cleanCosts(m.biaya), target_peserta: m.target_peserta, lokasi: form.lokasi ?? '', waktu: form.waktu ?? '' });
+    parts.value.push({ id_master_program: m.id, judul: m.judul, tgl_mulai: '', tgl_selesai: '', jam_pembelajaran: m.jam_pembelajaran, id_trainer: '', id_asisten: '', harga_jual_peserta: form.is_gratis ? 0 : money(m.harga_jual_peserta), target_profit: form.is_gratis ? 0 : money(m.target_profit), biaya: cleanCosts(m.biaya), target_peserta: m.target_peserta, lokasi: form.lokasi ?? '', waktu: form.waktu ?? '' });
     load(parts.value.length - 1);
 }
 function removeMaster(i: number) {
@@ -145,7 +152,7 @@ function status(kind: 'finalkan') {
     return confirmation.form(transition, 'post', `/penjualan-program/${props.program.id}/${kind}`, finalizeConfirmation({
         nomor: props.program.nomor, judul, jenis: form.jenis, company: props.companies.find((c) => c.id_customer === form.id_customer)?.name_customer,
         masters: liveParts.value.map((p) => `${masterById(p.id_master_program)?.nomor ?? ''} ${rupiah(rupiahInput(p.harga_jual_peserta))}`),
-        durasi: days.value, target: multi.value ? programResult.value.target : Number(form.target_peserta) || 0, harga: multi.value ? summaryTotal.value.harga : rupiahInput(form.harga_jual_peserta), pendapatan: r.pendapatan, hpp: r.hpp, profit: r.profit, bep: r.bep,
+        durasi: days.value, target: multi.value ? programResult.value.target : Number(form.target_peserta) || 0, harga: multi.value ? summaryTotal.value.harga : rupiahInput(form.harga_jual_peserta), pendapatan: r.pendapatan, hpp: r.hpp, profit: r.profit, bep: r.bep, gratis: form.is_gratis, alasan: form.alasan_gratis,
     }), { preserveState: 'errors' });
 }
 </script>
@@ -180,11 +187,11 @@ function status(kind: 'finalkan') {
                             <tr v-for="(p, i) in liveParts" :key="String(p.id_master_program)" :class="{ on: i === current }">
                                 <td><button type="button" class="pj-mp-btn" :aria-current="i === current ? 'true' : undefined" @click="load(i)"><span class="code">{{ masterById(p.id_master_program)?.nomor }}</span> {{ p.judul ?? masterById(p.id_master_program)?.judul }}</button><span v-if="i === current" class="tag">tampil di bawah</span></td>
                                 <td><template v-if="p.tgl_mulai">{{ partRange(p) }} · {{ partDays(p) }} hari · {{ p.jam_pembelajaran }} JP</template><span v-else class="muted">Tanggal belum diisi</span><small>{{ trainers.find(t => t.id === Number(p.id_trainer))?.nama ?? 'Trainer —' }} · {{ assistants.find(a => a.id === Number(p.id_asisten))?.nama ?? 'Asisten —' }} · target {{ p.target_peserta || '—' }}<template v-if="multi && !form.lokasi_sama"> · {{ p.lokasi || 'lokasi belum diisi' }} · {{ p.waktu || 'jam belum diisi' }}</template></small></td>
-                                <td class="money">{{ rupiah(rupiahInput(p.harga_jual_peserta)) }}</td><td class="money">{{ rupiah(partCalc(p).hpp) }}</td><td class="money" :class="{ neg: partCalc(p).profit < 0 }">{{ rupiah(partCalc(p).profit) }}</td>
+                                <td class="money">{{ form.is_gratis ? 'Gratis' : rupiah(rupiahInput(p.harga_jual_peserta)) }}</td><td class="money">{{ rupiah(partCalc(p).hpp) }}</td><td class="money" :class="{ neg: !form.is_gratis && partCalc(p).profit < 0 }">{{ form.is_gratis ? '—' : rupiah(partCalc(p).profit) }}</td>
                                 <td><button v-if="editable && multi" type="button" class="row-remove" :aria-label="'Hapus ' + masterById(p.id_master_program)?.nomor + ' dari penjualan ini'" @click="removeMaster(i)">Hapus</button></td>
                             </tr>
                         </tbody>
-                        <tfoot v-if="multi"><tr><th>Total program<small>{{ parts.length }} Master Program</small></th><td>{{ liveParts.reduce((t, p) => t + (Number(p.jam_pembelajaran) || 0), 0) }} JP<small>target {{ targetText }}</small></td><td class="money"><b>{{ rupiah(summaryTotal.harga) }}</b></td><td class="money"><b>{{ rupiah(programResult.hpp) }}</b></td><td class="money" :class="{ neg: programResult.profit < 0 }"><b>{{ rupiah(programResult.profit) }}</b></td><td /></tr></tfoot>
+                        <tfoot v-if="multi"><tr><th>Total program<small>{{ parts.length }} Master Program</small></th><td>{{ liveParts.reduce((t, p) => t + (Number(p.jam_pembelajaran) || 0), 0) }} JP<small>target {{ targetText }}</small></td><td class="money"><b>{{ form.is_gratis ? 'Gratis' : rupiah(summaryTotal.harga) }}</b></td><td class="money"><b>{{ rupiah(programResult.hpp) }}</b></td><td class="money" :class="{ neg: !form.is_gratis && programResult.profit < 0 }"><b>{{ form.is_gratis ? '—' : rupiah(programResult.profit) }}</b></td><td /></tr></tfoot>
                     </table>
                 </div>
                 <div v-if="editable" class="pickrow"><select v-model="addPick" aria-label="Tambah Master Program" @change="addMaster"><option value="">+ Tambah Master Program Final…</option><option v-for="m in addOptions" :key="m.id" :value="m.id">{{ m.nomor }} — {{ m.judul }} · {{ rupiah(m.harga_jual_peserta) }}</option></select></div>
@@ -192,7 +199,7 @@ function status(kind: 'finalkan') {
             </section>
 
             <details class="csec step" open>
-                <summary id="sales-information" class="csec-h">1. Informasi Penjualan<span class="step-sum">{{ targetText }} peserta · {{ rupiah(multi ? summaryTotal.harga : form.harga_jual_peserta) }} / peserta</span></summary>
+                <summary id="sales-information" class="csec-h">1. Informasi Penjualan<span class="step-sum">{{ targetText }} peserta · {{ form.is_gratis ? 'Gratis' : `${rupiah(multi ? summaryTotal.harga : form.harga_jual_peserta)} / peserta` }}</span></summary>
                 <fieldset class="step-body" :disabled="!editable || form.processing" aria-labelledby="sales-information">
                     <div class="grid3">
                         <div v-if="parts.length"><span class="field-label">{{ multi ? 'Master Program (costing yang tampil)' : 'Master Program' }}</span><div class="static"><span class="code">{{ masterById(form.id_master_program)?.nomor }}</span> {{ masterById(form.id_master_program)?.judul }}</div></div>
@@ -200,6 +207,8 @@ function status(kind: 'finalkan') {
                         <label v-if="form.jenis === 'b2b'">Company<select v-model="form.id_customer" required><option value="">— Pilih Company aktif —</option><option v-for="c in companies" :key="c.id_customer" :value="c.id_customer">{{ c.id_customer }} — {{ c.name_customer }}</option></select><small class="hint">dari Master Company</small></label>
                         <p v-if="multi" class="hint span3 mp-aktif-note">Tanggal, Jam Pembelajaran, trainer, asisten,<template v-if="!form.lokasi_sama"> lokasi, waktu,</template> dan target peserta di bawah milik <b>{{ activeLabel }}</b>. Pilih Master Program lain di tabel untuk mengisinya.</p>
                         <div v-if="multi" class="span3"><span class="field-label">Lokasi dan waktu</span><label class="chk"><input v-model="form.lokasi_sama" type="checkbox" @change="toggleSama" /> Semua Master Program di lokasi dan waktu yang sama</label></div>
+                        <div v-if="!b2bProgram" class="span3"><span class="field-label">Program gratis</span><label class="chk"><input v-model="form.is_gratis" type="checkbox" @change="toggleGratis" /> Program ini gratis (tidak dipungut biaya)</label><small class="hint">Harga jual semua Master Program menjadi Rp0 dan terkunci. Quotation tetap dibuat untuk pendaftaran peserta, tanpa harga dan tanpa invoice.</small></div>
+                        <label v-if="!b2bProgram && form.is_gratis" class="span3">Alasan program gratis (opsional)<input v-model="form.alasan_gratis" maxlength="150" placeholder="mis. Promosi produk baru" /><small class="hint">Tampil di daftar Penjualan Program dan Report Profit Loss</small></label>
                         <label>Tanggal mulai<input v-model="form.tgl_mulai" type="date" required /></label>
                         <label>Tanggal selesai<input v-model="form.tgl_selesai" type="date" :min="form.tgl_mulai" required /><small class="hint">durasi = selesai − mulai + 1 hari</small></label>
                         <label>Waktu{{ multi && !form.lokasi_sama ? ' (Master Program ini)' : '' }}<input v-model="form.waktu" maxlength="50" placeholder="mis. 09.00–15.15 WIB" /><small class="hint">Jam pelaksanaan; tercetak di Penawaran &amp; Formulir Konfirmasi</small></label>
@@ -213,8 +222,8 @@ function status(kind: 'finalkan') {
                         <div class="grid4">
                             <label>Durasi (hari)<input :value="days" type="number" readonly /><small class="hint">otomatis dari tanggal{{ masterById(form.id_master_program)?.durasi_hari ? ` · master: ${masterById(form.id_master_program)?.durasi_hari} hari` : '' }}</small></label>
                             <label>Target peserta{{ multi ? ' (Master Program ini)' : '' }}<input v-model="form.target_peserta" type="number" :min="form.jenis === 'b2b' ? 10 : 1" required /><small v-if="masterById(form.id_master_program)" class="hint">master: {{ masterById(form.id_master_program)?.target_peserta }}{{ form.jenis === 'b2b' ? ' · B2B minimal 10' : '' }}</small></label>
-                            <label>Harga jual / peserta (Rp)<MoneyInput v-model="form.harga_jual_peserta" required /><small v-if="masterById(form.id_master_program)" class="hint">master: {{ rupiah(Number(masterById(form.id_master_program)?.harga_jual_peserta)) }}</small></label>
-                            <label>Target profit (opsional)<MoneyInput v-model="form.target_profit" /></label>
+                            <label>Harga jual / peserta (Rp)<MoneyInput v-model="form.harga_jual_peserta" :disabled="form.is_gratis" required /><small v-if="form.is_gratis" class="hint">Program gratis: Rp0, tidak dapat diubah</small><small v-else-if="masterById(form.id_master_program)" class="hint">master: {{ rupiah(Number(masterById(form.id_master_program)?.harga_jual_peserta)) }}</small></label>
+                            <label>Target profit (opsional)<MoneyInput v-model="form.target_profit" :disabled="form.is_gratis" /><small v-if="form.is_gratis" class="hint">Tidak dipakai pada program gratis</small></label>
                         </div>
                     </div>
                 </fieldset>
@@ -253,17 +262,18 @@ function status(kind: 'finalkan') {
             </details>
 
             <details class="csec step" open>
-                <summary id="sales-simulation" class="csec-h">4. Simulasi Hasil<span v-if="multi" class="code">{{ activeLabel }}</span><span class="muted">apakah penjualan ini untung, dan berapa titik impasnya</span><span class="step-sum">Profit {{ rupiah((multi ? programResult : result).profit) }}</span></summary>
+                <summary id="sales-simulation" class="csec-h">4. Simulasi Hasil<span v-if="multi" class="code">{{ activeLabel }}</span><span class="muted">apakah penjualan ini untung, dan berapa titik impasnya</span><span class="step-sum">{{ form.is_gratis ? `Total biaya ${rupiah((multi ? programResult : result).hpp)}` : `Profit ${rupiah((multi ? programResult : result).profit)}` }}</span></summary>
                 <div class="step-body">
                     <div class="sim-in"><h3>Input simulasi <span class="muted">sama dengan bagian 1 — ubah di sini atau di bagian 1, keduanya ikut berubah</span></h3><div class="grid4">
                         <label>Durasi (hari)<input :value="days" type="number" readonly /></label>
                         <label>Target peserta{{ multi ? ' (Master Program ini)' : '' }}<input v-model="form.target_peserta" type="number" :min="form.jenis === 'b2b' ? 10 : 1" :disabled="!editable || form.processing" required /></label>
-                        <label>Harga jual / peserta (Rp)<MoneyInput v-model="form.harga_jual_peserta" :disabled="!editable || form.processing" required /></label>
-                        <label>Target profit (opsional)<MoneyInput v-model="form.target_profit" :disabled="!editable || form.processing" /></label>
+                        <label>Harga jual / peserta (Rp)<MoneyInput v-model="form.harga_jual_peserta" :disabled="!editable || form.processing || form.is_gratis" required /></label>
+                        <label>Target profit (opsional)<MoneyInput v-model="form.target_profit" :disabled="!editable || form.processing || form.is_gratis" /></label>
                     </div></div>
                     <p v-if="multi" class="hint">Ringkasan seluruh program ({{ parts.length }} Master Program): pendapatan, HPP, dan profit = jumlah semua Master Program pada targetnya masing-masing; biaya per hari memakai durasi tiap Master Program.</p>
-                    <CostingSimulation :result="multi ? programResult : result" :participants="multi ? programResult.target : form.target_peserta" :price="multi ? programResult.price : form.harga_jual_peserta" :target-profit="multi ? programTarget : form.target_profit" />
-                    <p v-if="(multi ? programResult : result).profit < 0 || ((multi ? programResult : result).bep ?? Infinity) > Number(multi ? programResult.target : form.target_peserta)" class="notice">Target belum mencapai titik impas.</p>
+                    <div v-if="form.is_gratis" class="notice"><p><b>Program gratis.</b> Tidak ada pendapatan, jadi titik impas, profit, dan target profit tidak dihitung.</p><p>Biaya tetap <b>{{ rupiah((multi ? programResult : result).fixed) }}</b> · Biaya per peserta <b>{{ rupiah((multi ? programResult : result).varPer) }}</b> · Total biaya program <b>{{ rupiah((multi ? programResult : result).hpp) }}</b>, ditanggung Labmania.</p></div>
+                    <CostingSimulation v-else :result="multi ? programResult : result" :participants="multi ? programResult.target : form.target_peserta" :price="multi ? programResult.price : form.harga_jual_peserta" :target-profit="multi ? programTarget : form.target_profit" />
+                    <p v-if="!form.is_gratis && ((multi ? programResult : result).profit < 0 || ((multi ? programResult : result).bep ?? Infinity) > Number(multi ? programResult.target : form.target_peserta))" class="notice">Target belum mencapai titik impas.</p>
                 </div>
             </details>
 
@@ -274,30 +284,31 @@ function status(kind: 'finalkan') {
                     <dl class="sum-head">
                         <div><dt>Jadwal program</dt><dd>{{ fmtRange(summarySchedule.mulai, summarySchedule.selesai) }} · {{ summarySchedule.jp }} JP</dd></div>
                         <div><dt>Target peserta</dt><dd>{{ targetText }} peserta <span class="muted">(per Master Program)</span></dd></div>
-                        <div><dt>Harga jual / peserta di quotation</dt><dd>{{ rupiah(summaryTotal.harga) }}</dd></div>
+                        <div><dt>Harga jual / peserta di quotation</dt><dd>{{ form.is_gratis ? 'Gratis' : rupiah(summaryTotal.harga) }}</dd></div>
                     </dl>
                     <div class="table-wrap">
                         <table class="pj-sum">
                             <caption class="sr-only">Rincian nilai per Master Program</caption>
-                            <thead><tr><th>Master Program</th><th>Jadwal</th><th class="money">Target</th><th class="money">Harga jual / peserta</th><th class="money">Fixed Cost</th><th class="money">Variable Cost</th><th class="money">HPP</th><th class="money">Pendapatan</th><th class="money">Profit</th><th class="money">Margin</th><th class="money">Target profit</th></tr></thead>
+                            <thead><tr><th>Master Program</th><th>Jadwal</th><th class="money">Target</th><th class="money">Harga jual / peserta</th><th class="money">Fixed Cost</th><th class="money">Variable Cost</th><th class="money">HPP</th><template v-if="!form.is_gratis"><th class="money">Pendapatan</th><th class="money">Profit</th><th class="money">Margin</th><th class="money">Target profit</th></template></tr></thead>
                             <tbody>
                                 <tr v-for="r in summaryRows" :key="String(r.p.id_master_program)">
                                     <td><span class="code">{{ masterById(r.p.id_master_program)?.nomor }}</span> {{ r.p.judul ?? masterById(r.p.id_master_program)?.judul }}</td>
                                     <td class="nowrap"><template v-if="r.p.tgl_mulai">{{ partRange(r.p) }}</template><span v-else class="muted">—</span><small v-if="!form.lokasi_sama">{{ r.p.lokasi || '—' }} · {{ r.p.waktu || '—' }}</small></td>
-                                    <td class="money">{{ r.p.target_peserta || 0 }}</td><td class="money">{{ rupiah(r.harga) }}</td><td class="money">{{ rupiah(r.c.fixed) }}</td><td class="money">{{ rupiah(r.c.totalVar) }}</td><td class="money">{{ rupiah(r.c.hpp) }}</td><td class="money">{{ rupiah(r.c.pendapatan) }}</td>
-                                    <td class="money" :class="{ neg: r.c.profit < 0 }">{{ rupiah(r.c.profit) }}</td><td class="money">{{ margin(r.c.profit, r.c.pendapatan) }}</td><td class="money"><template v-if="r.tp != null">{{ rupiah(r.tp) }}</template><span v-else class="muted">—</span></td>
+                                    <td class="money">{{ r.p.target_peserta || 0 }}</td><td class="money">{{ rupiah(r.harga) }}</td><td class="money">{{ rupiah(r.c.fixed) }}</td><td class="money">{{ rupiah(r.c.totalVar) }}</td><td class="money">{{ rupiah(r.c.hpp) }}</td><template v-if="!form.is_gratis"><td class="money">{{ rupiah(r.c.pendapatan) }}</td>
+                                    <td class="money" :class="{ neg: r.c.profit < 0 }">{{ rupiah(r.c.profit) }}</td><td class="money">{{ margin(r.c.profit, r.c.pendapatan) }}</td><td class="money"><template v-if="r.tp != null">{{ rupiah(r.tp) }}</template><span v-else class="muted">—</span></td></template>
                                 </tr>
                             </tbody>
                             <tfoot><tr>
                                 <th colspan="2">Total program <small>{{ parts.length }} Master Program</small></th>
-                                <td class="money"><b>{{ targetText }}</b></td><td class="money"><b>{{ rupiah(summaryTotal.harga) }}</b></td><td class="money"><b>{{ rupiah(summaryTotal.fixed) }}</b></td><td class="money"><b>{{ rupiah(summaryTotal.totalVar) }}</b></td><td class="money"><b>{{ rupiah(summaryTotal.hpp) }}</b></td><td class="money"><b>{{ rupiah(summaryTotal.pendapatan) }}</b></td>
-                                <td class="money" :class="{ neg: summaryTotal.profit < 0 }"><b>{{ rupiah(summaryTotal.profit) }}</b></td><td class="money"><b>{{ margin(summaryTotal.profit, summaryTotal.pendapatan) }}</b></td><td class="money"><b>{{ summaryTotal.tp == null ? '—' : rupiah(summaryTotal.tp) }}</b></td>
+                                <td class="money"><b>{{ targetText }}</b></td><td class="money"><b>{{ rupiah(summaryTotal.harga) }}</b></td><td class="money"><b>{{ rupiah(summaryTotal.fixed) }}</b></td><td class="money"><b>{{ rupiah(summaryTotal.totalVar) }}</b></td><td class="money"><b>{{ rupiah(summaryTotal.hpp) }}</b></td><template v-if="!form.is_gratis"><td class="money"><b>{{ rupiah(summaryTotal.pendapatan) }}</b></td>
+                                <td class="money" :class="{ neg: summaryTotal.profit < 0 }"><b>{{ rupiah(summaryTotal.profit) }}</b></td><td class="money"><b>{{ margin(summaryTotal.profit, summaryTotal.pendapatan) }}</b></td><td class="money"><b>{{ summaryTotal.tp == null ? '—' : rupiah(summaryTotal.tp) }}</b></td></template>
                             </tr></tfoot>
                         </table>
                     </div>
                     <p class="hint">Fixed Cost dijumlah apa adanya dari tiap Master Program. Bila ada biaya yang dipakai bersama (mis. lokasi yang sama), sesuaikan nominalnya di Fixed Cost Master Program terkait (klik namanya di tabel atas).</p>
-                    <h3 class="csec-sub">Simulasi nilai program (gabungan)</h3>
-                    <CostingSimulation :result="programResult" :participants="programResult.target" :price="programResult.price" :target-profit="programTarget" />
+                    <p v-if="form.is_gratis" class="notice"><b>Program gratis.</b> Total biaya program <b>{{ rupiah(programResult.hpp) }}</b>, ditanggung Labmania.</p>
+                    <template v-else><h3 class="csec-sub">Simulasi nilai program (gabungan)</h3>
+                    <CostingSimulation :result="programResult" :participants="programResult.target" :price="programResult.price" :target-profit="programTarget" /></template>
                 </div>
             </details>
             <p v-for="e in transition.errors" :key="e" class="error" role="alert">{{ e }}</p>

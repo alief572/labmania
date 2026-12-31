@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ProfitLoss
 {
-    private const KUNCI = ['peserta', 'pendapatan', 'diskon', 'refund', 'bersih', 'fixed', 'variable', 'biaya', 'profit', 'd_peserta', 'd_diskon', 'd_lain'];
+    private const KUNCI = ['peserta', 'pendapatan', 'diskon', 'refund', 'bersih', 'fixed', 'variable', 'biaya', 'profit', 'd_peserta', 'd_diskon', 'd_gratis', 'd_lain', 'n_gratis'];
 
     public static function filters(array $in): array
     {
@@ -55,7 +55,8 @@ class ProfitLoss
             $rows = array_filter($rows, fn ($r) => ($f['hasil'] === 'rugi') === ($r['akt']['profit'] < 0));
         }
         $rows = array_values($rows);
-        $total = ['program' => count($rows), 'rugi' => count(array_filter($rows, fn ($r) => $r['akt']['profit'] < 0))];
+        $total = ['program' => count($rows), 'rugi' => count(array_filter($rows, fn ($r) => ! $r['is_gratis'] && $r['akt']['profit'] < 0)),
+            'gratis' => count(array_filter($rows, fn ($r) => $r['is_gratis']))];
         foreach (['plan', 'akt'] as $sisi) {
             foreach (self::KUNCI as $k) {
                 $total[$sisi][$k] = (float) array_sum(array_map(fn ($r) => $r[$sisi][$k], $rows));
@@ -78,6 +79,10 @@ class ProfitLoss
         $invoices = DB::table('invoice')->whereIn('id_penjualan', $ids)->orderBy('id')->get()->groupBy('id_penjualan');
         $peserta = DB::table('invoice_peserta as ip')->join('invoice as i', 'i.id', '=', 'ip.id_invoice')->whereIn('i.id_penjualan', $ids)->where('i.status', 'invoiced')
             ->join('quotation as qt', 'qt.id', '=', 'i.id_quotation')->get(['ip.id_invoice', 'ip.id_quotation_peserta', 'i.id_penjualan', 'qt.id_penjualan_master'])->groupBy('id_penjualan');
+        // Peserta Deal tanpa invoice: program gratis (PL-FR-16) dan quotation gratis di program berbayar (PL-FR-17).
+        $gratis = DB::table('quotation_peserta as x')->join('quotation as qt', 'qt.id', '=', 'x.id_quotation')->join('penjualan_program as pg', 'pg.id', '=', 'qt.id_penjualan')
+            ->whereIn('qt.id_penjualan', $ids)->where('qt.status', 'deal')->where('x.status', 'deal')->where(fn ($w) => $w->where('qt.is_gratis', 1)->orWhere('pg.is_gratis', 1))
+            ->get(['x.id as id_quotation_peserta', 'qt.id_penjualan', 'qt.id_penjualan_master'])->groupBy('id_penjualan');
         $refunds = DB::table('sales_order_refund as r')->join('invoice as i', 'i.id', '=', 'r.id_invoice')->leftJoin('quotation_peserta as x', 'x.id', '=', 'r.id_quotation_peserta')
             ->whereIn('i.id_penjualan', $ids)->where('r.status', 'selesai')->orderBy('r.id')->get(['r.nomor', 'r.nominal_refund', 'x.nama', 'i.nomor as invoice', 'i.id_penjualan'])->groupBy('id_penjualan');
         $pengajuan = DB::table('pengajuan_biaya as h')->leftJoin('expense_report as r', 'r.id_pengajuan', '=', 'h.id')->whereIn('h.id_penjualan', $ids)->where('h.status', 'paid')->orderBy('h.id')
@@ -86,7 +91,7 @@ class ProfitLoss
             ->whereIn('d.id_pengajuan', $pengajuan->pluck('id')->all())->orderBy('d.id')->get(['d.id_pengajuan', 'd.id_penjualan_biaya', 'd.item', 'd.total', 'ed.total as real_total'])->groupBy('id_pengajuan');
         $pengajuan = $pengajuan->groupBy('id_penjualan');
 
-        return $programs->map(function ($p) use ($costs, $parts, $titles, $invoices, $peserta, $refunds, $pengajuan, $details) {
+        return $programs->map(function ($p) use ($costs, $parts, $titles, $invoices, $peserta, $gratis, $refunds, $pengajuan, $details) {
             $biaya = collect($costs[$p->id] ?? [])->map(fn ($b) => (array) $b)->all();
             $c = Sales::costingOf($p, $biaya, $parts);
 
@@ -128,31 +133,34 @@ class ProfitLoss
             });
             $target = (int) $p->target_peserta;
             $harga = (float) $p->harga_jual_peserta;
-            $jumlahPeserta = $orang->unique('id_quotation_peserta')->count();
+            $bebas = $gratis[$p->id] ?? collect();
+            $hadir = $orang->unique('id_quotation_peserta')->concat($bebas);
+            $jumlahPeserta = $hadir->count();
             $pendapatan = (float) $aktif->sum('penjualan');
             // PL-FR-15: beberapa Master Program dihitung dalam kursi program; Paket event masuk ke setiap program, Per program ke pilihannya.
             $own = array_values(array_filter($parts, fn ($m) => (int) $m->id_penjualan === (int) $p->id));
             $selisihPeserta = ($jumlahPeserta - $target) * $harga;
             if (count($own) > 1) {
-                $orangUnik = $orang->unique('id_quotation_peserta');
                 [$target, $jumlahPeserta, $selisihPeserta] = [0, 0, 0.0];
                 foreach ($own as $m) {
                     $plan_i = (int) ($m->target_peserta ?? $p->target_peserta);
-                    $kursi = $orangUnik->filter(fn ($x) => ! $x->id_penjualan_master || (int) $x->id_penjualan_master === (int) $m->id)->count();
+                    $kursi = $hadir->filter(fn ($x) => ! $x->id_penjualan_master || (int) $x->id_penjualan_master === (int) $m->id)->count();
                     $target += $plan_i;
                     $jumlahPeserta += $kursi;
                     $selisihPeserta += ($kursi - $plan_i) * (float) $m->harga_jual_peserta;
                 }
             }
+            // Peserta gratis di program berbayar mengurangi pendapatan sebesar harga cakupan quotation-nya.
+            $dGratis = 0.0 - (float) $bebas->sum(fn ($x) => (float) ($x->id_penjualan_master ? ($parts[$x->id_penjualan_master]->harga_jual_peserta ?? 0) : $harga));
             $refund = (float) ($refunds[$p->id] ?? collect())->sum('nominal_refund');
             $bersih = $pendapatan - $refund;
             $total = $aktual['fixed'] + $aktual['variable'];
             $plan = ['peserta' => $target, 'pendapatan' => (float) $c['pendapatan'], 'diskon' => 0.0, 'refund' => 0.0, 'bersih' => (float) $c['pendapatan'],
-                'fixed' => (float) $c['total_fixed'], 'variable' => (float) $c['total_var'], 'biaya' => (float) $c['total_hpp'], 'profit' => (float) $c['profit'], 'd_peserta' => 0.0, 'd_diskon' => 0.0, 'd_lain' => 0.0];
+                'fixed' => (float) $c['total_fixed'], 'variable' => (float) $c['total_var'], 'biaya' => (float) $c['total_hpp'], 'profit' => (float) $c['profit'], 'd_peserta' => 0.0, 'd_diskon' => 0.0, 'd_gratis' => 0.0, 'd_lain' => 0.0, 'n_gratis' => 0];
             $akt = ['peserta' => $jumlahPeserta, 'pendapatan' => $pendapatan, 'diskon' => $diskon, 'refund' => $refund, 'bersih' => $bersih, 'fixed' => $aktual['fixed'], 'variable' => $aktual['variable'],
-                'biaya' => $total, 'profit' => $bersih - $total, 'd_peserta' => $selisihPeserta, 'd_diskon' => 0.0 - $diskon, 'd_lain' => ($pendapatan - $plan['pendapatan']) - $selisihPeserta + $diskon];
+                'biaya' => $total, 'profit' => $bersih - $total, 'd_peserta' => $selisihPeserta, 'd_diskon' => 0.0 - $diskon, 'd_gratis' => $dGratis, 'd_lain' => ($pendapatan - $plan['pendapatan']) - $selisihPeserta + $diskon - $dGratis, 'n_gratis' => $p->is_gratis ? 0 : $bebas->count()];
 
-            return ['id' => $p->id, 'nomor' => Sales::display($p), 'judul' => $titles[$p->id_master_program] ?? '', 'jenis' => $p->jenis, 'customer' => $p->id_customer ? ($p->name_customer ?? '—') : 'Public',
+            return ['id' => $p->id, 'nomor' => Sales::display($p), 'judul' => $titles[$p->id_master_program] ?? '', 'jenis' => $p->jenis, 'is_gratis' => (bool) $p->is_gratis, 'alasan_gratis' => $p->alasan_gratis, 'customer' => $p->id_customer ? ($p->name_customer ?? '—') : 'Public',
                 'tgl_mulai' => $p->tgl_mulai, 'tgl_selesai' => $p->tgl_selesai, 'lokasi' => $p->lokasi, 'closed_date' => $p->closed_date, 'closed_nama' => $p->closed_nama ?? null, 'harga' => $harga,
                 'plan' => $plan, 'akt' => $akt, 'items' => collect($items)->filter(fn ($i) => $i['plan'] || $i['akt'])->sortBy('kategori')->values()->all(),
                 'invoices' => $semua->map(fn ($i) => ['id' => $i->id, 'nomor' => $i->nomor, 'tanggal' => $i->tanggal, 'status' => $i->status, 'peserta' => $orang->where('id_invoice', $i->id)->count(), 'penjualan' => (float) $i->penjualan,

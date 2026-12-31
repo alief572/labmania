@@ -77,8 +77,8 @@ class ProfitLossController extends Controller
         $margin = count($ringkasan);
         $headKet = $margin + 2;
         $ringkasan = [...$ringkasan, ['Margin', $persen($t['plan']), $persen($t['akt']), ''], [''], ['Keterangan selisih pendapatan', '', 'Aktual', 'Selisih'],
-            ['Karena jumlah peserta', '', '', $t['akt']['d_peserta']], ['Karena diskon quotation', '', $t['akt']['diskon'], $t['akt']['d_diskon']], ['Harga paket / lainnya', '', '', $t['akt']['d_lain']],
-            ['Total selisih pendapatan', '', '', $t['akt']['pendapatan'] - $t['plan']['pendapatan']], [''], ['Jumlah program', $t['program']], ['Untung', $t['program'] - $t['rugi']], ['Rugi', $t['rugi']]];
+            ['Karena jumlah peserta', '', '', $t['akt']['d_peserta']], ['Karena diskon quotation', '', $t['akt']['diskon'], $t['akt']['d_diskon']], ['Karena peserta gratis', '', $t['akt']['n_gratis'], $t['akt']['d_gratis']], ['Harga paket / lainnya', '', '', $t['akt']['d_lain']],
+            ['Total selisih pendapatan', '', '', $t['akt']['pendapatan'] - $t['plan']['pendapatan']], [''], ['Jumlah program', $t['program']], ['Untung', $t['program'] - $t['rugi'] - $t['gratis']], ['Rugi', $t['rugi']], ['Gratis', $t['gratis']]];
 
         $program = $head('Per Program', ['No', 'No. Program', 'Program', 'Jenis', 'Customer', 'Tanggal Acara', 'Tanggal Closed', 'Peserta Plan', 'Peserta Aktual', 'Pendapatan Plan', 'Pendapatan Aktual (sebelum PPN)', 'Diskon Quotation',
             'Selisih karena Peserta', 'Selisih karena Diskon', 'Selisih Lainnya', 'Refund', 'Pendapatan Bersih Aktual', 'Biaya Fixed Plan', 'Biaya Fixed Aktual', 'Biaya Variable Plan', 'Biaya Variable Aktual', 'Total Biaya Plan', 'Total Biaya Aktual',
@@ -101,7 +101,7 @@ class ProfitLossController extends Controller
         $item[] = ['Total', '', '', '', $planItem, $aktItem, $aktItem - $planItem];
         // Baris tebal Ringkasan dicari dari labelnya, supaya tidak bergantung pada nomor baris.
         $tebal = array_keys(array_filter($ringkasan, fn ($b) => in_array($b[0], ['Pendapatan Bersih', 'Total Biaya', 'Profit (Rugi)', 'Total selisih pendapatan', 'Jumlah program'], true)));
-        $bulat = array_keys(array_filter($ringkasan, fn ($b) => in_array($b[0], ['Peserta', 'Jumlah program', 'Untung', 'Rugi'], true)));
+        $bulat = array_keys(array_filter($ringkasan, fn ($b) => in_array($b[0], ['Peserta', 'Jumlah program', 'Untung', 'Rugi', 'Gratis'], true)));
         write_log('Report', 'Export', 'Export Excel Profit Loss Penjualan ('.count($rows).' program)', ['sub_module' => 'Profit Loss Penjualan', 'filter' => $f], null, null, null);
 
         return Xlsx::workbook('Profit_Loss_Penjualan_'.now()->format('Y-m-d'), [

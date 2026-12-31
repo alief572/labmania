@@ -54,6 +54,7 @@ class QuotationPdf
     {
         $data = (array) $q;
         $data['nomor'] = Sales::display($q);
+        $data['gratis'] = Quotation::gratis($q, $p);
         // Cakupan quotation dan lokasi Master Program (QTN-FR-48 - QTN-FR-50): satu sumber dengan link Konfirmasi.
         $j = Quotation::jadwal($q, $p);
         foreach (['tgl_mulai', 'tgl_selesai', 'durasi_hari', 'jam_pembelajaran', 'waktu', 'lokasi', 'lokasi_rinci', 'terdiri_dari', 'judul_gabungan'] as $field) {
@@ -463,6 +464,11 @@ class QuotationPdf
         // B2B all-in: baris paket (1 paket, s.d. N peserta) dan, bila ada, baris Tambahan peserta (QTN-FR-20)
         $ktsCell = $allin ? '1 paket<br><span class="mut">s.d. '.(int) $c['paket_maks'].' peserta</span>' : (int) $c['n_peserta'].' peserta';
         $totalCell = $this->angka($allin ? $c['harga_allin'] : $c['subtotal']);
+        // Program / quotation gratis (QTN-FR-51, QTN-FR-52): Penawaran tetap dicetak tanpa angka harga dan cara pembayaran.
+        $gratis = ! empty($q['gratis']);
+        if ($gratis) {
+            [$hargaCell, $diskCell, $totalCell] = ['Gratis', '-', 'Gratis'];
+        }
         $barisTambahan = ($allin && $c['n_tambahan'] > 0)
             ? '<tr><td></td><td>Tambahan peserta</td><td><span class="mut">Peserta di atas '.(int) $c['paket_maks'].' orang</span></td><td align="center">'.(int) $c['n_tambahan'].' peserta</td><td align="center">'.$this->angka($c['tarif_tambahan']).'</td><td align="center">0</td><td align="right">'.$this->angka($c['tambahan']).'</td></tr>'
             : '';
@@ -504,7 +510,7 @@ class QuotationPdf
         // Istilah sama dengan pilihan Cara pembayaran di form quotation (QTN-FR-44).
         $bayar = empty($q['termin']) ? 'Full payment' : 'TOP '.count($q['termin']).' termin';
         $info = '';
-        foreach (['Nomor' => $q['nomor'], 'Tanggal' => $this->tgl($tglCetak), 'Pembayaran' => $bayar] as $label => $isi) {
+        foreach (['Nomor' => $q['nomor'], 'Tanggal' => $this->tgl($tglCetak)] + ($gratis ? [] : ['Pembayaran' => $bayar]) as $label => $isi) {
             $info .= '<tr><td width="32%">'.$label.'</td><td width="4%">:</td><td>'.$this->e($isi).'</td></tr>';
         }
         $ttd = ! empty($sales['ttd']) ? '<img src="'.$sales['ttd'].'" style="height:17mm;max-width:50mm;">' : '';
@@ -512,7 +518,7 @@ class QuotationPdf
         return (($q['status'] ?? '') === 'draft' ? '<p><b>Preview - belum dikirim</b></p>' : '')
             .'<table width="100%" class="pw"><tr><td width="42%" valign="bottom">'
             .'<table width="100%" class="pw"><tr><td class="pw-judul-kepada">Kepada</td></tr>'
-            .'<tr><td class="pw-kepada">'.$this->e($kepada).'<br><br><br>'.$this->e($q['alamat'] ?: '—').'</td></tr></table></td>'
+            .'<tr><td class="pw-kepada">'.$this->e($kepada).'<br>'.($gratis ? 'Program ini tidak dipungut biaya.' : '').'<br><br>'.$this->e($q['alamat'] ?: '—').'</td></tr></table></td>'
             .'<td width="15%"></td><td valign="bottom"><table width="100%" class="pw"><tr><td class="pw-judul">Penawaran</td></tr></table>'
             .'<table width="100%" class="pw-info">'.$info.'</table></td></tr></table><br>'
             .'<table class="pw-item" width="100%"><thead><tr><th width="11%">No Catalog</th><th width="24%">Item</th><th width="21%">Deskripsi</th><th width="10%" class="tengah">Kts.</th><th width="11%" class="tengah">Harga</th><th width="11%" class="tengah">Diskon</th><th width="12%" class="kanan">Total Harga</th></tr></thead><tbody><tr>'
@@ -522,12 +528,13 @@ class QuotationPdf
             .'<table width="100%" class="pw"><tr><td width="51%" valign="top">'
             .'<table width="100%" class="pw"><tr><td class="pw-up">Keterangan<br>Up. Ibu/Bapak '.$this->e($up ?: '—').'</td></tr>'
             .($ket.$linkRow !== '' ? '<tr><td class="pw-ket">'.$ket.$linkRow.'</td></tr>' : '').'</table></td><td width="15%"></td>'
-            .'<td valign="top"><table class="pw-sum" width="100%">'
-            .'<tr><td>Sub Total</td><td align="right">'.$this->angka($c['subtotal']).'</td></tr>'
+            .'<td valign="top"><table class="pw-sum" width="100%">'.($gratis
+            ? '<tr class="tot"><td>Total</td><td align="right">Gratis</td></tr></table><p><b>Program ini tidak dipungut biaya.</b> Tidak ada tagihan dan tidak ada pembayaran untuk peserta.</p></td></tr></table><br><br><br>'
+            : '<tr><td>Sub Total</td><td align="right">'.$this->angka($c['subtotal']).'</td></tr>'
             .'<tr><td>Diskon</td><td align="right">'.((float) $c['total_diskon'] > 0 ? '− '.$this->angka($c['total_diskon']) : '0').'</td></tr>'
             .'<tr><td>PPN ('.$this->persen($c['ppn_persen']).'%)</td><td align="right">'.$this->angka($c['ppn_nominal']).'</td></tr>'
             .'<tr><td>Biaya Lain-lain</td><td align="right">'.$this->angka($c['biaya_lain']).'</td></tr>'
-            .'<tr class="tot"><td>Total</td><td align="right">'.$this->angka($c['grand_total']).'</td></tr></table></td></tr></table><br><br><br>'
+            .'<tr class="tot"><td>Total</td><td align="right">'.$this->angka($c['grand_total']).'</td></tr></table></td></tr></table><br><br><br>')
             .'<table width="100%" class="pw-ttd"><tr><td width="6%"></td><td width="23%" valign="top">'.$this->e($this->tgl($tglCetak)).'<br>'.$this->e($sales['divisi'] ?? 'Sales').'</td>'
             .'<td width="33%"></td><td valign="top">............., .................. 20.....<br>Disetujui oleh Pelanggan,</td></tr>'
             .'<tr><td></td><td height="24mm" valign="bottom" class="garis">'.$ttd.'</td><td></td><td class="garis-kosong"><table width="70%"><tr><td class="garis" height="24mm"></td></tr></table></td></tr>'

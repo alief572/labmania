@@ -3,7 +3,7 @@
 import { computed } from 'vue';
 import { rupiah } from '../composables/costing';
 
-type Angka = Record<'peserta' | 'pendapatan' | 'diskon' | 'refund' | 'bersih' | 'fixed' | 'variable' | 'biaya' | 'profit' | 'd_peserta' | 'd_diskon' | 'd_lain', number>;
+type Angka = Record<'peserta' | 'pendapatan' | 'diskon' | 'refund' | 'bersih' | 'fixed' | 'variable' | 'biaya' | 'profit' | 'd_peserta' | 'd_diskon' | 'd_gratis' | 'd_lain' | 'n_gratis', number>;
 // harga: harga jual per peserta; hanya rincian program yang mengisinya.
 const props = defineProps<{ plan: Angka; akt: Angka; harga?: number }>();
 
@@ -29,7 +29,7 @@ const ket = computed(() => {
         <tbody>
             <template v-for="[k, label, naik] in baris" :key="k">
                 <!-- Keterangan selisih pendapatan berada tepat di bawah baris Pendapatan. -->
-                <tr v-if="k === 'refund'" class="pl-ket"><td colspan="4">Selisih pendapatan <span :class="warna(ket.total, true)">{{ tanda('pendapatan', ket.total) }}</span>: jumlah peserta {{ ket.rumus }}<span :class="warna(akt.d_peserta, true)">{{ tanda('pendapatan', akt.d_peserta) }}</span>, diskon quotation <span :class="warna(akt.d_diskon, true)">{{ tanda('pendapatan', akt.d_diskon) }}</span><template v-if="akt.d_lain">, harga paket / lainnya <span :class="warna(akt.d_lain, true)">{{ tanda('pendapatan', akt.d_lain) }}</span></template>.</td></tr>
+                <tr v-if="k === 'refund'" class="pl-ket"><td colspan="4">Selisih pendapatan <span :class="warna(ket.total, true)">{{ tanda('pendapatan', ket.total) }}</span>: jumlah peserta {{ ket.rumus }}<span :class="warna(akt.d_peserta, true)">{{ tanda('pendapatan', akt.d_peserta) }}</span>, diskon quotation <span :class="warna(akt.d_diskon, true)">{{ tanda('pendapatan', akt.d_diskon) }}</span><template v-if="akt.d_gratis">, peserta gratis {{ akt.n_gratis }} orang <span :class="warna(akt.d_gratis, true)">{{ tanda('pendapatan', akt.d_gratis) }}</span></template><template v-if="akt.d_lain">, harga paket / lainnya <span :class="warna(akt.d_lain, true)">{{ tanda('pendapatan', akt.d_lain) }}</span></template>.</td></tr>
                 <tr :class="{ 'pl-strong': tebal.includes(k) }">
                     <td>{{ label }}</td>
                     <td class="money">{{ k === 'refund' ? '-' : nilai(k, plan[k]) }}</td>

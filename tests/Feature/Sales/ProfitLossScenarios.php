@@ -59,6 +59,38 @@ trait ProfitLossScenarios
         $this->assertStringNotContainsString('Expense Report', $this->alasanClose6());
     }
 
+    public function test_peserta_gratis_tidak_menahan_close_dan_dihitung_di_profit_loss(): void
+    {
+        DB::table('invoice')->delete();
+        $belum = 'Masih ada peserta Deal belum ditagih.';
+        $program = fn () => \App\Support\Sales::program($this->program6);
+        $this->assertContains($belum, \App\Support\Participants::blockers($program()));
+        $orang = \App\Support\Participants::query($this->program6)->get();
+        $this->assertSame('Uninvoiced', \App\Support\Participants::enrichRows($orang)->first()->pembayaran);
+
+        // Quotation gratis di program berbayar: pendapatan turun sebesar harga peserta gratis.
+        DB::table('quotation')->where('id_penjualan', $this->program6)->update(['is_gratis' => 1]);
+        DB::table('penjualan_program')->where('id', $this->program6)->update(['harga_jual_peserta' => 100000]);
+        $this->assertNotContains($belum, \App\Support\Participants::blockers($program()));
+        $this->assertSame('Gratis', \App\Support\Participants::enrichRows(\App\Support\Participants::query($this->program6)->get())->first()->pembayaran);
+        $this->get('/manage-peserta/monitoring?tindak=uninvoiced');
+        DB::table('penjualan_program')->where('id', $this->program6)->update(['closed_date' => '2026-11-20 10:00:00']);
+        $r = ProfitLoss::report(ProfitLoss::filters([]));
+        $a = $r['rows'][0]['akt'];
+        $this->assertSame([1, 0.0, -100000.0, 1], [$a['peserta'], $a['pendapatan'], $a['d_gratis'], $a['n_gratis']]);
+        $this->assertSame($a['pendapatan'] - $r['rows'][0]['plan']['pendapatan'], $a['d_peserta'] + $a['d_diskon'] + $a['d_gratis'] + $a['d_lain']);
+        $this->assertSame([0, false], [$r['total']['gratis'], $r['rows'][0]['is_gratis']]);
+
+        // Program gratis: pendapatan plan dan aktual Rp0, dihitung terpisah dari untung / rugi.
+        DB::table('quotation')->update(['is_gratis' => 0]);
+        DB::table('penjualan_program')->where('id', $this->program6)->update(['is_gratis' => 1, 'alasan_gratis' => 'CSR uji', 'harga_jual_peserta' => 0]);
+        DB::table('penjualan_program_master')->where('id_penjualan', $this->program6)->update(['harga_jual_peserta' => 0]);
+        $r = ProfitLoss::report(ProfitLoss::filters([]));
+        $this->assertSame([1, 0, 1, 0.0, 0.0, 0], [$r['rows'][0]['akt']['peserta'], $r['total']['rugi'], $r['total']['gratis'], $r['rows'][0]['plan']['pendapatan'], abs($r['rows'][0]['akt']['d_gratis']), $r['rows'][0]['akt']['n_gratis']]);
+        $this->get('/report/profit-loss/'.$this->program6.'/pdf')->assertOk();
+        $this->get('/report/profit-loss/export')->assertOk();
+    }
+
     public function test_profit_loss_counts_only_closed_programs_and_finished_costs(): void
     {
         $ids = $this->monitoringData6();

@@ -230,6 +230,9 @@ class Invoice
         $so = SalesOrder::row($soId);
         $detail = SalesOrder::detail($so);
         $q = $detail['quotation'];
+        if ($detail['gratis']) {
+            throw ValidationException::withMessages(['invoice' => 'Program atau quotation gratis tidak dibuatkan invoice.']);
+        }
         if ($so->status !== 'siap' || $q->status !== 'deal' || $detail['peserta']->isEmpty()) {
             throw ValidationException::withMessages(['invoice' => 'Invoice memerlukan SO Siap invoice dengan peserta Deal.']);
         }

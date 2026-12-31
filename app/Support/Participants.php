@@ -18,7 +18,7 @@ class Participants
             ->leftJoin('ms_user_karyawan as u', 'u.id', '=', 'q.id_sales')
             ->where('x.status', 'deal')->where('q.status', 'deal')->where('p.status', 'final')
             ->when($id !== null, fn ($w) => $w->where('p.id', $id))
-            ->select('x.*', 'master_peserta.kode', 'q.nomor as nomor_quotation', 'q.revisi as revisi_quotation', 'q.id_penjualan_master', 'p.id as id_penjualan', 'p.nomor as nomor_program', 'p.revisi as revisi_program',
+            ->select('x.*', 'master_peserta.kode', 'q.nomor as nomor_quotation', 'q.revisi as revisi_quotation', 'q.id_penjualan_master', 'q.is_gratis', 'p.is_gratis as program_gratis', 'p.id as id_penjualan', 'p.nomor as nomor_program', 'p.revisi as revisi_program',
                 'p.id_master_program', 'p.jenis', 'p.tgl_mulai', 'p.tgl_selesai', 'p.lokasi', 'p.closed_date', 'u.nama as sales', 'q.kepada_nama as pic_customer',
                 's.id as sertifikat_id', 's.nama_sertifikat', 's.no_sertifikat', 's.tgl_terbit', 's.status_kirim', 's.tgl_kirim', 's.kirim_via', 's.lsp as sertifikat_lsp', 's.skema', 's.metode', 's.hasil', 's.no_sertifikat_bnsp', 's.tgl_terima_bnsp', 's.tgl_kirim_bnsp', 's.berlaku_sampai as sertifikat_berlaku', 's.id_card', 's.catatan_monitoring', 's.draft_kirim_date', 's.nama_konfirmasi_by', 's.nama_konfirmasi_date')
             ->selectRaw("CASE WHEN s.file_sertifikat_bnsp IS NOT NULL AND s.file_sertifikat_bnsp <> '' THEN 1 ELSE 0 END AS has_bnsp_file");
@@ -56,7 +56,7 @@ class Participants
             $x->nomor_quotation = Sales::display((object) ['nomor' => $x->nomor_quotation, 'revisi' => $x->revisi_quotation]);
             $invoice = $invoices->get($x->id);
             $x->invoice = $invoice?->nomor;
-            $x->pembayaran = $invoice ? ($invoice->tanggal_bayar ? 'Dibayar' : 'Belum dibayar') : 'Uninvoiced';
+            $x->pembayaran = $invoice ? ($invoice->tanggal_bayar ? 'Dibayar' : 'Belum dibayar') : ($x->is_gratis || $x->program_gratis ? 'Gratis' : 'Uninvoiced');
 
             return $x;
         });
@@ -117,7 +117,8 @@ class Participants
         if (! $p->tgl_selesai || Carbon::parse($p->tgl_selesai, 'Asia/Jakarta')->startOfDay()->gte(Carbon::today('Asia/Jakarta'))) {
             $reasons[] = 'Tanggal selesai acara belum lewat.';
         }
-        if (self::query($p->id)->whereNotExists(fn ($w) => $w->selectRaw('1')->from('invoice_peserta as ip')->join('invoice as i', 'i.id', '=', 'ip.id_invoice')
+        // Peserta gratis tidak ditagih, jadi tidak menahan Close (MP-FR-12).
+        if (self::query($p->id)->where('q.is_gratis', 0)->where('p.is_gratis', 0)->whereNotExists(fn ($w) => $w->selectRaw('1')->from('invoice_peserta as ip')->join('invoice as i', 'i.id', '=', 'ip.id_invoice')
             ->whereColumn('ip.id_quotation_peserta', 'x.id')->where('i.status', 'invoiced')->whereColumn('i.id_penjualan', 'p.id'))->exists()) {
             $reasons[] = 'Masih ada peserta Deal belum ditagih.';
         }

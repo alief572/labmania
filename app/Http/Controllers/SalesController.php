@@ -182,7 +182,7 @@ class SalesController extends Controller
             }
             $r->merge(['masters' => $masters]);
         }
-        $in = $r->validate(['jenis' => 'required|in:public,b2b', 'id_customer' => 'nullable|string|max:20', 'waktu' => 'nullable|string|max:255', 'lokasi' => 'nullable|string|max:500', 'lokasi_sama' => 'nullable|boolean',
+        $in = $r->validate(['jenis' => 'required|in:public,b2b', 'id_customer' => 'nullable|string|max:20', 'waktu' => 'nullable|string|max:255', 'lokasi' => 'nullable|string|max:500', 'lokasi_sama' => 'nullable|boolean', 'is_gratis' => 'nullable|boolean', 'alasan_gratis' => 'nullable|string|max:150',
             'target_peserta' => 'required|integer|min:1|max:100000',
             'masters' => 'required|array|min:1|max:50',
             'masters.*.id_master_program' => 'required|integer|exists:master_program,id', 'masters.*.id_trainer' => 'required|integer', 'masters.*.id_asisten' => 'required|integer',
@@ -197,6 +197,11 @@ class SalesController extends Controller
         $oldIds = $old ? array_column(Sales::masters($old), 'id_master_program') : [];
         if ($old && ($old->jenis !== $in['jenis'])) {
             throw ValidationException::withMessages(['id_master_program' => 'Pilih Master Program Final; jenis dan sumber terkunci setelah disimpan.']);
+        }
+        // Program gratis (PJ-FR-41): khusus Public; harga jual semua Master Program Rp0 dan target profit tidak dipakai.
+        $gratis = (bool) ($in['is_gratis'] ?? false);
+        if ($gratis && $in['jenis'] === 'b2b') {
+            throw ValidationException::withMessages(['is_gratis' => 'Program gratis hanya untuk Penjualan Program Public.']);
         }
         $oldRates = $old ? DB::table('penjualan_program_biaya')->where('id_penjualan', $old->id)->pluck('id_rate')->filter()->all() : [];
         $dropped = 0;
@@ -227,7 +232,7 @@ class SalesController extends Controller
             $dropped += $drop;
             $rows[] = ['id_master_program' => (int) $m['id_master_program'], 'urutan' => $n + 1, 'tgl_mulai' => $m['tgl_mulai'], 'tgl_selesai' => $m['tgl_selesai'],
                 'durasi_hari' => (int) Carbon::parse($m['tgl_mulai'])->diffInDays(Carbon::parse($m['tgl_selesai'])) + 1, 'jam_pembelajaran' => (int) $m['jam_pembelajaran'],
-                'id_trainer' => (int) $m['id_trainer'], 'id_asisten' => (int) $m['id_asisten'], 'harga_jual_peserta' => (int) $m['harga_jual_peserta'], 'target_profit' => (int) ($m['target_profit'] ?? 0), 'biaya' => $costs,
+                'id_trainer' => (int) $m['id_trainer'], 'id_asisten' => (int) $m['id_asisten'], 'harga_jual_peserta' => $gratis ? 0 : (int) $m['harga_jual_peserta'], 'target_profit' => $gratis ? 0 : (int) ($m['target_profit'] ?? 0), 'biaya' => $costs,
                 'target_peserta' => $target, 'lokasi' => $sama ? ($in['lokasi'] ?? null) : ($m['lokasi'] ?? null), 'waktu' => $sama ? ($in['waktu'] ?? null) : ($m['waktu'] ?? null)];
         }
         if ($in['jenis'] === 'b2b' && ($in['target_peserta'] < 10 || ! DB::table('master_customer')->where('id_customer', $in['id_customer'] ?? '')->whereIn('activation', ['aktif', 'active', '1'])->exists())) {
@@ -236,6 +241,7 @@ class SalesController extends Controller
         // Lokasi/waktu berbeda per Master Program: nilai program = gabungan yang berbeda (PJ-FR-39).
         $gabung = fn (string $key) => implode(' / ', array_unique(array_filter(array_map(fn ($r) => trim((string) $r[$key]), $rows)))) ?: null;
         $header = ['jenis' => $in['jenis'], 'id_customer' => $in['jenis'] === 'b2b' ? $in['id_customer'] : null, 'lokasi_sama' => $sama,
+            'is_gratis' => $gratis, 'alasan_gratis' => $gratis ? (trim((string) ($in['alasan_gratis'] ?? '')) ?: null) : null,
             'waktu' => $sama ? ($in['waktu'] ?? null) : $gabung('waktu'), 'lokasi' => $sama ? ($in['lokasi'] ?? null) : $gabung('lokasi'),
             'target_peserta' => max(array_column($rows, 'target_peserta'))] + Sales::aggregate($rows);
 
