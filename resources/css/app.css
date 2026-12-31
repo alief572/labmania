@@ -903,6 +903,23 @@ small .tag { font-size: 10.5px; padding: 0 6px; }
 .items .meta.diff { color: var(--orange-600); }
 .items .meta:empty { display: none; }
 .swal2-html-container { white-space: pre-line; }
+
+/* Konfirmasi berbentuk modal (mockup .modal, .sum-row): judul kiri, tombol tutup, ringkasan berbaris */
+.confirm-sheet.swal2-popup { padding: 0; border-radius: 14px; color: var(--ink); font-size: 14px; }
+.confirm-sheet .swal2-title { padding: 16px 60px 16px 20px; border-bottom: 1px solid var(--line); color: var(--navy); font-size: 17px; font-weight: 700; text-align: left; }
+.confirm-sheet .swal2-close { width: 36px; height: 36px; min-height: 36px; margin: 9px 12px -45px 0; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink-50); font-size: 24px; }
+.confirm-sheet .swal2-close:hover { background: var(--navy-50); color: var(--navy); }
+.confirm-sheet .swal2-html-container { padding: 20px; text-align: left; font-size: 14px; line-height: 1.5; }
+.confirm-sheet .swal2-html-container p { margin: 0; }
+.confirm-sheet .swal2-html-container .notice { margin-top: 10px; }
+.confirm-sheet .swal2-actions { width: 100%; margin: 0; padding: 14px 20px; gap: 8px; justify-content: flex-end; border-top: 1px solid var(--line); }
+.confirm-sheet .swal2-actions button { margin: 0; }
+.confirm-sheet .swal2-cancel { border-color: transparent; background: transparent; color: var(--navy); }
+.sheet-rows { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.sheet-rows > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 12px; font-size: 13px; }
+.sheet-rows > div:nth-child(odd) { background: var(--navy-50); }
+.sheet-rows dt { flex: none; padding: 0; border: 0; color: inherit; font-weight: 400; }
+.sheet-rows dd { min-width: 0; margin: 0; padding: 0; border: 0; background: none; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 /* Detail Sales Order dan Surat Kerja Trainer: kartu berisi pasangan label dan nilai (mockup .ivc-sec, .qv-kv, .totals). */
 .so-detail > .panel, .so-detail > .kv-grid { margin-top: 16px; }
 .so-detail .panel > h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; padding: 0; border: 0; font-size: 15px; color: var(--navy); }

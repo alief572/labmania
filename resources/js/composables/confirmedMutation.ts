@@ -6,7 +6,8 @@ import type { SweetAlertOptions } from 'sweetalert2';
 import Swal from 'sweetalert2/dist/sweetalert2.js';
 import 'sweetalert2/dist/sweetalert2.css';
 
-type Confirmation = { title: string; text?: string; confirmLabel?: string; danger?: boolean; successText?: string };
+// body: tampil sebagai modal berjudul (judul kiri, tombol ×, tanpa ikon) seperti ConfirmDialog.
+type Confirmation = { title: string; text?: string; body?: HTMLElement; confirmLabel?: string; danger?: boolean; successText?: string };
 type WriteMethod = Exclude<Method, 'get'>;
 
 // Clone reactive form arrays/objects, retaining immutable File/Blob attachments.
@@ -42,6 +43,8 @@ export function useConfirmedMutation() {
                 confirmButtonColor: confirmation.danger ? '#9C2636' : '#14304F', cancelButtonColor: '#6E7390',
                 reverseButtons: true, focusCancel: true, returnFocus: true, heightAuto: false,
                 allowOutsideClick: false, allowEscapeKey: true, customClass: { popup: 'master-confirmation' },
+                ...(confirmation.body ? { html: confirmation.body, icon: undefined, width: 520, showCloseButton: true, closeButtonAriaLabel: 'Tutup dialog', buttonsStyling: false,
+                    customClass: { popup: 'master-confirmation confirm-sheet', confirmButton: 'primary' } } : {}),
             };
             const result = await Swal.fire(options);
             asking = false;

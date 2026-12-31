@@ -2,6 +2,13 @@ import { rupiah } from './costing';
 
 export type FinalizeInfo = { nomor: string; judul: string; jenis: string; company?: string | null; masters?: string[]; durasi: number; target: number; harga: number; pendapatan: number; hpp: number; profit: number; bep: number | null; gratis?: boolean; alasan?: string | null };
 
+function el(tag: string, className: string, ...children: (Node | string)[]) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.append(...children);
+    return node;
+}
+
 /** Isi konfirmasi Finalkan Penjualan Program, urutan barisnya mengikuti mockup qtFinal (mod-program.js). */
 export function finalizeConfirmation(i: FinalizeInfo) {
     const warnings: string[] = [];
@@ -17,7 +24,11 @@ export function finalizeConfirmation(i: FinalizeInfo) {
     else rows.push(['Harga jual', `${rupiah(i.harga)} / peserta`], ['Pendapatan', rupiah(i.pendapatan)], ['HPP', rupiah(i.hpp)], ['Profit', rupiah(i.profit)], ['Titik impas', i.bep === null ? 'tidak tercapai' : `${i.bep} peserta`]);
     return {
         title: 'Finalkan Penjualan Program',
-        text: `Setelah dikonfirmasi, Penjualan Program menjadi Final dan terkunci, lalu masuk ke Quotation untuk persiapan invoice. Pastikan angka peserta dan harga sudah final.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}${warnings.length ? `\n\n${warnings.join('\n')}` : ''}`,
+        // Node DOM, bukan string HTML: judul, company, dan alasan berasal dari isian user.
+        body: el('div', '',
+            el('p', '', 'Setelah dikonfirmasi, Penjualan Program menjadi ', el('b', '', 'Final'), ' dan terkunci, lalu masuk ke ', el('b', '', 'Quotation'), ' untuk persiapan invoice. Pastikan angka peserta dan harga sudah final.'),
+            el('dl', 'sheet-rows', ...rows.map(([k, v]) => el('div', '', el('dt', '', k), el('dd', '', v)))),
+            ...warnings.map((w) => el('p', 'notice', w))),
         confirmLabel: 'Ya, finalkan',
     };
 }

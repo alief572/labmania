@@ -44,6 +44,11 @@ globalThis.__confirmationTestPdf = async url => { pdfRequests.push(url); };
 const pdfUrl = moduleUrl('export const postPdf = (...args) => globalThis.__confirmationTestPdf(...args);');
 const programTransitionUrl = moduleUrl(ts.transpileModule(readFileSync(new URL('../../resources/js/composables/programTransition.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ES2022 } }).outputText
     .replace(/from 'vue'/g, `from '${import.meta.resolve('vue')}'`).replace(/from '\.\/appUrl'/g, `from '${new URL('../../resources/js/composables/appUrl.ts', import.meta.url).href}'`).replace(/from '\.\/confirmedMutation'/g, `from '${helperUrl}'`).replace(/from '\.\/costing'/g, `from '${new URL('../../resources/js/composables/costing.ts', import.meta.url).href}'`));
+const salesFinalizeUrl = moduleUrl(readFileSync(new URL('../../resources/js/composables/salesFinalize.ts', import.meta.url), 'utf8')
+    .replace("'./costing'", `'${new URL('../../resources/js/composables/costing.ts', import.meta.url).href}'`));
+// Node secukupnya untuk isi dialog Finalkan.
+globalThis.document = { querySelectorAll: () => [], querySelector: () => null, createElement: tag => ({ tag, className: '', children: [], append(...nodes) { this.children.push(...nodes); },
+    get textContent() { return this.children.map(c => (typeof c === 'string' ? c : c.textContent)).join(''); } }) };
 globalThis.window = { location: { search: '' } };
 globalThis.fetch = async () => ({ ok: true, json: async () => ({
     id: 77, nomor: 'MP-077', judul: 'Test', durasi: 2, jp: 16, target: 10,
@@ -59,6 +64,7 @@ async function page(name, props = {}) {
     script = script.replace(/from (['"])([^'"]+)\1/g, (_, quote, dependency) => {
         if (dependency.endsWith('/confirmedMutation')) return `from '${helperUrl}'`;
         if (dependency.endsWith('/pdf')) return `from '${pdfUrl}'`;
+        if (dependency.endsWith('/salesFinalize')) return `from '${salesFinalizeUrl}'`;
         if (dependency.endsWith('/programTransition')) return `from '${programTransitionUrl}'`;
         const url = dependency.startsWith('.') ? new URL(`${dependency}.ts`, file).href : import.meta.resolve(dependency);
         return `from '${url}'`;
@@ -326,6 +332,11 @@ try {
         let pending = state[fn](...args);
         await Promise.resolve(); await Promise.resolve();
         assert.ok(dialogs.at(-1).options.showCancelButton, `${name}:${fn} confirmation`);
+        if (url === '/penjualan-program/77/finalkan') {
+            const { html, icon, showCloseButton } = dialogs.at(-1).options;
+            assert.equal(icon, undefined); assert.equal(showCloseButton, true);
+            for (const label of ['Penjualan', 'Durasi', 'Target peserta', 'Harga jual', 'Pendapatan', 'HPP', 'Profit', 'Titik impas']) assert.ok(html.textContent.includes(label), `${name}: ${label}`);
+        }
         dialogs.at(-1).resolve({ isConfirmed: false });
         await pending;
         assert.equal(requests.length, count, `${name}:${fn} cancel`);
