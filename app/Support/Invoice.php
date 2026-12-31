@@ -18,6 +18,9 @@ class Invoice
     public static function uninvoiced()
     {
         return DB::table('sales_order as s')->where('s.status', 'siap')
+            // Program / quotation gratis tidak pernah ditagih (IVC-FR-19).
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('quotation as gq')->join('penjualan_program as gp', 'gp.id', '=', 'gq.id_penjualan')->whereColumn('gq.id', 's.id_quotation')
+                ->where(fn ($w) => $w->where('gq.is_gratis', 1)->orWhere('gp.is_gratis', 1)))
             ->where(fn ($w) => $w->whereNotExists(fn ($q) => $q->selectRaw('1')->from('invoice as i')->whereColumn('i.id_sales_order', 's.id')->where('i.status', 'invoiced'))
                 // TOP (SO-FR-24): SO tetap di Uninvoiced sampai semua termin punya invoice aktif.
                 ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('quotation as tq')->whereColumn('tq.id', 's.id_quotation')->where('tq.cara_bayar', 'top')

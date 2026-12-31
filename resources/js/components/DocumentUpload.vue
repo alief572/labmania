@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
-const props = defineProps<{ modelValue: File[]; disabled?: boolean; optional?: boolean }>();
+const props = defineProps<{ modelValue: File[]; disabled?: boolean; optional?: boolean; optionalReason?: string }>();
 const emit = defineEmits<{ 'update:modelValue': [files: File[]] }>();
 const dragging = ref(false);
 const errors = ref<string[]>([]);
@@ -43,7 +43,7 @@ onBeforeUnmount(() => document.removeEventListener('paste', paste));
 
 <template>
     <div class="document-upload">
-        <p class="upload-title">{{ optional ? 'Tambah dokumen dari customer (opsional)' : 'Dokumen dari customer (wajib)' }}</p>
+        <p class="upload-title">{{ optional && optionalReason ? `Dokumen dari customer (opsional, ${optionalReason})` : optional ? 'Tambah dokumen dari customer (opsional)' : 'Dokumen dari customer (wajib)' }}</p>
         <label class="pb-drop" :class="{ dragging, disabled }" @dragover.prevent="dragging = !disabled" @dragleave.prevent="dragging = false" @drop="drop">
             <input class="sr-only" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx" :disabled="disabled" aria-label="Pilih file dokumen customer" @change="choose" />
             <b>Pilih file dokumen</b>

@@ -91,6 +91,27 @@ trait ProfitLossScenarios
         $this->get('/report/profit-loss/export')->assertOk();
     }
 
+    public function test_program_gratis_close_tanpa_invoice_dengan_syarat_lain_tetap(): void
+    {
+        $ids = $this->monitoringData6();
+        $url = '/manage-peserta/'.$this->program6.'/close';
+        DB::table('invoice')->delete();
+        DB::table('penjualan_program')->where('id', $this->program6)->update(['is_gratis' => 1, 'harga_jual_peserta' => 0, 'tgl_selesai' => '2026-11-14']);
+        $this->assertStringNotContainsString('belum ditagih', $this->alasanClose6());
+        $this->assertStringContainsString('Tanggal selesai acara belum lewat.', $this->alasanClose6());
+        DB::table('penjualan_program')->where('id', $this->program6)->update(['tgl_selesai' => '2026-11-13']);
+        DB::table('pengajuan_biaya')->whereIn('id', [$ids['c'], $ids['d']])->update(['status' => 'batal']);
+        $this->assertStringContainsString('Kasbon belum punya Expense Report Selesai', $this->alasanClose6());
+        $this->post($url)->assertSessionHasErrors('program');
+
+        DB::table('expense_report')->where('id', $ids['report'])->update(['status' => 'selesai']);
+        $this->assertSame('', $this->alasanClose6());
+        $this->post($url)->assertSessionHasNoErrors();
+        $row = ProfitLoss::report(ProfitLoss::filters([]))['rows'][0];
+        $this->assertSame([true, 1, 0.0, 0.0], [$row['is_gratis'], $row['akt']['peserta'], $row['plan']['pendapatan'], $row['akt']['pendapatan']]);
+        $this->assertSame(0.0 - $row['akt']['biaya'], $row['akt']['profit']);
+    }
+
     public function test_profit_loss_counts_only_closed_programs_and_finished_costs(): void
     {
         $ids = $this->monitoringData6();

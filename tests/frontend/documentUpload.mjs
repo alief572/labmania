@@ -46,5 +46,6 @@ const form = readFileSync(new URL('../../resources/js/pages/Quotation/Form.vue',
 const modal = form.slice(form.indexOf('<ConfirmDialog v-if="[\'deal\', \'dokumen\']'));
 assert.match(modal, /size="wide"/);
 assert.match(modal, /class="ps-row"/);
+assert.ok(modal.includes(':optional-reason=') && form.includes('tidak ada invoice untuk quotation ini'));
 assert.ok(modal.indexOf('<DocumentUpload') < modal.indexOf('class="deal-note"'));
 console.log('Upload dokumen: multi pilih/drop/paste, teks tetap, batas format/ukuran/jumlah, disabled dan cleanup lulus.');

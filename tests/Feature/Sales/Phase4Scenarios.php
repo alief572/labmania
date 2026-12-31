@@ -410,6 +410,21 @@ trait Phase4Scenarios
         }
     }
 
+    public function test_so_gratis_tidak_masuk_uninvoiced(): void
+    {
+        SalesOrder::ready($this->so);
+        $this->assertSame(1, Invoice::uninvoiced()->count());
+        $jumlah = fn (int $n) => $this->get('/invoicing')->assertInertia(fn ($p) => $p->where('counts.uninvoiced', $n)->where('rows.total', $n));
+        $jumlah(1);
+        foreach (['quotation', 'penjualan_program'] as $table) {
+            DB::table($table)->update(['is_gratis' => 1]);
+            $this->assertSame(0, Invoice::uninvoiced()->count(), $table);
+            $jumlah(0);
+            DB::table($table)->update(['is_gratis' => 0]);
+        }
+        $jumlah(1);
+    }
+
     public function test_account_ambiguity_invalid_ids_and_missing_faktur_are_rejected(): void
     {
         SalesOrder::ready($this->so);
